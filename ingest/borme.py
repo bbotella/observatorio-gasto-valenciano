@@ -311,15 +311,19 @@ def descargar(desde: dt.date, hasta: dt.date) -> None:
     """Vuelca a data/raw/borme/AAAA/AAAAMMDD.jsonl las inscripciones de la CV."""
     d = desde
     while d <= hasta:
-        if d.weekday() < 5:
-            filas = list(inscripciones_dia(d))
+        dest = OUT_DIR / f"{d:%Y}" / f"{d:%Y%m%d}.jsonl"
+        if d.weekday() < 5 and not dest.exists():
+            try:
+                filas = list(inscripciones_dia(d))
+            except Exception as e:  # noqa: BLE001 - se informa y se sigue con el día siguiente
+                print(f"{d}: FALLO {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                filas = []
             if filas:
-                dest = OUT_DIR / f"{d:%Y}" / f"{d:%Y%m%d}.jsonl"
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 with dest.open("w", encoding="utf-8") as f:
                     for r in filas:
                         f.write(json.dumps(r, ensure_ascii=False) + "\n")
-                print(f"{d}: {len(filas)} inscripciones", file=sys.stderr)
+                print(f"{d}: {len(filas)} inscripciones", file=sys.stderr, flush=True)
         d += dt.timedelta(days=1)
 
 
