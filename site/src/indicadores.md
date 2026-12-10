@@ -1,3 +1,150 @@
+---
+title: Indicadores de riesgo
+toc: false
+---
+
 # Indicadores de riesgo
 
-<div class="note">Sección en construcción.</div>
+<div class="warning" label="Cómo leer esta página">
+Un indicador señala un patrón que <strong>merece revisión</strong>: no prueba ninguna irregularidad.
+Muchas alertas tienen explicaciones legítimas (una urgencia real, un mercado con un solo proveedor…).
+Cada contrato enlaza a su ficha oficial en la Plataforma de Contratación del Sector Público.
+</div>
+
+```js
+const meta = FileAttachment("data/meta.json").json();
+const defs = FileAttachment("data/indicadores.parquet").parquet();
+const resumen = FileAttachment("data/alertas_resumen.parquet").parquet();
+const organos = FileAttachment("data/organos.parquet").parquet();
+const contratos = FileAttachment("data/contratos_alertas.parquet").parquet();
+```
+
+```js
+const nf = new Intl.NumberFormat("es-ES");
+const eur = new Intl.NumberFormat("es-ES", {style: "currency", currency: "EUR", maximumFractionDigits: 0});
+const pct = new Intl.NumberFormat("es-ES", {style: "percent", maximumFractionDigits: 0});
+const def = new Map(Array.from(defs, (d) => [d.indicador, d]));
+const nombre = (cod) => def.get(cod)?.descripcion ?? cod;
+const ETIQUETA = {
+  oferta_unica: "Una sola oferta", menor_cerca_umbral: "Menor justo bajo el umbral",
+  fraccionamiento: "Posible fraccionamiento", negociado_sin_publicidad: "Negociado sin publicidad",
+  plazo_corto: "Plazo de ofertas corto", emergencia: "Emergencia",
+  menor_supera_umbral: "Menor por encima del umbral", modificacion_excesiva: "Modificados > 50 %",
+  directa_no_nominativa: "Subvención directa no nominativa",
+  beneficiario_recurrente_directa: "Beneficiario recurrente (directas)",
+  publicacion_tardia: "Comunicación tardía a BDNS",
+  beneficiario_tambien_contratista: "Beneficiario también contratista"
+};
+const etiqueta = (cod) => ETIQUETA[cod] ?? nombre(cod);
+const meur = (d) => d == null ? "—" : d >= 1e6 ? `${(d / 1e6).toLocaleString("es-ES", {maximumFractionDigits: 1})} M€` : `${Math.round(d / 1e3).toLocaleString("es-ES")} k€`;
+const PERIODOS = new Map([["Todos", null], ["Estudio (desde jul. 2023)", "estudio"], ["Línea base (2019 – jun. 2023)", "linea_base"]]);
+const AMBITOS = new Map([["Todos", null], ["Generalitat y sector público autonómico", "autonomica"], ["Entidades locales", "local"], ["Órganos estatales con sede en la CV", "estatal_en_cv"]]);
+```
+
+```js
+const periodo = view(Inputs.select(PERIODOS, {label: "Periodo"}));
+const ambito = view(Inputs.select(AMBITOS, {label: "Administración"}));
+```
+
+```js
+const filtra = (d) => (!periodo || d.periodo === periodo) && (!ambito || d.ambito === ambito);
+const res = Array.from(resumen).filter(filtra);
+const porIndicador = d3.rollups(res, (v) => d3.sum(v, (d) => Number(d.n)), (d) => d.indicador)
+  .map(([indicador, n]) => ({indicador, n, etiqueta: etiqueta(indicador), descripcion: nombre(indicador), articulo: def.get(indicador)?.articulo}))
+  .sort((a, b) => b.n - a.n);
+const cs = Array.from(contratos).filter(filtra);
+const fuente = meta.fuentes.contratos;
+```
+
+<div class="grid grid-cols-3">
+  <div class="card">
+    <h2>Contratos analizados</h2>
+    <span class="big">${nf.format(fuente?.[0] ?? 0)}</span>
+    <p class="muted">De ${fuente?.[1] ?? "—"} a ${fuente?.[2] ?? "—"}</p>
+  </div>
+  <div class="card">
+    <h2>Contratos con alguna alerta</h2>
+    <span class="big">${nf.format(cs.length)}</span>
+    <p class="muted">Con los filtros seleccionados</p>
+  </div>
+  <div class="card">
+    <h2>Importe de esos contratos</h2>
+    <span class="big">${eur.format(d3.sum(cs, (d) => d.importe))}</span>
+    <p class="muted">Adjudicación sin IVA</p>
+  </div>
+</div>
+
+<div class="card">
+
+## Alertas por indicador
+
+```js
+display(Plot.plot({
+  marginLeft: 210, marginRight: 50,
+  height: 40 + porIndicador.length * 34,
+  x: {label: "Contratos con la alerta", grid: true},
+  y: {label: null, domain: porIndicador.map((d) => d.etiqueta)},
+  marks: [
+    Plot.barX(porIndicador, {
+      x: "n", y: "etiqueta", fill: "var(--theme-foreground-focus)", rx2: 4, insetTop: 4, insetBottom: 4,
+      tip: true,
+      title: (d) => `${d.descripcion}\n${nf.format(d.n)} contratos\nBase: Ley 9/2017, ${d.articulo}`
+    }),
+    Plot.text(porIndicador, {x: "n", y: "etiqueta", text: (d) => nf.format(d.n), dx: 6, textAnchor: "start", fill: "currentColor"}),
+    Plot.ruleX([0])
+  ]
+}));
+```
+
+</div>
+
+<div class="card">
+
+## Órganos de contratación
+
+Solo órganos con al menos 10 contratos en el periodo. La **tasa de oferta única** se calcula
+sobre procedimientos abiertos y restringidos con nº de ofertas conocido; la **cuota del mayor
+adjudicatario** mide qué parte del importe se lleva el principal proveedor y la columna **en menores** la parte adjudicada mediante contratos menores, sin licitación. Ambas reflejan la concentración del importe.
+
+```js
+const busquedaOrg = view(Inputs.search(Array.from(organos).filter(filtra), {placeholder: "Buscar órgano…"}));
+```
+
+```js
+display(Inputs.table(busquedaOrg, {
+  columns: ["organo_nombre", "provincia", "periodo", "n_contratos", "tasa_alertas", "tasa_oferta_unica", "cuota_menores", "cuota_mayor", "importe"],
+  header: {organo_nombre: "Órgano", provincia: "Provincia", periodo: "Periodo", n_contratos: "Contratos", tasa_alertas: "Con alertas", tasa_oferta_unica: "Oferta única", cuota_menores: "En menores", cuota_mayor: "Mayor adjud.", importe: "Importe"},
+  format: {tasa_alertas: (d) => d == null ? "—" : pct.format(d), tasa_oferta_unica: (d) => d == null ? "—" : pct.format(d), cuota_menores: (d) => d == null ? "—" : pct.format(d), cuota_mayor: (d) => d == null ? "—" : pct.format(d), hhi: (d) => d == null ? "—" : d.toFixed(2), importe: meur, n_contratos: (d) => nf.format(d), periodo: (d) => d === "estudio" ? "Estudio" : "Línea base"},
+  sort: "tasa_alertas", reverse: true, rows: 15,
+  width: {organo_nombre: 250, provincia: 75, periodo: 80, n_contratos: 70, tasa_alertas: 80, tasa_oferta_unica: 85, cuota_menores: 80, cuota_mayor: 90, importe: 75}
+}));
+```
+
+</div>
+
+<div class="card">
+
+## Contratos con alertas
+
+Ordenados por puntuación (suma de pesos de sus indicadores) e importe.
+
+```js
+const busquedaC = view(Inputs.search(cs, {placeholder: "Buscar por objeto, órgano o adjudicatario…"}));
+```
+
+```js
+display(Inputs.table(busquedaC, {
+  columns: ["fecha", "organo_nombre", "objeto", "adjudicatarios", "importe", "indicadores", "link"],
+  header: {fecha: "Fecha", organo_nombre: "Órgano", objeto: "Objeto", adjudicatarios: "Adjudicatario(s)", importe: "Importe", procedimiento: "Procedimiento", indicadores: "Indicadores", puntuacion: "Puntuación", link: "Ficha"},
+  format: {
+    importe: meur,
+    fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"),
+    indicadores: (d) => d?.split(", ").map(etiqueta).join(" · "),
+    puntuacion: (d) => d.toFixed(1),
+    link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"
+  },
+  rows: 20, width: {fecha: 85, organo_nombre: 210, objeto: 300, adjudicatarios: 180, importe: 75, indicadores: 210, link: 75}
+}));
+```
+
+</div>
