@@ -92,7 +92,8 @@ lagged AS (
 SELECT *,
     CASE WHEN anio <= 2022 THEN 'linea_base' WHEN anio = 2023 THEN 'transicion'
          ELSE 'estudio' END AS periodo,
-    CASE WHEN poblacion < 1000 THEN 'a <1.000'
+    CASE WHEN poblacion IS NULL THEN NULL
+         WHEN poblacion < 1000 THEN 'a <1.000'
          WHEN poblacion < 5000 THEN 'b 1.000-5.000'
          WHEN poblacion < 20000 THEN 'c 5.000-20.000'
          WHEN poblacion < 50000 THEN 'd 20.000-50.000'

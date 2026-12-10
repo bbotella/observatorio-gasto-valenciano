@@ -295,7 +295,11 @@ SELECT DISTINCT ON (s.id)
     s.id, s.cod_concesion,
     TRY_CAST(s.fecha_concesion AS DATE) AS fecha_concesion,
     TRY_CAST(s.fecha_alta AS DATE)      AS fecha_alta,
-    s.beneficiario_nif, s.beneficiario_nombre, s.persona_fisica,
+    s.beneficiario_nif, s.beneficiario_nombre,
+    -- NIF enmascarado (desde 2025) o con forma de DNI/NIE: persona física.
+    coalesce(s.persona_fisica, FALSE)
+      OR regexp_matches(coalesce(s.beneficiario_nif, ''), '^([0-9]{8}|[XYZ][0-9]{7})[A-Z]$')
+      AS persona_fisica,
     s.importe::DOUBLE AS importe, s.ayuda_equivalente::DOUBLE AS ayuda_equivalente,
     s.instrumento, s.num_convocatoria::VARCHAR AS num_convocatoria, s.convocatoria,
     s.nivel1, s.nivel2, s.nivel3,
