@@ -96,7 +96,25 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'adjudicaciones'"
         ).fetchone()[0]
     )
-    for cod, desc, norma, art, peso, sql in INDICADORES:
+    indicadores = list(INDICADORES)
+    if con.execute(
+        "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'cruce_empresas'"
+    ).fetchone()[0]:
+        from analysis.indicadores import empresas
+
+        empresas.registrar_udf(con)
+        indicadores.append(
+            (
+                "empresa_reciente_subvencion",
+                "Beneficiario constituido menos de un año antes de la concesión "
+                "(cruce con el BORME por denominación: coincidencia a revisar)",
+                LGS,
+                "Artículo 13",
+                0.4,
+                empresas.sql_subvenciones(),
+            )
+        )
+    for cod, desc, norma, art, peso, sql in indicadores:
         if cod == "beneficiario_tambien_contratista" and not tiene_contratos:
             continue
         con.execute("DELETE FROM indicadores_def WHERE indicador = ?", [cod])

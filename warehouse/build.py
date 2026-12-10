@@ -207,6 +207,88 @@ def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Empresas (BORME)
+# ---------------------------------------------------------------------------
+def build_empresas(con: duckdb.DuckDBPyConnection) -> None:
+    """Tablas ``borme_inscripciones``, ``empresas`` (una por hoja registral) y
+    ``empresas_alias`` (clave de denominación -> hoja, incluidas denominaciones anteriores)."""
+    import json
+
+    from normalize.empresas import clave_empresa
+
+    files = sorted(glob.glob(str(RAW / "borme" / "*" / "*.jsonl")))
+    if not files:
+        print("  (sin BORME)")
+        return
+    ins, alias, cargos = [], [], []
+    for f in files:
+        for line in open(f, encoding="utf-8"):
+            r = json.loads(line)
+            hoja = r.get("hoja_registral")
+            if not hoja:
+                continue
+            const = r.get("constitucion") or {}
+            ins.append(
+                {
+                    "hoja": hoja,
+                    "provincia": r.get("provincia"),
+                    "empresa": r.get("empresa"),
+                    "fecha_borme": r.get("fecha_borme"),
+                    "fecha_inscripcion": r.get("fecha_inscripcion"),
+                    "tipos_acto": r.get("tipos_acto") or [],
+                    "constitucion": "Constitución" in (r.get("tipos_acto") or []),
+                    "capital": const.get("capital"),
+                    "objeto_social": const.get("objeto_social"),
+                    "domicilio": const.get("domicilio"),
+                    "documento": r.get("documento"),
+                }
+            )
+            alias.append((clave_empresa(r.get("empresa")), hoja, r.get("fecha_borme")))
+            for a in r.get("actos") or []:
+                if a.get("tipo") == "Cambio de denominación social":
+                    alias.append((clave_empresa(a.get("texto")), hoja, r.get("fecha_borme")))
+            for tipo in ("nombramientos", "ceses"):
+                for c in r.get(tipo) or []:
+                    cargos.append(
+                        (hoja, tipo, c.get("cargo"), c.get("nombre"), r.get("fecha_borme"))
+                    )
+    ins_df = pl.DataFrame(ins, infer_schema_length=None)  # noqa: F841
+    alias_df = pl.DataFrame(  # noqa: F841
+        alias, schema=["clave", "hoja", "fecha_borme"], orient="row"
+    ).drop_nulls("clave")
+    cargos_df = pl.DataFrame(  # noqa: F841
+        cargos, schema=["hoja", "tipo", "cargo", "nombre", "fecha_borme"], orient="row"
+    )
+    con.execute(
+        """CREATE OR REPLACE TABLE borme_inscripciones AS
+           SELECT * REPLACE (fecha_borme::DATE AS fecha_borme,
+                             TRY_CAST(fecha_inscripcion AS DATE) AS fecha_inscripcion)
+           FROM ins_df"""
+    )
+    con.execute(
+        """CREATE OR REPLACE TABLE empresas_alias AS
+           SELECT clave, hoja, min(fecha_borme::DATE) AS desde
+           FROM alias_df GROUP BY ALL"""
+    )
+    con.execute(
+        """CREATE OR REPLACE TABLE borme_cargos AS
+           SELECT * REPLACE (fecha_borme::DATE AS fecha_borme) FROM cargos_df"""
+    )
+    con.execute(
+        """CREATE OR REPLACE TABLE empresas AS
+           SELECT hoja, arg_max(empresa, fecha_borme) AS denominacion,
+                  any_value(provincia) AS provincia,
+                  min(coalesce(fecha_inscripcion, fecha_borme)) FILTER (WHERE constitucion)
+                    AS fecha_constitucion,
+                  any_value(capital) FILTER (WHERE constitucion) AS capital,
+                  any_value(objeto_social) FILTER (WHERE constitucion) AS objeto_social,
+                  count(*) AS n_inscripciones,
+                  min(fecha_borme) AS primera_aparicion
+           FROM borme_inscripciones GROUP BY hoja"""
+    )
+
+
+# ---------------------------------------------------------------------------
 # Corpus legal
 # ---------------------------------------------------------------------------
 def build_legal(con: duckdb.DuckDBPyConnection) -> None:
@@ -225,6 +307,7 @@ ETAPAS = {
     "presupuestos": build_presupuestos,
     "contratos": build_contratos,
     "subvenciones": build_subvenciones,
+    "empresas": build_empresas,
     "legal": build_legal,
 }
 

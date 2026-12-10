@@ -5,7 +5,7 @@ Uso:  uv run python -m analysis.run
 
 from __future__ import annotations
 
-from analysis.indicadores import contratos, presupuestos, subvenciones
+from analysis.indicadores import contratos, empresas, presupuestos, subvenciones
 from warehouse.build import connect
 
 
@@ -16,6 +16,9 @@ def tablas(con) -> set[str]:
 def main() -> None:
     with connect() as con:
         t = tablas(con)
+        if "empresas_alias" in t:
+            empresas.build(con)  # cruce BORME: antes que contratos y subvenciones
+            print("- cruce con el BORME")
         if "contratos" in t:
             contratos.build(con)  # crea indicadores_def: debe ir primero
             print("- indicadores de contratos")

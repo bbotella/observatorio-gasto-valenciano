@@ -147,6 +147,11 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
 ]
 
 
+def _existe(con: duckdb.DuckDBPyConnection, tabla: str) -> bool:
+    q = "SELECT count(*) FROM duckdb_tables() WHERE table_name = ?"
+    return bool(con.execute(q, [tabla]).fetchone()[0])
+
+
 def build(con: duckdb.DuckDBPyConnection) -> None:
     estudio = P["estudio"]["inicio"]
     con.execute(
@@ -158,7 +163,23 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
         """CREATE OR REPLACE TABLE alertas_contratos (
              contrato_id VARCHAR, indicador VARCHAR, valor DOUBLE, umbral DOUBLE)"""
     )
-    for cod, desc, norma, art, peso, sql in INDICADORES:
+    indicadores = list(INDICADORES)
+    if _existe(con, "cruce_empresas"):
+        from analysis.indicadores import empresas
+
+        empresas.registrar_udf(con)
+        indicadores.append(
+            (
+                "empresa_reciente",
+                "Adjudicatario constituido menos de un año antes de la adjudicación "
+                "(cruce con el BORME por denominación: coincidencia a revisar)",
+                LCSP,
+                "Artículo 65",
+                0.6,
+                empresas.sql_contratos(),
+            )
+        )
+    for cod, desc, norma, art, peso, sql in indicadores:
         con.execute(
             "INSERT INTO indicadores_def VALUES (?, ?, ?, ?, ?)", [cod, desc, norma, art, peso]
         )
