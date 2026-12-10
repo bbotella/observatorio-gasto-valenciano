@@ -64,6 +64,32 @@ def build_presupuestos(con: duckdb.DuckDBPyConnection) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Presupuesto de la Generalitat
+# ---------------------------------------------------------------------------
+def build_presupuesto_gva(con: duckdb.DuckDBPyConnection) -> None:
+    """``presupuesto_gva``: ejecución de la Generalitat en formato largo.
+
+    - 2019-2025: Sindicatura (Cuenta General, por capítulo y por sección) y Hacienda
+      (consolidado), distinguidos por ``fuente``.
+    - 2024-2026: NEFIS (dadesobertes.gva.es), con mayor detalle (programa, concepto).
+    Las fuentes se solapan: no se deben sumar entre sí (filtrar por ``fuente``).
+    """
+    import datetime as dt
+
+    from ingest import gva_ckan, gva_historico
+
+    partes = [gva_historico.cargar_historico(range(2019, dt.date.today().year))]
+    for anio in range(2024, dt.date.today().year + 1):
+        for tipo in ("gasto", "ingreso"):
+            try:
+                partes.append(gva_ckan.cargar_ejecucion_gva(anio, tipo))
+            except Exception as e:  # noqa: BLE001 - un año aún no publicado no debe parar el resto
+                print(f"  (NEFIS {anio} {tipo} no disponible: {type(e).__name__})")
+    df = pl.concat(partes, how="diagonal_relaxed")  # noqa: F841
+    con.execute("CREATE OR REPLACE TABLE presupuesto_gva AS SELECT * FROM df")
+
+
+# ---------------------------------------------------------------------------
 # Contratos (PLACSP)
 # ---------------------------------------------------------------------------
 _CONTRATOS_SQL = """
@@ -375,6 +401,7 @@ def build_legal(con: duckdb.DuckDBPyConnection) -> None:
 ETAPAS = {
     "entidades": build_entidades,
     "presupuestos": build_presupuestos,
+    "presupuesto_gva": build_presupuesto_gva,
     "contratos": build_contratos,
     "subvenciones": build_subvenciones,
     "empresas": build_empresas,
