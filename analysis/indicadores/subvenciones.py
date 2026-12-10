@@ -34,7 +34,8 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "Artículo 22",
         0.5,
         """SELECT id, importe, NULL FROM subvenciones
-           WHERE concesion_directa AND NOT coalesce(nominativa, false)""",
+           WHERE concesion_directa AND NOT coalesce(nominativa, false)
+             AND NOT coalesce(programa_masivo, false)""",
     ),
     (
         "beneficiario_recurrente_directa",
@@ -48,7 +49,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
               FROM (SELECT *, CASE WHEN fecha_concesion >= DATE '{{estudio}}' THEN 'estudio'
                                    ELSE 'linea_base' END AS periodo FROM subvenciones)
               WHERE concesion_directa AND beneficiario_nif IS NOT NULL
-                AND NOT persona_fisica)
+                AND NOT persona_fisica AND NOT coalesce(programa_masivo, false))
             WHERE n >= {RECURRENTE_MIN}""",
     ),
     (
@@ -68,14 +69,14 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         LGS,
         "Artículo 22",
         0.4,
-        # Misma administración: mismo municipio (local) o Generalitat (autonómica).
+        # Misma administración: mismo municipio, misma diputación o la Generalitat.
         """SELECT DISTINCT s.id, NULL, NULL
            FROM subvenciones s
            JOIN adjudicaciones a ON a.adjudicatario_nif = s.beneficiario_nif
            JOIN contratos c ON c.id = a.contrato_id
            WHERE s.concesion_directa AND NOT s.persona_fisica
-             AND ((s.ambito = 'local' AND c.codigo_ine = s.codigo_ine)
-               OR (s.ambito = 'autonomica' AND c.ambito = 'autonomica'))""",
+             AND NOT coalesce(s.programa_masivo, false)
+             AND c.administracion = s.administracion""",
     ),
 ]
 

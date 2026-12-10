@@ -111,17 +111,19 @@ def con():
            beneficiario_nif VARCHAR, persona_fisica BOOLEAN, importe DOUBLE, nivel3 VARCHAR,
            ambito VARCHAR, codigo_ine VARCHAR, concesion_directa BOOLEAN, nominativa BOOLEAN,
            nivel1 VARCHAR, nivel2 VARCHAR, beneficiario_nombre VARCHAR, convocatoria VARCHAR,
-           tipo_convocatoria VARCHAR)"""
+           tipo_convocatoria VARCHAR, programa_masivo BOOLEAN DEFAULT false,
+           dana BOOLEAN DEFAULT false, administracion VARCHAR)"""
     )
     for r in CASOS:
         c.execute(
-            "INSERT INTO subvenciones VALUES (?,?,?,?,?,?,?,?,?,?,?, NULL, NULL, 'n', 'c', 't')",
-            list(r),
+            "INSERT INTO subvenciones VALUES (?,?,?,?,?,?,?,?,?,?,?, NULL, NULL, 'n', 'c', 't',"
+            " false, false, coalesce(?, 'GVA'))",
+            [*r, r[8]],
         )
     # B11111111 también es contratista del municipio 46001; B33333333 no.
     c.execute(
         """CREATE TABLE contratos AS SELECT 'c1' AS id, '46001' AS codigo_ine,
-           'local' AS ambito"""
+           'local' AS ambito, '46001' AS administracion"""
     )
     c.execute(
         """CREATE TABLE adjudicaciones AS SELECT 'c1' AS contrato_id,

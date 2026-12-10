@@ -20,6 +20,13 @@ RAW = ROOT / "data" / "raw"
 DB_PATH = ROOT / "data" / "warehouse.duckdb"
 
 
+def ejecutar_script(con: duckdb.DuckDBPyConnection, sql: str) -> None:
+    """Ejecuta un script SQL sentencia a sentencia para que cualquier error se propague
+    (con varias sentencias en un solo ``execute`` algunos errores pasan inadvertidos)."""
+    for stmt in con.extract_statements(sql):
+        con.execute(stmt)
+
+
 def connect(path: Path = DB_PATH, read_only: bool = False) -> duckdb.DuckDBPyConnection:
     path.parent.mkdir(parents=True, exist_ok=True)
     return duckdb.connect(str(path), read_only=read_only)
@@ -33,6 +40,7 @@ def build_entidades(con: duckdb.DuckDBPyConnection) -> None:
 
     ent = hacienda_eell.entidades_cv()  # noqa: F841 - usado por DuckDB
     con.execute("CREATE OR REPLACE TABLE entidades AS SELECT * FROM ent")
+    _nombre_clave(con)
 
 
 # ---------------------------------------------------------------------------
@@ -135,6 +143,32 @@ DROP TABLE contratos_raw;
 -- Vinculación órgano -> municipio por NIF del ayuntamiento (P + provincia + municipio...).
 ALTER TABLE contratos ADD COLUMN codigo_ine VARCHAR;
 UPDATE contratos c SET codigo_ine = e.codigo_ine FROM entidades e WHERE c.organo_nif = e.nif;
+
+-- Organismos autónomos y entes municipales: en la jerarquía de PLACSP el municipio es el
+-- nivel inmediatamente anterior a 'Ayuntamientos' ([Ente, Municipio, Ayuntamientos,
+-- Provincia, ...]). No se usan otros niveles: la provincia se llama igual que la capital.
+UPDATE contratos c SET codigo_ine = m.codigo_ine
+FROM (SELECT id, organo_jerarquia[list_position(organo_jerarquia, 'Ayuntamientos') - 1] AS nivel
+      FROM contratos
+      WHERE codigo_ine IS NULL AND ambito = 'local'
+        AND list_position(organo_jerarquia, 'Ayuntamientos') > 1) j
+JOIN municipio_claves m ON m.k = nombre_clave(j.nivel)
+WHERE c.id = j.id AND c.codigo_ine IS NULL;
+
+-- Administración a la que pertenece el órgano (clave común con subvenciones):
+-- código INE del municipio, DIPPP para las diputaciones o GVA.
+ALTER TABLE contratos ADD COLUMN administracion VARCHAR;
+UPDATE contratos SET administracion = CASE
+    WHEN organo_dir3 IN ('L02000003', 'L02000012', 'L02000046')
+      THEN 'DIP' || substr(organo_dir3, 8, 2)
+    WHEN len(list_filter(organo_jerarquia, lambda x: x LIKE 'Diputación Provincial de%')) > 0
+      THEN 'DIP' || CASE
+          WHEN list_contains(organo_jerarquia, 'Diputación Provincial de Alicante') THEN '03'
+          WHEN list_contains(organo_jerarquia, 'Diputación Provincial de Castellón') THEN '12'
+          ELSE '46' END
+    WHEN codigo_ine IS NOT NULL THEN codigo_ine
+    WHEN ambito = 'autonomica' THEN 'GVA'
+END;
 """
 
 
@@ -143,7 +177,7 @@ def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
     if not files:
         print("  (sin extractos PLACSP)")
         return
-    con.execute(_CONTRATOS_SQL.format(files=files))
+    ejecutar_script(con, _CONTRATOS_SQL.format(files=files))
 
 
 # ---------------------------------------------------------------------------
@@ -173,20 +207,42 @@ SELECT DISTINCT ON (s.id)
 FROM read_json({files}, format='newline_delimited', union_by_name=true, sample_size=-1) s
 LEFT JOIN convocatorias c ON c.num_convocatoria::VARCHAR = s.num_convocatoria::VARCHAR;
 
+-- Programas masivos (líneas regladas con miles de beneficiarios: PAC, bonos, DANA…) y
+-- ayudas vinculadas a la DANA de octubre de 2024, para analizarlos por separado.
+ALTER TABLE subvenciones ADD COLUMN programa_masivo BOOLEAN;
+ALTER TABLE subvenciones ADD COLUMN dana BOOLEAN;
+UPDATE subvenciones s SET programa_masivo = coalesce(m.n >= {masivo}, false),
+    dana = regexp_matches(upper(strip_accents(coalesce(s.convocatoria, ''))),
+                          '\bDANA\b|CODANA|INUNDACI|DEPRESION AISLADA')
+FROM (SELECT num_convocatoria, count(*) AS n FROM subvenciones GROUP BY 1) m
+WHERE m.num_convocatoria IS NOT DISTINCT FROM s.num_convocatoria;
+
 -- Municipio de la entidad local concedente (nivel2 = nombre del municipio en mayúsculas).
 ALTER TABLE subvenciones ADD COLUMN codigo_ine VARCHAR;
-UPDATE subvenciones s SET codigo_ine = e.codigo_ine
-FROM (SELECT codigo_ine, nombre_clave(nombre) AS k FROM entidades) e
-WHERE s.ambito = 'local' AND nombre_clave(s.nivel2) = e.k;
+UPDATE subvenciones s SET codigo_ine = m.codigo_ine
+FROM (SELECT DISTINCT nivel2, unnest(string_split(nivel2, '/')) AS parte
+      FROM subvenciones WHERE ambito = 'local') p
+JOIN municipio_claves m ON m.k = nombre_clave(p.parte)
+WHERE s.ambito = 'local' AND s.nivel2 = p.nivel2;
+
+ALTER TABLE subvenciones ADD COLUMN administracion VARCHAR;
+UPDATE subvenciones SET administracion = CASE
+    WHEN upper(strip_accents(nivel2)) LIKE 'DIPUTACION%ALICANTE%' THEN 'DIP03'
+    WHEN upper(strip_accents(nivel2)) LIKE 'DIPUTACION%CASTELL%' THEN 'DIP12'
+    WHEN upper(strip_accents(nivel2)) LIKE 'DIPUTACION%VALENCIA%' THEN 'DIP46'
+    WHEN codigo_ine IS NOT NULL THEN codigo_ine
+    WHEN ambito = 'autonomica' THEN 'GVA'
+END;
 """
 
 
 def _nombre_clave(con: duckdb.DuckDBPyConnection) -> None:
-    """Macro SQL que normaliza nombres de municipio: sin tildes, mayúsculas, sin
-    artículo pospuesto ("Atzúbia, l'" -> "L'ATZUBIA") y sin dobles denominaciones."""
+    """Macro ``nombre_clave`` (un nombre: sin tildes, mayúsculas, con el artículo pospuesto
+    al principio: "Vila Joiosa, la" -> "LA VILA JOIOSA") y tabla ``municipio_claves`` con
+    todas las variantes de cada municipio (las dos lenguas, en el INE y en el DIR3)."""
     con.execute(
         r"""CREATE OR REPLACE MACRO nombre_clave(s) AS (
-            WITH t AS (SELECT upper(strip_accents(trim(split_part(s, '/', 1)))) AS u)
+            WITH t AS (SELECT upper(strip_accents(trim(s))) AS u)
             SELECT CASE
                 WHEN regexp_matches(u, ',\s*(EL|LA|LOS|LAS|L''|ELS|LES)$')
                 THEN regexp_extract(u, ',\s*(EL|LA|LOS|LAS|L''|ELS|LES)$', 1)
@@ -194,6 +250,18 @@ def _nombre_clave(con: duckdb.DuckDBPyConnection) -> None:
                      || regexp_replace(u, ',\s*(EL|LA|LOS|LAS|L''|ELS|LES)$', '')
                 ELSE u END FROM t)"""
     )
+    con.execute(
+        r"""CREATE OR REPLACE TABLE municipio_claves AS
+            SELECT DISTINCT codigo_ine, nombre_clave(parte) AS k FROM (
+                SELECT codigo_ine, unnest(string_split(nombre, '/')) AS parte FROM entidades
+                UNION ALL
+                SELECT codigo_ine, unnest(string_split(
+                    regexp_replace(nombre_dir3, '^Ayuntamiento de ', '', 'i'), '/'))
+                FROM entidades WHERE nombre_dir3 IS NOT NULL)"""
+    )
+
+
+PROGRAMA_MASIVO_MIN = 1000  # concesiones por convocatoria
 
 
 def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
@@ -203,7 +271,9 @@ def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
         print("  (sin concesiones o sin detalles de convocatorias BDNS)")
         return
     _nombre_clave(con)
-    con.execute(_SUBVENCIONES_SQL.format(files=files, detalles=detalles))
+    ejecutar_script(
+        con, _SUBVENCIONES_SQL.format(files=files, detalles=detalles, masivo=PROGRAMA_MASIVO_MIN)
+    )
 
 
 # ---------------------------------------------------------------------------
