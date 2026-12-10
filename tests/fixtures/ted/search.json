@@ -1,0 +1,1166 @@
+{
+ "notices": [
+  {
+   "notice-type": "can-standard",
+   "contract-conclusion-date": [
+    "2024-05-30+02:00"
+   ],
+   "publication-number": "324322-2024",
+   "contract-framework-agreement": [
+    false
+   ],
+   "result-value-notice": "5488765.87",
+   "winner-country": [
+    "ESP"
+   ],
+   "main-classification-proc": [
+    "45215222"
+   ],
+   "internal-identifier-lot": [
+    "04101/2023/180-O"
+   ],
+   "result-lot-identifier": [
+    "LOT-0000"
+   ],
+   "procedure-identifier": "96ffdf80-fe6d-4eae-8749-132bd2fbe659",
+   "buyer-country-sub": [
+    "ES523"
+   ],
+   "total-value": 5488765.87,
+   "winner-identifier": [
+    "B98982333"
+   ],
+   "BT-759-LotResult": [
+    "7",
+    "16"
+   ],
+   "ojs-number": "106/2024",
+   "publication-date": "2024-06-03Z",
+   "winner-decision-date": [
+    "2024-04-26+02:00"
+   ],
+   "links": {
+    "xml": {
+     "MUL": "https://ted.europa.eu/en/notice/324322-2024/xml"
+    },
+    "pdf": {
+     "BUL": "https://ted.europa.eu/bg/notice/324322-2024/pdf",
+     "SPA": "https://ted.europa.eu/es/notice/324322-2024/pdf",
+     "CES": "https://ted.europa.eu/cs/notice/324322-2024/pdf",
+     "DAN": "https://ted.europa.eu/da/notice/324322-2024/pdf",
+     "DEU": "https://ted.europa.eu/de/notice/324322-2024/pdf",
+     "EST": "https://ted.europa.eu/et/notice/324322-2024/pdf",
+     "ELL": "https://ted.europa.eu/el/notice/324322-2024/pdf",
+     "ENG": "https://ted.europa.eu/en/notice/324322-2024/pdf",
+     "FRA": "https://ted.europa.eu/fr/notice/324322-2024/pdf",
+     "GLE": "https://ted.europa.eu/ga/notice/324322-2024/pdf",
+     "HRV": "https://ted.europa.eu/hr/notice/324322-2024/pdf",
+     "ITA": "https://ted.europa.eu/it/notice/324322-2024/pdf",
+     "LAV": "https://ted.europa.eu/lv/notice/324322-2024/pdf",
+     "LIT": "https://ted.europa.eu/lt/notice/324322-2024/pdf",
+     "HUN": "https://ted.europa.eu/hu/notice/324322-2024/pdf",
+     "MLT": "https://ted.europa.eu/mt/notice/324322-2024/pdf",
+     "NLD": "https://ted.europa.eu/nl/notice/324322-2024/pdf",
+     "POL": "https://ted.europa.eu/pl/notice/324322-2024/pdf",
+     "POR": "https://ted.europa.eu/pt/notice/324322-2024/pdf",
+     "RON": "https://ted.europa.eu/ro/notice/324322-2024/pdf",
+     "SLK": "https://ted.europa.eu/sk/notice/324322-2024/pdf",
+     "SLV": "https://ted.europa.eu/sl/notice/324322-2024/pdf",
+     "FIN": "https://ted.europa.eu/fi/notice/324322-2024/pdf",
+     "SWE": "https://ted.europa.eu/sv/notice/324322-2024/pdf"
+    },
+    "pdfs": {
+     "SPA": "https://ted.europa.eu/es/notice/324322-2024/pdfs"
+    },
+    "html": {
+     "BUL": "https://ted.europa.eu/bg/notice/-/detail/324322-2024",
+     "SPA": "https://ted.europa.eu/es/notice/-/detail/324322-2024",
+     "CES": "https://ted.europa.eu/cs/notice/-/detail/324322-2024",
+     "DAN": "https://ted.europa.eu/da/notice/-/detail/324322-2024",
+     "DEU": "https://ted.europa.eu/de/notice/-/detail/324322-2024",
+     "EST": "https://ted.europa.eu/et/notice/-/detail/324322-2024",
+     "ELL": "https://ted.europa.eu/el/notice/-/detail/324322-2024",
+     "ENG": "https://ted.europa.eu/en/notice/-/detail/324322-2024",
+     "FRA": "https://ted.europa.eu/fr/notice/-/detail/324322-2024",
+     "GLE": "https://ted.europa.eu/ga/notice/-/detail/324322-2024",
+     "HRV": "https://ted.europa.eu/hr/notice/-/detail/324322-2024",
+     "ITA": "https://ted.europa.eu/it/notice/-/detail/324322-2024",
+     "LAV": "https://ted.europa.eu/lv/notice/-/detail/324322-2024",
+     "LIT": "https://ted.europa.eu/lt/notice/-/detail/324322-2024",
+     "HUN": "https://ted.europa.eu/hu/notice/-/detail/324322-2024",
+     "MLT": "https://ted.europa.eu/mt/notice/-/detail/324322-2024",
+     "NLD": "https://ted.europa.eu/nl/notice/-/detail/324322-2024",
+     "POL": "https://ted.europa.eu/pl/notice/-/detail/324322-2024",
+     "POR": "https://ted.europa.eu/pt/notice/-/detail/324322-2024",
+     "RON": "https://ted.europa.eu/ro/notice/-/detail/324322-2024",
+     "SLK": "https://ted.europa.eu/sk/notice/-/detail/324322-2024",
+     "SLV": "https://ted.europa.eu/sl/notice/-/detail/324322-2024",
+     "FIN": "https://ted.europa.eu/fi/notice/-/detail/324322-2024",
+     "SWE": "https://ted.europa.eu/sv/notice/-/detail/324322-2024"
+    },
+    "htmlDirect": {
+     "BUL": "https://ted.europa.eu/bg/notice/324322-2024/html",
+     "SPA": "https://ted.europa.eu/es/notice/324322-2024/html",
+     "CES": "https://ted.europa.eu/cs/notice/324322-2024/html",
+     "DAN": "https://ted.europa.eu/da/notice/324322-2024/html",
+     "DEU": "https://ted.europa.eu/de/notice/324322-2024/html",
+     "EST": "https://ted.europa.eu/et/notice/324322-2024/html",
+     "ELL": "https://ted.europa.eu/el/notice/324322-2024/html",
+     "ENG": "https://ted.europa.eu/en/notice/324322-2024/html",
+     "FRA": "https://ted.europa.eu/fr/notice/324322-2024/html",
+     "GLE": "https://ted.europa.eu/ga/notice/324322-2024/html",
+     "HRV": "https://ted.europa.eu/hr/notice/324322-2024/html",
+     "ITA": "https://ted.europa.eu/it/notice/324322-2024/html",
+     "LAV": "https://ted.europa.eu/lv/notice/324322-2024/html",
+     "LIT": "https://ted.europa.eu/lt/notice/324322-2024/html",
+     "HUN": "https://ted.europa.eu/hu/notice/324322-2024/html",
+     "MLT": "https://ted.europa.eu/mt/notice/324322-2024/html",
+     "NLD": "https://ted.europa.eu/nl/notice/324322-2024/html",
+     "POL": "https://ted.europa.eu/pl/notice/324322-2024/html",
+     "POR": "https://ted.europa.eu/pt/notice/324322-2024/html",
+     "RON": "https://ted.europa.eu/ro/notice/324322-2024/html",
+     "SLK": "https://ted.europa.eu/sk/notice/324322-2024/html",
+     "SLV": "https://ted.europa.eu/sl/notice/324322-2024/html",
+     "FIN": "https://ted.europa.eu/fi/notice/324322-2024/html",
+     "SWE": "https://ted.europa.eu/sv/notice/324322-2024/html"
+    }
+   },
+   "contract-nature-main-proc": "works",
+   "identifier-lot": [
+    "LOT-0000"
+   ],
+   "buyer-city": {
+    "mul": [
+     "València"
+    ]
+   },
+   "notice-identifier": "556e082f-b012-41ef-b486-61893c4bf900",
+   "place-of-performance": [
+    "ES523",
+    "ESP"
+   ],
+   "title-proc": {
+    "spa": "Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-"
+   },
+   "dispatch-date": "2024-05-31+02:00",
+   "framework-agreement-lot": [
+    "none"
+   ],
+   "buyer-legal-type": [
+    "la"
+   ],
+   "total-value-cur": [
+    "EUR"
+   ],
+   "winner-size": [
+    "sme"
+   ],
+   "main-activity": [
+    "gen-pub"
+   ],
+   "buyer-country": [
+    "ESP"
+   ],
+   "BT-760-LotResult": [
+    "t-sme",
+    "tenders"
+   ],
+   "tender-value": [
+    "6641406.7"
+   ],
+   "tender-value-highest": [
+    "6132081.43"
+   ],
+   "procedure-type": "open",
+   "NC": [
+    "works",
+    "works"
+   ],
+   "tender-value-lowest": [
+    "4999674.01"
+   ],
+   "classification-cpv": [
+    "45215222",
+    "45215222"
+   ],
+   "buyer-name": {
+    "spa": [
+     "Junta de Gobierno del Ajuntament de València"
+    ]
+   },
+   "winner-name": {
+    "spa": [
+     "ECSA OBRA PÚBLICA Y CIVIL S.L."
+    ]
+   },
+   "notice-title": {
+    "hun": "Spanyolország – Hatósági központ, középületek kivitelezése – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "lav": "Spānija – Sabiedriskā centra celtniecības darbi – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "swe": "Spanien – Byggnation av kommunalhus – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "gle": "An Spáinn – Civic centre construction work – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "ell": "Ισπανία – Κατασκευαστικές εργασίες για δημοτικά κέντρα – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "spa": "España – Trabajos de construcción de centros cívicos – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "est": "Hispaania – Piirkondlike administratiiv- ja kultuurikeskuste ehitustööd – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "nld": "Spanje – Bouwen van bestuurscentrum – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "fin": "Espanja – Hallinto- ja kulttuurikeskusten rakennustyöt – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "pol": "Hiszpania – Roboty budowlane w zakresie ośrodków społecznych – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "hrv": "Španjolska – Građevinski radovi na upravnom centru – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "ces": "Španělsko – Výstavba společenských, správních a kulturních center – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "dan": "Spanien – Opførelse af rådhuse m.v. – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "ron": "Spania – Lucrări de construcţii de centre civice – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "por": "Espanha – Construção de centro administrativo – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "slk": "Španielsko – Stavebné práce na správnych strediskách – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "fra": "Espagne – Travaux de construction de centres administratifs – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "mlt": "Spanja – Xogħol ta' kostruzzjoni ta' ċentri ċiviċi – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "deu": "Spanien – Bau von Behördenzentren – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "lit": "Ispanija – Miesto administracinių centrų statybos darbai – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "ita": "Spagna – Lavori di costruzione di centri civici – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "bul": "Иcпaния – Строителни и монтажни работи по общо изграждане на обществени центрове – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "slv": "Španija – Gradbena dela na upravnem centru – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-",
+    "eng": "Spain – Civic centre construction work – Obras para la ejecución del Proyecto básico y de ejecución para la construcción de un Centro Sociocultural y Urbanización en la parcela M-14.2. del barrio de Malilla.-"
+   },
+   "tender-lot-identifier": [
+    "LOT-0000"
+   ],
+   "form-type": "result",
+   "internal-identifier-proc": "04101/2023/180-O",
+   "buyer-identifier": [
+    "31011480144908",
+    "P4625200C"
+   ]
+  },
+  {
+   "notice-type": "can-social",
+   "contract-conclusion-date": [
+    "2024-05-31+02:00",
+    "2024-05-31+02:00",
+    "2024-05-31+02:00"
+   ],
+   "publication-number": "331544-2024",
+   "contract-framework-agreement": [
+    false,
+    false,
+    false
+   ],
+   "result-value-notice": "1500000",
+   "winner-country": [
+    "ESP",
+    "ESP",
+    "ESP"
+   ],
+   "main-classification-proc": [
+    "85100000"
+   ],
+   "internal-identifier-lot": [
+    "1",
+    "3",
+    "6"
+   ],
+   "result-lot-identifier": [
+    "LOT-0001",
+    "LOT-0003",
+    "LOT-0006"
+   ],
+   "procedure-identifier": "6a3f2743-5e40-4638-be3e-fe35a32191ff",
+   "buyer-country-sub": [
+    "ES300"
+   ],
+   "total-value": 1500000,
+   "winner-identifier": [
+    "B87324844",
+    "Q2866001G",
+    "B97338552"
+   ],
+   "BT-759-LotResult": [
+    "1",
+    "4",
+    "0",
+    "2",
+    "0",
+    "1"
+   ],
+   "ojs-number": "108/2024",
+   "publication-date": "2024-06-05Z",
+   "winner-decision-date": [
+    "2024-04-24+02:00",
+    "2024-04-24+02:00",
+    "2024-04-24+02:00"
+   ],
+   "links": {
+    "xml": {
+     "MUL": "https://ted.europa.eu/en/notice/331544-2024/xml"
+    },
+    "pdf": {
+     "BUL": "https://ted.europa.eu/bg/notice/331544-2024/pdf",
+     "SPA": "https://ted.europa.eu/es/notice/331544-2024/pdf",
+     "CES": "https://ted.europa.eu/cs/notice/331544-2024/pdf",
+     "DAN": "https://ted.europa.eu/da/notice/331544-2024/pdf",
+     "DEU": "https://ted.europa.eu/de/notice/331544-2024/pdf",
+     "EST": "https://ted.europa.eu/et/notice/331544-2024/pdf",
+     "ELL": "https://ted.europa.eu/el/notice/331544-2024/pdf",
+     "ENG": "https://ted.europa.eu/en/notice/331544-2024/pdf",
+     "FRA": "https://ted.europa.eu/fr/notice/331544-2024/pdf",
+     "GLE": "https://ted.europa.eu/ga/notice/331544-2024/pdf",
+     "HRV": "https://ted.europa.eu/hr/notice/331544-2024/pdf",
+     "ITA": "https://ted.europa.eu/it/notice/331544-2024/pdf",
+     "LAV": "https://ted.europa.eu/lv/notice/331544-2024/pdf",
+     "LIT": "https://ted.europa.eu/lt/notice/331544-2024/pdf",
+     "HUN": "https://ted.europa.eu/hu/notice/331544-2024/pdf",
+     "MLT": "https://ted.europa.eu/mt/notice/331544-2024/pdf",
+     "NLD": "https://ted.europa.eu/nl/notice/331544-2024/pdf",
+     "POL": "https://ted.europa.eu/pl/notice/331544-2024/pdf",
+     "POR": "https://ted.europa.eu/pt/notice/331544-2024/pdf",
+     "RON": "https://ted.europa.eu/ro/notice/331544-2024/pdf",
+     "SLK": "https://ted.europa.eu/sk/notice/331544-2024/pdf",
+     "SLV": "https://ted.europa.eu/sl/notice/331544-2024/pdf",
+     "FIN": "https://ted.europa.eu/fi/notice/331544-2024/pdf",
+     "SWE": "https://ted.europa.eu/sv/notice/331544-2024/pdf"
+    },
+    "pdfs": {
+     "SPA": "https://ted.europa.eu/es/notice/331544-2024/pdfs"
+    },
+    "html": {
+     "BUL": "https://ted.europa.eu/bg/notice/-/detail/331544-2024",
+     "SPA": "https://ted.europa.eu/es/notice/-/detail/331544-2024",
+     "CES": "https://ted.europa.eu/cs/notice/-/detail/331544-2024",
+     "DAN": "https://ted.europa.eu/da/notice/-/detail/331544-2024",
+     "DEU": "https://ted.europa.eu/de/notice/-/detail/331544-2024",
+     "EST": "https://ted.europa.eu/et/notice/-/detail/331544-2024",
+     "ELL": "https://ted.europa.eu/el/notice/-/detail/331544-2024",
+     "ENG": "https://ted.europa.eu/en/notice/-/detail/331544-2024",
+     "FRA": "https://ted.europa.eu/fr/notice/-/detail/331544-2024",
+     "GLE": "https://ted.europa.eu/ga/notice/-/detail/331544-2024",
+     "HRV": "https://ted.europa.eu/hr/notice/-/detail/331544-2024",
+     "ITA": "https://ted.europa.eu/it/notice/-/detail/331544-2024",
+     "LAV": "https://ted.europa.eu/lv/notice/-/detail/331544-2024",
+     "LIT": "https://ted.europa.eu/lt/notice/-/detail/331544-2024",
+     "HUN": "https://ted.europa.eu/hu/notice/-/detail/331544-2024",
+     "MLT": "https://ted.europa.eu/mt/notice/-/detail/331544-2024",
+     "NLD": "https://ted.europa.eu/nl/notice/-/detail/331544-2024",
+     "POL": "https://ted.europa.eu/pl/notice/-/detail/331544-2024",
+     "POR": "https://ted.europa.eu/pt/notice/-/detail/331544-2024",
+     "RON": "https://ted.europa.eu/ro/notice/-/detail/331544-2024",
+     "SLK": "https://ted.europa.eu/sk/notice/-/detail/331544-2024",
+     "SLV": "https://ted.europa.eu/sl/notice/-/detail/331544-2024",
+     "FIN": "https://ted.europa.eu/fi/notice/-/detail/331544-2024",
+     "SWE": "https://ted.europa.eu/sv/notice/-/detail/331544-2024"
+    },
+    "htmlDirect": {
+     "BUL": "https://ted.europa.eu/bg/notice/331544-2024/html",
+     "SPA": "https://ted.europa.eu/es/notice/331544-2024/html",
+     "CES": "https://ted.europa.eu/cs/notice/331544-2024/html",
+     "DAN": "https://ted.europa.eu/da/notice/331544-2024/html",
+     "DEU": "https://ted.europa.eu/de/notice/331544-2024/html",
+     "EST": "https://ted.europa.eu/et/notice/331544-2024/html",
+     "ELL": "https://ted.europa.eu/el/notice/331544-2024/html",
+     "ENG": "https://ted.europa.eu/en/notice/331544-2024/html",
+     "FRA": "https://ted.europa.eu/fr/notice/331544-2024/html",
+     "GLE": "https://ted.europa.eu/ga/notice/331544-2024/html",
+     "HRV": "https://ted.europa.eu/hr/notice/331544-2024/html",
+     "ITA": "https://ted.europa.eu/it/notice/331544-2024/html",
+     "LAV": "https://ted.europa.eu/lv/notice/331544-2024/html",
+     "LIT": "https://ted.europa.eu/lt/notice/331544-2024/html",
+     "HUN": "https://ted.europa.eu/hu/notice/331544-2024/html",
+     "MLT": "https://ted.europa.eu/mt/notice/331544-2024/html",
+     "NLD": "https://ted.europa.eu/nl/notice/331544-2024/html",
+     "POL": "https://ted.europa.eu/pl/notice/331544-2024/html",
+     "POR": "https://ted.europa.eu/pt/notice/331544-2024/html",
+     "RON": "https://ted.europa.eu/ro/notice/331544-2024/html",
+     "SLK": "https://ted.europa.eu/sk/notice/331544-2024/html",
+     "SLV": "https://ted.europa.eu/sl/notice/331544-2024/html",
+     "FIN": "https://ted.europa.eu/fi/notice/331544-2024/html",
+     "SWE": "https://ted.europa.eu/sv/notice/331544-2024/html"
+    }
+   },
+   "contract-nature-main-proc": "services",
+   "identifier-lot": [
+    "LOT-0001",
+    "LOT-0003",
+    "LOT-0006"
+   ],
+   "buyer-city": {
+    "mul": [
+     "Madrid"
+    ]
+   },
+   "notice-identifier": "d7b82374-e33c-4b75-9f0e-153d69beb40c",
+   "place-of-performance": [
+    "ES521",
+    "ES618",
+    "ESP",
+    "ESP",
+    "ESP"
+   ],
+   "title-proc": {
+    "spa": "Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas"
+   },
+   "estimated-value-lot": [
+    "1250000",
+    "1250000",
+    "1250000"
+   ],
+   "dispatch-date": "2024-06-04+02:00",
+   "buyer-legal-type": [
+    "body-pl-cga"
+   ],
+   "total-value-cur": [
+    "EUR"
+   ],
+   "winner-size": [
+    "large",
+    "large",
+    "large"
+   ],
+   "main-activity": [
+    "health"
+   ],
+   "buyer-country": [
+    "ESP"
+   ],
+   "BT-760-LotResult": [
+    "t-sme",
+    "tenders",
+    "t-sme",
+    "tenders",
+    "t-sme",
+    "tenders"
+   ],
+   "tender-value": [
+    "500000",
+    "500000",
+    "500000"
+   ],
+   "procedure-type": "open",
+   "NC": [
+    "services",
+    "services",
+    "services",
+    "services"
+   ],
+   "classification-cpv": [
+    "85100000",
+    "85110000",
+    "85111000",
+    "85121270",
+    "85142100",
+    "85312500",
+    "85100000",
+    "85100000",
+    "85100000",
+    "85110000",
+    "85111000",
+    "85121270",
+    "85142100",
+    "85312500",
+    "85110000",
+    "85111000",
+    "85121270",
+    "85142100",
+    "85312500",
+    "85110000",
+    "85111000",
+    "85121270",
+    "85142100",
+    "85312500"
+   ],
+   "buyer-name": {
+    "spa": [
+     "Gerencia de Fraternidad Muprespa - Mútua Colaboradora con la Seguridad Social nº 275"
+    ]
+   },
+   "winner-name": {
+    "spa": [
+     "IDCQ HOSPITALES Y SANIDAD, S.L.U.",
+     "Cruz Roja Española, Hospital de Córdoba",
+     "GESNISA SEVILLA, S.L.U."
+    ]
+   },
+   "notice-title": {
+    "hun": "Spanyolország – Egészségügyi szolgáltatások – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "lav": "Spānija – Veselības pakalpojumi – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "swe": "Spanien – Hälsovårdstjänster – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "gle": "An Spáinn – Health services – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "ell": "Ισπανία – Υγειονομικές υπηρεσίες – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "spa": "España – Servicios de salud – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "est": "Hispaania – Tervishoiuteenused – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "nld": "Spanje – Gezondheidsdiensten – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "fin": "Espanja – Terveyspalvelut – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "pol": "Hiszpania – Usługi ochrony zdrowia – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "hrv": "Španjolska – Usluge u području zdravstva – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "ces": "Španělsko – Zdravotnické zabezpečení – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "dan": "Spanien – Tjenesteydelser inden for sundhedsvæsenet – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "ron": "Spania – Servicii de sănătate – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "por": "Espanha – Serviços de saúde – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "slk": "Španielsko – Zdravotnícke služby – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "fra": "Espagne – Services de santé – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "mlt": "Spanja – Servizzi tas-saħħa – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "deu": "Spanien – Dienstleistungen des Gesundheitswesens – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "lit": "Ispanija – Sveikatos priežiūros paslaugos – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "ita": "Spagna – Servizi sanitari – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "bul": "Иcпaния – Услуги на здравеопазването – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "slv": "Španija – Zdravstvene storitve – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas",
+    "eng": "Spain – Health services – Contratación del servicio de asistencia sanitaria y recuperadora en centros especializados en rehabilitación neurológica, en régimen de hospitalización, a pacientes con lesiones neurológicas adquiridas"
+   },
+   "tender-lot-identifier": [
+    "LOT-0001",
+    "LOT-0003",
+    "LOT-0006"
+   ],
+   "form-type": "result",
+   "internal-identifier-proc": "PIC2023_30060",
+   "buyer-identifier": [
+    "50314010057221",
+    "G82287228"
+   ]
+  },
+  {
+   "deadline-receipt-tender-date-lot": [
+    "2024-07-16+02:00"
+   ],
+   "notice-type": "cn-standard",
+   "publication-number": "324301-2024",
+   "main-classification-proc": [
+    "32421000"
+   ],
+   "internal-identifier-lot": [
+    "EUIPO/2024/OP/0017"
+   ],
+   "procedure-identifier": "3c73d1f4-bd1f-4f8e-8fc0-74eafe9c81f1",
+   "buyer-country-sub": [
+    "ES521"
+   ],
+   "total-value": 1200000,
+   "ojs-number": "106/2024",
+   "publication-date": "2024-06-03Z",
+   "estimated-value-proc": "1200000",
+   "links": {
+    "xml": {
+     "MUL": "https://ted.europa.eu/en/notice/324301-2024/xml"
+    },
+    "pdf": {
+     "BUL": "https://ted.europa.eu/bg/notice/324301-2024/pdf",
+     "SPA": "https://ted.europa.eu/es/notice/324301-2024/pdf",
+     "CES": "https://ted.europa.eu/cs/notice/324301-2024/pdf",
+     "DAN": "https://ted.europa.eu/da/notice/324301-2024/pdf",
+     "DEU": "https://ted.europa.eu/de/notice/324301-2024/pdf",
+     "EST": "https://ted.europa.eu/et/notice/324301-2024/pdf",
+     "ELL": "https://ted.europa.eu/el/notice/324301-2024/pdf",
+     "ENG": "https://ted.europa.eu/en/notice/324301-2024/pdf",
+     "FRA": "https://ted.europa.eu/fr/notice/324301-2024/pdf",
+     "GLE": "https://ted.europa.eu/ga/notice/324301-2024/pdf",
+     "HRV": "https://ted.europa.eu/hr/notice/324301-2024/pdf",
+     "ITA": "https://ted.europa.eu/it/notice/324301-2024/pdf",
+     "LAV": "https://ted.europa.eu/lv/notice/324301-2024/pdf",
+     "LIT": "https://ted.europa.eu/lt/notice/324301-2024/pdf",
+     "HUN": "https://ted.europa.eu/hu/notice/324301-2024/pdf",
+     "MLT": "https://ted.europa.eu/mt/notice/324301-2024/pdf",
+     "NLD": "https://ted.europa.eu/nl/notice/324301-2024/pdf",
+     "POL": "https://ted.europa.eu/pl/notice/324301-2024/pdf",
+     "POR": "https://ted.europa.eu/pt/notice/324301-2024/pdf",
+     "RON": "https://ted.europa.eu/ro/notice/324301-2024/pdf",
+     "SLK": "https://ted.europa.eu/sk/notice/324301-2024/pdf",
+     "SLV": "https://ted.europa.eu/sl/notice/324301-2024/pdf",
+     "FIN": "https://ted.europa.eu/fi/notice/324301-2024/pdf",
+     "SWE": "https://ted.europa.eu/sv/notice/324301-2024/pdf"
+    },
+    "pdfs": {
+     "SPA": "https://ted.europa.eu/es/notice/324301-2024/pdfs"
+    },
+    "html": {
+     "BUL": "https://ted.europa.eu/bg/notice/-/detail/324301-2024",
+     "SPA": "https://ted.europa.eu/es/notice/-/detail/324301-2024",
+     "CES": "https://ted.europa.eu/cs/notice/-/detail/324301-2024",
+     "DAN": "https://ted.europa.eu/da/notice/-/detail/324301-2024",
+     "DEU": "https://ted.europa.eu/de/notice/-/detail/324301-2024",
+     "EST": "https://ted.europa.eu/et/notice/-/detail/324301-2024",
+     "ELL": "https://ted.europa.eu/el/notice/-/detail/324301-2024",
+     "ENG": "https://ted.europa.eu/en/notice/-/detail/324301-2024",
+     "FRA": "https://ted.europa.eu/fr/notice/-/detail/324301-2024",
+     "GLE": "https://ted.europa.eu/ga/notice/-/detail/324301-2024",
+     "HRV": "https://ted.europa.eu/hr/notice/-/detail/324301-2024",
+     "ITA": "https://ted.europa.eu/it/notice/-/detail/324301-2024",
+     "LAV": "https://ted.europa.eu/lv/notice/-/detail/324301-2024",
+     "LIT": "https://ted.europa.eu/lt/notice/-/detail/324301-2024",
+     "HUN": "https://ted.europa.eu/hu/notice/-/detail/324301-2024",
+     "MLT": "https://ted.europa.eu/mt/notice/-/detail/324301-2024",
+     "NLD": "https://ted.europa.eu/nl/notice/-/detail/324301-2024",
+     "POL": "https://ted.europa.eu/pl/notice/-/detail/324301-2024",
+     "POR": "https://ted.europa.eu/pt/notice/-/detail/324301-2024",
+     "RON": "https://ted.europa.eu/ro/notice/-/detail/324301-2024",
+     "SLK": "https://ted.europa.eu/sk/notice/-/detail/324301-2024",
+     "SLV": "https://ted.europa.eu/sl/notice/-/detail/324301-2024",
+     "FIN": "https://ted.europa.eu/fi/notice/-/detail/324301-2024",
+     "SWE": "https://ted.europa.eu/sv/notice/-/detail/324301-2024"
+    },
+    "htmlDirect": {
+     "BUL": "https://ted.europa.eu/bg/notice/324301-2024/html",
+     "SPA": "https://ted.europa.eu/es/notice/324301-2024/html",
+     "CES": "https://ted.europa.eu/cs/notice/324301-2024/html",
+     "DAN": "https://ted.europa.eu/da/notice/324301-2024/html",
+     "DEU": "https://ted.europa.eu/de/notice/324301-2024/html",
+     "EST": "https://ted.europa.eu/et/notice/324301-2024/html",
+     "ELL": "https://ted.europa.eu/el/notice/324301-2024/html",
+     "ENG": "https://ted.europa.eu/en/notice/324301-2024/html",
+     "FRA": "https://ted.europa.eu/fr/notice/324301-2024/html",
+     "GLE": "https://ted.europa.eu/ga/notice/324301-2024/html",
+     "HRV": "https://ted.europa.eu/hr/notice/324301-2024/html",
+     "ITA": "https://ted.europa.eu/it/notice/324301-2024/html",
+     "LAV": "https://ted.europa.eu/lv/notice/324301-2024/html",
+     "LIT": "https://ted.europa.eu/lt/notice/324301-2024/html",
+     "HUN": "https://ted.europa.eu/hu/notice/324301-2024/html",
+     "MLT": "https://ted.europa.eu/mt/notice/324301-2024/html",
+     "NLD": "https://ted.europa.eu/nl/notice/324301-2024/html",
+     "POL": "https://ted.europa.eu/pl/notice/324301-2024/html",
+     "POR": "https://ted.europa.eu/pt/notice/324301-2024/html",
+     "RON": "https://ted.europa.eu/ro/notice/324301-2024/html",
+     "SLK": "https://ted.europa.eu/sk/notice/324301-2024/html",
+     "SLV": "https://ted.europa.eu/sl/notice/324301-2024/html",
+     "FIN": "https://ted.europa.eu/fi/notice/324301-2024/html",
+     "SWE": "https://ted.europa.eu/sv/notice/324301-2024/html"
+    }
+   },
+   "contract-nature-main-proc": "supplies",
+   "identifier-lot": [
+    "LOT-0001"
+   ],
+   "buyer-city": {
+    "mul": [
+     "Alicante"
+    ]
+   },
+   "notice-identifier": "457ad428-dcf0-4d57-83b8-54f816dd84c9",
+   "place-of-performance": [
+    "00"
+   ],
+   "title-proc": {
+    "spa": "Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España."
+   },
+   "estimated-value-lot": [
+    "1200000"
+   ],
+   "dispatch-date": "2024-05-30+02:00",
+   "framework-agreement-lot": [
+    "fa-wo-rc"
+   ],
+   "buyer-legal-type": [
+    "eu-ins-bod-ag"
+   ],
+   "total-value-cur": [
+    "EUR"
+   ],
+   "estimated-value-cur-proc": "EUR",
+   "main-activity": [
+    "gen-pub"
+   ],
+   "buyer-country": [
+    "ESP"
+   ],
+   "procedure-type": "open",
+   "NC": [
+    "supplies",
+    "supplies"
+   ],
+   "classification-cpv": [
+    "32421000",
+    "32421000"
+   ],
+   "buyer-name": {
+    "spa": [
+     "European Union Intellectual Property Office"
+    ]
+   },
+   "notice-title": {
+    "hun": "Spanyolország – Hálózati kábelek – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "lav": "Spānija – Tīkla kabeļi – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "swe": "Spanien – Nätkablar – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "gle": "An Spáinn – Network cabling – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "ell": "Ισπανία – Καλωδίωση δικτύου – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "spa": "España – Cableado de red – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "est": "Hispaania – Võrgukaablid – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "nld": "Spanje – Netwerkbekabeling – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "fin": "Espanja – Verkkokaapelointi – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "pol": "Hiszpania – Okablowanie sieciowe – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "hrv": "Španjolska – Mrežni kabeli – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "ces": "Španělsko – Síťová kabeláž – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "dan": "Spanien – Netkabelsystem – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "ron": "Spania – Cabluri de reţea – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "por": "Espanha – Cablagem de rede – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "slk": "Španielsko – Kabeláž siete – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "fra": "Espagne – Câblage de réseau – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "mlt": "Spanja – Cables tan-network – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "deu": "Spanien – Netzverkabelung – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "lit": "Ispanija – Tinklo kabelių sistema – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "ita": "Spagna – Cablaggio di rete – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "bul": "Иcпaния – Мрежово окабеляване – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "slv": "Španija – Omrežni kabli – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España.",
+    "eng": "Spain – Network cabling – Suministro e instalación de cableado informático en las sedes de la EUIPO en Alicante, España."
+   },
+   "form-type": "competition",
+   "internal-identifier-proc": "EUIPO/2024/OP/0017",
+   "buyer-identifier": [
+    "OAMI"
+   ]
+  },
+  {
+   "place-of-performance": [
+    "ES522"
+   ],
+   "notice-type": "can-standard",
+   "publication-number": "319-2019",
+   "contract-framework-agreement": [
+    false
+   ],
+   "dispatch-date": "2018-12-27Z",
+   "buyer-legal-type": [
+    "la",
+    "ra"
+   ],
+   "total-value-cur": [
+    "EUR"
+   ],
+   "main-activity": [
+    "gen-pub"
+   ],
+   "total-value": 368853.75,
+   "buyer-country": [
+    "ESP"
+   ],
+   "procedure-type": "open",
+   "NC": [
+    "supplies"
+   ],
+   "classification-cpv": [
+    "34144900"
+   ],
+   "ojs-number": "1/2019",
+   "buyer-name": {
+    "spa": [
+     "Junta de Gobierno del Ayuntamiento de Castellón de la Plana"
+    ]
+   },
+   "publication-date": "2019-01-02+01:00",
+   "links": {
+    "xml": {
+     "MUL": "https://ted.europa.eu/en/notice/319-2019/xml"
+    },
+    "pdf": {
+     "BUL": "https://ted.europa.eu/bg/notice/319-2019/pdf",
+     "SPA": "https://ted.europa.eu/es/notice/319-2019/pdf",
+     "CES": "https://ted.europa.eu/cs/notice/319-2019/pdf",
+     "DAN": "https://ted.europa.eu/da/notice/319-2019/pdf",
+     "DEU": "https://ted.europa.eu/de/notice/319-2019/pdf",
+     "EST": "https://ted.europa.eu/et/notice/319-2019/pdf",
+     "ELL": "https://ted.europa.eu/el/notice/319-2019/pdf",
+     "ENG": "https://ted.europa.eu/en/notice/319-2019/pdf",
+     "FRA": "https://ted.europa.eu/fr/notice/319-2019/pdf",
+     "GLE": "https://ted.europa.eu/ga/notice/319-2019/pdf",
+     "HRV": "https://ted.europa.eu/hr/notice/319-2019/pdf",
+     "ITA": "https://ted.europa.eu/it/notice/319-2019/pdf",
+     "LAV": "https://ted.europa.eu/lv/notice/319-2019/pdf",
+     "LIT": "https://ted.europa.eu/lt/notice/319-2019/pdf",
+     "HUN": "https://ted.europa.eu/hu/notice/319-2019/pdf",
+     "MLT": "https://ted.europa.eu/mt/notice/319-2019/pdf",
+     "NLD": "https://ted.europa.eu/nl/notice/319-2019/pdf",
+     "POL": "https://ted.europa.eu/pl/notice/319-2019/pdf",
+     "POR": "https://ted.europa.eu/pt/notice/319-2019/pdf",
+     "RON": "https://ted.europa.eu/ro/notice/319-2019/pdf",
+     "SLK": "https://ted.europa.eu/sk/notice/319-2019/pdf",
+     "SLV": "https://ted.europa.eu/sl/notice/319-2019/pdf",
+     "FIN": "https://ted.europa.eu/fi/notice/319-2019/pdf",
+     "SWE": "https://ted.europa.eu/sv/notice/319-2019/pdf"
+    },
+    "pdfs": {
+     "SPA": "https://ted.europa.eu/es/notice/319-2019/pdfs"
+    },
+    "html": {
+     "BUL": "https://ted.europa.eu/bg/notice/-/detail/319-2019",
+     "SPA": "https://ted.europa.eu/es/notice/-/detail/319-2019",
+     "CES": "https://ted.europa.eu/cs/notice/-/detail/319-2019",
+     "DAN": "https://ted.europa.eu/da/notice/-/detail/319-2019",
+     "DEU": "https://ted.europa.eu/de/notice/-/detail/319-2019",
+     "EST": "https://ted.europa.eu/et/notice/-/detail/319-2019",
+     "ELL": "https://ted.europa.eu/el/notice/-/detail/319-2019",
+     "ENG": "https://ted.europa.eu/en/notice/-/detail/319-2019",
+     "FRA": "https://ted.europa.eu/fr/notice/-/detail/319-2019",
+     "GLE": "https://ted.europa.eu/ga/notice/-/detail/319-2019",
+     "HRV": "https://ted.europa.eu/hr/notice/-/detail/319-2019",
+     "ITA": "https://ted.europa.eu/it/notice/-/detail/319-2019",
+     "LAV": "https://ted.europa.eu/lv/notice/-/detail/319-2019",
+     "LIT": "https://ted.europa.eu/lt/notice/-/detail/319-2019",
+     "HUN": "https://ted.europa.eu/hu/notice/-/detail/319-2019",
+     "MLT": "https://ted.europa.eu/mt/notice/-/detail/319-2019",
+     "NLD": "https://ted.europa.eu/nl/notice/-/detail/319-2019",
+     "POL": "https://ted.europa.eu/pl/notice/-/detail/319-2019",
+     "POR": "https://ted.europa.eu/pt/notice/-/detail/319-2019",
+     "RON": "https://ted.europa.eu/ro/notice/-/detail/319-2019",
+     "SLK": "https://ted.europa.eu/sk/notice/-/detail/319-2019",
+     "SLV": "https://ted.europa.eu/sl/notice/-/detail/319-2019",
+     "FIN": "https://ted.europa.eu/fi/notice/-/detail/319-2019",
+     "SWE": "https://ted.europa.eu/sv/notice/-/detail/319-2019"
+    },
+    "htmlDirect": {
+     "BUL": "https://ted.europa.eu/bg/notice/319-2019/html",
+     "SPA": "https://ted.europa.eu/es/notice/319-2019/html",
+     "CES": "https://ted.europa.eu/cs/notice/319-2019/html",
+     "DAN": "https://ted.europa.eu/da/notice/319-2019/html",
+     "DEU": "https://ted.europa.eu/de/notice/319-2019/html",
+     "EST": "https://ted.europa.eu/et/notice/319-2019/html",
+     "ELL": "https://ted.europa.eu/el/notice/319-2019/html",
+     "ENG": "https://ted.europa.eu/en/notice/319-2019/html",
+     "FRA": "https://ted.europa.eu/fr/notice/319-2019/html",
+     "GLE": "https://ted.europa.eu/ga/notice/319-2019/html",
+     "HRV": "https://ted.europa.eu/hr/notice/319-2019/html",
+     "ITA": "https://ted.europa.eu/it/notice/319-2019/html",
+     "LAV": "https://ted.europa.eu/lv/notice/319-2019/html",
+     "LIT": "https://ted.europa.eu/lt/notice/319-2019/html",
+     "HUN": "https://ted.europa.eu/hu/notice/319-2019/html",
+     "MLT": "https://ted.europa.eu/mt/notice/319-2019/html",
+     "NLD": "https://ted.europa.eu/nl/notice/319-2019/html",
+     "POL": "https://ted.europa.eu/pl/notice/319-2019/html",
+     "POR": "https://ted.europa.eu/pt/notice/319-2019/html",
+     "RON": "https://ted.europa.eu/ro/notice/319-2019/html",
+     "SLK": "https://ted.europa.eu/sk/notice/319-2019/html",
+     "SLV": "https://ted.europa.eu/sl/notice/319-2019/html",
+     "FIN": "https://ted.europa.eu/fi/notice/319-2019/html",
+     "SWE": "https://ted.europa.eu/sv/notice/319-2019/html"
+    }
+   },
+   "notice-title": {
+    "hun": "Spanyolország-Castellón de la Plana: Villamos járművek",
+    "lav": "Spānija-Castellón de la Plana: Elektriskie transportlīdzekļi",
+    "swe": "Spanien-Castellón de la Plana: Elfordon",
+    "gle": "Spáinn, an-Castellón de la Plana: Electric vehicles",
+    "ell": "Ισπανία-Castellón de la Plana: Ηλεκτρικά οχήματα",
+    "spa": "España-Castellón de la Plana: Vehículos eléctricos",
+    "est": "Hispaania-Castellón de la Plana: Elektrisõidukid",
+    "nld": "Spanje-Castellón de la Plana: Elektrische voertuigen",
+    "fin": "Espanja-Castellón de la Plana: Sähköajoneuvot",
+    "pol": "Hiszpania-Castellón de la Plana: Pojazdy elektryczne",
+    "hrv": "Španjolska-Castellón de la Plana: Električna vozila",
+    "dan": "Spanien-Castellón de la Plana: El-køretøjer",
+    "ron": "Spania-Castellón de la Plana: Vehicule electrice",
+    "ces": "Španělsko-Castellón de la Plana: Elektrická vozidla",
+    "por": "Espanha-Castellón de la Plana: Veículos eléctricos",
+    "slk": "Španielsko-Castellón de la Plana: Vozidlá na elektrický pohon",
+    "fra": "Espagne-Castellón de la Plana: Véhicules électriques",
+    "mlt": "Spanja-Castellón de la Plana: Vetturi li jaħdmu bl-elettriku",
+    "deu": "Spanien-Castellón de la Plana: Elektrofahrzeuge",
+    "lit": "Ispanija-Castellón de la Plana: Elektromobiliai",
+    "ita": "Spagna-Castellón de la Plana: Veicoli elettrici",
+    "bul": "Иcпaния-Castellón de la Plana: Електрически превозни средства",
+    "slv": "Španija-Castellón de la Plana: Električna vozila",
+    "eng": "Spain-Castellón de la Plana: Electric vehicles"
+   },
+   "buyer-city": {
+    "swe": [
+     "Castellón de la Plana"
+    ],
+    "lav": [
+     "Castellón de la Plana"
+    ],
+    "hun": [
+     "Castellón de la Plana"
+    ],
+    "gle": [
+     "Castellón de la Plana"
+    ],
+    "ell": [
+     "Castellón de la Plana"
+    ],
+    "spa": [
+     "Castellón de la Plana"
+    ],
+    "nld": [
+     "Castellón de la Plana"
+    ],
+    "est": [
+     "Castellón de la Plana"
+    ],
+    "fin": [
+     "Castellón de la Plana"
+    ],
+    "pol": [
+     "Castellón de la Plana"
+    ],
+    "hrv": [
+     "Castellón de la Plana"
+    ],
+    "ron": [
+     "Castellón de la Plana"
+    ],
+    "dan": [
+     "Castellón de la Plana"
+    ],
+    "ces": [
+     "Castellón de la Plana"
+    ],
+    "por": [
+     "Castellón de la Plana"
+    ],
+    "slk": [
+     "Castellón de la Plana"
+    ],
+    "mlt": [
+     "Castellón de la Plana"
+    ],
+    "fra": [
+     "Castellón de la Plana"
+    ],
+    "deu": [
+     "Castellón de la Plana"
+    ],
+    "lit": [
+     "Castellón de la Plana"
+    ],
+    "ita": [
+     "Castellón de la Plana"
+    ],
+    "bul": [
+     "Castellón de la Plana"
+    ],
+    "slv": [
+     "Castellón de la Plana"
+    ],
+    "eng": [
+     "Castellón de la Plana"
+    ]
+   },
+   "form-type": "result",
+   "buyer-identifier": [
+    "P1204000B"
+   ]
+  },
+  {
+   "place-of-performance": [
+    "ES521"
+   ],
+   "notice-type": "cn-standard",
+   "publication-number": "238-2019",
+   "contract-framework-agreement": [
+    false
+   ],
+   "dispatch-date": "2018-12-27Z",
+   "buyer-legal-type": [
+    "la",
+    "ra"
+   ],
+   "total-value-cur": [
+    "EUR"
+   ],
+   "main-activity": [
+    "gen-pub"
+   ],
+   "total-value": 225900,
+   "buyer-country": [
+    "ESP"
+   ],
+   "procedure-type": "open",
+   "NC": [
+    "supplies"
+   ],
+   "classification-cpv": [
+    "30120000"
+   ],
+   "ojs-number": "1/2019",
+   "buyer-name": {
+    "spa": [
+     "Pleno del Ayuntamiento de Jávea"
+    ]
+   },
+   "publication-date": "2019-01-02+01:00",
+   "links": {
+    "xml": {
+     "MUL": "https://ted.europa.eu/en/notice/238-2019/xml"
+    },
+    "pdf": {
+     "BUL": "https://ted.europa.eu/bg/notice/238-2019/pdf",
+     "SPA": "https://ted.europa.eu/es/notice/238-2019/pdf",
+     "CES": "https://ted.europa.eu/cs/notice/238-2019/pdf",
+     "DAN": "https://ted.europa.eu/da/notice/238-2019/pdf",
+     "DEU": "https://ted.europa.eu/de/notice/238-2019/pdf",
+     "EST": "https://ted.europa.eu/et/notice/238-2019/pdf",
+     "ELL": "https://ted.europa.eu/el/notice/238-2019/pdf",
+     "ENG": "https://ted.europa.eu/en/notice/238-2019/pdf",
+     "FRA": "https://ted.europa.eu/fr/notice/238-2019/pdf",
+     "GLE": "https://ted.europa.eu/ga/notice/238-2019/pdf",
+     "HRV": "https://ted.europa.eu/hr/notice/238-2019/pdf",
+     "ITA": "https://ted.europa.eu/it/notice/238-2019/pdf",
+     "LAV": "https://ted.europa.eu/lv/notice/238-2019/pdf",
+     "LIT": "https://ted.europa.eu/lt/notice/238-2019/pdf",
+     "HUN": "https://ted.europa.eu/hu/notice/238-2019/pdf",
+     "MLT": "https://ted.europa.eu/mt/notice/238-2019/pdf",
+     "NLD": "https://ted.europa.eu/nl/notice/238-2019/pdf",
+     "POL": "https://ted.europa.eu/pl/notice/238-2019/pdf",
+     "POR": "https://ted.europa.eu/pt/notice/238-2019/pdf",
+     "RON": "https://ted.europa.eu/ro/notice/238-2019/pdf",
+     "SLK": "https://ted.europa.eu/sk/notice/238-2019/pdf",
+     "SLV": "https://ted.europa.eu/sl/notice/238-2019/pdf",
+     "FIN": "https://ted.europa.eu/fi/notice/238-2019/pdf",
+     "SWE": "https://ted.europa.eu/sv/notice/238-2019/pdf"
+    },
+    "pdfs": {
+     "SPA": "https://ted.europa.eu/es/notice/238-2019/pdfs"
+    },
+    "html": {
+     "BUL": "https://ted.europa.eu/bg/notice/-/detail/238-2019",
+     "SPA": "https://ted.europa.eu/es/notice/-/detail/238-2019",
+     "CES": "https://ted.europa.eu/cs/notice/-/detail/238-2019",
+     "DAN": "https://ted.europa.eu/da/notice/-/detail/238-2019",
+     "DEU": "https://ted.europa.eu/de/notice/-/detail/238-2019",
+     "EST": "https://ted.europa.eu/et/notice/-/detail/238-2019",
+     "ELL": "https://ted.europa.eu/el/notice/-/detail/238-2019",
+     "ENG": "https://ted.europa.eu/en/notice/-/detail/238-2019",
+     "FRA": "https://ted.europa.eu/fr/notice/-/detail/238-2019",
+     "GLE": "https://ted.europa.eu/ga/notice/-/detail/238-2019",
+     "HRV": "https://ted.europa.eu/hr/notice/-/detail/238-2019",
+     "ITA": "https://ted.europa.eu/it/notice/-/detail/238-2019",
+     "LAV": "https://ted.europa.eu/lv/notice/-/detail/238-2019",
+     "LIT": "https://ted.europa.eu/lt/notice/-/detail/238-2019",
+     "HUN": "https://ted.europa.eu/hu/notice/-/detail/238-2019",
+     "MLT": "https://ted.europa.eu/mt/notice/-/detail/238-2019",
+     "NLD": "https://ted.europa.eu/nl/notice/-/detail/238-2019",
+     "POL": "https://ted.europa.eu/pl/notice/-/detail/238-2019",
+     "POR": "https://ted.europa.eu/pt/notice/-/detail/238-2019",
+     "RON": "https://ted.europa.eu/ro/notice/-/detail/238-2019",
+     "SLK": "https://ted.europa.eu/sk/notice/-/detail/238-2019",
+     "SLV": "https://ted.europa.eu/sl/notice/-/detail/238-2019",
+     "FIN": "https://ted.europa.eu/fi/notice/-/detail/238-2019",
+     "SWE": "https://ted.europa.eu/sv/notice/-/detail/238-2019"
+    },
+    "htmlDirect": {
+     "BUL": "https://ted.europa.eu/bg/notice/238-2019/html",
+     "SPA": "https://ted.europa.eu/es/notice/238-2019/html",
+     "CES": "https://ted.europa.eu/cs/notice/238-2019/html",
+     "DAN": "https://ted.europa.eu/da/notice/238-2019/html",
+     "DEU": "https://ted.europa.eu/de/notice/238-2019/html",
+     "EST": "https://ted.europa.eu/et/notice/238-2019/html",
+     "ELL": "https://ted.europa.eu/el/notice/238-2019/html",
+     "ENG": "https://ted.europa.eu/en/notice/238-2019/html",
+     "FRA": "https://ted.europa.eu/fr/notice/238-2019/html",
+     "GLE": "https://ted.europa.eu/ga/notice/238-2019/html",
+     "HRV": "https://ted.europa.eu/hr/notice/238-2019/html",
+     "ITA": "https://ted.europa.eu/it/notice/238-2019/html",
+     "LAV": "https://ted.europa.eu/lv/notice/238-2019/html",
+     "LIT": "https://ted.europa.eu/lt/notice/238-2019/html",
+     "HUN": "https://ted.europa.eu/hu/notice/238-2019/html",
+     "MLT": "https://ted.europa.eu/mt/notice/238-2019/html",
+     "NLD": "https://ted.europa.eu/nl/notice/238-2019/html",
+     "POL": "https://ted.europa.eu/pl/notice/238-2019/html",
+     "POR": "https://ted.europa.eu/pt/notice/238-2019/html",
+     "RON": "https://ted.europa.eu/ro/notice/238-2019/html",
+     "SLK": "https://ted.europa.eu/sk/notice/238-2019/html",
+     "SLV": "https://ted.europa.eu/sl/notice/238-2019/html",
+     "FIN": "https://ted.europa.eu/fi/notice/238-2019/html",
+     "SWE": "https://ted.europa.eu/sv/notice/238-2019/html"
+    }
+   },
+   "notice-title": {
+    "lav": "Spānija-Jávea: Fotokopēšanas un ofseta drukas iekārtas",
+    "swe": "Spanien-Jávea: Utrustning för kopiering och offsettryckning",
+    "hun": "Spanyolország-Jávea: Fénymásolók és ofszetnyomtatók",
+    "gle": "Spáinn, an-Jávea: Photocopying and offset printing equipment",
+    "ell": "Ισπανία-Jávea: Φωτοαντιγραφικές συσκευές και εκτυπωτικά μηχανήματα όφσετ",
+    "spa": "España-Jávea: Fotocopiadoras, máquinas offset e impresoras",
+    "nld": "Spanje-Jávea: Fotokopieer- en offsetdrukmachines",
+    "est": "Hispaania-Jávea: Fotokopeer- ja trükiseadmed",
+    "fin": "Espanja-Jávea: Valokopiokoneet ja offsetpainokoneet ja -laitteet",
+    "pol": "Hiszpania-Jávea: Urządzenia fotokopiujące i do druku offsetowego",
+    "hrv": "Španjolska-Jávea: Oprema za fotokopiranje i tiskanje",
+    "ces": "Španělsko-Jávea: Zařízení pro fotokopírování a ofsetové tiskařské zařízení",
+    "dan": "Spanien-Jávea: Udstyr til fotokopiering og offsettryk",
+    "ron": "Spania-Jávea: Echipament de fotocopiere şi de tipărire offset",
+    "por": "Espanha-Jávea: Equipamento para fotocópia e impressão em offset",
+    "slk": "Španielsko-Jávea: Zariadenia na fotokopírovanie a ofsetovú tlač",
+    "mlt": "Spanja-Jávea: Tagħmir għall-iffotokopjar u l-istampar offest",
+    "fra": "Espagne-Jávea: Photocopieurs et matériel d'impression offset",
+    "deu": "Spanien-Jávea: Fotokopier- und Offsetdruckgeräte",
+    "lit": "Ispanija-Jávea: Fotokopijavimo ir ofsetinės spaudos įranga",
+    "ita": "Spagna-Jávea: Fotocopiatrici e stampanti offset",
+    "bul": "Иcпaния-Jávea: Оборудване за фотокопиране и за офсетов печат",
+    "slv": "Španija-Jávea: Oprema za fotokopiranje in oprema za ofsetno tiskanje",
+    "eng": "Spain-Jávea: Photocopying and offset printing equipment"
+   },
+   "buyer-city": {
+    "swe": [
+     "Jávea"
+    ],
+    "lav": [
+     "Jávea"
+    ],
+    "hun": [
+     "Jávea"
+    ],
+    "gle": [
+     "Jávea"
+    ],
+    "ell": [
+     "Jávea"
+    ],
+    "spa": [
+     "Jávea"
+    ],
+    "nld": [
+     "Jávea"
+    ],
+    "est": [
+     "Jávea"
+    ],
+    "fin": [
+     "Jávea"
+    ],
+    "pol": [
+     "Jávea"
+    ],
+    "hrv": [
+     "Jávea"
+    ],
+    "ron": [
+     "Jávea"
+    ],
+    "dan": [
+     "Jávea"
+    ],
+    "ces": [
+     "Jávea"
+    ],
+    "por": [
+     "Jávea"
+    ],
+    "slk": [
+     "Jávea"
+    ],
+    "mlt": [
+     "Jávea"
+    ],
+    "fra": [
+     "Jávea"
+    ],
+    "deu": [
+     "Jávea"
+    ],
+    "lit": [
+     "Jávea"
+    ],
+    "ita": [
+     "Jávea"
+    ],
+    "bul": [
+     "Jávea"
+    ],
+    "slv": [
+     "Jávea"
+    ],
+    "eng": [
+     "Jávea"
+    ]
+   },
+   "form-type": "competition",
+   "buyer-identifier": [
+    "P0308200E"
+   ]
+  }
+ ],
+ "totalNoticeCount": 5,
+ "iterationNextToken": null,
+ "timedOut": false
+}

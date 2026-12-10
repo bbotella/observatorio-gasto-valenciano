@@ -559,6 +559,25 @@ def build_electoral(con: duckdb.DuckDBPyConnection) -> None:
     )
 
 
+def build_ted(con: duckdb.DuckDBPyConnection) -> None:
+    """Anuncios de TED (contratos armonizados) con comprador o ejecución en la CV."""
+    import gzip
+    import json
+
+    from ingest import ted
+
+    files = sorted(glob.glob(str(RAW / "ted" / "*.jsonl.gz")))
+    if not files:
+        print("  (sin TED)")
+        return
+    filas = []
+    for f in files:
+        with gzip.open(f, "rt", encoding="utf-8") as fh:
+            filas.extend(ted.normalizar(json.loads(linea)) for linea in fh if linea.strip())
+    df = pl.DataFrame(filas, infer_schema_length=None)  # noqa: F841
+    con.execute("CREATE OR REPLACE TABLE ted AS SELECT * FROM df")
+
+
 def build_legal(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "legal" / "*.jsonl")))
     if not files:
@@ -583,6 +602,7 @@ ETAPAS = {
     "registros": build_registros,
     "subvenciones_gva": build_subvenciones_gva,
     "electoral": build_electoral,
+    "ted": build_ted,
     "legal": build_legal,
 }
 
