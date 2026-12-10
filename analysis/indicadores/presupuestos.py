@@ -81,7 +81,9 @@ pob AS (
              WHEN 'AA' THEN 'ayuntamiento' WHEN 'DD' THEN 'diputacion'
              WHEN 'MM' THEN 'mancomunidad' WHEN 'AE' THEN 'entidad_menor'
              WHEN 'TT' THEN 'area_metropolitana' END AS tipo_entidad
-    FROM cap c LEFT JOIN entidades e ON e.codigo_ine = c.codigo_ine),
+           , d.codigo_ine IS NOT NULL AS afectado_dana
+    FROM cap c LEFT JOIN entidades e ON e.codigo_ine = c.codigo_ine
+    LEFT JOIN municipios_dana d ON d.codigo_ine = c.codigo_ine),
 lagged AS (
     SELECT *,
            lag(cap2) OVER w AS cap2_ant, lag(cap4) OVER w AS cap4_ant,
@@ -109,6 +111,10 @@ FROM lagged;
 
 
 def build(con: duckdb.DuckDBPyConnection) -> None:
+    # Municipios afectados por la DANA de 2024 (warehouse.build_municipios_dana). Desde 2024
+    # se excluyen del grupo de pares y sus alertas llevan contexto 'dana': la reconstrucción
+    # dispara el gasto y no debe confundirse con una anomalía.
+    con.execute("CREATE TABLE IF NOT EXISTS municipios_dana (codigo_ine VARCHAR, nombre VARCHAR)")
     con.execute(_METRICAS_SQL)
     con.execute(
         """CREATE TABLE IF NOT EXISTS indicadores_def (
@@ -118,7 +124,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(
         """CREATE OR REPLACE TABLE alertas_presupuesto (
              entidad_codigo VARCHAR, anio INTEGER, indicador VARCHAR,
-             valor DOUBLE, umbral DOUBLE)"""
+             valor DOUBLE, umbral DOUBLE, contexto VARCHAR)"""
     )
     for cod, desc, art, peso, col in INDICADORES:
         con.execute("DELETE FROM indicadores_def WHERE indicador = ?", [cod])
@@ -128,12 +134,14 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
         # Pares: ayuntamientos del mismo tramo de población y año.
         con.execute(
             f"""INSERT INTO alertas_presupuesto
-                SELECT m.entidad_codigo, m.anio, '{cod}', m.{col}, p.umbral
+                SELECT m.entidad_codigo, m.anio, '{cod}', m.{col}, p.umbral,
+                       CASE WHEN m.afectado_dana AND m.anio >= 2024 THEN 'dana' END
                 FROM metricas_presupuesto m
                 JOIN (SELECT anio, tramo, quantile_cont({col}, {PERCENTIL}) AS umbral,
                              count({col}) AS n
                       FROM metricas_presupuesto
                       WHERE tipo_entidad = 'ayuntamiento' AND {col} IS NOT NULL
+                        AND NOT (afectado_dana AND anio >= 2024)
                       GROUP BY anio, tramo) p USING (anio, tramo)
                 WHERE m.tipo_entidad = 'ayuntamiento' AND p.n >= 20
                   AND m.{col} >= p.umbral AND m.{col} > 0"""

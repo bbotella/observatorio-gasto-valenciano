@@ -55,6 +55,12 @@ display(Inputs.table(defs, {
 Los indicadores presupuestarios comparan cada ayuntamiento con los de su mismo tramo de población
 en el mismo año, y marcan los valores en el **percentil 95** o superior.
 
+**Control de la DANA.** Desde 2024, los municipios afectados por la DANA de octubre de 2024 se excluyen
+del grupo de comparación y sus alertas se muestran aparte, con contexto "DANA": la reconstrucción dispara
+el gasto y no debe confundirse con una anomalía. Se consideran afectados los ayuntamientos que reciben
+alguna ayuda registrada en la BDNS cuya convocatoria cita la DANA y se dirige a zonas afectadas, a la
+recuperación o a paliar daños (144 municipios: 100 de la provincia de Valencia y 44 de la de Castellón).
+
 ## Fuentes
 
 | Fuente | Contenido | Reutilización |
@@ -79,4 +85,14 @@ en el mismo año, y marcan los valores en el **percentil 95** o superior.
   ayudas de la DANA se identifican aparte para analizarlas por separado.
 - **Presupuestos.** Hacienda publica las liquidaciones con uno o dos años de retraso y no incluye
   consorcios ni sociedades mercantiles.
-- **BORME.** Solo se cubren las empresas inscritas en los registros de la Comunitat desde 2019.
+- **BORME.** Solo se cubren las empresas inscritas en los registros de la Comunitat desde 2019: alrededor
+  del 40 % de las sociedades adjudicatarias se encuentran en él.
+- **Registro Oficial de Contratos de la Generalitat.** Desde 2024 los contratos basados en acuerdos marco
+  se registran uno a uno, y el número de contratos menores de menos de 5.000 € registrados cae a menos de
+  la mitad; las comparaciones excluyen los contratos derivados de acuerdos marco. La reestructuración de
+  consellerias de 2023 impide comparar algunos órganos entre periodos.
+- **Normativa excepcional.** El Decreto-ley 11/2024 declara de emergencia las actuaciones derivadas de la
+  DANA, permite sustituir la fiscalización previa por control financiero posterior y exime a los
+  beneficiarios de ayudas de estar al corriente de obligaciones tributarias. Las alertas de emergencia
+  posteriores a octubre de 2024 tienen por tanto cobertura legal, aunque la relajación de controles es en sí
+  un factor de riesgo que se documenta como contexto.

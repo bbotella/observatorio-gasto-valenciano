@@ -372,6 +372,34 @@ def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Municipios afectados por la DANA de octubre de 2024
+# ---------------------------------------------------------------------------
+def build_municipios_dana(con: duckdb.DuckDBPyConnection) -> None:
+    """``municipios_dana``: municipios beneficiarios (por NIF del ayuntamiento) de alguna
+    ayuda de la BDNS cuya convocatoria cita la DANA (palabra completa: no "ciudaDANA") y
+    va dirigida a zonas afectadas, a la recuperación o a paliar daños, desde el 29-10-2024.
+    Sirve para separar el efecto de la reconstrucción en los indicadores."""
+    files = sorted(glob.glob(str(RAW / "bdns" / "concesiones_202[4-9]*.jsonl")))
+    if not files:
+        print("  (sin concesiones BDNS)")
+        return
+    con.execute(
+        f"""CREATE OR REPLACE TABLE municipios_dana AS
+            SELECT e.codigo_ine, any_value(e.nombre) AS nombre,
+                   count(DISTINCT s.num_convocatoria) AS n_convocatorias,
+                   sum(s.importe) AS importe, min(s.fecha_concesion::DATE) AS primera
+            FROM read_json({files}, format='newline_delimited', union_by_name=true,
+                           sample_size=-1) s
+            JOIN entidades e ON e.nif = s.beneficiario_nif
+            WHERE regexp_matches(upper(strip_accents(s.convocatoria)), '\\bDANA\\b')
+              AND regexp_matches(upper(strip_accents(s.convocatoria)),
+                                 'AFECTAD|RECUPERACI|PALIAR|DANOS|RECONSTRUCCI')
+              AND s.fecha_concesion::DATE >= DATE '2024-10-29'
+            GROUP BY e.codigo_ine"""
+    )
+
+
+# ---------------------------------------------------------------------------
 # Empresas (BORME)
 # ---------------------------------------------------------------------------
 def build_empresas(con: duckdb.DuckDBPyConnection) -> None:
@@ -474,6 +502,7 @@ ETAPAS = {
     "contratos": build_contratos,
     "regcon": build_regcon,
     "subvenciones": build_subvenciones,
+    "municipios_dana": build_municipios_dana,
     "empresas": build_empresas,
     "legal": build_legal,
 }
