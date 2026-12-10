@@ -124,3 +124,27 @@ for c in bdns.concesiones("2024-01-01", "2024-01-31", orgs):
     ...
 bdns.convocatoria_detalle("695309")["concesion_directa"]
 ```
+
+## Ayudas concedidas por la Generalitat: GVA Oberta (`ingest/gva_subvenciones.py`)
+
+- **Datasets:** `eco-gvo-subv-AAAA` en dadesobertes.gva.es, publicados desde 2022 (no hay 2019–2021). Hay un CSV por mes de concesión, de hasta unos 400 MB; se reducen a parquet en `data/raw/gva_subv/`.
+- **Almacén:** `warehouse.build --solo subvenciones_gva` crea la tabla `subvenciones_gva`, con 2,1 millones de concesiones entre enero de 2022 y octubre de 2026.
+- **Qué añade a la BDNS:**
+  - `pagado`, `reintegros` y `devoluciones` por concesión;
+  - conselleria, centro gestor, programa y línea presupuestaria;
+  - la marca `partido_politico`;
+  - `cod_bdns`, que permite casar con la BDNS. Solo 842 filas no lo tienen, casi todas de 2026.
+
+| Año | Concesiones | Concedido (M€) | Pagado (M€) | Reintegros (M€) | Directas (M€) |
+|---|---|---|---|---|---|
+| 2022 | 495.791 | 3.943 | 3.293 | 5,0 | 1.873 |
+| 2023 | 270.119 | 3.730 | 2.142 | 5,2 | 2.163 |
+| 2024 | 524.496 | 3.610 | 2.869 | 2,5 | 2.186 |
+| 2025 | 642.193 | 5.108 | 3.548 | 3,3 | 3.562 |
+| 2026 (a oct.) | 179.566 | 1.916 | 277 | 0,0 | 1.271 |
+
+- **Primeras observaciones:**
+  - Las concesiones directas pasan de unos 1.900 M€ en 2022 a 3.562 M€ en 2025. Hay que separar las ayudas DANA antes de interpretarlo.
+  - El importe pagado de 2023 es solo el 57 % de lo concedido. Hay que revisar por convocatoria si son plurianuales o ayudas no ejecutadas.
+- **Partidos políticos:** las únicas ayudas marcadas son las de funcionamiento y gastos electorales de los grupos con representación en las Corts. Están regladas por ley, así que son contexto, no indicador.
+- **Pendiente:** cuando termine la descarga de la BDNS, casar por `cod_bdns` y NIF para detectar concesiones de la GVA que no se publicaron en la BDNS (art. 20 LGS) y diferencias de importe.
