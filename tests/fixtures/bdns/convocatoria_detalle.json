@@ -1,0 +1,72 @@
+{
+ "id": 896869,
+ "organo": {
+  "nivel1": "LOCAL",
+  "nivel2": "ALCALÀ DE XIVERT",
+  "nivel3": "AYUNTAMIENTO DE ALCALÀ DE XIVERT"
+ },
+ "sedeElectronica": null,
+ "codigoBDNS": "695309",
+ "fechaRecepcion": "2023-05-16",
+ "instrumentos": [
+  {
+   "descripcion": "SUBVENCIÓN Y ENTREGA DINERARIA SIN CONTRAPRESTACIÓN "
+  }
+ ],
+ "tipoConvocatoria": "Concesión directa - instrumental",
+ "presupuestoTotal": 40000,
+ "mrr": false,
+ "descripcion": "CONVENIO COLABORACIÓN ENTRE AYTO ALCALA DE XIVERT Y ASOCIACION DE EMPRESARIOS ALCALÀ - ALCOSSEBRE",
+ "descripcionLeng": null,
+ "tiposBeneficiarios": [
+  {
+   "descripcion": "PERSONAS JURÍDICAS QUE NO DESARROLLAN ACTIVIDAD ECONÓMICA"
+  }
+ ],
+ "sectores": [
+  {
+   "descripcion": "Actividades asociativas",
+   "codigo": "94"
+  }
+ ],
+ "regiones": [
+  {
+   "descripcion": "ES522 - Castellón / Castelló"
+  }
+ ],
+ "descripcionFinalidad": "Comercio, Turismo y Pymes",
+ "descripcionBasesReguladoras": "ORDENANZA GENERAL DE SUBVENCIONES",
+ "urlBasesReguladoras": "https://bop.dipcas.es/PortalBOP/obtenerPdfAnuncio.do?idAnuncio=116050",
+ "sePublicaDiarioOficial": false,
+ "abierto": false,
+ "fechaInicioSolicitud": null,
+ "fechaFinSolicitud": null,
+ "textInicio": "A LA FIRMA DEL CONVENIO",
+ "textFin": "año natural",
+ "ayudaEstado": null,
+ "urlAyudaEstado": null,
+ "fondos": [],
+ "reglamento": null,
+ "objetivos": [],
+ "sectoresProductos": [],
+ "documentos": [
+  {
+   "id": 1080641,
+   "descripcion": "PRORROGA CONVENIO",
+   "nombreFic": "20240103_Resolución_DECRETO 2024-0009 [Aprobación prórroga convenio Asoc. Empresarios y pago primera parte].pdf",
+   "long": 313318,
+   "datMod": "2024-06-04",
+   "datPublicacion": "2024-06-04"
+  },
+  {
+   "id": 902958,
+   "descripcion": "Documento de la convocatoria en español",
+   "nombreFic": "Convenio185-23 ASOC. EMPRESARIOS ALCALA ALCOSSEBRE.pdf",
+   "long": 275580,
+   "datMod": "2023-05-16",
+   "datPublicacion": "2023-05-16"
+  }
+ ],
+ "anuncios": [],
+ "advertencia": "La reutilización de los datos del Sistema Nacional de Publicidad de Subvenciones y Ayudas Públicas está sujeta a una serie de restricciones y consideraciones legales. Consulte el aviso legal en https://www.infosubvenciones.es/bdnstrans/GE/es/avisolegal.Además, el usuario debe ser consciente que la información presentada es de naturaleza dinámica, y que los datos pueden ser sometidos a correcciones, inserciones, modificaciones y eliminaciones en momentos posteriores a su extracción. Accesos al API del sistema Nacional de Publicidad de Subvenciones y Ayudas Públicas. La Administración Presupuestaria, para salvaguardar la protección del acceso libre e irrestricto de los ciudadanos a este Portal y a su información podrá adoptar medidas restrictivas de acceso al API ante situaciones de manifiesto abuso del servicio, riesgos de seguridad, o uso fraudulento de la información descargada, de acuerdo con las buenas prácticas de gestión de datos abiertos (https://datos.gob.es/es/blog/limitaciones-la-consulta-de-una-api) establecidas por el Ministerio para la Transformación Digital y de la Función Pública."
+}

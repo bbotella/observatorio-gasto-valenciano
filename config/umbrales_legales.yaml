@@ -1,0 +1,39 @@
+# Umbrales legales usados por los indicadores. Cada valor cita su fuente en el corpus
+# (data/raw/legal/<id_norma>.jsonl). Verificados contra el texto consolidado vigente
+# (fecha_actualizacion 2026-12-04). Importes en euros, IVA excluido.
+contrato_menor:
+  norma: BOE-A-2017-12902   # Ley 9/2017 de Contratos del Sector Público
+  articulo: "Artículo 118"
+  valor_estimado_max:
+    obras: 40000
+    servicios: 15000
+    suministros: 15000
+  # Prohibición de fraccionar para eludir umbrales.
+  fraccionamiento: {norma: BOE-A-2017-12902, articulo: "Artículo 99", apartado: 2}
+
+plazos_minimos_ofertas_dias:
+  # Procedimiento abierto sujeto a regulación armonizada (días naturales desde envío a la UE).
+  abierto_sara: {dias: 35, norma: BOE-A-2017-12902, articulo: "Artículo 156", apartado: 2,
+                 nota: "reducible a 15 con anuncio previo o por urgencia (art. 156.3)"}
+  # Procedimiento abierto simplificado (desde el día siguiente a la publicación en el perfil).
+  simplificado: {obras: 20, otros: 15, norma: BOE-A-2017-12902, articulo: "Artículo 159", apartado: 3}
+  # Simplificado abreviado ("sumario"): obras < 80.000 €, servicios/suministros < 60.000 €.
+  simplificado_sumario: {dias_habiles: 10, compras_corrientes_dias_habiles: 5,
+                         norma: BOE-A-2017-12902, articulo: "Artículo 159", apartado: 6}
+
+modificaciones:
+  # Modificaciones no previstas en el pliego.
+  limite_total_pct: 50          # art. 205.2.a) y b)
+  sustancial_pct: {obras: 15, otros: 10}   # art. 205.2.c), umbral de modificación sustancial
+  norma: BOE-A-2017-12902
+  articulo: "Artículo 205"
+
+publicidad_menores:
+  periodicidad: trimestral
+  norma: BOE-A-2017-12902
+  articulo: "Artículo 63"
+  apartado: 4
+
+procedimientos_excepcionales:
+  negociado_sin_publicidad: {norma: BOE-A-2017-12902, articulo: "Artículo 168"}
+  emergencia: {norma: BOE-A-2017-12902, articulo: "Artículo 120"}

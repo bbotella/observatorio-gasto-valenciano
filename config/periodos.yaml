@@ -1,0 +1,8 @@
+# Periodos de análisis. Fechas ISO.
+linea_base:
+  inicio: 2019-01-01
+  fin: 2023-06-30
+estudio:
+  # Investidura del Consell tras las elecciones autonómicas del 28-5-2023.
+  inicio: 2023-07-01
+  fin: null   # null = hasta la fecha de la última ingesta

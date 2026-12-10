@@ -1,0 +1,172 @@
+{
+ "A": [
+  {
+   "descripcion": "ANDALUCÍA",
+   "id": 4,
+   "children": [
+    {
+     "descripcion": "AGENCIA ANDALUZA DE COOPERACIÓN INTERNACIONAL PARA EL DESARROLLO",
+     "id": 1057
+    },
+    {
+     "descripcion": "AGENCIA ANDALUZA DE INSTITUCIONES CULTURALES",
+     "id": 932
+    },
+    {
+     "descripcion": "AGENCIA ANDALUZA DE LA ENERGÍA",
+     "id": 5907
+    },
+    {
+     "descripcion": "AGENCIA ANDALUZA DE LA ENERGÍA",
+     "id": 933
+    }
+   ]
+  },
+  {
+   "descripcion": "COMUNITAT VALENCIANA",
+   "id": 9,
+   "children": [
+    {
+     "descripcion": "*** CÓDIGO ANTIGUO FUNDACIÓN DE LA COMUNITAT VALENCIANA AGUA Y PROGRESO",
+     "id": 2086
+    },
+    {
+     "descripcion": "AEROPUERTO DE CASTELLÓN, S.L.",
+     "id": 7212
+    },
+    {
+     "descripcion": "AGENCIA DE SEGURIDAD Y RESPUESTA A LAS EMERGENCIAS",
+     "id": 2568
+    },
+    {
+     "descripcion": "AGENCIA VALENCIANA DE FOMENTO Y GARANTÍA AGRARIA",
+     "id": 506
+    }
+   ]
+  }
+ ],
+ "L": [
+  {
+   "descripcion": "A CORUÑA",
+   "id": 11,
+   "children": [
+    {
+     "descripcion": "DIPUTACIÓN PROV. DE A CORUÑA",
+     "id": 5423,
+     "children": [
+      {
+       "descripcion": "DIPUTACIÓN PROVINCIAL DE CORUÑA, A",
+       "id": 688
+      }
+     ]
+    },
+    {
+     "descripcion": "ABEGONDO",
+     "id": 5424,
+     "children": [
+      {
+       "descripcion": "AYUNTAMIENTO DE ABEGONDO",
+       "id": 4133
+      }
+     ]
+    },
+    {
+     "descripcion": "AMES",
+     "id": 5410,
+     "children": [
+      {
+       "descripcion": "AYUNTAMIENTO DE AMES",
+       "id": 35
+      }
+     ]
+    },
+    {
+     "descripcion": "ARANGA",
+     "id": 5425,
+     "children": [
+      {
+       "descripcion": "AYUNTAMIENTO DE ARANGA",
+       "id": 5736
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "descripcion": "ALACANT / ALICANTE",
+   "id": 26,
+   "children": [
+    {
+     "descripcion": "DIPUTACIÓN PROV. DE ALICANTE",
+     "id": 7374,
+     "children": [
+      {
+       "descripcion": "DIPUTACIÓN PROVINCIAL DE ALACANT/ALICANTE",
+       "id": 23
+      },
+      {
+       "descripcion": "O.A. CAJA DE CRÉDITO PROVINCIAL COOPERACIÓN",
+       "id": 2240
+      },
+      {
+       "descripcion": "O.A. INSTITUTO ALICANTINO DE CULTURA JUAN GIL-ALBERT",
+       "id": 2243
+      },
+      {
+       "descripcion": "O.A. INSTITUTO DE LA FAMILIA DR. PEDRO HERRERO",
+       "id": 2242
+      },
+      {
+       "descripcion": "O.A. PATRONATO PROVINCIAL DE TURISMO",
+       "id": 2241
+      },
+      {
+       "descripcion": "O.A. SUMA GESTIÓN TRIBUTARIA DIPUTACIÓN DE ALICANTE",
+       "id": 2239
+      }
+     ]
+    },
+    {
+     "descripcion": "AGOST",
+     "id": 7376,
+     "children": [
+      {
+       "descripcion": "AYUNTAMIENTO DE AGOST",
+       "id": 77
+      }
+     ]
+    },
+    {
+     "descripcion": "AGRES",
+     "id": 7377,
+     "children": [
+      {
+       "descripcion": "AYUNTAMIENTO DE AGRES",
+       "id": 4094
+      }
+     ]
+    },
+    {
+     "descripcion": "AIGÜES",
+     "id": 7378,
+     "children": [
+      {
+       "descripcion": "AYUNTAMIENTO DE AIGÜES",
+       "id": 2760
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "O": [
+  {
+   "descripcion": "UNIVERSIDAD DE ALICANTE",
+   "id": 2624
+  },
+  {
+   "descripcion": "UNIVERSIDAD DE BURGOS",
+   "id": 2373
+  }
+ ]
+}

@@ -1,0 +1,238 @@
+"""Indicadores de riesgo sobre contratos (PLACSP).
+
+Genera la tabla ``alertas_contratos`` (una fila por contrato e indicador) y
+``alertas_organos`` (indicadores agregados por órgano de contratación).
+
+Los indicadores señalan patrones a revisar; no prueban ninguna irregularidad. Cada
+alerta lleva el valor observado, el umbral aplicado y la norma de referencia
+(``config/umbrales_legales.yaml``).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import duckdb
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+U = yaml.safe_load((ROOT / "config" / "umbrales_legales.yaml").read_text())
+P = yaml.safe_load((ROOT / "config" / "periodos.yaml").read_text())
+
+LCSP = U["contrato_menor"]["norma"]
+MENOR_OBRAS = U["contrato_menor"]["valor_estimado_max"]["obras"]
+MENOR_OTROS = U["contrato_menor"]["valor_estimado_max"]["servicios"]
+CERCA_UMBRAL = 0.90  # importes en el 10 % inmediatamente inferior al umbral
+MOD_LIMITE = U["modificaciones"]["limite_total_pct"]
+
+# Cada indicador: (código, descripción, norma, artículo, peso, SQL que devuelve
+# contrato_id, valor, umbral). Los pesos reflejan la fuerza de la señal en la
+# literatura (single bidding y fraccionamiento son los más robustos).
+INDICADORES: list[tuple[str, str, str, str, float, str]] = [
+    (
+        "oferta_unica",
+        "Procedimiento competitivo adjudicado con una sola oferta",
+        LCSP,
+        "Artículo 156",
+        1.0,
+        """SELECT id, n_ofertas_max, 1 FROM contratos
+           WHERE feed = 'licitaciones' AND n_ofertas_max = 1
+             AND procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')""",
+    ),
+    (
+        "negociado_sin_publicidad",
+        "Adjudicación por procedimiento negociado sin publicidad",
+        LCSP,
+        "Artículo 168",
+        0.7,
+        """SELECT id, NULL, NULL FROM contratos
+           WHERE procedimiento = 'Negociado sin publicidad'""",
+    ),
+    (
+        "emergencia",
+        "Tramitación de emergencia (sin expediente ni licitación)",
+        LCSP,
+        "Artículo 120",
+        0.5,
+        "SELECT id, NULL, NULL FROM contratos WHERE tramitacion_code = '3'",
+    ),
+    (
+        "plazo_corto",
+        "Plazo de presentación de ofertas inferior al mínimo legal",
+        LCSP,
+        "Artículo 159",
+        0.8,
+        # Conservador: abierto < 15 días naturales; simplificado ordinario < 15 (obras 20);
+        # simplificado sumario (obras < 80k, resto < 60k) < 10 días naturales
+        # (la ley exige 10 hábiles, ≈ 14 naturales).
+        """SELECT * FROM (
+           SELECT id, fecha_fin_ofertas - fecha_publicacion AS dias,
+                  CASE
+                    WHEN procedimiento = 'Abierto' THEN 15
+                    WHEN coalesce(valor_estimado, presupuesto_sin_iva)
+                         < CASE WHEN tipo_contrato = 'Obras' THEN 80000 ELSE 60000 END THEN 10
+                    WHEN tipo_contrato = 'Obras' THEN 20 ELSE 15
+                  END AS minimo
+           FROM contratos
+           WHERE procedimiento IN ('Abierto', 'Abierto simplificado')
+             AND tramitacion_code IS DISTINCT FROM '2'  -- la urgencia permite reducir plazos
+             AND fecha_fin_ofertas IS NOT NULL AND fecha_publicacion IS NOT NULL
+             AND fecha_fin_ofertas >= fecha_publicacion)
+           WHERE dias < minimo""",
+    ),
+    (
+        "menor_cerca_umbral",
+        "Contrato menor con importe en el 10 % inmediatamente inferior al umbral legal",
+        LCSP,
+        "Artículo 118",
+        0.4,
+        f"""SELECT id, importe, umbral FROM (
+              SELECT id, coalesce(importe_adjudicacion_sin_iva, presupuesto_sin_iva) AS importe,
+                     CASE WHEN tipo_contrato = 'Obras' THEN {MENOR_OBRAS} ELSE {MENOR_OTROS} END
+                       AS umbral
+              FROM contratos WHERE feed = 'menores'
+                AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros'))
+            WHERE importe >= {CERCA_UMBRAL} * umbral AND importe < umbral""",
+    ),
+    (
+        "menor_supera_umbral",
+        "Contrato menor por importe igual o superior al umbral legal",
+        LCSP,
+        "Artículo 118",
+        0.6,
+        f"""SELECT id, importe, umbral FROM (
+              SELECT id, coalesce(importe_adjudicacion_sin_iva, presupuesto_sin_iva) AS importe,
+                     CASE WHEN tipo_contrato = 'Obras' THEN {MENOR_OBRAS} ELSE {MENOR_OTROS} END
+                       AS umbral
+              FROM contratos WHERE feed = 'menores'
+                AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros'))
+            WHERE importe >= umbral""",
+    ),
+    (
+        "fraccionamiento",
+        "Menores del mismo órgano al mismo adjudicatario y tipo que en 12 meses superan el umbral",
+        LCSP,
+        "Artículo 99",
+        1.0,
+        f"""WITH m AS (
+              SELECT c.id, c.organo_id, a.adjudicatario_nif AS nif, c.tipo_contrato, c.fecha_ref,
+                     coalesce(c.importe_adjudicacion_sin_iva, c.presupuesto_sin_iva) AS importe,
+                     CASE WHEN c.tipo_contrato = 'Obras' THEN {MENOR_OBRAS}
+                          ELSE {MENOR_OTROS} END AS umbral
+              FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id
+              WHERE c.feed = 'menores' AND a.adjudicatario_nif IS NOT NULL
+                AND c.tipo_contrato IN ('Obras', 'Servicios', 'Suministros'))
+            SELECT id, acumulado, umbral FROM (
+              SELECT id, umbral,
+                     sum(importe) OVER w AS acumulado, count(*) OVER w AS n
+              FROM m
+              WINDOW w AS (PARTITION BY organo_id, nif, tipo_contrato ORDER BY fecha_ref
+                           RANGE BETWEEN INTERVAL 365 DAYS PRECEDING AND CURRENT ROW))
+            WHERE n >= 2 AND acumulado >= umbral""",
+    ),
+    (
+        "modificacion_excesiva",
+        f"Modificaciones que suman más del {MOD_LIMITE} % del precio inicial",
+        LCSP,
+        "Artículo 205",
+        0.8,
+        f"""SELECT contrato_id, pct, {MOD_LIMITE} FROM (
+              SELECT contrato_id,
+                     100 * sum(importe_modificacion_sin_iva)
+                       / nullif(max(importe_final_sin_iva) - sum(importe_modificacion_sin_iva), 0)
+                       AS pct
+              FROM modificaciones GROUP BY contrato_id)
+            WHERE pct > {MOD_LIMITE}""",
+    ),
+]
+
+
+def build(con: duckdb.DuckDBPyConnection) -> None:
+    estudio = P["estudio"]["inicio"]
+    con.execute(
+        """CREATE OR REPLACE TABLE indicadores_def (
+             indicador VARCHAR PRIMARY KEY, descripcion VARCHAR, norma VARCHAR,
+             articulo VARCHAR, peso DOUBLE)"""
+    )
+    con.execute(
+        """CREATE OR REPLACE TABLE alertas_contratos (
+             contrato_id VARCHAR, indicador VARCHAR, valor DOUBLE, umbral DOUBLE)"""
+    )
+    for cod, desc, norma, art, peso, sql in INDICADORES:
+        con.execute(
+            "INSERT INTO indicadores_def VALUES (?, ?, ?, ?, ?)", [cod, desc, norma, art, peso]
+        )
+        con.execute(
+            f"""INSERT INTO alertas_contratos
+                SELECT t.c0, '{cod}', t.c1::DOUBLE, t.c2::DOUBLE
+                FROM ({sql}) AS t(c0, c1, c2)"""
+        )
+
+    # Puntuación por contrato: suma de pesos de sus indicadores (distintos).
+    con.execute(
+        f"""CREATE OR REPLACE TABLE riesgo_contratos AS
+            SELECT c.id AS contrato_id, c.feed, c.organo_id, c.organo_nombre, c.ambito,
+                   c.provincia, c.codigo_ine, c.objeto, c.tipo_contrato, c.procedimiento,
+                   c.importe_adjudicacion_sin_iva, c.fecha_ref, c.link,
+                   CASE WHEN c.fecha_ref >= DATE '{estudio}' THEN 'estudio' ELSE 'linea_base'
+                   END AS periodo,
+                   coalesce(sum(d.peso), 0) AS puntuacion,
+                   list(DISTINCT a.indicador ORDER BY a.indicador)
+                     FILTER (WHERE a.indicador IS NOT NULL) AS indicadores
+            FROM contratos c
+            LEFT JOIN (SELECT DISTINCT contrato_id, indicador FROM alertas_contratos) a
+                   ON a.contrato_id = c.id
+            LEFT JOIN indicadores_def d USING (indicador)
+            WHERE c.fecha_ref BETWEEN DATE '2000-01-01' AND current_date + 366
+            GROUP BY ALL"""
+    )
+
+    # Indicadores por órgano y periodo.
+    con.execute(
+        """CREATE OR REPLACE TABLE alertas_organos AS
+        WITH lic AS (
+            SELECT r.organo_id, r.periodo,
+                   count(*) FILTER (WHERE c.procedimiento IN
+                       ('Abierto', 'Abierto simplificado', 'Restringido')
+                       AND c.n_ofertas_max IS NOT NULL) AS n_competitivos,
+                   count(*) FILTER (WHERE c.procedimiento IN
+                       ('Abierto', 'Abierto simplificado', 'Restringido')
+                       AND c.n_ofertas_max = 1) AS n_oferta_unica
+            FROM riesgo_contratos r JOIN contratos c ON c.id = r.contrato_id
+            GROUP BY ALL),
+        imp AS (
+            SELECT r.organo_id, r.periodo, a.adjudicatario_nif AS nif,
+                   sum(coalesce(r.importe_adjudicacion_sin_iva, 0)) AS importe
+            FROM riesgo_contratos r JOIN adjudicaciones a ON a.contrato_id = r.contrato_id
+            WHERE a.adjudicatario_nif IS NOT NULL
+            GROUP BY ALL),
+        cuotas AS (
+            SELECT organo_id, periodo,
+                   importe / nullif(sum(importe) OVER (PARTITION BY organo_id, periodo), 0)
+                     AS cuota
+            FROM imp),
+        conc AS (
+            SELECT organo_id, periodo, count(*) AS n_adjudicatarios,
+                   sum(cuota * cuota) AS hhi,  -- índice Herfindahl-Hirschman (0-1)
+                   max(cuota) AS cuota_mayor
+            FROM cuotas GROUP BY organo_id, periodo),
+        base AS (
+            SELECT organo_id, any_value(organo_nombre) AS organo_nombre,
+                   any_value(ambito) AS ambito, any_value(provincia) AS provincia,
+                   any_value(codigo_ine) AS codigo_ine, periodo,
+                   count(*) AS n_contratos,
+                   count(*) FILTER (WHERE feed = 'menores') AS n_menores,
+                   sum(coalesce(importe_adjudicacion_sin_iva, 0)) AS importe,
+                   sum(coalesce(importe_adjudicacion_sin_iva, 0)) FILTER (WHERE feed = 'menores')
+                     AS importe_menores,
+                   avg(puntuacion) AS puntuacion_media,
+                   count(*) FILTER (WHERE puntuacion > 0) AS n_con_alertas
+            FROM riesgo_contratos GROUP BY organo_id, periodo)
+        SELECT b.*, l.n_competitivos, l.n_oferta_unica,
+               l.n_oferta_unica / nullif(l.n_competitivos, 0) AS tasa_oferta_unica,
+               b.importe_menores / nullif(b.importe, 0) AS cuota_menores,
+               c.n_adjudicatarios, c.hhi, c.cuota_mayor
+        FROM base b
+        LEFT JOIN lic l USING (organo_id, periodo)
+        LEFT JOIN conc c USING (organo_id, periodo)"""
+    )

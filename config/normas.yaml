@@ -1,0 +1,149 @@
+# Corpus normativo del observatorio. Identificadores BOE verificados contra la API
+# de datos abiertos del BOE (2026-12-10):
+#   consolidada: true  -> /datosabiertos/api/legislacion-consolidada/id/{id}/metadatos = 200
+#   consolidada: false -> no está en la colección consolidada; existe en el diario
+#                         (https://www.boe.es/diario_boe/xml.php?id={id}) y se trocea
+#                         desde el texto original publicado (sin modificaciones posteriores).
+# ambito: estatal | autonomico (Comunitat Valenciana)
+# materia: etiquetas libres para filtrar el corpus.
+
+normas:
+  # ------------------------------------------------------------------ Estatal
+  - id: BOE-A-2017-12902
+    titulo: Ley 9/2017, de 8 de noviembre, de Contratos del Sector Público (LCSP)
+    ambito: estatal
+    materia: [contratacion]
+    consolidada: true
+  - id: BOE-A-2003-20977
+    titulo: Ley 38/2003, de 17 de noviembre, General de Subvenciones (LGS)
+    ambito: estatal
+    materia: [subvenciones]
+    consolidada: true
+  - id: BOE-A-2006-13371
+    titulo: Real Decreto 887/2006, de 21 de julio, Reglamento de la Ley General de Subvenciones
+    ambito: estatal
+    materia: [subvenciones]
+    consolidada: true
+  - id: BOE-A-2013-12887
+    titulo: Ley 19/2013, de 9 de diciembre, de transparencia, acceso a la información pública y buen gobierno
+    ambito: estatal
+    materia: [transparencia]
+    consolidada: true
+  - id: BOE-A-1985-5392
+    titulo: Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local (LRBRL)
+    ambito: estatal
+    materia: [regimen_local]
+    consolidada: true
+  - id: BOE-A-2004-4214
+    titulo: Real Decreto Legislativo 2/2004, de 5 de marzo, texto refundido de la Ley Reguladora de las Haciendas Locales (TRLRHL)
+    ambito: estatal
+    materia: [regimen_local, hacienda, control]
+    consolidada: true
+  - id: BOE-A-2012-5730
+    titulo: Ley Orgánica 2/2012, de 27 de abril, de Estabilidad Presupuestaria y Sostenibilidad Financiera
+    ambito: estatal
+    materia: [hacienda, control]
+    consolidada: true
+  - id: BOE-A-2023-4513
+    titulo: Ley 2/2023, de 20 de febrero, reguladora de la protección de las personas que informen sobre infracciones normativas y de lucha contra la corrupción
+    ambito: estatal
+    materia: [anticorrupcion, control]
+    consolidada: true
+  - id: BOE-A-1995-25444
+    titulo: Ley Orgánica 10/1995, de 23 de noviembre, del Código Penal
+    ambito: estatal
+    materia: [penal, anticorrupcion]
+    consolidada: true
+
+  # ------------------------------------------------------- Comunitat Valenciana
+  - id: BOE-A-2022-8187
+    titulo: Ley 1/2022, de 13 de abril, de Transparencia y Buen Gobierno de la Comunitat Valenciana
+    ambito: autonomico
+    materia: [transparencia]
+    consolidada: true
+  - id: BOE-A-2016-12048
+    titulo: Ley 11/2016, de 28 de noviembre, de la Agencia de Prevención y Lucha contra el Fraude y la Corrupción de la Comunitat Valenciana
+    ambito: autonomico
+    materia: [anticorrupcion, control]
+    consolidada: true
+  - id: BOE-A-2018-16342
+    titulo: Ley 22/2018, de 6 de noviembre, de Inspección General de Servicios y del sistema de alertas para la prevención de malas prácticas en la Administración de la Generalitat y su sector público instrumental
+    ambito: autonomico
+    materia: [control, anticorrupcion]
+    consolidada: true
+  - id: BOE-A-2015-1952
+    titulo: Ley 1/2015, de 6 de febrero, de Hacienda Pública, del Sector Público Instrumental y de Subvenciones
+    ambito: autonomico
+    materia: [hacienda, subvenciones, control]
+    consolidada: true
+  - id: BOE-A-2010-11729
+    titulo: Ley 8/2010, de 23 de junio, de régimen local de la Comunitat Valenciana
+    ambito: autonomico
+    materia: [regimen_local]
+    consolidada: true
+
+  # Normas valencianas modificativas 2023-2026 (contratación, subvenciones, control).
+  - id: BOE-A-2024-16513
+    titulo: Ley 3/2024, de 27 de junio, de modificación de la Ley 11/2016 de la Agencia de Prevención y Lucha contra el Fraude y la Corrupción de la Comunitat Valenciana
+    ambito: autonomico
+    materia: [anticorrupcion, control, modificativa]
+    consolidada: false
+  - id: BOE-A-2024-20162
+    titulo: Ley 4/2024, de 26 de julio, de modificación de la Ley 1/2022 de Transparencia y Buen Gobierno de la Comunitat Valenciana
+    ambito: autonomico
+    materia: [transparencia, modificativa]
+    consolidada: false
+  - id: BOE-A-2025-1
+    titulo: Ley 6/2024, de 5 de diciembre, de simplificación administrativa
+    ambito: autonomico
+    materia: [simplificacion, contratacion, subvenciones, modificativa]
+    consolidada: true
+  - id: BOE-A-2026-15683
+    titulo: Ley 3/2026, de 29 de junio, de la Generalitat, de medidas urgentes frente a la hiperregulación, la agilización de procedimientos y la garantía de la unidad de mercado
+    ambito: autonomico
+    materia: [simplificacion, modificativa]
+    consolidada: true
+  # Leyes de acompañamiento ("medidas fiscales, de gestión administrativa y financiera,
+  # y de organización de la Generalitat"): modifican cada año la Ley 1/2015 y otras.
+  - id: BOE-A-2020-1010
+    titulo: Ley 9/2019, de 23 de diciembre, de medidas fiscales, de gestión administrativa y financiera y de organización de la Generalitat (2020)
+    ambito: autonomico
+    materia: [acompanamiento, hacienda, subvenciones, modificativa]
+    consolidada: false
+  - id: BOE-A-2021-1859
+    titulo: Ley 3/2020, de 30 de diciembre, de medidas fiscales, de gestión administrativa y financiera y de organización de la Generalitat 2021
+    ambito: autonomico
+    materia: [acompanamiento, hacienda, subvenciones, modificativa]
+    consolidada: true
+  - id: BOE-A-2022-1018
+    titulo: Ley 7/2021, de 29 de diciembre, de medidas fiscales, de gestión administrativa y financiera y de organización de la Generalitat 2022
+    ambito: autonomico
+    materia: [acompanamiento, hacienda, subvenciones, modificativa]
+    consolidada: false
+  - id: BOE-A-2023-5482
+    titulo: Ley 8/2022, de 29 de diciembre, de medidas fiscales, de gestión administrativa y financiera, y de organización de la Generalitat (2023)
+    ambito: autonomico
+    materia: [acompanamiento, hacienda, subvenciones, modificativa]
+    consolidada: false
+  - id: BOE-A-2024-2666
+    titulo: Ley 7/2023, de 26 de diciembre, de medidas fiscales, de gestión administrativa y financiera, y de organización de la Generalitat (2024)
+    ambito: autonomico
+    materia: [acompanamiento, hacienda, subvenciones, modificativa]
+    consolidada: false
+  - id: BOE-A-2025-11959
+    titulo: Ley 5/2025, de 30 de mayo, de medidas fiscales, de gestión administrativa y financiera, y de organización de la Generalitat (2025)
+    ambito: autonomico
+    materia: [acompanamiento, hacienda, subvenciones, modificativa]
+    consolidada: false
+    correcciones: [BOE-A-2025-12535]
+  - id: BOE-A-2026-19331
+    titulo: Ley 5/2026, de 31 de julio, de medidas fiscales, de gestión administrativa y financiera, y de organización de la Generalitat (2026)
+    ambito: autonomico
+    materia: [acompanamiento, hacienda, subvenciones, modificativa]
+    consolidada: false
+
+# No localizados en BOE (los decretos-ley del Consell sólo se publican en el DOGV;
+# la colección consolidada del BOE incluye algunos con id DOGV-r-AAAA-9XXXX):
+#   - Decretos-ley de simplificación administrativa 2023-2026: no encontrados en la
+#     colección consolidada (búsqueda departamento 8162, rango Decreto-ley). Sólo
+#     aparece DOGV-r-2025-90002 (DL 20/2024, medidas urbanísticas DANA), fuera de materia.

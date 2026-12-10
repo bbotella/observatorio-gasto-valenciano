@@ -1,0 +1,185 @@
+"""Construye data/warehouse.duckdb a partir de los extractos de data/raw/.
+
+Cada tabla se reconstruye por completo (idempotente). Las fuentes que aún no se han
+descargado se omiten con un aviso.
+
+Uso:  uv run python -m warehouse.build [--solo contratos presupuestos ...]
+"""
+
+from __future__ import annotations
+
+import argparse
+import glob
+from pathlib import Path
+
+import duckdb
+import polars as pl
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "data" / "raw"
+DB_PATH = ROOT / "data" / "warehouse.duckdb"
+
+
+def connect(path: Path = DB_PATH, read_only: bool = False) -> duckdb.DuckDBPyConnection:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return duckdb.connect(str(path), read_only=read_only)
+
+
+# ---------------------------------------------------------------------------
+# Entidades
+# ---------------------------------------------------------------------------
+def build_entidades(con: duckdb.DuckDBPyConnection) -> None:
+    from ingest import hacienda_eell
+
+    ent = hacienda_eell.entidades_cv()  # noqa: F841 - usado por DuckDB
+    con.execute("CREATE OR REPLACE TABLE entidades AS SELECT * FROM ent")
+
+
+# ---------------------------------------------------------------------------
+# Presupuestos de entidades locales (Hacienda / CONPREL)
+# ---------------------------------------------------------------------------
+def build_presupuestos(con: duckdb.DuckDBPyConnection) -> None:
+    from ingest import hacienda_eell
+
+    partes = []
+    for d in sorted((RAW / "hacienda_eell").glob("*_cv")):
+        if not (d / "_ok").exists():
+            continue
+        tipo = "Liquidaciones" if d.name.startswith("Liquidaciones") else "Presupuestos"
+        anio = int(d.name.removeprefix(tipo).removesuffix("_cv"))
+        partes.append(hacienda_eell.normalizar(hacienda_eell.cargar_tablas(d), anio, tipo))
+    if not partes:
+        print("  (sin extractos de Hacienda)")
+        return
+    pres = pl.concat(partes, how="diagonal_relaxed")  # noqa: F841
+    con.execute("CREATE OR REPLACE TABLE presupuestos_eell AS SELECT * FROM pres")
+
+
+# ---------------------------------------------------------------------------
+# Contratos (PLACSP)
+# ---------------------------------------------------------------------------
+_CONTRATOS_SQL = """
+CREATE OR REPLACE TABLE contratos_raw AS
+SELECT * FROM read_json(
+    {files}, format='newline_delimited', union_by_name=true,
+    sample_size=-1, maximum_object_size=67108864, filename=true
+);
+
+-- Una fila por expediente: la versión más reciente.
+CREATE OR REPLACE TABLE contratos AS
+WITH dedup AS (
+    SELECT *, row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
+    FROM contratos_raw
+)
+SELECT
+    id,
+    CASE WHEN filename LIKE '%/menores/%' THEN 'menores' ELSE 'licitaciones' END AS feed,
+    link, updated::TIMESTAMPTZ AS updated, expediente, estado_code, estado,
+    organo.nombre        AS organo_nombre,
+    organo.nif           AS organo_nif,
+    organo.dir3          AS organo_dir3,
+    organo.id_plataforma AS organo_id,
+    organo.municipio     AS organo_municipio,
+    organo.codigo_postal AS organo_cp,
+    organo.jerarquia     AS organo_jerarquia,
+    CASE
+        WHEN list_contains(organo.jerarquia, 'ENTIDADES LOCALES') THEN 'local'
+        WHEN cv_motivo = 'cp' THEN 'estatal_en_cv'
+        ELSE 'autonomica'
+    END AS ambito,
+    CASE substr(organo.codigo_postal, 1, 2)
+        WHEN '03' THEN 'Alicante' WHEN '12' THEN 'Castellón' WHEN '46' THEN 'Valencia'
+    END AS provincia,
+    objeto, tipo_contrato_code, tipo_contrato, subtipo_code,
+    procedimiento_code, procedimiento, tramitacion_code, tramitacion,
+    sujeto_regulacion_armonizada,
+    cpv, cpv[1] AS cpv_principal, substr(cpv[1], 1, 2) AS cpv_division,
+    presupuesto_sin_iva, presupuesto_con_iva, valor_estimado,
+    importe_adjudicacion_sin_iva,
+    n_ofertas_min, n_ofertas_max,
+    TRY_CAST(fecha_publicacion AS DATE)        AS fecha_publicacion,
+    TRY_CAST(fecha_fin_ofertas AS DATE)        AS fecha_fin_ofertas,
+    TRY_CAST(fecha_adjudicacion AS DATE)       AS fecha_adjudicacion,
+    TRY_CAST(fecha_formalizacion AS DATE)      AS fecha_formalizacion,
+    len(adjudicatarios) AS n_adjudicatarios,
+    len(lotes)          AS n_lotes,
+    len(modificaciones) AS n_modificaciones,
+    cv_motivo
+FROM dedup WHERE rn = 1;
+
+-- Fecha de referencia del contrato para asignarlo a un periodo.
+ALTER TABLE contratos ADD COLUMN fecha_ref DATE;
+UPDATE contratos SET fecha_ref = coalesce(fecha_adjudicacion, fecha_formalizacion,
+                                          fecha_publicacion, updated::DATE);
+
+CREATE OR REPLACE TABLE adjudicaciones AS
+WITH dedup AS (
+    SELECT id, adjudicatarios, row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
+    FROM contratos_raw
+)
+SELECT id AS contrato_id, a.nombre AS adjudicatario_nombre, a.nif AS adjudicatario_nif_raw,
+       a.nif_norm AS adjudicatario_nif
+FROM dedup, unnest(adjudicatarios) AS t(a)
+WHERE rn = 1;
+
+CREATE OR REPLACE TABLE modificaciones AS
+WITH dedup AS (
+    SELECT id, modificaciones, row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
+    FROM contratos_raw
+)
+SELECT id AS contrato_id, unnest(modificaciones, recursive := true)
+FROM dedup WHERE rn = 1 AND len(modificaciones) > 0;
+
+DROP TABLE contratos_raw;
+
+-- Vinculación órgano -> municipio por NIF del ayuntamiento (P + provincia + municipio...).
+ALTER TABLE contratos ADD COLUMN codigo_ine VARCHAR;
+UPDATE contratos c SET codigo_ine = e.codigo_ine FROM entidades e WHERE c.organo_nif = e.nif;
+"""
+
+
+def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
+    files = sorted(glob.glob(str(RAW / "placsp" / "cv" / "*" / "*.jsonl.gz")))
+    if not files:
+        print("  (sin extractos PLACSP)")
+        return
+    con.execute(_CONTRATOS_SQL.format(files=files))
+
+
+# ---------------------------------------------------------------------------
+# Corpus legal
+# ---------------------------------------------------------------------------
+def build_legal(con: duckdb.DuckDBPyConnection) -> None:
+    files = sorted(glob.glob(str(RAW / "legal" / "*.jsonl")))
+    if not files:
+        print("  (sin corpus legal)")
+        return
+    con.execute(
+        f"""CREATE OR REPLACE TABLE articulos AS
+            SELECT * FROM read_json({files}, format='newline_delimited', union_by_name=true)"""
+    )
+
+
+ETAPAS = {
+    "entidades": build_entidades,
+    "presupuestos": build_presupuestos,
+    "contratos": build_contratos,
+    "legal": build_legal,
+}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--solo", nargs="+", choices=list(ETAPAS))
+    a = ap.parse_args()
+    with connect() as con:
+        for nombre in a.solo or ETAPAS:
+            print(f"- {nombre}", flush=True)
+            ETAPAS[nombre](con)
+        for (t,) in con.execute("SELECT table_name FROM duckdb_tables() ORDER BY 1").fetchall():
+            n = con.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0]
+            print(f"  {t}: {n:,} filas")
+
+
+if __name__ == "__main__":
+    main()

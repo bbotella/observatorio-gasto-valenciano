@@ -1,0 +1,32 @@
+{
+ "fecha_actualizacion": "20261204T080354Z",
+ "identificador": "BOE-A-2017-12902",
+ "ambito": {
+  "codigo": "1",
+  "texto": "Estatal"
+ },
+ "departamento": {
+  "codigo": "7723",
+  "texto": "Jefatura del Estado"
+ },
+ "rango": {
+  "codigo": "1300",
+  "texto": "Ley"
+ },
+ "fecha_disposicion": "20171108",
+ "numero_oficial": "9/2017",
+ "titulo": "Ley 9/2017, de 8 de noviembre, de Contratos del Sector Público, por la que se transponen al ordenamiento jurídico español las Directivas del Parlamento Europeo y del Consejo 2014/23/UE y 2014/24/UE, de 26 de febrero de 2014.",
+ "diario": "Boletín Oficial del Estado",
+ "fecha_publicacion": "20171109",
+ "diario_numero": "272",
+ "fecha_vigencia": "20180309",
+ "estatus_derogacion": "N",
+ "estatus_anulacion": "N",
+ "vigencia_agotada": "N",
+ "estado_consolidacion": {
+  "codigo": "3",
+  "texto": "Finalizado"
+ },
+ "url_eli": "https://www.boe.es/eli/es/l/2017/11/08/9",
+ "url_html_consolidada": "https://www.boe.es/buscar/act.php?id=BOE-A-2017-12902"
+}

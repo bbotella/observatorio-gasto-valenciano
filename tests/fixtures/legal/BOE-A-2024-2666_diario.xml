@@ -1,0 +1,520 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<documento fecha_actualizacion="20251220192601">
+  <metadatos>
+    <identificador>BOE-A-2024-2666</identificador>
+    <origen_legislativo codigo="2">Autonómico</origen_legislativo>
+    <departamento codigo="8162">Comunitat Valenciana</departamento>
+    <rango codigo="1300">Ley</rango>
+    <fecha_disposicion>20231226</fecha_disposicion>
+    <numero_oficial>7/2023</numero_oficial>
+    <titulo>Ley 7/2023, de 26 de diciembre, de medidas fiscales, de gestión administrativa y financiera, y de organización de la Generalitat.</titulo>
+    <diario codigo="BOE">Boletín Oficial del Estado</diario>
+    <fecha_publicacion>20240213</fecha_publicacion>
+    <diario_numero>38</diario_numero>
+    <seccion>1</seccion>
+    <subseccion/>
+    <pagina_inicial>16560</pagina_inicial>
+    <pagina_final>16676</pagina_final>
+    <suplemento_pagina_inicial/>
+    <suplemento_pagina_final/>
+    <url_pdf>https://www.boe.es/boe/dias/2024/02/13/pdfs/BOE-A-2024-2666.pdf</url_pdf>
+    <url_epub>
+      <url_epub>https://www.boe.es/diario_boe/epub.php?id=BOE-A-2024-2666</url_epub>
+    </url_epub>
+    <url_pdf_catalan/>
+    <url_pdf_euskera/>
+    <url_pdf_gallego/>
+    <url_pdf_valenciano/>
+    <estatus_legislativo>L</estatus_legislativo>
+    <fecha_vigencia>20240101</fecha_vigencia>
+    <estatus_derogacion>N</estatus_derogacion>
+    <fecha_derogacion/>
+    <judicialmente_anulada>N</judicialmente_anulada>
+    <fecha_anulacion/>
+    <vigencia_agotada>N</vigencia_agotada>
+    <estado_consolidacion codigo="0"/>
+    <letra_imagen>A</letra_imagen>
+    <suplemento_letra_imagen/>
+    <url_eli>https://www.boe.es/eli/es-vc/l/2023/12/26/7</url_eli>
+  </metadatos>
+  <metadata-eli>
+    <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:eli="http://data.europa.eu/eli/ontology#">
+      <eli:LegalResource rdf:about="https://www.boe.es/eli/es-vc/l/2023/12/26/7">
+        <eli:jurisdiction rdf:resource="http://www.elidata.es/mdr/authority/jurisdiction/1/es-vc"/>
+        <eli:type_document rdf:resource="http://www.elidata.es/mdr/authority/resource-type/1/l"/>
+        <eli:id_local rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BOE-A-2024-2666</eli:id_local>
+        <eli:date_document rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2023-12-26</eli:date_document>
+        <eli:number rdf:datatype="http://www.w3.org/2001/XMLSchema#string">7</eli:number>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/85"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/93"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/97"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/158"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/329"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/397"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/674"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/784"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/817"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/826"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/974"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1262"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1318"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1630"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1633"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1640"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1677"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/2290"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/2425"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3188"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3768"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3788"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3842"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3951"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4107"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4127"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4134"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4171"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4518"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4558"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4925"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5079"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5160"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5181"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5258"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5281"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5703"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5801"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5876"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6045"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6212"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6275"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6284"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6658"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6814"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6827"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6836"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6849"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6928"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6932"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/7090"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/7094"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/7116"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/7162"/>
+        <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/8114"/>
+        <eli:has_member>
+          <eli:LegalResource rdf:about="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof">
+            <eli:jurisdiction rdf:resource="http://www.elidata.es/mdr/authority/jurisdiction/1/es-vc"/>
+            <eli:type_document rdf:resource="http://www.elidata.es/mdr/authority/resource-type/1/l"/>
+            <eli:id_local rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BOE-A-2024-2666</eli:id_local>
+            <eli:date_document rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2023-12-26</eli:date_document>
+            <eli:number rdf:datatype="http://www.w3.org/2001/XMLSchema#string">7</eli:number>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/85"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/93"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/97"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/158"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/329"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/397"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/674"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/784"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/817"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/826"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/974"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1262"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1318"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1630"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1633"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1640"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1677"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/2290"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/2425"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3188"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3768"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3788"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3842"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3951"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4107"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4127"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4134"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4171"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4518"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4558"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4925"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5079"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5160"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5181"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5258"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5281"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5703"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5801"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5876"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6045"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6212"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6275"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6284"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6658"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6814"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6827"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6836"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6849"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6928"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6932"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/7090"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/7094"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/7116"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/7162"/>
+            <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/8114"/>
+            <eli:version rdf:resource="http://www.elidata.es/mdr/authority/version/dof"/>
+            <eli:is_member_of rdf:resource="https://www.boe.es/eli/es-vc/l/2023/12/26/7"/>
+            <eli:is_realized_by>
+              <eli:LegalExpression rdf:about="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof/spa">
+                <eli:language rdf:resource="http://www.elidata.es/mdr/authority/language/spa"/>
+                <eli:title rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Ley 7/2023, de 26 de diciembre, de medidas fiscales, de gestión administrativa y financiera, y de organización de la Generalitat.</eli:title>
+                <eli:publisher_agent rdf:resource="https://www.boe.es"/>
+                <eli:date_publication rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2024-02-13</eli:date_publication>
+                <eli:realizes rdf:resource="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof"/>
+                <eli:is_embodied_by>
+                  <eli:Format rdf:about="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof/spa/epub">
+                    <eli:format rdf:resource="http://www.iana.org/assignments/media-types/application/epub+zip"/>
+                    <eli:embodies rdf:resource="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof/spa"/>
+                  </eli:Format>
+                </eli:is_embodied_by>
+                <eli:is_embodied_by>
+                  <eli:Format rdf:about="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof/spa/html">
+                    <eli:format rdf:resource="http://www.iana.org/assignments/media-types/text/html"/>
+                    <eli:embodies rdf:resource="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof/spa"/>
+                  </eli:Format>
+                </eli:is_embodied_by>
+                <eli:is_embodied_by>
+                  <eli:Format rdf:about="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof/spa/pdf">
+                    <eli:format rdf:resource="http://www.iana.org/assignments/media-types/application/pdf"/>
+                    <eli:embodies rdf:resource="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof/spa"/>
+                  </eli:Format>
+                </eli:is_embodied_by>
+                <eli:is_embodied_by>
+                  <eli:Format rdf:about="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof/spa/xml">
+                    <eli:format rdf:resource="http://www.iana.org/assignments/media-types/application/xml"/>
+                    <eli:embodies rdf:resource="https://www.boe.es/eli/es-vc/l/2023/12/26/7/dof/spa"/>
+                  </eli:Format>
+                </eli:is_embodied_by>
+              </eli:LegalExpression>
+            </eli:is_realized_by>
+          </eli:LegalResource>
+        </eli:has_member>
+        <eli:is_another_publication_of rdf:resource="https://dogv.gva.es/es/eli/es-vc/l/2023/12/26/7"/>
+      </eli:LegalResource>
+    </rdf:RDF>
+  </metadata-eli>
+  <analisis>
+    <materias>
+      <materia codigo="85" orden="">Administración Local</materia>
+      <materia codigo="93" orden="">Administraciones Públicas</materia>
+      <materia codigo="97" orden="">Adopción</materia>
+      <materia codigo="158" orden="">Agricultura</materia>
+      <materia codigo="329" orden="">Asistencia social</materia>
+      <materia codigo="397" orden="">Autorizaciones</materia>
+      <materia codigo="674" orden="">Caza</materia>
+      <materia codigo="784" orden="">Centros de enseñanza</materia>
+      <materia codigo="817" orden="">Certificaciones</materia>
+      <materia codigo="826" orden="">Cesión de Tributos</materia>
+      <materia codigo="974" orden="">Colegios Profesionales</materia>
+      <materia codigo="1262" orden="">Comités consultivos</materia>
+      <materia codigo="1318" orden="">Comunidad Valenciana</materia>
+      <materia codigo="1630" orden="">Contaminación atmosférica</materia>
+      <materia codigo="1633" orden="">Contaminación del suelo</materia>
+      <materia codigo="1640" orden="">Contratación administrativa</materia>
+      <materia codigo="1677" orden="">Control financiero</materia>
+      <materia codigo="2290" orden="">Delegación de atribuciones</materia>
+      <materia codigo="2425" orden="">Deporte</materia>
+      <materia codigo="3188" orden="">Energía eléctrica</materia>
+      <materia codigo="3768" orden="">Fondo Europeo de Desarrollo Regional</materia>
+      <materia codigo="3788" orden="">Fondo Social Europeo</materia>
+      <materia codigo="3842" orden="">Función Pública</materia>
+      <materia codigo="3951" orden="">Grandes almacenes</materia>
+      <materia codigo="4107" orden="">Impuesto sobre la Renta de las Personas Físicas</materia>
+      <materia codigo="4127" orden="">Incendios</materia>
+      <materia codigo="4134" orden="">Incompatibilidades</materia>
+      <materia codigo="4171" orden="">Infracciones</materia>
+      <materia codigo="4518" orden="">Inversiones</materia>
+      <materia codigo="4558" orden="">Juego</materia>
+      <materia codigo="4925" orden="">Menores</materia>
+      <materia codigo="5079" orden="">Museos</materia>
+      <materia codigo="5160" orden="">Normalización lingüística</materia>
+      <materia codigo="5181" orden="">Obras</materia>
+      <materia codigo="5258" orden="">Ordenación del territorio</materia>
+      <materia codigo="5281" orden="">Organización de las Comunidades Autónomas</materia>
+      <materia codigo="5703" orden="">Procedimiento administrativo</materia>
+      <materia codigo="5801" orden="">Puertos</materia>
+      <materia codigo="5876" orden="">Recaudación</materia>
+      <materia codigo="6045" orden="">Relaciones de Puestos de Trabajo</materia>
+      <materia codigo="6212" orden="">Residuos</materia>
+      <materia codigo="6275" orden="">Saneamiento</materia>
+      <materia codigo="6284" orden="">Sanidad veterinaria</materia>
+      <materia codigo="8114" orden="">Servicios Públicos de Salud</materia>
+      <materia codigo="6658" orden="">Sistema tributario</materia>
+      <materia codigo="6814" orden="">Sustancias peligrosas</materia>
+      <materia codigo="6827" orden="">Tarifas</materia>
+      <materia codigo="6836" orden="">Tasas</materia>
+      <materia codigo="6849" orden="">Técnicos deportivos</materia>
+      <materia codigo="6928" orden="">Transporte de viajeros</materia>
+      <materia codigo="6932" orden="">Transportes</materia>
+      <materia codigo="7090" orden="">Universidades</materia>
+      <materia codigo="7094" orden="">Urbanismo</materia>
+      <materia codigo="7116" orden="">Vehículos de motor</materia>
+      <materia codigo="7162" orden="">Viviendas</materia>
+    </materias>
+    <notas>
+      <nota codigo="9" orden="210">Entrada en vigor, con la salvedad indicada en la disposición final 2, el 1 de enero de 2024.</nota>
+      <nota codigo="14" orden="400">Publicada en el DOGV núm. 9756 de 30 de diciembre de 2023</nota>
+      <nota codigo="0" orden="999">La modificación a la Ley 3/2004, de 30 de junio, se establece por estar modificada por el Decreto Legislativo 1/2021, de 18 de junio.</nota>
+    </notas>
+    <referencias>
+      <anteriores>
+        <anterior referencia="BOE-A-2023-10134" orden="1010">
+          <palabra codigo="210">DEROGA</palabra>
+          <texto>el art. 19.5 de la Ley 3/2023, de 13 de abril</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2023-5482" orden="1010">
+          <palabra codigo="210">DEROGA</palabra>
+          <texto>la sección 2 del capítulo VI del título II de la Ley 8/2022, de 29 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2023-3348" orden="1010">
+          <palabra codigo="210">DEROGA</palabra>
+          <texto>la disposición adicional [sic] y MODIFICA determinados preceptos de la Ley 5/2022, de 29 de noviembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2011-7330" orden="1010">
+          <palabra codigo="210">DEROGA</palabra>
+          <texto>la disposición adicional 2 y MODIFICA los arts. 31, 34, 39 y 87.1 de la Ley 6/2011, de 1 de abril</texto>
+        </anterior>
+        <anterior referencia="BOE-A-1998-8202" orden="1010">
+          <palabra codigo="210">DEROGA</palabra>
+          <texto>la disposición transitoria 4, con efectos desde el 31 de diciembre de 2023, y MODIFICA los arts. 4.1, con los efectos indicados, y 11 a 13 de la Ley 13/1997, de 23 de diciembre</texto>
+        </anterior>
+        <anterior referencia="---" orden="1011">
+          <palabra codigo="210">DEROGA</palabra>
+          <texto>el Decreto 73/2018, de 8 de junio (DOGV núm. 8316, de 13 de junio)</texto>
+        </anterior>
+        <anterior referencia="DOCV-r-2023-90247" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 4.2 del Decreto-ley 8/2023, de 28 de julio</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2023-7421" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 2.3, 3, 4, 7, 37, 50, 51.1 y la disposición transitoria 2 de la Ley 2/2023, de 13 de marzo</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2023-4378" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>determinados preceptos de la Ley 6/2022, de 5 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2022-13726" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 19.2.c) de la Ley 2/2022, de 22 de julio</texto>
+        </anterior>
+        <anterior referencia="DOCV-r-2021-90283" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>, con los efectos indicados, los arts. 57, 189.2 y 5, 233, 238.3, 239, la disposición adicional 4 y, con los mismos efectos, AÑADE las disposiciones adicional 11 y finales 3 y 4 al Decreto Legislativo 1/2021, de 18 de junio</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2021-21668" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el preámbulo, los arts. 1, 2, 5 a 8, 10 a 12, el capítulo II, la disposición final 1 y SUPRIME la disposición adicional 2 de la Ley 5/2021, de 5 de noviembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2021-8880" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 122.1, 3 y 5, la disposición transitoria 6 y los anexos I, II y III de la Ley 4/2021, de 16 de abril</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2020-11046" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 14.1, 22.4, 28.1, 45.5, 59.w), 63.5, las disposiciones transitorias 2, 6, 10 y AÑADE la disposición adicional 11 a la Ley 1/2020, de 11 de junio</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2020-1010" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>la disposición adicional 6 de la Ley 9/2019, de 23 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2019-4086" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 56 de la Ley 5/2019, de 28 de febrero</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2019-3489" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 34.3, 64.3, 87.4 y la disposición transitoria 1 de la Ley 3/2019, de 18 de febrero</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2019-1986" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 111.5, 119, 131, 149.3, 157, 168.2 y 3 y la disposición transitoria 2 de la Ley 26/2018, de 21 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2018-12517" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 13.1 de la Ley 18/2018, de 13 de julio</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2018-1870" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>determinados preceptos y AÑADE la disposición transitoria única a la Ley 20/2017, de 28 de diciembre</texto>
+        </anterior>
+        <anterior referencia="DOCV-r-2017-90519" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el título y los arts. 1 a 8 del Decreto-ley 6/2017, de 1 de diciembre</texto>
+        </anterior>
+        <anterior referencia="DOCV-r-2017-90481" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 3, 4, 8 bis, 9, la disposición adicional 5 y AÑADE las disposiciones adicionales 8 a 10 y la disposición transitoria al Decreto-ley 5/2017, de 20 de octubre</texto>
+        </anterior>
+        <anterior referencia="DOCV-r-2016-90376" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 2.1 y 3 del Decreto-ley 3/2016, de 27 de mayo</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2016-11022" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 3 y el anexo de la Ley 9/2016, de 28 de octubre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2015-1952" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 123 quater, 129, AÑADE la disposición adicional 14 y SUPRIME el art. 26.5 de la Ley 1/2015, de 6 de febrero</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2015-1239" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 98.3 de la Ley 10/2014, de 29 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2015-1236" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 61 de la Ley 7/2014, de 22 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2014-9626" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>la disposición transitoria 4 de la Ley 6/2014, de 25 de julio</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2014-7141" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 32 y la disposición transitoria 1 de la Ley 2/2014, de 13 de junio</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2014-970" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 171 de la Ley 5/2013, de 23 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2013-6047" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 29 de la Ley 1/2013, de 21 de mayo</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2013-663" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 154.2.1.c) de la Ley 10/2012, de 21 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2010-11729" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>la disposición adicional única de la Ley 8/2010, de 23 de junio</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2008-11590" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 1, 2 y 6 de la Ley 7/2008, de 13 de junio</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2006-680" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 3 bis y 11.5 de la Ley 10/2005, de 9 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2005-2358" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 11, 12, 35, 58, 61 y la disposición adicional 4 de la Ley 13/2004, de 27 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2004-19752" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 30.1 y 57.3 de la Ley 8/2004, de 20 de octubre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2004-13469" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>, con los efectos indicados, el art. 11.1.b) de la Ley 3/2004, de 30 de junio</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2004-12183" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 13 de la Ley 2/2004, de 28 de mayo</texto>
+        </anterior>
+        <anterior referencia="BOE-A-1998-205" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 21 bis, 21 ter, 22 y lo indicado del título III de la Ley 6/1997, de 4 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-1994-1915" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>los arts. 55, 62 y 81 de la Ley 3/1993, de 9 de diciembre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-1992-12147" orden="2015">
+          <palabra codigo="270">MODIFICA</palabra>
+          <texto>el art. 21 de la Ley 2/1992, de 26 de marzo</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2016-11021" orden="2040">
+          <palabra codigo="407">AÑADE</palabra>
+          <texto>el art. 7 bis de la Ley 8/2016, de 28 de octubre</texto>
+        </anterior>
+        <anterior referencia="BOE-A-2018-3441" orden="2090">
+          <palabra codigo="231">SUSPENDE</palabra>
+          <texto>, en la forma indicada, la aplicación de lo señalado de la Ley 4/2018, de 21 de febrero</texto>
+        </anterior>
+        <anterior referencia="BOE-A-1982-17235" orden="3060">
+          <palabra codigo="440">DE CONFORMIDAD con</palabra>
+          <texto>el Estatuto aprobado por Ley Orgánica 5/1982, de 1 de julio</texto>
+        </anterior>
+      </anteriores>
+      <posteriores/>
+    </referencias>
+    <alertas>
+      <alerta codigo="101" orden="1">Agricultura</alerta>
+      <alerta codigo="104" orden="1">Asuntos sociales</alerta>
+      <alerta codigo="107" orden="1">Cultura y ocio</alerta>
+      <alerta codigo="109" orden="1">Derecho Administrativo</alerta>
+      <alerta codigo="114" orden="1">Educación y enseñanza</alerta>
+      <alerta codigo="115" orden="1">Energía</alerta>
+      <alerta codigo="116" orden="1">Función Pública</alerta>
+      <alerta codigo="119" orden="1">Medio ambiente</alerta>
+      <alerta codigo="120" orden="1">Obras y construcciones</alerta>
+      <alerta codigo="124" orden="1">Sanidad</alerta>
+      <alerta codigo="128" orden="1">Sistema tributario</alerta>
+      <alerta codigo="132" orden="1">Transportes y tráfico</alerta>
+      <alerta codigo="137" orden="1">Vivienda y urbanismo</alerta>
+    </alertas>
+  </analisis>
+  <texto>
+    <p class="parrafo">Sea notorio y manifiesto a todos los ciudadanos y todas las ciudadanas que Les Corts han aprobado y yo, de acuerdo con lo establecido por la Constitución y el Estatuto de Autonomía, en nombre del rey, promulgo la siguiente Ley:</p>
+    <p class="centro_redonda">ÍNDICE</p>
+    <p class="parrafo_2">Preámbulo.</p>
+    <p class="titulo_num">TÍTULO I</p>
+    <p class="titulo_tit">Medidas fiscales</p>
+    <p class="capitulo_num">CAPÍTULO I</p>
+    <p class="capitulo_tit">Tributos propios</p>
+    <p class="seccion">Sección única. Modificación de la Ley 20/2017, de 28 de diciembre, de la Generalitat, de tasas</p>
+    <p class="articulo">Artículo 1.</p>
+    <p class="parrafo">Se modifica los siguientes artículos del título I «Disposiciones generales» de la Ley 20/2017, de 28 de diciembre, de tasas, que queda redactado como sigue:</p>
+    <blockquote class="sangrado">
+      <p class="articulo">«Artículo 1.4-3 Recaudación tributaria.</p>
+      <p class="parrafo">1. La recaudación en período voluntario se llevará a cabo por la conselleria o ente del sector público instrumental de la Generalitat que tenga atribuida las actuaciones de gestión tributaria.</p>
+      <p class="parrafo">2. Previa solicitud, podrá concederse el aplazamiento o fraccionamiento del pago del importe de las tasas. El aplazamiento o fraccionamiento no podrá concederse por un plazo superior a un año. En caso de fraccionamiento, cada plazo parcial no podrá, además, tener una duración superior a tres meses.</p>
+      <p class="parrafo">3. La recaudación tributaria en período ejecutivo corresponde a la Agencia Tributaria Valenciana.</p>
+      <p class="articulo">Artículo 1.4-4 Inspección tributaria.</p>
+      <p class="parrafo">1. El ejercicio de las funciones administrativas en que consiste la inspección tributaria de las tasas corresponde a la Agencia Tributaria Valenciana.</p>
+      <p class="parrafo">2. La conselleria o el ente del sector público instrumental de la Generalitat que tengan atribuidas las actuaciones de gestión tributaria están obligados a prestar su colaboración en el ejercicio de las funciones citadas en el apartado anterior.</p>
+      <p class="articulo">Artículo 1.6-1 Potestad sancionadora.</p>
+      <p class="parrafo">1. En el ámbito de las tasas que se exijan por la administración de la Generalitat y su sector público instrumental, la potestad sancionadora en materia tributaria se ejercerá de acuerdo con la normativa general en materia tributaria.</p>
+      <p class="parrafo">2. La distribución, venta o comercialización por personas ajenas a la Generalitat de los soportes, programas, aplicaciones informáticas y modelos de impresos relativos a las tasas reguladas en la presente ley, constituye infracción grave y sancionada con multa de 6.000 euros. A tal efecto, corresponderán a las persones titulares de las delegaciones de la Agencia Tributaria Valenciana de Castellón y Alicante y a la Subdirección General de la Agencia Tributaria Valenciana, en el ámbito de la provincia de Valencia, las facultades de instrucción y a la persona titular de la Dirección General de la citada agencia, las de resolución del correspondiente expediente sancionador.»</p>
+    </blockquote>
+    <p class="articulo">Artículo 2.</p>
+    <p class="parrafo">Se modifica la disposición final cuarta de la Ley 20/2017, de 28 de diciembre, de tasas, que queda redactada como sigue:</p>
+    <blockquote class="sangrado">
+      <p class="articulo">«Disposición final cuarta. Recursos y reclamaciones contra actos recaudatorios de la Agencia Tributaria Valenciana.</p>
+      <p class="parrafo">Podrá interponerse la reclamación económico-administrativa prevista en la disposición final tercera, previa interposición potestativa de recurso de reposición previsto en la disposición final segunda, contra las resoluciones o actos de trámite que decidan, directa o indirectamente, el fondo del asunto relativo a la materia recaudatoria de los órganos o unidades administrativas de la Agencia Tributaria Valenciana, referentes a ingresos de derecho público de titularidad de las administraciones locales del ámbito de la Comunitat Valenciana, salvo que la ley establezca expresamente otro procedimiento de revisión, o a ingresos de derecho público de naturaleza no tributaria de la Generalita.»</p>
+    </blockquote>
+    <p class="articulo">Artículo 3.</p>
+    <p class="parrafo">Se modifica el apartado 3 del artículo 5.1-3 de la Ley 20/2017, de 28 de diciembre, de tasas, que pasa a tener la siguiente redacción:</p>
+    <blockquote class="sangrado">
+      <p class="articulo">«Artículo 5.1-3 Período impositivo, devengo y exigibilidad.</p>
+      <p class="parrafo">1. El período impositivo de la tasa será el año natural en el que se presten los servicios. Dicho período impositivo será inferior al año natural en los supuestos en los que el inicio o cese de los servicios comprendidos en el hecho imponible de las tasas no coincida con el primer o el último día del año natural, respectivamente.</p>
+      <p class="parrafo">2. El devengo se producirá el último día del período impositivo.</p>
+      <p class="parrafo">3. La exigibilidad de la cuota o cantidad a ingresar se producirá con anterioridad al devengo. La cuota o cantidad a ingresar se ingresará, por doceavas partes, durante los veinticinco primeros días del mes inmediato siguiente a la finalización de cada mes natural.</p>
+      <p class="parrafo">4. Cuando se inicie o finalice la prestación del servicio, el pago correspondiente al mes natural de comienzo o fin de dicha prestación se prorrateará en función de los días del mes en que se haya prestado efectivamente el servicio.»</p>
+    </blockquote>
+    <p class="articulo">Disposición adicional primera. Expropiaciones derivadas de nuevas actuaciones en infraestructuras públicas.</p>
+    <p class="parrafo">Se declara la necesidad de urgente ocupación de los bienes y derechos afectados de expropiación forzosa como consecuencia de la ejecución de las obras:</p>
+    <p class="parrafo_2">– Mejora de la seguridad vial CV-865, entre P.K. 0 +000 y P.K. 1+500. Elx.</p>
+    <p class="parrafo">– Mejora de la seguridad vial CV-50. Travesía de la Barraca d’Aigües Vives. Alzira.</p>
+    <p class="articulo">Disposición final primera. Habilitación para desarrollo reglamentario.</p>
+    <p class="parrafo">Se autoriza al Consell para dictar cuantas disposiciones sean necesarias para el desarrollo de lo previsto en esta ley.</p>
+    <p class="articulo">Disposición final segunda. Entrada en vigor.</p>
+    <p class="parrafo">La presente ley entrará en vigor el día 1 de enero de 2024, con excepción de la disposición derogatoria de la disposición transitoria cuarta de la Ley 13/1997, de 23 de diciembre, por la que se regula el tramo autonómico del impuesto sobre la renta de las personas físicas y restantes tributos cedidos, que entrará en vigor el 31 de diciembre de 2023.</p>
+    <p class="parrafo_2">Por tanto, ordeno que todos los ciudadanos y todas las ciudadanas, tribunales, autoridades y poderes públicos a los que corresponda, observen y hagan cumplir esta ley.</p>
+    <p class="parrafo_2">Valencia, 26 de diciembre de 2023.–El President de la Generalitat, Carlos Mazón Guixot.</p>
+    <p class="publicado">(Publicada en el «Diario Oficial de la Generalitat Valenciana» número 9756, de 30 de diciembre de 2023)</p>
+  </texto>
+</documento>

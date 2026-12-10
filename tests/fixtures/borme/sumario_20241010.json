@@ -1,0 +1,157 @@
+{
+ "status": {
+  "code": "200",
+  "text": "ok"
+ },
+ "data": {
+  "sumario": {
+   "metadatos": {
+    "publicacion": "BORME",
+    "fecha_publicacion": "20241010"
+   },
+   "diario": [
+    {
+     "numero": "196",
+     "sumario_diario": {
+      "identificador": "BORME-S-2024-196",
+      "url_pdf": {
+       "szBytes": "184152",
+       "szKBytes": "180",
+       "texto": "https://www.boe.es/borme/dias/2024/10/10/pdfs/BORME-S-2024-196.pdf"
+      }
+     },
+     "seccion": [
+      {
+       "codigo": "A",
+       "nombre": "SECCIÓN PRIMERA. Empresarios. Actos inscritos",
+       "item": [
+        {
+         "identificador": "BORME-A-2024-196-02",
+         "titulo": "ALBACETE",
+         "url_pdf": {
+          "szBytes": "125253",
+          "szKBytes": "122",
+          "pagina_inicial": "45695",
+          "pagina_final": "45695",
+          "texto": "https://www.boe.es/borme/dias/2024/10/10/pdfs/BORME-A-2024-196-02.pdf"
+         },
+         "url_html": "https://www.boe.es/diario_borme/txt.php?id=BORME-A-2024-196-02",
+         "url_xml": "https://www.boe.es/diario_borme/xml.php?id=BORME-A-2024-196-02"
+        },
+        {
+         "identificador": "BORME-A-2024-196-03",
+         "titulo": "ALICANTE/ALACANT",
+         "url_pdf": {
+          "szBytes": "231633",
+          "szKBytes": "226",
+          "pagina_inicial": "45696",
+          "pagina_final": "45707",
+          "texto": "https://www.boe.es/borme/dias/2024/10/10/pdfs/BORME-A-2024-196-03.pdf"
+         },
+         "url_html": "https://www.boe.es/diario_borme/txt.php?id=BORME-A-2024-196-03",
+         "url_xml": "https://www.boe.es/diario_borme/xml.php?id=BORME-A-2024-196-03"
+        },
+        {
+         "identificador": "BORME-A-2024-196-12",
+         "titulo": "CASTELLÓN/CASTELLÓ",
+         "url_pdf": {
+          "szBytes": "169802",
+          "szKBytes": "166",
+          "pagina_inicial": "45746",
+          "pagina_final": "45750",
+          "texto": "https://www.boe.es/borme/dias/2024/10/10/pdfs/BORME-A-2024-196-12.pdf"
+         },
+         "url_html": "https://www.boe.es/diario_borme/txt.php?id=BORME-A-2024-196-12",
+         "url_xml": "https://www.boe.es/diario_borme/xml.php?id=BORME-A-2024-196-12"
+        },
+        {
+         "identificador": "BORME-A-2024-196-46",
+         "titulo": "VALENCIA/VALÈNCIA",
+         "url_pdf": {
+          "szBytes": "260376",
+          "szKBytes": "254",
+          "pagina_inicial": "45896",
+          "pagina_final": "45910",
+          "texto": "https://www.boe.es/borme/dias/2024/10/10/pdfs/BORME-A-2024-196-46.pdf"
+         },
+         "url_html": "https://www.boe.es/diario_borme/txt.php?id=BORME-A-2024-196-46",
+         "url_xml": "https://www.boe.es/diario_borme/xml.php?id=BORME-A-2024-196-46"
+        }
+       ]
+      },
+      {
+       "codigo": "B",
+       "nombre": "SECCIÓN PRIMERA. Empresarios. Otros actos publicados en el Registro Mercantil",
+       "item": [
+        {
+         "identificador": "BORME-B-2024-196-15",
+         "titulo": "A CORUÑA",
+         "url_pdf": {
+          "szBytes": "139391",
+          "szKBytes": "136",
+          "pagina_inicial": "45972",
+          "pagina_final": "45972",
+          "texto": "https://www.boe.es/borme/dias/2024/10/10/pdfs/BORME-B-2024-196-15.pdf"
+         },
+         "url_html": "https://www.boe.es/diario_borme/txt.php?id=BORME-B-2024-196-15",
+         "url_xml": "https://www.boe.es/diario_borme/xml.php?id=BORME-B-2024-196-15"
+        }
+       ]
+      },
+      {
+       "codigo": "C",
+       "nombre": "SECCIÓN SEGUNDA. Anuncios y avisos legales",
+       "apartado": [
+        {
+         "codigo": "002",
+         "nombre": "CONVOCATORIAS DE JUNTAS",
+         "item": [
+          {
+           "identificador": "BORME-C-2024-5458",
+           "titulo": "I.T.V. SESEÑA, S.A",
+           "url_pdf": {
+            "szBytes": "134600",
+            "szKBytes": "131",
+            "pagina_inicial": "6745",
+            "pagina_final": "6745",
+            "texto": "https://www.boe.es/borme/dias/2024/10/10/pdfs/BORME-C-2024-5458.pdf"
+           },
+           "url_html": "https://www.boe.es/diario_borme/txt.php?id=BORME-C-2024-5458",
+           "url_xml": "https://www.boe.es/diario_borme/xml.php?id=BORME-C-2024-5458"
+          },
+          {
+           "identificador": "BORME-C-2024-5459",
+           "titulo": "MASDAL GESTION DE EMPRESA 06, S.L.",
+           "url_pdf": {
+            "szBytes": "134216",
+            "szKBytes": "131",
+            "pagina_inicial": "6746",
+            "pagina_final": "6746",
+            "texto": "https://www.boe.es/borme/dias/2024/10/10/pdfs/BORME-C-2024-5459.pdf"
+           },
+           "url_html": "https://www.boe.es/diario_borme/txt.php?id=BORME-C-2024-5459",
+           "url_xml": "https://www.boe.es/diario_borme/xml.php?id=BORME-C-2024-5459"
+          },
+          {
+           "identificador": "BORME-C-2024-5460",
+           "titulo": "REAL OVIEDO, SOCIEDAD ANONIMA DEPORTIVA",
+           "url_pdf": {
+            "szBytes": "134552",
+            "szKBytes": "131",
+            "pagina_inicial": "6747",
+            "pagina_final": "6747",
+            "texto": "https://www.boe.es/borme/dias/2024/10/10/pdfs/BORME-C-2024-5460.pdf"
+           },
+           "url_html": "https://www.boe.es/diario_borme/txt.php?id=BORME-C-2024-5460",
+           "url_xml": "https://www.boe.es/diario_borme/xml.php?id=BORME-C-2024-5460"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

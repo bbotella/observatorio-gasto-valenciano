@@ -1,0 +1,113 @@
+<?xml version='1.0' encoding='utf-8'?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <texto>
+      <bloque id="tp" tipo="encabezado" titulo="TÍTULO PRELIMINAR">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="titulo_num">TÍTULO PRELIMINAR</p>
+          <p class="titulo_tit">Disposiciones generales</p>
+        </version>
+      </bloque>
+      <bloque id="ci" tipo="encabezado" titulo="CAPÍTULO I">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="capitulo_num">CAPÍTULO I</p>
+          <p class="capitulo_tit">Objeto y ámbito de aplicación de la Ley</p>
+        </version>
+      </bloque>
+      <bloque id="s1" tipo="encabezado" titulo="Sección 1">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="seccion">Sección 1.ª Objeto y ámbito de aplicación</p>
+        </version>
+      </bloque>
+      <bloque id="a1" tipo="precepto" titulo="Artículo 1">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="articulo">Artículo 1. Objeto y finalidad.</p>
+          <p class="parrafo">1. La presente Ley tiene por objeto regular la contratación del sector público, a fin de garantizar que la misma se ajusta a los principios de libertad de acceso a las licitaciones, publicidad y transparencia de los procedimientos, y no discriminación e igualdad de trato entre los licitadores; y de asegurar, en conexión con el objetivo de estabilidad presupuestaria y control del gasto, y el principio de integridad, una eficiente utilización de los fondos destinados a la realización de obras, la adquisición de bienes y la contratación de servicios mediante la exigencia de la definición previa de las necesidades a satisfacer, la salvaguarda de la libre competencia y la selección de la oferta económicamente más ventajosa.</p>
+          <p class="parrafo">2. Es igualmente objeto de esta Ley la regulación del régimen jurídico aplicable a los efectos, cumplimiento y extinción de los contratos administrativos, en atención a los fines institucionales de carácter público que a través de los mismos se tratan de realizar.</p>
+          <p class="parrafo">3. En toda contratación pública se incorporarán de manera transversal y preceptiva criterios sociales y medioambientales siempre que guarde relación con el objeto del contrato, en la convicción de que su inclusión proporciona una mejor relación calidad-precio en la prestación contractual, así como una mayor y mejor eficiencia en la utilización de los fondos públicos. Igualmente se facilitará el acceso a la contratación pública de las pequeñas y medianas empresas, así como de las empresas de economía social.</p>
+        </version>
+      </bloque>
+      <bloque id="s2" tipo="encabezado" titulo="Sección 2">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="seccion">Sección 2.ª Negocios y contratos excluidos</p>
+        </version>
+      </bloque>
+      <bloque id="a4" tipo="precepto" titulo="Artículo 4">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="articulo">Artículo 4. Régimen aplicable a los negocios jurídicos excluidos.</p>
+          <p class="parrafo">Las relaciones jurídicas, negocios y contratos citados en esta sección quedan excluidos del ámbito de la presente Ley, y se regirán por sus normas especiales, aplicándose los principios de esta Ley para resolver las dudas y lagunas que pudieran presentarse.</p>
+        </version>
+      </bloque>
+      <bloque id="ls" tipo="encabezado" titulo="LIBRO SEGUNDO">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="libro_num">LIBRO SEGUNDO</p>
+          <p class="libro_tit">De los contratos de las Administraciones Públicas</p>
+        </version>
+      </bloque>
+      <bloque id="ti-5" tipo="encabezado" titulo="TÍTULO I">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="titulo_num">TÍTULO I</p>
+          <p class="titulo_tit">Disposiciones generales</p>
+        </version>
+      </bloque>
+      <bloque id="ci-14" tipo="encabezado" titulo="CAPÍTULO I">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="capitulo_num">CAPÍTULO I</p>
+          <p class="capitulo_tit">De las actuaciones relativas a la contratación de las Administraciones Públicas</p>
+        </version>
+      </bloque>
+      <bloque id="s1-7" tipo="encabezado" titulo="Sección 1">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="seccion">Sección 1.ª De la preparación de los contratos de las Administraciones Públicas</p>
+        </version>
+      </bloque>
+      <bloque id="s1-8" tipo="encabezado" titulo="Subsección 1">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="subseccion">Subsección 1.ª Expediente de contratación</p>
+        </version>
+      </bloque>
+      <bloque id="a1-30" tipo="precepto" titulo="Artículo 118">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="articulo">Artículo 118. Expediente de contratación en contratos menores.</p>
+          <p class="parrafo">1. Se consideran contratos menores los contratos de valor estimado inferior a 40.000 euros, cuando se trate de contratos de obras, o a 15.000 euros, cuando se trate de contratos de suministro o de servicios, sin perjuicio de lo dispuesto en el artículo 229 en relación con las obras, servicios y suministros centralizados en el ámbito estatal.</p>
+          <p class="parrafo">En los contratos menores la tramitación del expediente exigirá el informe del órgano de contratación motivando la necesidad del contrato. Asimismo se requerirá la aprobación del gasto y la incorporación al mismo de la factura correspondiente, que deberá reunir los requisitos que las normas de desarrollo de esta Ley establezcan.</p>
+          <p class="parrafo">2. En el contrato menor de obras, deberá añadirse, además, el presupuesto de las obras, sin perjuicio de que deba existir el correspondiente proyecto cuando normas específicas así lo requieran. Deberá igualmente solicitarse el informe de las oficinas o unidades de supervisión a que se refiere el artículo 235 cuando el trabajo afecte a la estabilidad, seguridad o estanqueidad de la obra.</p>
+          <p class="parrafo">3. En el expediente se justificará que no se está alterando el objeto del contrato para evitar la aplicación de las reglas generales de contratación, y que el contratista no ha suscrito más contratos menores que individual o conjuntamente superen la cifra que consta en el apartado primero de este artículo. El órgano de contratación comprobará el cumplimiento de dicha regla. Quedan excluidos los supuestos encuadrados en el artículo 168.a).2.º</p>
+          <p class="parrafo">4. Los contratos menores se publicarán en la forma prevista en el artículo 63.4.</p>
+        </version>
+        <version id_norma="BOE-A-2020-1651" fecha_publicacion="20200205" fecha_vigencia="20200206">
+          <p class="articulo">Artículo 118. Expediente de contratación en contratos menores.</p>
+          <p class="parrafo">1. Se consideran contratos menores los contratos de valor estimado inferior a 40.000 euros, cuando se trate de contratos de obras, o a 15.000 euros, cuando se trate de contratos de suministro o de servicios, sin perjuicio de lo dispuesto en el artículo 229 en relación con las obras, servicios y suministros centralizados en el ámbito estatal.</p>
+          <p class="parrafo">2. En los contratos menores la tramitación del expediente exigirá la emisión de un informe del órgano de contratación justificando de manera motivada la necesidad del contrato y que no se está alterando su objeto con el fin de evitar la aplicación de los umbrales descritos en el apartado anterior.</p>
+          <p class="parrafo">3. Asimismo se requerirá la aprobación del gasto y la incorporación al mismo de la factura correspondiente, que deberá reunir los requisitos que las normas de desarrollo de esta Ley establezcan.</p>
+          <p class="parrafo">4. En el contrato menor de obras, deberá añadirse, además, el presupuesto de las obras, sin perjuicio de que deba existir el correspondiente proyecto cuando sea requerido por las disposiciones vigentes. Deberá igualmente solicitarse el informe de las oficinas o unidades de supervisión a que se refiere el artículo 235 cuando el trabajo afecte a la estabilidad, seguridad o estanqueidad de la obra.</p>
+          <p class="parrafo">5. Lo dispuesto en el apartado 2.º de este artículo no será de aplicación en aquellos contratos cuyo pago se verifique a través del sistema de anticipos de caja fija u otro similar para realizar pagos menores, siempre y cuando el valor estimado del contrato no exceda de 5.000 euros.</p>
+          <p class="parrafo">6. Los contratos menores se publicarán en la forma prevista en el artículo 63.4.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por la disposición final 1.1 del Real Decreto-ley 3/2020, de 4 de febrero. <a class="refPost">Ref. BOE-A-2020-1651#df</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="df-16" tipo="precepto" titulo="Disposición final decimosexta">
+        <version id_norma="BOE-A-2017-12902" fecha_publicacion="20171109" fecha_vigencia="20180309">
+          <p class="articulo">Disposición final decimosexta. Entrada en vigor.</p>
+          <p class="parrafo">La presente Ley entrará en vigor a los cuatro meses de su publicación en el «Boletín Oficial del Estado».</p>
+          <p class="parrafo">No obstante, la letra a) del apartado 4 del artículo 159 y la letra d) del apartado 2 del artículo 32, lo harán a los diez meses de la citada publicación; y los artículos 328 a 334, así como la disposición final décima, que lo harán al día siguiente de la referida publicación.</p>
+          <p class="parrafo">El tercer párrafo del apartado 1 del artículo 150 entrará en vigor en el momento en que lo haga la disposición reglamentaria a la que se refiere el mismo.</p>
+        </version>
+        <version id_norma="BOE-A-2022-22128" fecha_publicacion="20221224" fecha_vigencia="20230101">
+          <p class="articulo">Disposición final decimosexta. Entrada en vigor.</p>
+          <p class="parrafo">La presente ley entrará en vigor a los cuatro meses de su publicación en el "Boletín Oficial del Estado".</p>
+          <p class="parrafo">No obstante, la letra a) del apartado 4 del artículo 159 y la letra d) del apartado 2 del artículo 32, lo harán a los diez meses de la citada publicación; y los artículos 328 a 334, así como la disposición final décima, que lo harán al día siguiente de la referida publicación.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por la disposición final 27.18 de la Ley 31/2022, de 23 de diciembre. <a class="refPost">Ref. BOE-A-2022-22128#df-27</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      </texto>
+  </data>
+</response>

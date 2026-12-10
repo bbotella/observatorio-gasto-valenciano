@@ -1,0 +1,16 @@
+export default {
+  title: "Observatorio del gasto público · Comunitat Valenciana",
+  lang: "es",
+  root: "src",
+  pages: [
+    {name: "Presupuestos y gastos", path: "/presupuestos"},
+    {name: "Contratos", path: "/contratos"},
+    {name: "Subvenciones", path: "/subvenciones"},
+    {name: "Cargos y retribuciones", path: "/cargos"},
+    {name: "Normativa", path: "/normativa"},
+    {name: "Indicadores de riesgo", path: "/indicadores"},
+    {name: "Metodología y fuentes", path: "/metodologia"}
+  ],
+  footer: "Datos abiertos de fuentes públicas (Hacienda, PLACSP, BDNS, BOE, GVA). Los indicadores de riesgo señalan patrones a revisar; no constituyen prueba de irregularidad.",
+  search: true
+};
