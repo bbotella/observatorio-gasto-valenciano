@@ -1,6 +1,6 @@
 # Fuentes: presupuestos y ejecución presupuestaria
 
-Fase 0. Última revisión: 2026-12-10. Código: `ingest/hacienda_eell.py`, `ingest/gva_ckan.py`.
+Fase 0. Última revisión: 2026-12-10. Código: `ingest/hacienda_eell.py`, `ingest/gva_ckan.py`, `ingest/gva_historico.py`.
 Tests: `tests/test_presupuestos.py` (fixtures en `tests/fixtures/presupuestos/`).
 
 ## Formato largo normalizado
@@ -15,7 +15,7 @@ Las dos fuentes se convierten al mismo esquema:
 | `anio` | ejercicio |
 | `fase` | `inicial`, `definitivo`, `comprometido` (solo GVA), `reconocido`, `pagado`, `pagado_cerrados` (solo liquidaciones EELL) |
 | `tipo` | `ingreso` / `gasto` |
-| `clasificacion` | `economica` / `programa` |
+| `clasificacion` | `economica` / `programa` / `organica` (secciones GVA, ver B2) |
 | `codigo`, `descripcion` | código y literal de la partida |
 | `importe` | euros |
 | `nivel` | profundidad del código (económica: 1 capítulo, 2 artículo, 3 concepto, 4 subconcepto; programas EELL: 1 área, 2 política, 3 grupo de programas, 4 programa, 5 subprograma) |
@@ -24,7 +24,7 @@ Las dos fuentes se convierten al mismo esquema:
 | `ente_codigo`, `ente_nombre` | (EELL) ente dependiente cuando `consolidado=False` |
 | `poblacion` | (EELL) población del inventario de Hacienda |
 | `mes` | (GVA) mes del acumulado |
-| `fuente` | `conprel_presupuestos`, `conprel_liquidaciones`, `gva_nefis_gastos`, `gva_nefis_ingresos` |
+| `fuente` | `conprel_presupuestos`, `conprel_liquidaciones`, `gva_nefis_gastos`, `gva_nefis_ingresos`, `sindicatura_cuenta_general`, `hacienda_ccaa_liquidacion`, `hacienda_ccaa_mensual` |
 
 Correspondencia de fases: ingresos `inicial/definitivo` = previsiones; `reconocido` = derechos reconocidos netos;
 `pagado` = recaudación líquida. Gastos: créditos iniciales/definitivos, obligaciones reconocidas, pagos líquidos.
@@ -127,12 +127,102 @@ listados: **CC BY 4.0**.
 - **No hay ejecución presupuestaria de la GVA 2019-2023 en CKAN** (solo desde 2024). Alternativas para cubrir el hueco:
   Cuenta General de la Generalitat (IGGV, PDF), visor NEFIS (https://gvaoberta.gva.es/va/visores/visor-nefis,
   posiblemente con histórico) y la ejecución presupuestaria mensual de las CCAA del Ministerio de Hacienda (agregada).
-  Pendiente de investigar en Fase 1.
+  Pendiente de investigar en Fase 1. → **Resuelto: ver sección B2** (Sindicatura + Hacienda).
 - Solo Generalitat y OO.AA.; el resto del sector público instrumental (EPE, sociedades, fundaciones, consorcios) no está
   en NEFIS (sí en PMP).
 - Ingresos parecen no recoger íntegramente las operaciones financieras (reconocido 23,5 mM€ vs 33,2 mM€ de gasto en 2024).
 - La clasificación por programas de la GVA (`311B`) no es la de las EELL (Orden EHA/3565/2008); no son comparables.
 - Los importes NEFIS son acumulados: usar el último mes (`mes=None`) para el anual; restar meses para flujos mensuales.
+
+---
+
+## B2. Generalitat 2019-2025: ejecución histórica (`ingest/gva_historico.py`)
+
+Revisión 2026-12-10. Tests: `tests/test_gva_historico.py` (fixtures en `tests/fixtures/gva_historico/`).
+
+### Búsqueda realizada (qué NO hay)
+
+- **dadesobertes.gva.es**: `package_search` con `ejecucion`, `execucio`, `pressupost(os)`, `presupuesto`, `nefis`,
+  `liquidacion/liquidació`, `obligaciones/obligacions`, `cuenta/compte general`, `créditos`, prefijos `sec-*`/`hac-*`,
+  grupos `hacienda`, `sector-publico`, `economia`, y `package_show` de `sec-nefis-visor-2015…2023`: **solo existen
+  `sec-nefis-visor-2024/2025/2026`**. Tampoco hay presupuesto aprobado por sección en CKAN.
+- **datos.gob.es**, publisher `A10002983` (1.327 datasets): solo los NEFIS 2024-2026. El dataset
+  `e05250001-ejecucion-presupuestaria-mensual-de-las-comunidades-autonomas` no existe en el catálogo; los datos están en
+  la aplicación CIMCANET de Hacienda (abajo).
+- `www.hacienda.gob.es` estaba en mantenimiento (302 a `portalmantenimiento.hacienda.gob.es`, copia estática);
+  las aplicaciones de descarga en `serviciostelematicosext.hacienda.gob.es/SGCIEF` funcionan.
+
+### Fuentes normalizadas (de más a menos desagregada)
+
+| `fuente` | origen | perímetro | desagregación | fases | años |
+|---|---|---|---|---|---|
+| `sindicatura_cuenta_general` | Sindicatura de Comptes, [Dades individuals i agregats](https://www.sindicom.gva.es/dades-individuals-i-agregats) (`/va/badespav1?category=…&year=…`), un XLS/XLSX por entidad | Administración de la Generalitat (`G001`), sus **secciones** y cada **OO.AA.** | AG y OO.AA.: capítulo (gastos e ingresos). Secciones: sección × capítulo (gastos) | gastos: inicial, definitivo, comprometido, reconocido, pagado; ingresos: inicial, definitivo, reconocido, pagado (recaudación neta) | 1983-2025 (OO.AA. 2025 sin XLS aún) |
+| `hacienda_ccaa_liquidacion` | Hacienda, [Liquidación de presupuestos de las CC.AA.](https://serviciostelematicosext.hacienda.gob.es/SGCIEF/PublicacionLiquidaciones/aspx/menuInicio.aspx), datos consolidados CA 17 | consolidado (AG + OO.AA. + entes con presupuesto limitativo, sin transferencias internas) | capítulo; área (nivel 1) y política de gasto (nivel 2) × capítulo (`clasificacion='programa'`, solo reconocido) | inicial, definitivo, reconocido, pagado | 2002-2024 |
+| `hacienda_ccaa_mensual` | Hacienda, [CIMCANET](https://serviciostelematicosext.hacienda.gob.es/SGCIEF/Cimcanet/aspx/consulta/consulta.aspx) ejecución mensual, fichero de la CA 17 | consolidado, **datos homogeneizados** | capítulo | inicial, definitivo, comprometido, reconocido, pagado, pagado_cerrados | 2010-hoy (por mes; diciembre `(A)` preferido a `(P)` provisional) |
+
+Columnas: las de `gva_ckan.COLUMNAS` (se concatenan con NEFIS). Convenciones:
+
+- `entidad_codigo`: `G001` = Administración de la Generalitat (igual que NEFIS); OO.AA. con el código NEFIS
+  (`0053` LABORA…) casado por nombre (`CODIGOS_NEFIS`), si no `SC` + código Sindicatura (`SC21403` = AVFGA);
+  `CA17` = consolidado de Hacienda.
+- Secciones: `clasificacion='organica'`, `codigo` = sección (`'10'` Sanidad, `'19'` Deuda…), `descripcion` = denominación
+  del año, `capitulo` = capítulo, `nivel=1`. Las denominaciones y el número de secciones cambian con cada Consell
+  (18 secciones en 2019, 21 en 2022-2023, 19-20 en 2024-2025): comparar por sección exige una tabla de equivalencias.
+- Liquidaciones anuales con `mes=12`. Importes en euros (Hacienda publica en miles → ×1.000). Se descartan importes 0.
+- `nefis_por_capitulo(nefis)` agrega la vista económica NEFIS a capítulo y `nefis_por_seccion(csv_bruto)` reconstruye
+  sección × capítulo de NEFIS (que `gva_ckan.normalizar_ejecucion` no conserva) para comparar con la Sindicatura.
+- `cuadre(df)` totaliza por fuente/año/entidad las filas económicas de capítulo.
+- **No sumar fuentes entre sí** (se solapan) ni las vistas `economica` y `organica` de `G001` (mismo gasto).
+
+Uso: `gva_historico.cargar_historico(range(2019, 2026))` (descarga ~120 ficheros, ~15 MB, en `data/raw/gva_historico/`).
+
+Obligaciones reconocidas (M€):
+
+| año | Sindicatura G001 | Hacienda liquidación consolidada | CIMCANET dic. |
+|---|---|---|---|
+| 2019 | 22.834,9 | 23.081,9 | 22.935,9 |
+| 2020 | 26.039,0 | 26.279,6 | 26.133,3 |
+| 2021 | 27.773,6 | 28.051,9 | 27.899,8 |
+| 2022 | 27.790,2 | 28.267,5 | 28.095,0 |
+| 2023 | 28.156,5 | 28.483,1 | 28.372,7 |
+| 2024 | 32.308,7 | 32.601,6 | 32.442,5 |
+| 2025 | 33.896,8 | — | 34.254,4 |
+
+### Cuadre 2024 con NEFIS (obligaciones reconocidas de gastos)
+
+| concepto | M€ |
+|---|---|
+| NEFIS `G001` (Generalitat) | 32.308,71 |
+| Sindicatura `G001` | 32.308,71 (diferencia 0,00 en las 5 fases; también **idéntico sección a sección** y en los 11 OO.AA.) |
+| NEFIS total (G001 + 11 OO.AA., sin consolidar) | 33.213,19 |
+| + AVFGA (Agència Valenciana de Foment i Garantia Agrària, OA que **no está en NEFIS**) | 258,14 → 33.471,33 (Sindicatura) |
+| Hacienda liquidación consolidada CA17 | 32.601,61 (−611,58 vs NEFIS total; −869,72 vs perímetro Sindicatura) |
+| Hacienda CIMCANET dic. 2024 (A) | 32.442,51 (−159,10 vs liquidación) |
+
+Motivos: (1) **perímetro**: NEFIS no incluye AVFGA (gestiona el FEAGA; 258 M€ en 2024). (2) **consolidación**:
+Hacienda elimina las transferencias internas Generalitat → OO.AA. (cap. 4: 8.100,8 → 7.312,2; cap. 7: 1.117,2 → 1.037,5).
+(3) **homogeneización** CIMCANET (ajustes sobre FEAGA/PAC, intermediación financiera local) y dato de avance: −117 M€
+en cap. 4 y −43 M€ en cap. 7 respecto a la liquidación. Para series 2019→2025 comparables con NEFIS usar
+**Sindicatura `G001`** (mismo perímetro y cifras exactas) y, para el conjunto, Sindicatura `G001` + OO.AA.
+(sin consolidar, como NEFIS) excluyendo `SC21403` si se quiere el perímetro NEFIS.
+
+### Limitaciones
+
+- La Sindicatura solo da capítulo (no artículo/concepto, ni programa) por sección; el detalle subconcepto × programa
+  × centro gestor solo existe en NEFIS (2024-). Hacienda da artículo/concepto consolidado (`DescargaGastosDC`, solo
+  reconocido/pagado; no normalizado) y áreas/políticas de gasto (clasificación funcional estatal, no los programas GVA).
+- Las secciones no incluyen OO.AA. (cada OA tiene su propia liquidación). ISEACV y el Institut de la Memòria
+  Democràtica figuran como OO.AA. pero sin cuentas propias publicadas (integrados en la AG).
+- OO.AA. 2025: la Sindicatura aún no publica sus XLS (solo AG y secciones). Hacienda: liquidación 2025 no disponible;
+  usar CIMCANET (consolidado).
+- `descargar_liquidacion_ccaa` necesita la cookie de sesión de la aplicación (se obtiene visitando `menuInicio.aspx`);
+  CIMCANET necesita enviar el formulario ASP.NET para conocer el nombre exacto del fichero (`Diciembre (A)` / `(P)`,
+  `.xls` hasta 2021, `.xlsx` desde 2022).
+- Hacienda también publica la liquidación sin consolidar por ente (`SeldescargaDF.aspx`: `17BB000` = AG, `17BL…`/`17BV…`
+  OO.AA.) con capítulos y fases: redundante con la Sindicatura, no normalizado.
+- Otras fuentes vistas: series temporales de la Sindicatura (`/series-temporals`, XLSX por sección 1983-2025, solo
+  obligaciones reconocidas); PDFs de la Cuenta General en `hisenda.gva.es/auto/cuentageneral/web/{año}/` (sin
+  índice navegable): no hace falta extraer PDF porque los XLS cubren lo mismo.
 
 ---
 
@@ -157,3 +247,4 @@ código BDGEL de Hacienda y por DIR3 (tipo `MC`/`EE`) cruzando por NIF.
 
 - Ninguna nueva para tests y para GVA/INE/DIR3 (polars, pandas, openpyxl, httpx ya están).
 - Para leer los Access de Hacienda: `brew install mdbtools` **o** `uv add access-parser`.
+- `xlrd` (añadida): lectura de los `.xls` antiguos de la Sindicatura y de CIMCANET (2019-2021).

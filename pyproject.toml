@@ -16,6 +16,7 @@ dependencies = [
     "rapidfuzz>=3.14.7",
     "scikit-learn>=1.10.0",
     "tenacity>=9.2.1",
+    "xlrd>=2.0.2",
 ]
 
 [dependency-groups]
