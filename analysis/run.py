@@ -36,6 +36,12 @@ def main() -> None:
         if "subvenciones" in t:
             subvenciones.build(con)
             print("- indicadores de subvenciones")
+        if "subvenciones_gva" in t and "municipios_dana" in t:
+            from analysis import dana
+
+            dana.build(con, dana.decretos_dana())
+            dana.build_pago_superior(con)
+            print("- ayudas de la DANA")
         if "regia_grupos" in t:
             lobbies.build(con)
             print("- cruce con el registro de grupos de interés (REGIA)")
