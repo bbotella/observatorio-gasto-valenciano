@@ -484,6 +484,36 @@ def build_empresas(con: duckdb.DuckDBPyConnection) -> None:
 # ---------------------------------------------------------------------------
 # Corpus legal
 # ---------------------------------------------------------------------------
+def build_regia(con: duckdb.DuckDBPyConnection) -> None:
+    """Registro de Grupos de Interés de la CV (REGIA): reuniones con altos cargos.
+
+    ``regia_reuniones`` (una fila por reunión), ``regia_grupos`` (grupos de interés
+    asistentes, con NIF) y ``regia_cargos`` (cargos de la Generalitat asistentes)."""
+    path = RAW / "gva_oberta" / "regia_actividades.jsonl"
+    if not path.exists():
+        print("  (sin REGIA)")
+        return
+    ejecutar_script(
+        con,
+        f"""
+        CREATE OR REPLACE TEMP TABLE _regia AS
+        SELECT * FROM read_json('{path}', format='newline_delimited', sample_size=-1);
+        CREATE OR REPLACE TABLE regia_reuniones AS
+        SELECT DISTINCT ON (id_reunion) id_reunion, TRY_CAST(fecha AS DATE) AS fecha, tipo,
+               asuntos, huella_normativa, array_to_string(cargos, '; ') AS cargos
+        FROM _regia ORDER BY id_reunion;
+        CREATE OR REPLACE TABLE regia_grupos AS
+        SELECT DISTINCT id_reunion, upper(trim(g.nif)) AS nif, trim(g.nombre) AS nombre,
+               g.num_regia
+        FROM (SELECT id_reunion, unnest(grupos) AS g FROM _regia)
+        WHERE g.nif IS NOT NULL AND trim(g.nif) <> '';
+        CREATE OR REPLACE TABLE regia_cargos AS
+        SELECT DISTINCT id_reunion, trim(c) AS cargo
+        FROM (SELECT id_reunion, unnest(cargos) AS c FROM _regia);
+        """,
+    )
+
+
 def build_legal(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "legal" / "*.jsonl")))
     if not files:
@@ -504,6 +534,7 @@ ETAPAS = {
     "subvenciones": build_subvenciones,
     "municipios_dana": build_municipios_dana,
     "empresas": build_empresas,
+    "regia": build_regia,
     "legal": build_legal,
 }
 

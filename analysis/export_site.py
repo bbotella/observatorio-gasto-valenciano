@@ -93,6 +93,16 @@ def main() -> None:
             _parquet(con, "SELECT * FROM serie_mensual", "serie_mensual.parquet")
         if "alertas_concedentes" in t:
             _parquet(con, "SELECT * FROM alertas_concedentes", "concedentes.parquet")
+        if "lobby_resumen" in t:
+            _parquet(
+                con,
+                """SELECT * FROM lobby_resumen
+                   WHERE contratos_posteriores + ayudas_posteriores > 0""",
+                "lobby_resumen.parquet",
+            )
+            for tabla in ("lobby_contratos", "lobby_subvenciones"):
+                if tabla in t:
+                    _parquet(con, f"SELECT * FROM {tabla}", f"{tabla}.parquet")
         if "alertas_presupuesto" in t:
             _parquet(
                 con,

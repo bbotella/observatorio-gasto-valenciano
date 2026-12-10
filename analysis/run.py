@@ -6,7 +6,7 @@ Uso:  uv run python -m analysis.run
 from __future__ import annotations
 
 from analysis import comparacion
-from analysis.indicadores import contratos, empresas, presupuestos, subvenciones
+from analysis.indicadores import contratos, empresas, lobbies, presupuestos, subvenciones
 from warehouse.build import connect
 
 
@@ -36,6 +36,9 @@ def main() -> None:
         if "subvenciones" in t:
             subvenciones.build(con)
             print("- indicadores de subvenciones")
+        if "regia_grupos" in t:
+            lobbies.build(con)
+            print("- cruce con el registro de grupos de interés (REGIA)")
         print(
             con.sql(
                 """SELECT indicador, count(*) AS n FROM (

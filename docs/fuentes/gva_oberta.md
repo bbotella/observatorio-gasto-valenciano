@@ -180,3 +180,20 @@ usar `pl.read_ndjson(..., infer_schema_length=None)` (columnas mayoritariamente 
   solo HTML/PDF. Los datos personales deben guardarse tal y como se publican, sin enriquecer.
 - Convenios: sin NIF de contrapartes; nombres no normalizados (misma universidad con 3–4
   grafías).
+
+## Cruce REGIA → contratos y subvenciones (`analysis/indicadores/lobbies.py`)
+
+- **Almacén:** `warehouse.build --solo regia` crea `regia_reuniones`, `regia_grupos` (NIF del grupo) y `regia_cargos`.
+- **Cruce:** cada contrato del Registro Oficial de Contratos, y cada concesión de la BDNS de la Generalitat que no sea de un programa masivo, se asocia a la reunión más reciente del mismo NIF si se adjudicó en los 365 días siguientes. Resultado en `lobby_contratos`, `lobby_subvenciones` y `lobby_resumen`.
+- **Marcas para la revisión:**
+  - `sin_relacion_previa`: el grupo no tenía ningún contrato o ayuda de la GVA desde 2019 antes de su primera reunión registrada.
+  - `no_competitivo`: el contrato es menor, negociado sin publicidad, adjudicación directa o emergencia, o la ayuda es de concesión directa.
+- **Primera ejecución (dic. 2026):**
+  - 214 grupos tienen contratos posteriores a una reunión: 19.841 contratos y unos 1.124 M€.
+  - La mayoría son laboratorios farmacéuticos. Sus negociados sin publicidad suelen deberse a la exclusividad del medicamento (art. 168.a.2º LCSP), así que es contexto, no anomalía.
+  - Solo 59 contratos son de grupos sin relación previa. El de mayor importe es una consultoría de 1,8 M€ adjudicada tres meses después de una reunión con la Secretaría Autonómica de Planificación, octubre 2024 → enero 2025.
+- **Límites:**
+  - El REGIA empieza en 2022.
+  - No identifica a los clientes de las consultoras de lobby.
+  - Los cargos no se pueden enlazar automáticamente con el órgano de contratación, porque las consellerias se reestructuraron en 2023 y 2024.
+  - Una reunión registrada es una actividad legal (Ley 25/2018 de la CV de grupos de interés).
