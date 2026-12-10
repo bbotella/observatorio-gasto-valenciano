@@ -1,0 +1,43 @@
+# Cuadros de la muestra del informe 2021 (pdftotext -layout)
+Quadre 22. Expedients amb omissió de fiscalització prèvia de les entitats de la mostra.
+Exercici 2021 (euros)
+
+
+                                                                           OFP
+
+           Ajuntament                               Nre.          % s/total           Import         % s/total
+           Alfafar                                    21             10,8%           706.024             9,0%
+
+           Asp                                        20             10,3%           300.721             3,8%
+           Bétera                                     25             12,9%          3.369.138           42,9%
+
+           Llíria                                     55             28,4%          1.605.464           20,4%
+           Montcada                                   10               5,2%          359.383             4,6%
+
+           Picassent                                  45             23,2%           190.834             2,4%
+           El Pilar de la
+                                                        4             2,1%          1.010.201           12,9%
+           Foradada
+           La Pobla de Vallbona                         1              0,5%           34.750             0,4%
+
+           Requena                                      9              4,6%           39.423             0,5%
+           Sant Joan d’Alacant                          4              2,1%          238.009             3,0%
+
+           Total                                     194            100,0%          7.853.947          100,0%
+Quadre 23. Expedients d’omissió de fiscalització prèvia de les entitats de la mostra, per
+modalitat de despesa. Exercici 2021 (euros)
+
+
+                                                                              OFP
+
+   Modalitat                                       Nre.             % s/total              Import         % s/total
+   Contractació                                     129                 66,5%            3.162.208           40,3%
+   Convenis                                            7                  3,6%             174.336               2,2%
+
+   Encàrrecs a mitjans propis                          1                  0,5%             112.692               1,4%
+   Altres procediments                               29                 14,9%            3.585.965           45,7%
+
+   Despeses de personal                              25                 12,9%              799.057           10,2%
+   Subvencions                                         3                  1,5%              19.689               0,3%
+
+   Total                                            194                100,0%            7.853.947          100,0%

@@ -1,0 +1,90 @@
+# Cuadros de la muestra del informe 2024 (pdftotext -layout), pp. 47-50
+Quadre 22. Acords contraris a objeccions de les entitats de la mostra. Exercici 2024
+(euros)
+
+
+                                                                                    ACO
+ Tipus
+ d’entitat           Denominació                         Nre.      % s/total           Import      % s/total
+ Municipi            Alaquàs                                48         20,3%         1.387.406         5,3%
+
+ Municipi            Alcoi                                  47         19,9%         3.093.304        11,9%
+
+ Municipi            Burjassot                              19          8,1%          483.924          1,9%
+
+ Municipi            Castelló de la Plana                   40         16,9%        15.155.471        58,2%
+ Municipi            Petrer                                 20          8,4%              57.840       0,2%
+
+ Municipi            Sant Vicent del Raspeig                 7          3,0%         4.489.873        17,3%
+
+ Municipi            La Vall d’Uixó                          3          1,3%               8.760       0,0%
+
+ Municipi            La Vila Joiosa                         41         17,4%         1.360.697         5,2%
+ Província           Alacant                                11          4,7%               2.869       0,0%
+
+ Total                                                    236        100,0%         26.040.144       100,0%
+Quadre 23. Acords contraris a objeccions de les entitats de la mostra, per modalitat de
+despesa. Exercici 2024 (euros)
+
+
+                                                                                ACO
+
+ Modalitat                                                Nre.         % s/total         Import    % s/total
+
+ Bestretes de caixa fixa                                      7             3,0%         12.182        0,0%
+ Contractació                                             177              75,0%      24.452.169      93,9%
+
+ Convenis                                                     8             3,4%        126.166        0,5%
+
+ Encàrrec a mitjans propis                                    6             2,5%        301.474        1,2%
+
+ Altres procediments                                          5             2,1%        303.633        1,2%
+ Despeses de personal                                       21              8,9%        669.837        2,6%
+
+ Subvencions                                                  8             3,4%         67.557        0,2%
+
+ Diversos                                                     4             1,7%        107.126        0,4%
+
+ Total                                                    236            100,0%       26.040.144     100,0%
+Quadre 24. Expedients amb omissió de fiscalització prèvia de les entitats de la mostra.
+Exercici 2024 (euros)
+
+
+                                                                                    OFP
+ Tipus
+ d’entitat      Denominació                                 Nre.      % s/total              Import     % s/total
+
+ Municipi       Alaquàs                                         8            1,1%            60.693         0,1%
+ Municipi       Benidorm                                        4            0,6%           320.250         0,5%
+
+ Municipi       Burjassot                                     10             1,4%           324.247         0,5%
+
+ Municipi       Castelló de la Plana                          25             3,6%         14.634.949       22,7%
+
+ Municipi       Catarroja                                       8            1,1%           385.911         0,6%
+ Municipi       Crevillent                                      1            0,2%           731.051         1,1%
+
+ Municipi       Sant Vicent del Raspeig                         1            0,2%              1.696        0,0%
+
+ Municipi       València                                     627           89,8%          47.738.928       73,9%
+
+ Municipi       La Vall d’Uixó                                  8            1,1%           365.001         0,6%
+ Província      Alacant                                         6            0,9%              8.509        0,0%
+
+ Total                                                      698            100,0%      64.571.235         100,0%
+Quadre 26. Anomalies en ingressos de les entitats de la mostra. Exercici 2024
+
+
+                                                                                AI
+ Tipus
+ d’entitat         Denominació                          Nre.      % s/total            Import      % s/total
+
+ Municipi          Alaquàs                                  1           2,5%                 1         0,0%
+ Municipi          Benidorm                                 1           2,5%              4.464        0,1%
+
+ Municipi          Catarroja                                1           2,5%             90.552        1,2%
+
+ Municipi          València                               36           90,0%          155.798          2,0%
+
+ Província         Alacant                                  1           2,5%         7.437.500        96,7%
+ Total                                                    40           100,0%        7.688.315       100,0%

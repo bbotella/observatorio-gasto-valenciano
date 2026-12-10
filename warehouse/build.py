@@ -578,6 +578,18 @@ def build_ted(con: duckdb.DuckDBPyConnection) -> None:
     con.execute("CREATE OR REPLACE TABLE ted AS SELECT * FROM df")
 
 
+def build_control_interno(con: duckdb.DuckDBPyConnection) -> None:
+    """Informes de control interno de EELL de la Sindicatura (reparos: ACO, OFP, AI)."""
+    path = RAW / "sindicatura" / "control_intern.csv"
+    if not path.exists():
+        print("  (sin informes de control interno)")
+        return
+    con.execute(
+        f"""CREATE OR REPLACE TABLE control_interno_eell AS
+            SELECT * FROM read_csv('{path}', types={{'codigo_ine': 'VARCHAR'}})"""
+    )
+
+
 def build_legal(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "legal" / "*.jsonl")))
     if not files:
@@ -603,6 +615,7 @@ ETAPAS = {
     "subvenciones_gva": build_subvenciones_gva,
     "electoral": build_electoral,
     "ted": build_ted,
+    "control_interno": build_control_interno,
     "legal": build_legal,
 }
 

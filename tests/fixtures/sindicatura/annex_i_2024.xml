@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Recorte de pdftotext -bbox-layout de informe_fiscalitzacio_exercici_control_intern_eell_2024_val_signat.pdf (páginas 100,113,114) -->
+<doc>
+<page n="100">
+<flow><block><line><word xMin="99.3" yMin="34.8" xMax="126.3" yMax="45.1">Informe</word><word xMin="128.3" yMin="34.8" xMax="137.1" yMax="45.1">de</word><word xMin="139.2" yMin="34.8" xMax="178.1" yMax="45.1">fiscalització</word><word xMin="180.2" yMin="34.8" xMax="189.0" yMax="45.1">de</word><word xMin="191.1" yMin="34.8" xMax="220.0" yMax="45.1">l'exercici</word><word xMin="222.1" yMin="34.8" xMax="232.6" yMax="45.1">del</word><word xMin="234.8" yMin="34.8" xMax="259.0" yMax="45.1">control</word><word xMin="261.2" yMin="34.8" xMax="281.2" yMax="45.1">intern</word><word xMin="283.4" yMin="34.8" xMax="291.9" yMax="45.1">en</word><word xMin="294.0" yMin="34.8" xMax="303.2" yMax="45.1">les</word><word xMin="305.3" yMin="34.8" xMax="330.5" yMax="45.1">entitats</word><word xMin="332.7" yMin="34.8" xMax="353.6" yMax="45.1">locals.</word></line>
+<line><word xMin="99.3" yMin="44.8" xMax="124.6" yMax="55.2">Exercici</word><word xMin="126.7" yMin="44.8" xMax="143.7" yMax="55.2">2024</word></line></block></flow>
+<flow><block><line><word xMin="99.3" yMin="98.6" xMax="136.1" yMax="112.9">ANNEX</word><word xMin="139.1" yMin="98.6" xMax="142.4" yMax="112.9">I</word></line></block>
+<block><line><word xMin="99.3" yMin="124.5" xMax="136.8" yMax="138.8">Entitats</word><word xMin="140.0" yMin="124.5" xMax="158.8" yMax="138.8">que</word><word xMin="162.0" yMin="124.5" xMax="180.6" yMax="138.8">han</word><word xMin="184.0" yMin="124.5" xMax="208.2" yMax="138.8">retut</word><word xMin="211.5" yMin="124.5" xMax="265.3" yMax="138.8">informació</word><word xMin="268.6" yMin="124.5" xMax="281.0" yMax="138.8">de</word><word xMin="284.3" yMin="124.5" xMax="327.4" yMax="138.8">l’exercici</word><word xMin="330.6" yMin="124.5" xMax="355.2" yMax="138.8">2024</word><word xMin="358.5" yMin="124.5" xMax="364.2" yMax="138.8">a</word><word xMin="367.4" yMin="124.5" xMax="376.1" yMax="138.8">la</word><word xMin="379.3" yMin="124.5" xMax="434.3" yMax="138.8">plataforma</word><word xMin="437.5" yMin="124.5" xMax="450.0" yMax="138.8">de</word><word xMin="453.1" yMin="124.5" xMax="496.2" yMax="138.8">rendició,</word></line>
+<line><word xMin="99.3" yMin="138.6" xMax="121.5" yMax="152.8">amb</word><word xMin="124.5" yMin="138.6" xMax="168.9" yMax="152.8">indicació</word><word xMin="171.9" yMin="138.6" xMax="187.2" yMax="152.8">del</word><word xMin="190.2" yMin="138.6" xMax="225.9" yMax="152.8">termini</word><word xMin="229.0" yMin="138.6" xMax="231.8" yMax="152.8">i</word><word xMin="234.8" yMin="138.6" xMax="254.9" yMax="152.8">dels</word><word xMin="258.0" yMin="138.6" xMax="276.3" yMax="152.8">fets</word><word xMin="279.3" yMin="138.6" xMax="298.3" yMax="152.8">que</word><word xMin="301.3" yMin="138.6" xMax="319.8" yMax="152.8">han</word><word xMin="322.7" yMin="138.6" xMax="375.7" yMax="152.8">manifestat</word><word xMin="378.6" yMin="138.6" xMax="388.1" yMax="152.8">(a</word><word xMin="391.1" yMin="138.6" xMax="449.2" yMax="152.8">31/10/2025)</word></line></block>
+<block><line><word xMin="368.1" yMin="171.2" xMax="385.2" yMax="181.6">Data</word><word xMin="387.3" yMin="171.2" xMax="396.4" yMax="181.6">de</word></line>
+<line><word xMin="420.6" yMin="171.2" xMax="429.4" yMax="181.6">En</word></line>
+<line><word xMin="368.7" yMin="181.8" xMax="396.5" yMax="192.1">registre</word><word xMin="403.4" yMin="181.8" xMax="429.5" yMax="192.1">termini</word><word xMin="436.5" yMin="181.8" xMax="453.0" yMax="192.1">ACO</word><word xMin="459.9" yMin="181.8" xMax="474.8" yMax="192.1">OFP</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="181.8" xMax="122.3" yMax="192.1">Tipus</word><word xMin="124.5" yMin="181.8" xMax="155.2" yMax="192.1">d’entitat</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="181.8" xMax="262.0" yMax="192.1">Denominació</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="181.8" xMax="347.9" yMax="192.1">Província</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="198.5" xMax="119.0" yMax="208.8">Àrea</word><word xMin="121.1" yMin="198.5" xMax="171.1" yMax="208.8">metropolitana</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="198.5" xMax="238.4" yMax="208.8">Serveis</word><word xMin="240.5" yMin="198.5" xMax="275.2" yMax="208.8">Hidràulics</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="198.5" xMax="344.1" yMax="208.8">València</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="198.5" xMax="396.6" yMax="208.8">15/04/2025</word></line></block></flow>
+<flow><block><line><word xMin="423.2" yMin="198.5" xMax="429.5" yMax="208.8">Sí</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="198.5" xMax="453.0" yMax="208.8">No</word></line></block></flow>
+<flow><block><line><word xMin="468.5" yMin="198.5" xMax="474.7" yMax="208.8">Sí</word><word xMin="482.0" yMin="198.5" xMax="492.7" yMax="208.8">No</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="215.1" xMax="119.0" yMax="225.5">Àrea</word><word xMin="121.1" yMin="215.1" xMax="171.1" yMax="225.5">metropolitana</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="215.1" xMax="253.7" yMax="225.5">Tractament</word><word xMin="255.9" yMin="215.1" xMax="264.7" yMax="225.5">de</word><word xMin="266.9" yMin="215.1" xMax="293.8" yMax="225.5">Residus</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="215.1" xMax="344.1" yMax="225.5">València</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="215.1" xMax="396.6" yMax="225.5">25/04/2025</word></line></block></flow>
+<flow><block><line><word xMin="423.2" yMin="215.1" xMax="429.5" yMax="225.5">Sí</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="215.1" xMax="453.0" yMax="225.5">No</word></line></block></flow>
+<flow><block><line><word xMin="468.5" yMin="215.1" xMax="474.7" yMax="225.5">Sí</word><word xMin="482.0" yMin="215.1" xMax="492.7" yMax="225.5">No</word></line></block></flow>
+<flow><block><line><word xMin="373.4" yMin="231.7" xMax="377.9" yMax="242.1">2</word></line></block></flow>
+<flow><block><line><word xMin="425.0" yMin="231.7" xMax="429.5" yMax="242.1">2</word></line></block></flow>
+<flow><block><line><word xMin="448.5" yMin="231.7" xMax="453.0" yMax="242.1">0</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="231.7" xMax="121.2" yMax="242.1">Total</word><word xMin="123.4" yMin="231.7" xMax="139.0" yMax="242.1">àrea</word><word xMin="141.1" yMin="231.7" xMax="192.8" yMax="242.1">metropolitana</word></line></block></flow>
+<flow><block><line><word xMin="470.3" yMin="231.7" xMax="474.7" yMax="242.1">2</word></line></block></flow>
+<flow><block><line><word xMin="485.0" yMin="181.8" xMax="492.8" yMax="192.1">AI</word></line></block></flow>
+<flow><block><line><word xMin="488.3" yMin="231.7" xMax="492.7" yMax="242.1">0</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="248.4" xMax="144.1" yMax="258.7">Ajuntament</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="248.4" xMax="231.1" yMax="258.7">Ador</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="248.4" xMax="344.1" yMax="258.7">València</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="248.4" xMax="396.6" yMax="258.7">29/04/2025</word></line></block></flow>
+<flow><block><line><word xMin="423.2" yMin="248.4" xMax="429.5" yMax="258.7">Sí</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="248.4" xMax="453.0" yMax="258.7">No</word></line></block></flow>
+<flow><block><line><word xMin="464.0" yMin="248.4" xMax="474.7" yMax="258.7">No</word><word xMin="482.0" yMin="248.4" xMax="492.7" yMax="258.7">No</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="265.1" xMax="144.1" yMax="275.4">Ajuntament</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="265.1" xMax="234.0" yMax="275.4">Agres</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="265.1" xMax="340.8" yMax="275.4">Alacant</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="265.1" xMax="396.6" yMax="275.4">28/05/2025</word></line></block></flow>
+<flow><block><line><word xMin="418.8" yMin="265.1" xMax="429.5" yMax="275.4">No</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="265.1" xMax="453.0" yMax="275.4">No</word></line></block></flow>
+<flow><block><line><word xMin="464.0" yMin="265.1" xMax="474.7" yMax="275.4">No</word><word xMin="482.0" yMin="265.1" xMax="492.7" yMax="275.4">No</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="281.7" xMax="144.1" yMax="292.0">Ajuntament</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="281.7" xMax="243.5" yMax="292.0">Agullent</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="281.7" xMax="344.1" yMax="292.0">València</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="281.7" xMax="396.6" yMax="292.0">17/04/2025</word></line></block></flow>
+<flow><block><line><word xMin="423.2" yMin="281.7" xMax="429.5" yMax="292.0">Sí</word></line></block></flow>
+<flow><block><line><word xMin="446.7" yMin="281.7" xMax="453.0" yMax="292.0">Sí</word></line></block></flow>
+<flow><block><line><word xMin="464.0" yMin="281.7" xMax="474.7" yMax="292.0">No</word><word xMin="482.0" yMin="281.7" xMax="492.7" yMax="292.0">No</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="298.3" xMax="144.1" yMax="308.7">Ajuntament</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="298.3" xMax="231.7" yMax="308.7">Aielo</word><word xMin="233.8" yMin="298.3" xMax="242.7" yMax="308.7">de</word><word xMin="244.9" yMin="298.3" xMax="265.7" yMax="308.7">Rugat</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="298.3" xMax="344.1" yMax="308.7">València</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="298.3" xMax="396.6" yMax="308.7">03/02/2025</word></line></block></flow>
+<flow><block><line><word xMin="423.2" yMin="298.3" xMax="429.5" yMax="308.7">Sí</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="298.3" xMax="453.0" yMax="308.7">No</word></line></block></flow>
+<flow><block><line><word xMin="464.0" yMin="298.3" xMax="474.7" yMax="308.7">No</word><word xMin="482.0" yMin="298.3" xMax="492.7" yMax="308.7">No</word></line></block></flow>
+</page>
+<page n="113">
+<flow><block><line><word xMin="102.7" yMin="665.6" xMax="154.4" yMax="675.9">Mancomunitat</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="655.0" xMax="243.1" yMax="665.4">Turística</word><word xMin="245.2" yMin="655.0" xMax="256.0" yMax="665.4">del</word><word xMin="258.2" yMin="655.0" xMax="289.3" yMax="665.4">Maestrat</word></line>
+<line><word xMin="213.8" yMin="665.6" xMax="262.8" yMax="675.9">Castelló-Terol</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="665.6" xMax="342.5" yMax="675.9">Castelló</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="665.6" xMax="396.6" yMax="675.9">29/05/2025</word></line></block></flow>
+<flow><block><line><word xMin="418.8" yMin="665.6" xMax="429.5" yMax="675.9">No</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="665.6" xMax="453.0" yMax="675.9">No</word></line></block></flow>
+<flow><block><line><word xMin="464.0" yMin="665.6" xMax="474.7" yMax="675.9">No</word><word xMin="482.0" yMin="665.6" xMax="492.7" yMax="675.9">No</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="682.3" xMax="154.4" yMax="692.6">Mancomunitat</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="682.3" xMax="226.7" yMax="692.6">Vall</word><word xMin="228.9" yMin="682.3" xMax="239.7" yMax="692.6">del</word><word xMin="241.8" yMin="682.3" xMax="255.8" yMax="692.6">Pop</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="682.3" xMax="340.8" yMax="692.6">Alacant</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="682.3" xMax="396.6" yMax="692.6">16/01/2025</word></line></block></flow>
+<flow><block><line><word xMin="423.2" yMin="682.3" xMax="429.5" yMax="692.6">Sí</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="682.3" xMax="453.0" yMax="692.6">No</word></line></block></flow>
+<flow><block><line><word xMin="464.0" yMin="682.3" xMax="474.7" yMax="692.6">No</word><word xMin="482.0" yMin="682.3" xMax="492.7" yMax="692.6">No</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="698.9" xMax="154.4" yMax="709.3">Mancomunitat</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="698.9" xMax="226.7" yMax="709.3">Vall</word><word xMin="228.9" yMin="698.9" xMax="243.1" yMax="709.3">dels</word><word xMin="245.2" yMin="698.9" xMax="274.1" yMax="709.3">Alcalans</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="698.9" xMax="344.1" yMax="709.3">València</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="698.9" xMax="396.6" yMax="709.3">06/06/2025</word></line></block></flow>
+<flow><block><line><word xMin="418.8" yMin="698.9" xMax="429.5" yMax="709.3">No</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="698.9" xMax="453.0" yMax="709.3">No</word></line></block></flow>
+<flow><block><line><word xMin="464.0" yMin="698.9" xMax="474.7" yMax="709.3">No</word><word xMin="482.0" yMin="698.9" xMax="492.7" yMax="709.3">No</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="715.5" xMax="154.4" yMax="725.9">Mancomunitat</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="715.5" xMax="221.7" yMax="725.9">La</word><word xMin="223.8" yMin="715.5" xMax="256.7" yMax="725.9">Valldigna</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="715.5" xMax="344.1" yMax="725.9">València</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="715.5" xMax="396.6" yMax="725.9">17/04/2025</word></line></block></flow>
+<flow><block><line><word xMin="423.2" yMin="715.5" xMax="429.5" yMax="725.9">Sí</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="715.5" xMax="453.0" yMax="725.9">No</word></line></block></flow>
+<flow><block><line><word xMin="464.0" yMin="715.5" xMax="474.7" yMax="725.9">No</word><word xMin="482.0" yMin="715.5" xMax="492.7" yMax="725.9">No</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="732.2" xMax="154.4" yMax="742.5">Mancomunitat</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="732.2" xMax="225.2" yMax="742.5">Les</word><word xMin="227.3" yMin="732.2" xMax="243.7" yMax="742.5">Valls</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="732.2" xMax="344.1" yMax="742.5">València</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="732.2" xMax="396.6" yMax="742.5">25/04/2025</word></line></block></flow>
+<flow><block><line><word xMin="423.2" yMin="732.2" xMax="429.5" yMax="742.5">Sí</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="732.2" xMax="453.0" yMax="742.5">No</word></line></block></flow>
+<flow><block><line><word xMin="464.0" yMin="732.2" xMax="474.7" yMax="742.5">No</word><word xMin="482.0" yMin="732.2" xMax="492.7" yMax="742.5">No</word></line></block></flow>
+</page>
+<page n="114">
+<flow><block><line><word xMin="99.3" yMin="34.8" xMax="126.3" yMax="45.1">Informe</word><word xMin="128.3" yMin="34.8" xMax="137.1" yMax="45.1">de</word><word xMin="139.2" yMin="34.8" xMax="178.1" yMax="45.1">fiscalització</word><word xMin="180.2" yMin="34.8" xMax="189.0" yMax="45.1">de</word><word xMin="191.1" yMin="34.8" xMax="220.0" yMax="45.1">l'exercici</word><word xMin="222.1" yMin="34.8" xMax="232.6" yMax="45.1">del</word><word xMin="234.8" yMin="34.8" xMax="259.0" yMax="45.1">control</word><word xMin="261.2" yMin="34.8" xMax="281.2" yMax="45.1">intern</word><word xMin="283.4" yMin="34.8" xMax="291.9" yMax="45.1">en</word><word xMin="294.0" yMin="34.8" xMax="303.2" yMax="45.1">les</word><word xMin="305.3" yMin="34.8" xMax="330.5" yMax="45.1">entitats</word><word xMin="332.7" yMin="34.8" xMax="353.6" yMax="45.1">locals.</word></line>
+<line><word xMin="99.3" yMin="44.8" xMax="124.6" yMax="55.2">Exercici</word><word xMin="126.7" yMin="44.8" xMax="143.7" yMax="55.2">2024</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="115.8" xMax="122.3" yMax="126.1">Tipus</word><word xMin="124.5" yMin="115.8" xMax="155.2" yMax="126.1">d’entitat</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="115.8" xMax="262.0" yMax="126.1">Denominació</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="115.8" xMax="347.9" yMax="126.1">Província</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="143.1" xMax="154.4" yMax="153.5">Mancomunitat</word></line></block></flow>
+<flow><block><line><word xMin="213.8" yMin="132.5" xMax="221.7" yMax="142.8">La</word><word xMin="223.8" yMin="132.5" xMax="235.5" yMax="142.8">Vid</word><word xMin="237.7" yMin="132.5" xMax="241.5" yMax="142.8">y</word><word xMin="243.7" yMin="132.5" xMax="249.8" yMax="142.8">el</word><word xMin="251.9" yMin="132.5" xMax="279.6" yMax="142.8">Mármol</word></line>
+<line><word xMin="213.8" yMin="143.1" xMax="246.0" yMax="153.5">(Vidimar)</word></line></block></flow>
+<flow><block><line><word xMin="314.6" yMin="143.1" xMax="340.8" yMax="153.5">Alacant</word></line></block></flow>
+<flow><block><line><word xMin="368.1" yMin="105.2" xMax="385.2" yMax="115.6">Data</word><word xMin="387.3" yMin="105.2" xMax="396.4" yMax="115.6">de</word></line>
+<line><word xMin="420.6" yMin="105.2" xMax="429.4" yMax="115.6">En</word></line>
+<line><word xMin="368.7" yMin="115.8" xMax="396.5" yMax="126.1">registre</word><word xMin="403.4" yMin="115.8" xMax="429.5" yMax="126.1">termini</word><word xMin="436.5" yMin="115.8" xMax="453.0" yMax="126.1">ACO</word><word xMin="459.9" yMin="115.8" xMax="474.8" yMax="126.1">OFP</word></line></block></flow>
+<flow><block><line><word xMin="485.0" yMin="115.8" xMax="492.8" yMax="126.1">AI</word></line></block></flow>
+<flow><block><line><word xMin="355.8" yMin="143.1" xMax="396.6" yMax="153.5">13/10/2025</word></line></block></flow>
+<flow><block><line><word xMin="418.8" yMin="143.1" xMax="429.5" yMax="153.5">No</word></line></block></flow>
+<flow><block><line><word xMin="442.3" yMin="143.1" xMax="453.0" yMax="153.5">No</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="159.7" xMax="121.2" yMax="170.1">Total</word><word xMin="123.4" yMin="159.7" xMax="179.8" yMax="170.1">mancomunitats</word></line></block></flow>
+<flow><block><line><word xMin="371.7" yMin="159.7" xMax="379.6" yMax="170.1">41</word></line></block></flow>
+<flow><block><line><word xMin="420.6" yMin="159.7" xMax="429.5" yMax="170.1">25</word></line></block></flow>
+<flow><block><line><word xMin="446.5" yMin="159.7" xMax="452.9" yMax="170.1">11</word></line></block></flow>
+<flow><block><line><word xMin="470.3" yMin="159.7" xMax="474.7" yMax="170.1">2</word></line></block></flow>
+<flow><block><line><word xMin="489.5" yMin="159.7" xMax="492.7" yMax="170.1">1</word></line></block></flow>
+<flow><block><line><word xMin="102.7" yMin="177.1" xMax="121.2" yMax="187.5">Total</word><word xMin="123.4" yMin="177.1" xMax="150.5" yMax="187.5">general</word></line></block></flow>
+<flow><block><line><word xMin="369.6" yMin="177.1" xMax="381.7" yMax="187.5">501</word></line></block></flow>
+<flow><block><line><word xMin="417.3" yMin="177.1" xMax="429.4" yMax="187.5">361</word></line></block></flow>
+<flow><block><line><word xMin="439.5" yMin="177.1" xMax="453.0" yMax="187.5">224</word></line></block></flow>
+<flow><block><line><word xMin="462.6" yMin="177.1" xMax="474.7" yMax="187.5">138</word></line></block></flow>
+<flow><block><line><word xMin="483.8" yMin="177.1" xMax="492.7" yMax="187.5">28</word></line></block></flow>
+<flow><block><line><word xMin="464.0" yMin="143.1" xMax="474.7" yMax="153.5">No</word><word xMin="482.0" yMin="143.1" xMax="492.7" yMax="153.5">No</word></line></block></flow>
+</page>
+</doc>
