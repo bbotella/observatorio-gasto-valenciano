@@ -56,9 +56,10 @@ const METRICA = {
   oferta_unica: "Licitaciones con una sola oferta",
   negociado_sin_publicidad: "Contratos por negociado sin publicidad",
   emergencia: "Contratos de emergencia",
+  emergencia_sin_dana: "Contratos de emergencia, sin la DANA (solo Generalitat)",
   menores: "Contratos menores (sobre el total)"
 };
-const SERIE_COL = {oferta_unica: "tasa_oferta_unica", negociado_sin_publicidad: "tasa_nsp", emergencia: "tasa_emergencia", menores: "cuota_menores"};
+const SERIE_COL = {oferta_unica: "tasa_oferta_unica", negociado_sin_publicidad: "tasa_nsp", emergencia: "tasa_emergencia", emergencia_sin_dana: "tasa_emergencia_sin_dana", menores: "cuota_menores"};
 ```
 
 ```js

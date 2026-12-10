@@ -197,3 +197,13 @@ usar `pl.read_ndjson(..., infer_schema_length=None)` (columnas mayoritariamente 
   - No identifica a los clientes de las consultoras de lobby.
   - Los cargos no se pueden enlazar automáticamente con el órgano de contratación, porque las consellerias se reestructuraron en 2023 y 2024.
   - Una reunión registrada es una actividad legal (Ley 25/2018 de la CV de grupos de interés).
+
+## Marca DANA en el Registro Oficial de Contratos
+
+- **Origen:** el dataset `eco-contratos-dana` tiene 815 registros, unos 719 M€, todos con motivo "DANA 2024". Todos están también en el dataset general.
+- **Corrección:** antes, la deduplicación se quedaba con la fila del general y se perdía la marca en 614 de esos registros. Ahora la columna `dana` de `contratos_regcon` se toma de cualquiera de las dos fuentes.
+- **Uso:** la comparación antes/después incluye la métrica `emergencia_sin_dana`.
+- **Resultado:** el aumento de emergencias en la Conselleria de Sanidad (SSCC), de 0 % a 39 %, no es de la DANA.
+  - Son 60 contratos de 2024 por 28,5 M€: laboratorio, limpieza, diagnóstico por imagen, alimentación, mantenimiento y sistemas.
+  - Corresponden a la reversión a gestión pública de los departamentos de salud de Dénia (enero–febrero de 2024) y Manises (mayo de 2024).
+  - Es una emergencia por cambio de modelo de gestión que habrá que contrastar con el art. 120 LCSP. La emergencia exige un acontecimiento catastrófico, una situación de grave peligro o necesidades de defensa nacional; una reversión prevista con antelación encaja mal en ese supuesto.

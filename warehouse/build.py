@@ -94,9 +94,13 @@ def build_presupuesto_gva(con: duckdb.DuckDBPyConnection) -> None:
 # ---------------------------------------------------------------------------
 _REGCON_SQL = """
 CREATE OR REPLACE TABLE regcon AS
-SELECT * EXCLUDE (rn) FROM (
+-- Un registro puede venir en el dataset general y en el de la DANA: se conserva la fila
+-- del general, pero la marca DANA y la fecha de emergencia se toman de cualquiera de las dos.
+SELECT * EXCLUDE (rn, fecha_emergencia), fecha_emergencia_any AS fecha_emergencia FROM (
     SELECT *, row_number() OVER (PARTITION BY registro_id
-                                 ORDER BY (fuente = 'eco-gvo-contratos') DESC) AS rn
+                                 ORDER BY (fuente = 'eco-gvo-contratos') DESC) AS rn,
+           bool_or(fuente = 'eco-contratos-dana') OVER (PARTITION BY registro_id) AS dana,
+           max(fecha_emergencia) OVER (PARTITION BY registro_id) AS fecha_emergencia_any
     FROM read_json('{path}', format='newline_delimited', union_by_name=true,
                    sample_size=-1)
 ) WHERE rn = 1;
@@ -141,7 +145,7 @@ SELECT
     finan_con_fondos_europeos = 'Sí' AS fondos_europeos,
     causa_de_resolucion,
     url_placsp,
-    fuente = 'eco-contratos-dana' OR fecha_emergencia IS NOT NULL AS dana_o_emergencia
+    dana
 FROM regcon;
 
 CREATE OR REPLACE VIEW adjudicaciones_regcon AS

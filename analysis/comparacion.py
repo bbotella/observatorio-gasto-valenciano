@@ -77,9 +77,16 @@ def build(
     ``contratos_regcon``). Los contratos derivados de acuerdos marco se excluyen: su forma
     de registro cambia con los años y alteraría las tasas."""
     filtro = "procedimiento IS DISTINCT FROM 'Derivado de acuerdo marco'"
+    columnas = {r[0] for r in con.execute(f"DESCRIBE {tabla}").fetchall()}
+    metricas = dict(METRICAS)
+    if "dana" in columnas:  # REGCON marca los contratos de la DANA
+        metricas["emergencia_sin_dana"] = (
+            "tramitacion_code = '3' AND NOT coalesce(dana, FALSE)",
+            "TRUE",
+        )
     # --- Cambios por órgano -------------------------------------------------------
     partes = []
-    for nombre, (num, den) in METRICAS.items():
+    for nombre, (num, den) in metricas.items():
         partes.append(
             f"""SELECT organo_id, '{nombre}' AS metrica, periodo,
                        count(*) FILTER (WHERE {num}) AS x,
@@ -173,6 +180,11 @@ def build(
 
     # --- Serie mensual ------------------------------------------------------------
     num_ou, den_ou = METRICAS["oferta_unica"]
+    tasa_sin_dana = (
+        "avg((tramitacion_code = '3' AND NOT coalesce(dana, FALSE))::INT)"
+        if "dana" in columnas
+        else "NULL::DOUBLE"
+    )
     con.execute(
         f"""CREATE OR REPLACE TABLE serie_mensual{sufijo} AS
             SELECT date_trunc('month', fecha_ref)::DATE AS mes, ambito,
@@ -183,6 +195,7 @@ def build(
                      / nullif(count(*) FILTER (WHERE {den_ou}), 0) AS tasa_oferta_unica,
                    avg((procedimiento = 'Negociado sin publicidad')::INT) AS tasa_nsp,
                    avg((tramitacion_code = '3')::INT) AS tasa_emergencia,
+                   {tasa_sin_dana} AS tasa_emergencia_sin_dana,
                    sum(coalesce(importe_adjudicacion_sin_iva, 0)) FILTER (WHERE feed = 'menores')
                      / nullif(sum(coalesce(importe_adjudicacion_sin_iva, 0)), 0)
                      AS cuota_menores
