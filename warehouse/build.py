@@ -542,6 +542,23 @@ def build_subvenciones_gva(con: duckdb.DuckDBPyConnection) -> None:
     )
 
 
+def build_electoral(con: duckdb.DuckDBPyConnection) -> None:
+    """Partido gobernante por municipio y legislatura (ICV) y resultados locales."""
+    d = RAW / "electoral"
+    if not (d / "partido_gobernante.csv").exists():
+        print("  (sin datos electorales)")
+        return
+    con.execute(
+        f"""CREATE OR REPLACE TABLE gobierno_municipal AS
+            SELECT * FROM read_csv('{d / "partido_gobernante.csv"}',
+                                   types={{'cod_ine': 'VARCHAR'}})"""
+    )
+    con.execute(
+        f"""CREATE OR REPLACE TABLE elecciones_locales AS
+            SELECT * FROM read_csv('{d / "locales.csv"}', types={{'cod_ine': 'VARCHAR'}})"""
+    )
+
+
 def build_legal(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "legal" / "*.jsonl")))
     if not files:
@@ -565,6 +582,7 @@ ETAPAS = {
     "regia": build_regia,
     "registros": build_registros,
     "subvenciones_gva": build_subvenciones_gva,
+    "electoral": build_electoral,
     "legal": build_legal,
 }
 

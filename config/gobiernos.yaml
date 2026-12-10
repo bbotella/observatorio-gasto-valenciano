@@ -1,0 +1,118 @@
+# Gobiernos supramunicipales de la Comunitat Valenciana (curado a mano).
+#
+# Uso: color político del Consell y de las tres diputaciones para cruzar transferencias
+# (subvenciones GVA/diputación -> ayuntamiento) con el partido gobernante municipal
+# (data/raw/electoral/partido_gobernante.csv). `familia` usa las mismas familias que
+# ingest/electoral.py.
+#
+# Fiabilidad de cada fuente: `oficial` (BOE/DOGV/web institucional leída), `prensa`
+# (no hay documento oficial localizado). Revisado: 2026-12-10.
+# Pendiente: localizar en los BOP los anuncios de constitución de cada diputación.
+
+generalitat:
+  - presidente: Ximo Puig i Ferrer
+    partido: PSPV-PSOE
+    familia: PSOE/PSPV
+    desde: 2015-06-26 # nombramiento (elegido por Les Corts el 2015-06-25)
+    hasta: 2019-06-14
+    gobierno: "Botànic I: PSPV + Compromís (Podemos apoyo parlamentario)"
+    socios: [Compromís]
+    apoyos: [EUPV/Podem]
+    fuente: https://www.boe.es/diario_boe/txt.php?id=BOE-A-2015-7128 # RD 581/2015
+    fiabilidad_socios: prensa
+  - presidente: Ximo Puig i Ferrer
+    partido: PSPV-PSOE
+    familia: PSOE/PSPV
+    desde: 2019-06-14 # RD 376/2019 (elegido por Les Corts 12-13 de junio)
+    hasta: 2023-07-14 # RD 645/2023 de cese
+    gobierno: "Botànic II: PSPV + Compromís + Unides Podem"
+    socios: [Compromís, EUPV/Podem]
+    fuente: https://www.boe.es/diario_boe/txt.php?id=BOE-A-2019-8958 # RD 376/2019
+    fuente_socios: https://argos.gva.es/es/anteriors-membres-del-consell-de-la-x-legislatura/vice2 # vicepresidente 2.º de Podem
+  - presidente: Carlos Mazón Guixot
+    partido: PP
+    familia: PP
+    desde: 2023-07-14 # RD 646/2023 (elegido por Les Corts el 2023-07-13 con PP y Vox)
+    hasta: 2024-07-11
+    gobierno: "Coalición PP + Vox (vicepresidencia 1.ª y tres consellerias de Vox)"
+    socios: [Vox]
+    fuente: https://www.boe.es/diario_boe/txt.php?id=BOE-A-2023-16405 # RD 646/2023
+  - presidente: Carlos Mazón Guixot
+    partido: PP
+    familia: PP
+    desde: 2024-07-11 # Decreto 16/2024 del President: cese de los consellers de Vox
+    hasta: 2025-11-05 # RD 1025/2025, cese a petición propia
+    gobierno: "PP en solitario (minoría)"
+    socios: []
+    fuente: https://dogv.gva.es/datos/2024/07/11/pdf/2024_6992_es.pdf # Decreto 16/2024 (no leído)
+    fuente_cese: https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-22530
+  - presidente: Juan Francisco Pérez Llorca
+    partido: PP
+    familia: PP
+    desde: 2025-11-28 # RD 1080/2025 (elegido por Les Corts el 2025-11-27, votos PP + Vox)
+    hasta: null
+    gobierno: "PP en solitario con apoyo parlamentario de Vox"
+    socios: []
+    apoyos: [Vox]
+    fuente: https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-24162 # RD 1080/2025
+    fiabilidad_apoyos: prensa
+
+diputaciones:
+  alicante:
+    - presidente: Carlos Mazón Guixot
+      partido: PP
+      familia: PP
+      desde: 2019-07-19 # pleno de constitución
+      hasta: 2023-07
+      gobierno: "PP + Cs (16 de 31 diputados: PP 14 + Cs 2)"
+      socios: [Cs]
+      fuente: https://www.diputacionalicante.es/noticias/carlos-mazon-elegido-presidente-de-la-diputacion-de-alicante-19-de-julio-de-2019/
+      fuente_socios: https://alicanteplaza.es/carlos-mazon-elegido-presidente-de-la-diputacion-de-alicante-con-los-votos-del-pp-y-cs
+      fiabilidad_socios: prensa
+    - presidente: Antonio (Toni) Pérez Pérez
+      partido: PP
+      familia: PP
+      desde: 2023-07-21 # pleno de constitución
+      hasta: null
+      gobierno: "PP con mayoría absoluta (16 de 31)"
+      socios: []
+      fuente: https://www.diputacionalicante.es/noticias/toni-perez-nuevo-presidente-de-la-diputacion-de-alicante/
+  valencia:
+    - presidente: Antoni Francesc (Toni) Gaspar Ramos
+      partido: PSPV-PSOE
+      familia: PSOE/PSPV
+      desde: 2019-07-10 # pleno de constitución (10 u 11 de julio según la fuente); presidente desde jul. 2018
+      hasta: 2023-07-14
+      gobierno: "PSPV + Compromís (19 de 31 con Ens Uneix)"
+      socios: [Compromís]
+      fuente: https://valencianews.es/portada/toni-gaspar-reelegido-presidente-de-la-diputacio/
+      fiabilidad: prensa
+    - presidente: Vicent Mompó Aledo
+      partido: PP
+      familia: PP
+      desde: 2023-07-14 # pleno de constitución
+      hasta: null
+      gobierno: "PP + Ens Uneix (vicepresidencia 1.ª); Vox votó la investidura pero no entró en el gobierno"
+      socios: [Otros] # Ens Uneix
+      apoyos: [Vox]
+      fuente: https://valenciaplaza.com/izquierda-consuma-fracaso-diputacion-valencia-sera-gobernada-pp
+      fiabilidad: prensa
+  castellon:
+    - presidente: José Martí García
+      partido: PSPV-PSOE
+      familia: PSOE/PSPV
+      desde: 2019-06-28
+      hasta: 2023-07-05
+      gobierno: "PSPV + Compromís"
+      socios: [Compromís]
+      fuente: https://www.dipcas.es/es/actualidad/jos-mart-ha-recorrido-50-000-kil-metros-por-la-provincia-de-castell-n-en-sus-dos-primeros-a-os-como-presidente-de-la-diputaci-n
+      nota: "No fue PP: el PP perdió la Diputación de Castellón en 2019 por primera vez en décadas"
+    - presidente: Marta Barrachina Mateu
+      partido: PP
+      familia: PP
+      desde: 2023-07-05 # pleno de constitución
+      hasta: null
+      gobierno: "PP con mayoría absoluta (14 de 27)"
+      socios: []
+      fuente: https://www.dipcas.es/es/actualidad/jos-mart-y-marta-barrachina-avanzan-en-el-traspaso-de-poderes-de-la-diputaci-n-de-castell-n-que-culminar-el-5-de-julio-con-la-toma-de-posesi-n-de-la-nueva-presidenta
+      fuente_composicion: https://www.dipcas.es/es/corporacion.html
