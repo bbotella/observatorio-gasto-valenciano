@@ -9,6 +9,7 @@ export default {
     {name: "Cargos y retribuciones", path: "/cargos"},
     {name: "Normativa", path: "/normativa"},
     {name: "Indicadores de riesgo", path: "/indicadores"},
+    {name: "Antes y después de julio de 2023", path: "/comparacion"},
     {name: "Metodología y fuentes", path: "/metodologia"}
   ],
   footer: "Datos abiertos de fuentes públicas (Hacienda, PLACSP, BDNS, BOE, GVA). Los indicadores de riesgo señalan patrones a revisar; no constituyen prueba de irregularidad.",

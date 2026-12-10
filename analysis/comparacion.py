@@ -131,7 +131,8 @@ def build(con: duckdb.DuckDBPyConnection, estudio: str = "2023-07-01") -> None:
             WHERE a.adjudicatario_nif IS NOT NULL
               AND c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date
             GROUP BY ALL),
-        tot AS (SELECT organo_id, periodo, sum(importe) AS total FROM imp GROUP BY ALL),
+        tot AS (SELECT organo_id, periodo, sum(importe) AS total, sum(n) AS n_total
+             FROM imp GROUP BY ALL),
         cuotas AS (
             SELECT i.*, i.importe / nullif(t.total, 0) AS cuota, t.total
             FROM imp i JOIN tot t USING (organo_id, periodo))
@@ -146,7 +147,8 @@ def build(con: duckdb.DuckDBPyConnection, estudio: str = "2023-07-01") -> None:
                           AND b.periodo = 'linea_base'
         WHERE e.periodo = 'estudio'
           AND e.cuota >= {CUOTA_RELEVANTE} AND coalesce(b.cuota, 0) < {CUOTA_MARGINAL}
-          AND e.total >= {MIN_IMPORTE_ORGANO} AND tb.total >= {MIN_IMPORTE_ORGANO}"""
+          AND e.total >= {MIN_IMPORTE_ORGANO} AND tb.total >= {MIN_IMPORTE_ORGANO}
+          AND tb.n_total >= {MIN_N}"""
     )
     con.execute(
         """CREATE OR REPLACE TABLE proveedores_emergentes AS
@@ -164,6 +166,7 @@ def build(con: duckdb.DuckDBPyConnection, estudio: str = "2023-07-01") -> None:
         f"""CREATE OR REPLACE TABLE serie_mensual AS
             SELECT date_trunc('month', fecha_ref)::DATE AS mes, ambito,
                    count(*) AS contratos,
+                   count(*) FILTER (WHERE {den_ou}) AS n_competitivos,
                    sum(coalesce(importe_adjudicacion_sin_iva, 0)) AS importe,
                    count(*) FILTER (WHERE {num_ou})
                      / nullif(count(*) FILTER (WHERE {den_ou}), 0) AS tasa_oferta_unica,
