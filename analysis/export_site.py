@@ -79,6 +79,10 @@ def main() -> None:
                    ORDER BY r.puntuacion DESC, r.importe_adjudicacion_sin_iva DESC NULLS LAST""",
                 "contratos_alertas.parquet",
             )
+        if "cambios_organos" in t:
+            _parquet(con, "SELECT * FROM cambios_organos", "cambios_organos.parquet")
+            _parquet(con, "SELECT * FROM proveedores_emergentes", "proveedores_emergentes.parquet")
+            _parquet(con, "SELECT * FROM serie_mensual", "serie_mensual.parquet")
         if "alertas_concedentes" in t:
             _parquet(con, "SELECT * FROM alertas_concedentes", "concedentes.parquet")
         if "alertas_presupuesto" in t:
