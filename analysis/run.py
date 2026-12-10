@@ -5,7 +5,7 @@ Uso:  uv run python -m analysis.run
 
 from __future__ import annotations
 
-from analysis.indicadores import contratos, subvenciones
+from analysis.indicadores import contratos, presupuestos, subvenciones
 from warehouse.build import connect
 
 
@@ -19,6 +19,9 @@ def main() -> None:
         if "contratos" in t:
             contratos.build(con)  # crea indicadores_def: debe ir primero
             print("- indicadores de contratos")
+        if "presupuestos_eell" in t and "entidades" in t:
+            presupuestos.build(con)
+            print("- indicadores presupuestarios")
         if "subvenciones" in t:
             subvenciones.build(con)
             print("- indicadores de subvenciones")
