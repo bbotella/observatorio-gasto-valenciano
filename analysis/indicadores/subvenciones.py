@@ -60,7 +60,8 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         0.2,
         f"""SELECT id, fecha_alta - fecha_concesion, {PUBLICACION_TARDIA_DIAS}
             FROM subvenciones
-            WHERE fecha_alta - fecha_concesion > {PUBLICACION_TARDIA_DIAS}""",
+            WHERE fecha_alta - fecha_concesion > {PUBLICACION_TARDIA_DIAS}
+              AND NOT coalesce(programa_masivo, false)""",
     ),
     (
         "beneficiario_tambien_contratista",

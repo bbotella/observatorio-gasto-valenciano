@@ -148,3 +148,32 @@ bdns.convocatoria_detalle("695309")["concesion_directa"]
   - El importe pagado de 2023 es solo el 57 % de lo concedido. Hay que revisar por convocatoria si son plurianuales o ayudas no ejecutadas.
 - **Partidos políticos:** las únicas ayudas marcadas son las de funcionamiento y gastos electorales de los grupos con representación en las Corts. Están regladas por ley, así que son contexto, no indicador.
 - **Pendiente:** cuando termine la descarga de la BDNS, casar por `cod_bdns` y NIF para detectar concesiones de la GVA que no se publicaron en la BDNS (art. 20 LGS) y diferencias de importe.
+
+## Cobertura temporal de la BDNS y cruce con GVA Oberta (dic. 2026)
+
+**Ventana de publicidad.** La API de la BDNS solo devuelve concesiones de los últimos cuatro años: la publicidad de las concesiones está limitada en el tiempo (RD 130/2019). La descarga completa tiene 1.391.533 concesiones de la CV, y todas son de enero de 2022 en adelante. Para subvenciones, la **línea base es por tanto enero de 2022 – junio de 2023** (18 meses), y las comparaciones deben hacerse por mes. Los años 2019–2021 no se pueden recuperar de la BDNS. Para la GVA tampoco ayuda GVA Oberta, que solo publica desde 2022.
+
+**Cruce GVA Oberta ↔ BDNS por código de convocatoria** (concesiones hasta junio de 2026):
+
+| | Convocatorias | Importe en GVA Oberta (M€) |
+|---|---|---|
+| Con concesiones en la BDNS | 4.212 | 17.326 (16.754 en la BDNS) |
+| Convocatoria en la BDNS, sin concesiones publicadas | 165 | 388 |
+| Ni siquiera la convocatoria en la BDNS | 13 | 50 |
+
+- **Verificación:** he consultado la API de la BDNS directamente para las convocatorias más grandes (795163, 800888, 659035) y devuelve 0 concesiones. No es un fallo de la descarga.
+- **153 de esas 178 convocatorias (437 M€) son solo de personas físicas.**
+  - Ejemplos: ayudas DANA a particulares (Decreto 163/2024, 203 M€), Bono Viaje y ayudas a personas desplazadas.
+  - No publicar concesiones a personas físicas está permitido cuando afecta a su intimidad o seguridad (art. 20.8.b LGS), así que no es un indicio.
+- **Quedan 25 convocatorias con personas jurídicas, por solo 1,0 M€.** Es un fallo menor de publicidad (art. 20 LGS).
+
+**Cambios en los indicadores:**
+- `publicacion_tardia` ya no cuenta los programas masivos (PAC del AVFGA, bonos, DANA). Antes eran 412.000 alertas: el 80 % de las tardías eran comunicaciones en bloque de la PAC.
+- Recuento por periodo, en alertas por mes:
+
+| Indicador | Línea base (18 meses) | Estudio (41 meses) |
+|---|---|---|
+| `directa_no_nominativa` | 14.043 (780 al mes) | 53.148 (1.296 al mes) |
+| `beneficiario_recurrente_directa` | 4.482 (249 al mes) | 22.070 (538 al mes) |
+| `publicacion_tardia` | 14.530 (807 al mes) | 29.368 (716 al mes) |
+| `entidad_reciente_subvencion` (fundaciones y asociaciones) | 83 | 246 |
