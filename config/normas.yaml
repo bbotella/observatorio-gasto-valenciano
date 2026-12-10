@@ -147,3 +147,218 @@ normas:
 #   - Decretos-ley de simplificación administrativa 2023-2026: no encontrados en la
 #     colección consolidada (búsqueda departamento 8162, rango Decreto-ley). Sólo
 #     aparece DOGV-r-2025-90002 (DL 20/2024, medidas urbanísticas DANA), fuera de materia.
+#   -> Resuelto con la sección dogv: (abajo), descargada del propio DOGV con legal/dogv.py.
+
+# --------------------------------------------------------------------------- DOGV
+# Disposiciones que sólo se publican en el DOGV (decretos-ley del Consell, decretos,
+# resoluciones), verificadas contra la API del portal (https://dogv.gva.es/dogv-portal)
+# el 2026-12-10 y troceadas con `uv run python -m legal.dogv --todas`
+# -> data/raw/legal/DOGV-AAAA-NNNNN.jsonl.
+#   id:      DOGV-{signatura}; la signatura (código de inserción AAAA/NNNNN) es el
+#            identificador estable del DOGV y da la URL oficial (url).
+#   fecha:   fecha de la disposición; publicacion: fecha del DOGV.
+#   estado:  VIGENTE | DEROGADA según el DOGV; consolidada: el DOGV ofrece texto consolidado.
+#   materia: contratacion | subvenciones | control | transparencia | dana | simplificacion
+#   cambio:  qué cambia respecto al régimen general (LCSP, LGS, Ley 1/2015...).
+# No localizado: reglamento de desarrollo de la Ley 1/2022 de transparencia (búsqueda de
+# decretos 2022-2026 en el DOGV sin resultado); sigue aplicándose el Decreto 105/2017,
+# dictado para la Ley 2/2015, en lo que no se oponga a la Ley 1/2022.
+dogv:
+  # ---------------------------------------------------------- DANA octubre 2024
+  - id: DOGV-2024-11884
+    titulo: Decreto Ley 11/2024, de 12 de noviembre, del Consell, por el que se adoptan medidas administrativas y económico-presupuestarias para facilitar la respuesta de la Generalitat como consecuencia de la DANA sufrida por la Comunitat Valenciana los días 28 y 29 de octubre de 2024
+    fecha: 2024-11-12
+    publicacion: 2024-11-12
+    estado: VIGENTE
+    consolidada: true
+    materia: [dana, contratacion, subvenciones, control]
+    cambio: "DA 2ª: cualquier actuación por la DANA justifica por sí la tramitación de emergencia del art. 120 LCSP (sin licitación); art. 8: interés general de todas las obras; art. 5: subvenciones nominativas plurianuales y, en concesión directa por decreto (art. 168.1.C Ley 1/2015), sustitución de la función interventora por control financiero sin acuerdo del Consell; art. 6: pago anticipado de la totalidad de subvenciones ya concedidas en municipios afectados y créditos DANA fuera del régimen de anticipos del art. 171 Ley 1/2015; art. 7: beneficiarios exentos de estar al corriente con Hacienda/SS y aun siendo deudores por reintegro (arts. 13.2 y 34.5 LGS); arts. 3-4: retenciones de crédito y modificaciones presupuestarias sin el límite del art. 49.1.c Ley 1/2015."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/11884
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2024/11/12/11/dof/spa/html
+  - id: DOGV-2024-11558
+    titulo: Decreto 163/2024, de 4 de noviembre, del Consell, por el que se aprueban las bases reguladoras y el procedimiento de concesión directa de ayudas urgentes para paliar la pérdida de bienes de primera necesidad de las personas físicas, producida por el temporal de viento y lluvias iniciado el 29 de octubre de 2024 en la Comunitat Valenciana
+    fecha: 2024-11-04
+    publicacion: 2024-11-04
+    estado: VIGENTE
+    consolidada: false
+    materia: [dana, subvenciones]
+    cambio: "Concesión directa (art. 22.2.c LGS y 168.1.C Ley 1/2015) sin convocatoria: 6.000 € por vivienda, hasta 200 M€ (2024-2025); justificación sustituida por la mera acreditación de estar afectado; control de campo sólo sobre un mínimo del 5 % de las ayudas (muestra aleatoria corregida por riesgo)."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/11558
+    eli: https://dogv.gva.es/es/eli/es-vc/d/2024/11/04/163/dof/spa/html
+  - id: DOGV-2024-11559
+    titulo: Decreto 164/2024, de 4 de noviembre, del Consell, de aprobación de las bases reguladoras y del procedimiento de concesión directa de ayudas urgentes a los municipios afectados por los daños producidos por el temporal de viento y lluvias iniciado en la Comunitat Valenciana el 29 de octubre de 2024
+    fecha: 2024-11-04
+    publicacion: 2024-11-04
+    estado: VIGENTE
+    consolidada: false
+    materia: [dana, subvenciones, control]
+    cambio: "Concesión directa a ayuntamientos (art. 168.1.C Ley 1/2015), hasta 50 M€, a petición de la alcaldía con certificado de secretaría-intervención; ayudas exentas de fiscalización previa (Acuerdo del Consell de 4/11/2024) y control de campo de un mínimo del 5 % de solicitudes e importe."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/11559
+    eli: https://dogv.gva.es/es/eli/es-vc/d/2024/11/04/164/dof/spa/html
+  - id: DOGV-2024-13532
+    titulo: Decreto Ley 16/2024, de 17 de diciembre, del Consell, por el que se concede un crédito extraordinario por importe de setecientos millones de euros (700.000.000 de euros), para financiar las actuaciones de la Generalitat en respuesta a la DANA sufrida por la Comunitat Valenciana los días 28 y 29 de octubre de 2024
+    fecha: 2024-12-17
+    publicacion: 2024-12-18
+    estado: VIGENTE
+    consolidada: true
+    materia: [dana, control]
+    cambio: "Crédito extraordinario de 700 M€ financiado con deuda; el conseller de Hacienda distribuye el crédito y repone gastos DANA ya ejecutados sin el límite del art. 49.1.d Ley 1/2015; los remanentes se incorporan al presupuesto prorrogado cualquiera que sea su nivel de ejecución."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/13532
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2024/12/17/16/dof/spa/html
+  - id: DOGV-2024-13785
+    titulo: Decreto Ley 19/2024, de 23 de diciembre, del Consell, por el que se adoptan medidas administrativas excepcionales relativas a las actuaciones orientadas a reponer y restablecer las infraestructuras eléctricas de transporte y distribución afectadas por la DANA
+    fecha: 2024-12-23
+    publicacion: 2024-12-26
+    estado: VIGENTE
+    consolidada: true
+    materia: [dana, simplificacion]
+    cambio: "Reposición de redes eléctricas: basta la autorización de explotación con declaraciones responsables y certificados técnicos, interés general, utilidad pública con urgente ocupación y posible exclusión de evaluación ambiental."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/13785
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2024/12/23/19/dof/spa/html
+  - id: DOGV-2025-938
+    titulo: Decreto Ley 3/2025, de 28 de enero, del Consell, por el que se regulan los instrumentos de coordinación específicos para la vuelta a la normalidad tras la DANA ocurrida en la Comunitat Valenciana en octubre y noviembre de 2024
+    fecha: 2025-01-28
+    publicacion: 2025-01-29
+    estado: DEROGADA  # Resolución 256/XI de Les Corts (DOGV 2025/3227)
+    consolidada: false
+    materia: [dana, control]
+    cambio: "Crea la Comisión Interdepartamental para el Seguimiento y Coordinación de la Postemergencia DANA 2024 (propone inversiones y criterios de reparto de ayudas) y modifica el Decreto 163/2016; derogado por la Resolución 256/XI de Les Corts (20/02/2025)."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2025/938
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2025/01/28/3/dof/spa/html
+  - id: DOGV-2025-5701
+    titulo: Decreto Ley 5/2025, de 11 de marzo, del Consell, por el que se concede un crédito extraordinario por importe de 2.364.280.000 de euros, para financiar las actuaciones de la Generalitat en el Plan de restauración para dar respuesta a la DANA sufrida por la Comunitat Valenciana el día 29 de octubre de 2024
+    fecha: 2025-03-11
+    publicacion: 2025-03-12
+    estado: VIGENTE
+    consolidada: true
+    materia: [dana, subvenciones, control]
+    cambio: "Crédito extraordinario de 2.364,28 M€ con deuda; modificaciones presupuestarias por el conseller de Hacienda sin el límite del art. 49.1.d Ley 1/2015; la línea S1878 (financiación de autónomos) se instrumenta con ampliaciones de crédito en capítulo VIII a favor de una entidad colaboradora; modifica el DL 16/2024 y la Ley 8/2023 de presupuestos."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2025/5701
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2025/03/11/5/dof/spa/html
+  - id: DOGV-2026-34062
+    titulo: Decreto Ley 8/2026, de 30 de octubre, del Consell, por el que se establecen determinadas medidas financieras relacionadas con la respuesta del Consell a los daños causados por la dana
+    fecha: 2026-10-30
+    publicacion: 2026-11-02
+    estado: VIGENTE
+    consolidada: false
+    materia: [dana, subvenciones, control]
+    cambio: "Condona los reintegros (y sus intereses de demora) de las ayudas DANA 2024 enumeradas (Decreto 163/2024 y otras) cuando el beneficiario estuviera en el ámbito subjetivo del decreto de ayudas: excepción al régimen de reintegro de los arts. 37 y ss. LGS."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2026/34062
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2026/10/30/8/dof/spa/html
+  - id: DOGV-2026-37681
+    titulo: Decreto Ley 10/2026, de 27 de noviembre, del Consell, por el que se concede un crédito extraordinario por importe de 50.000.000 de euros y se adoptan determinadas medidas financiero-presupuestarias (dana Adam, 17-19 de octubre de 2026)
+    fecha: 2026-11-27
+    publicacion: 2026-11-30
+    estado: VIGENTE
+    consolidada: false
+    materia: [dana, subvenciones, control]
+    cambio: "Crédito extraordinario de 50 M€ (línea S2412) con deuda; el conseller de Hacienda reasigna créditos entre secciones en 2026-2027; concesión directa por el IVF, vía convenio, de una subvención a la SGR valenciana (AFIN) para el coste de préstamos y avales a pymes y autónomos; fija topes de gasto DANA 2024 en el presupuesto prorrogado 2027."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2026/37681
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2026/11/27/10/dof/spa/html
+  - id: DOGV-2024-815
+    titulo: Decreto Ley 1/2024, de 30 de enero, del Consell, de modificación de los decretos leyes 13/2021 y 13/2022, de aprobación de las bases reguladoras y concesión directa de ayudas para actuaciones de competencia local en los municipios de la comarca de la Vega Baja del Segura y Crevillent
+    fecha: 2024-01-30
+    publicacion: 2024-02-02
+    estado: VIGENTE
+    consolidada: false
+    materia: [dana, subvenciones]
+    cambio: "Amplía hasta el 30/11/2026 (prorrogable por fuerza mayor) el plazo de ejecución de las obras municipales financiadas por concesión directa tras la DANA de 2019 en la Vega Baja y modifica la comisión de seguimiento."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/815
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2024/01/30/1/dof/spa/html
+
+  # -------------------------------------------------- Simplificación administrativa
+  - id: DOGV-2024-6750
+    titulo: Decreto Ley 7/2024, de 9 de julio, del Consell, de simplificación administrativa de la Generalitat
+    fecha: 2024-07-09
+    publicacion: 2024-07-10
+    estado: DEROGADA  # por la Ley 3/2026 (BOE-A-2026-15683); afectado por la Ley 6/2024 (BOE-A-2025-1)
+    consolidada: false
+    materia: [simplificacion, subvenciones, control, transparencia]
+    cambio: "Modifica la Ley 1/2015 (art. 87): el Consell sólo autoriza convenios de concesión directa > 1 M€ y concurrencia > 6 M€ por beneficiario; bases reguladoras por orden/resolución y aprobables junto con la convocatoria; interventores habilitados (DA 12ª), subvenciones por razones de interés público, social o humanitario (DT 9ª) y control interno de prestaciones de dependencia (DA 16ª); modifica también la Ley 1/2022 de transparencia (art. 63) y la Ley 8/2010 de régimen local."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/6750
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2024/07/09/7/dof/spa/html
+  - id: DOGV-2025-52316
+    titulo: Decreto Ley 14/2025, de 26 de diciembre, del Consell, de medidas urgentes frente a la hiperregulación, la agilización de procedimientos y la garantía de la unidad de mercado
+    fecha: 2025-12-26
+    publicacion: 2025-12-29
+    estado: DEROGADA  # por la Ley 3/2026 (BOE-A-2026-15683), que lo tramitó como ley
+    consolidada: true
+    materia: [simplificacion, subvenciones, control]
+    cambio: "Modifica la Ley 1/2015 (art. 66): bases y convocatoria conjuntas sin informe justificativo (art. 164.e), contenido de convocatorias (art. 166), uso de IA en el control interno (art. 94.6) y DA 17ª que permite a la IGG fiscalizar ciertos gastos de servicios públicos fundamentales en el momento de la contabilización (fiscalización a posteriori); modifica también el Decreto 54/2025, la Ley 6/2024 y el Decreto 132/2024."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2025/52316
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2025/12/26/14/dof/spa/html
+  - id: DOGV-2025-11622
+    titulo: Decreto 54/2025, de 15 de abril, del Consell, de simplificación administrativa y transformación digital
+    fecha: 2025-04-15
+    publicacion: 2025-04-22
+    estado: VIGENTE
+    consolidada: false
+    materia: [simplificacion, transparencia]
+    cambio: "Desarrolla la Ley 6/2024: sedes y registro electrónicos, actuación administrativa automatizada y uso de IA (arts. 40-41), catálogo de procedimientos, gobierno del dato y Plataforma Autonómica de Interoperabilidad con trazabilidad y auditoría de los intercambios (arts. 53-59)."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2025/11622
+    eli: https://dogv.gva.es/es/eli/es-vc/d/2025/04/15/54/dof/spa/html
+
+  # -------------------------------------------------------- Contratación pública
+  - id: DOGV-2024-8053
+    titulo: Decreto 97/2024, de 2 de agosto, del Consell, por el que se modifica el Decreto 35/2018, por el que se regula la Junta Superior de Contratación Administrativa, el Registro Oficial de Contratos de la Generalitat, el Registro de Contratistas y Empresas Clasificadas y la Central de Compras de la Generalitat
+    fecha: 2024-08-02
+    publicacion: 2024-08-12
+    estado: VIGENTE
+    consolidada: false
+    materia: [contratacion, control]
+    cambio: "La Junta Superior de Contratación Administrativa pasa a informar la sostenibilidad financiera de las concesiones de obras y de servicios antes de licitar y de los reequilibrios económicos (art. 333.3 LCSP); traslado del registro autonómico de contratistas al ROLECE estatal."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/8053
+    eli: https://dogv.gva.es/es/eli/es-vc/d/2024/08/02/97/dof/spa/html
+  - id: DOGV-2025-28794
+    titulo: Decreto Ley 12/2025, de 22 de julio, del Consell, por el que se establece el régimen jurídico de cooperación entre la Generalitat y los ayuntamientos para la construcción y ampliación de centros públicos sanitarios de atención primaria
+    fecha: 2025-07-22
+    publicacion: 2025-07-23
+    estado: VIGENTE
+    consolidada: false
+    materia: [contratacion, control]
+    cambio: "La Generalitat delega en los ayuntamientos la construcción de centros de salud (contratan ellos) financiándolos con aportaciones dinerarias de capítulo VII; las resoluciones de delegación se fiscalizan previamente, pero la comprobación material de la inversión corresponde a la intervención municipal y la IGG sólo puede ejercer control financiero (art. 14); compromisos plurianuales (art. 15)."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2025/28794
+    eli: https://dogv.gva.es/es/eli/es-vc/dl/2025/07/22/12/dof/spa/html
+
+  # ------------------------------------------- Control interno (Intervención General)
+  - id: DOGV-2024-2257
+    titulo: Decreto 31/2024, de 12 de marzo, del Consell, por el que se regula la intervención de la comprobación material de la inversión de fondos públicos
+    fecha: 2024-03-12
+    publicacion: 2024-03-13
+    estado: VIGENTE
+    consolidada: false
+    materia: [control, contratacion]
+    cambio: "Los órganos gestores deben pedir a la IGG representante para la recepción de contratos y encargos de importe ≥ 100.000 € (IVA excluido), con 30 días hábiles de antelación; la omisión impide reconocer la obligación y pagar (régimen de omisión de fiscalización, art. 106 Ley 1/2015). Deroga el Decreto 137/2012."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/2257
+    eli: https://dogv.gva.es/es/eli/es-vc/d/2024/03/12/31/dof/spa/html
+  - id: DOGV-2024-10419
+    titulo: Resolución de 1 de octubre de 2024, de la Intervención General de la Generalitat, por la que se desarrollan determinados aspectos del Decreto 31/2024, de 12 de marzo, del Consell, por el que se regula la intervención de la comprobación material de la inversión de fondos públicos
+    fecha: 2024-10-01
+    publicacion: 2024-10-10
+    estado: VIGENTE
+    consolidada: false
+    materia: [control]
+    cambio: "Designa con carácter general y permanente al interventor delegado de cada conselleria (con reparto territorial en sanidad) como representante de la IGG en las comprobaciones materiales y fija cómo pedir asistencia concreta y asesores técnicos."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/10419
+  - id: DOGV-2024-10160
+    titulo: Decreto 132/2024, de 1 de octubre, del Consell, de desarrollo de la Ley 22/2018, de Inspección General de Servicios y del sistema de alertas para la prevención de malas prácticas en la Administración de la Generalitat y su sector público instrumental
+    fecha: 2024-10-01
+    publicacion: 2024-10-04
+    estado: VIGENTE
+    consolidada: true
+    materia: [control, transparencia]
+    cambio: "Desarrolla el sistema de alertas: integración en él de las bases de datos de subvenciones, contratación y pagos (art. 32), bases externas, auditoría del sistema, mapas de riesgos aprobados por el Consell y planes de autoevaluación del riesgo de irregularidades (arts. 35-37); denuncias anónimas y actuaciones de la Inspección General de Servicios."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2024/10160
+    eli: https://dogv.gva.es/es/eli/es-vc/d/2024/10/01/132/dof/spa/html
+
+  # ----------------------------------------------------------------- Transparencia
+  - id: DOGV-2017-7496
+    titulo: Decreto 105/2017, de 28 de julio, del Consell, de desarrollo de la Ley 2/2015, de 2 de abril, de la Generalitat, en materia de transparencia y de regulación del Consejo de Transparencia, Acceso a la Información Pública y Buen Gobierno
+    fecha: 2017-07-28
+    publicacion: 2017-09-01
+    estado: VIGENTE
+    consolidada: true
+    materia: [transparencia]
+    cambio: "Reglamento de transparencia vigente (no hay reglamento de la Ley 1/2022): concreta la publicidad activa de contratos, incluidos los menores (art. 11), convenios (art. 12), encargos a medios propios (art. 13), subvenciones (art. 14), cajas fijas (art. 18) y cuentas bancarias (art. 22)."
+    url: https://dogv.gva.es/es/resultat-dogv?signatura=2017/7496
+    eli: https://dogv.gva.es/es/eli/es-vc/d/2017/07/28/105/dof/spa/html

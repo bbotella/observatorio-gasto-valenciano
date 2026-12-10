@@ -1,0 +1,51 @@
+{
+    "totalPages": 1,
+    "totalElements": 2,
+    "pageNumber": 0,
+    "pageSize": 2,
+    "content": [
+        {
+            "id": 405886,
+            "titulo": "DECRETO LEY 12/2024, de 12 de noviembre, del Consell, de medidas fiscales de apoyo a las personas afectadas por las inundaciones producidas por la DANA de octubre de 2024.",
+            "seccion": {
+                "id": 12,
+                "descripcion": "I. DISPOSICIONES GENERALES"
+            },
+            "organismo": "Conselleria de Hacienda, Economía y Administración Pública",
+            "consolidacion": true,
+            "fechaPublicacion": "12/11/2024",
+            "fechaDisposicion": "12/11/2024",
+            "fechaVigor": "13/11/2024",
+            "codigoInsercion": "2024/11848",
+            "numeroDogv": 9981,
+            "numOrden": 2,
+            "estado": {
+                "descripcion": "VIGENTE"
+            },
+            "urlPdf": "/consolidacion/2024/2024_11848_20250601_es.pdf",
+            "borrador": false
+        },
+        {
+            "id": 405922,
+            "titulo": "DECRETO LEY 11/2024, de 12 de noviembre, del Consell, por el que se adoptan medidas administrativas y económico-presupuestarias para facilitar la respuesta de la Generalitat como consecuencia de la DANA sufrida por la Comunitat Valenciana los días 28 y 29 de octubre de 2024.",
+            "seccion": {
+                "id": 12,
+                "descripcion": "I. DISPOSICIONES GENERALES"
+            },
+            "organismo": "Presidencia de la Generalitat",
+            "consolidacion": true,
+            "fechaPublicacion": "12/11/2024",
+            "fechaDisposicion": "12/11/2024",
+            "fechaVigor": "13/11/2024",
+            "codigoInsercion": "2024/11884",
+            "numeroDogv": 9981,
+            "numOrden": 2,
+            "estado": {
+                "descripcion": "VIGENTE"
+            },
+            "urlPdf": "/consolidacion/2024/2024_11884_20250601_es.pdf",
+            "borrador": false
+        }
+    ],
+    "existsNumDogv": false
+}

@@ -1,0 +1,30 @@
+[
+    {
+        "id": 5688,
+        "fechaInicioVigencia": "01/06/2025",
+        "fechaFinVigencia": null,
+        "fechaPublicacion": "20250722",
+        "inicial": false
+    },
+    {
+        "id": 4589,
+        "fechaInicioVigencia": "14/01/2025",
+        "fechaFinVigencia": "31/05/2025",
+        "fechaPublicacion": "20250121",
+        "inicial": false
+    },
+    {
+        "id": 4309,
+        "fechaInicioVigencia": "26/11/2024",
+        "fechaFinVigencia": "13/01/2025",
+        "fechaPublicacion": null,
+        "inicial": false
+    },
+    {
+        "id": 4308,
+        "fechaInicioVigencia": "13/11/2024",
+        "fechaFinVigencia": "25/11/2024",
+        "fechaPublicacion": "20241112",
+        "inicial": true
+    }
+]
