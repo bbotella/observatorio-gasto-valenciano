@@ -27,6 +27,10 @@ def registrar_udf(con: duckdb.DuckDBPyConnection) -> None:
 
 def build(con: duckdb.DuckDBPyConnection) -> None:
     registrar_udf(con)
+    if _tiene(con, "entidades_sociales"):
+        build_sociales(con)
+    if not _tiene(con, "empresas_alias"):
+        return
     con.execute(
         """CREATE OR REPLACE TABLE cruce_empresas AS
            WITH unicas AS (
@@ -36,6 +40,51 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                   e.capital
            FROM unicas u JOIN empresas e USING (hoja)"""
     )
+
+
+def _tiene(con: duckdb.DuckDBPyConnection, tabla: str) -> bool:
+    return bool(
+        con.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE table_name = ?", [tabla]
+        ).fetchone()[0]
+    )
+
+
+def build_sociales(con: duckdb.DuckDBPyConnection) -> None:
+    """``cruce_sociales``: fecha de inscripción de fundaciones (por NIF) y asociaciones
+    (por denominación normalizada, solo claves únicas en el registro)."""
+    registrar_udf(con)
+    con.execute(
+        """CREATE OR REPLACE TABLE cruce_sociales AS
+           SELECT nif, NULL::VARCHAR AS clave, tipo, nombre, fecha_inscripcion
+           FROM entidades_sociales
+           WHERE nif IS NOT NULL AND fecha_inscripcion IS NOT NULL
+           QUALIFY count(*) OVER (PARTITION BY nif) = 1
+           UNION ALL
+           SELECT NULL, clave, 'asociacion', any_value(nombre), any_value(fecha_inscripcion)
+           FROM (SELECT *, clave_empresa(nombre) AS clave FROM entidades_sociales
+                 WHERE tipo = 'asociacion' AND fecha_inscripcion IS NOT NULL)
+           WHERE clave IS NOT NULL
+           GROUP BY clave HAVING count(*) = 1"""
+    )
+
+
+def sql_sociales_subvenciones() -> str:
+    """Beneficiario (fundación o asociación) inscrito menos de un año antes de la concesión.
+    Las asociaciones se casan por denominación y solo si el NIF del beneficiario es de
+    asociación o fundación (letra G)."""
+    return f"""
+        SELECT s.id, s.fecha_concesion - x.fecha_inscripcion, {DIAS_EMPRESA_RECIENTE}
+        FROM subvenciones s JOIN cruce_sociales x ON x.nif = s.beneficiario_nif
+        WHERE s.fecha_concesion BETWEEN x.fecha_inscripcion
+                                    AND x.fecha_inscripcion + {DIAS_EMPRESA_RECIENTE}
+        UNION
+        SELECT s.id, s.fecha_concesion - x.fecha_inscripcion, {DIAS_EMPRESA_RECIENTE}
+        FROM subvenciones s JOIN cruce_sociales x
+          ON x.clave = clave_empresa(s.beneficiario_nombre)
+        WHERE NOT s.persona_fisica AND s.beneficiario_nif LIKE 'G%'
+          AND s.fecha_concesion BETWEEN x.fecha_inscripcion
+                                    AND x.fecha_inscripcion + {DIAS_EMPRESA_RECIENTE}"""
 
 
 def sql_contratos() -> str:

@@ -48,3 +48,28 @@ def test_empresa_reciente():
         "SELECT contrato_id, valor FROM alertas_contratos WHERE indicador = 'empresa_reciente'"
     ).fetchall()
     assert flag == [("nuevo", 143.0)]
+
+
+def test_entidad_social_reciente():
+    c = duckdb.connect()
+    c.execute(
+        """CREATE TABLE entidades_sociales AS SELECT * FROM (VALUES
+           ('fundacion', 'G1', 'Fundación Nueva', DATE '2024-01-01'),
+           ('asociacion', NULL, 'Asociación Cultural El Puente', DATE '2024-03-01'),
+           ('asociacion', NULL, 'Asociación Repetida', DATE '2024-03-01'),
+           ('asociacion', NULL, 'ASOCIACION REPETIDA', DATE '2010-03-01'))
+           t(tipo, nif, nombre, fecha_inscripcion)"""
+    )
+    c.execute(
+        """CREATE TABLE subvenciones AS SELECT * FROM (VALUES
+           (1, 'G1', 'FUNDACION NUEVA', FALSE, DATE '2024-06-01'),
+           (2, 'G2', 'ASOCIACION CULTURAL EL PUENTE', FALSE, DATE '2024-09-01'),
+           (3, 'B3', 'Asociación Cultural El Puente', FALSE, DATE '2024-09-01'),
+           (4, 'G4', 'Asociación Repetida', FALSE, DATE '2024-09-01'),
+           (5, 'G1', 'FUNDACION NUEVA', FALSE, DATE '2026-06-01'))
+           t(id, beneficiario_nif, beneficiario_nombre, persona_fisica, fecha_concesion)"""
+    )
+    ie.build(c)
+    ids = sorted(r[0] for r in c.execute(ie.sql_sociales_subvenciones()).fetchall())
+    # 3: NIF de sociedad (B); 4: denominación ambigua; 5: fuera de plazo
+    assert ids == [1, 2]

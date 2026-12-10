@@ -17,8 +17,8 @@ def tablas(con) -> set[str]:
 def main() -> None:
     with connect() as con:
         t = tablas(con)
-        if "empresas_alias" in t:
-            empresas.build(con)  # cruce BORME: antes que contratos y subvenciones
+        if "empresas_alias" in t or "entidades_sociales" in t:
+            empresas.build(con)  # cruce BORME y registros: antes que contratos y subvenciones
             print("- cruce con el BORME")
         if "contratos" in t:
             contratos.build(con)  # crea indicadores_def: debe ir primero

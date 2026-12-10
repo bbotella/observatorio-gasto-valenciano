@@ -115,6 +115,23 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 empresas.sql_subvenciones(),
             )
         )
+    if con.execute(
+        "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'cruce_sociales'"
+    ).fetchone()[0]:
+        from analysis.indicadores import empresas
+
+        empresas.registrar_udf(con)
+        indicadores.append(
+            (
+                "entidad_reciente_subvencion",
+                "Fundación o asociación inscrita en el registro autonómico menos de un año "
+                "antes de la concesión (asociaciones: cruce por denominación, a revisar)",
+                LGS,
+                "Artículo 13",
+                0.4,
+                empresas.sql_sociales_subvenciones(),
+            )
+        )
     for cod, desc, norma, art, peso, sql in indicadores:
         if cod == "beneficiario_tambien_contratista" and not tiene_contratos:
             continue

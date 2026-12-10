@@ -514,6 +514,15 @@ def build_regia(con: duckdb.DuckDBPyConnection) -> None:
     )
 
 
+def build_registros(con: duckdb.DuckDBPyConnection) -> None:
+    """Fundaciones, asociaciones y cooperativas inscritas en los registros de la GVA."""
+    path = RAW / "registros" / "entidades_sociales.parquet"
+    if not path.exists():
+        print("  (sin registros de entidades)")
+        return
+    con.execute(f"CREATE OR REPLACE TABLE entidades_sociales AS SELECT * FROM '{path}'")
+
+
 def build_legal(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "legal" / "*.jsonl")))
     if not files:
@@ -535,6 +544,7 @@ ETAPAS = {
     "municipios_dana": build_municipios_dana,
     "empresas": build_empresas,
     "regia": build_regia,
+    "registros": build_registros,
     "legal": build_legal,
 }
 
