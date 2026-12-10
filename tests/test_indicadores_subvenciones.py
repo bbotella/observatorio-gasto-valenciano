@@ -1,0 +1,157 @@
+"""Indicadores de subvenciones sobre casos sintéticos."""
+
+import duckdb
+import pytest
+
+from analysis.indicadores import subvenciones as isub
+
+# id, fecha_concesion, fecha_alta, nif, persona_fisica, importe, nivel3, ambito, ine,
+# concesion_directa, nominativa
+CASOS = [
+    (
+        1,
+        "2024-01-10",
+        "2024-01-20",
+        "B11111111",
+        False,
+        5000,
+        "AYTO A",
+        "local",
+        "46001",
+        True,
+        False,
+    ),
+    (
+        2,
+        "2024-02-10",
+        "2024-02-20",
+        "B11111111",
+        False,
+        5000,
+        "AYTO A",
+        "local",
+        "46001",
+        True,
+        False,
+    ),
+    (
+        3,
+        "2024-03-10",
+        "2024-12-20",
+        "B11111111",
+        False,
+        5000,
+        "AYTO A",
+        "local",
+        "46001",
+        True,
+        False,
+    ),
+    (
+        4,
+        "2024-03-10",
+        "2024-03-20",
+        "G22222222",
+        False,
+        9000,
+        "AYTO A",
+        "local",
+        "46001",
+        True,
+        True,
+    ),
+    (
+        5,
+        "2024-03-10",
+        "2024-03-20",
+        "***1234**",
+        True,
+        300,
+        "AYTO A",
+        "local",
+        "46001",
+        False,
+        False,
+    ),
+    # Línea base: dos directas al mismo NIF (no llega al mínimo de 3).
+    (
+        6,
+        "2022-03-10",
+        "2022-03-20",
+        "B33333333",
+        False,
+        1000,
+        "CONS X",
+        "autonomica",
+        None,
+        True,
+        False,
+    ),
+    (
+        7,
+        "2022-05-10",
+        "2022-05-20",
+        "B33333333",
+        False,
+        1000,
+        "CONS X",
+        "autonomica",
+        None,
+        True,
+        False,
+    ),
+]
+
+
+@pytest.fixture(scope="module")
+def con():
+    c = duckdb.connect()
+    c.execute(
+        """CREATE TABLE subvenciones (id BIGINT, fecha_concesion DATE, fecha_alta DATE,
+           beneficiario_nif VARCHAR, persona_fisica BOOLEAN, importe DOUBLE, nivel3 VARCHAR,
+           ambito VARCHAR, codigo_ine VARCHAR, concesion_directa BOOLEAN, nominativa BOOLEAN,
+           nivel1 VARCHAR, nivel2 VARCHAR, beneficiario_nombre VARCHAR, convocatoria VARCHAR,
+           tipo_convocatoria VARCHAR)"""
+    )
+    for r in CASOS:
+        c.execute(
+            "INSERT INTO subvenciones VALUES (?,?,?,?,?,?,?,?,?,?,?, NULL, NULL, 'n', 'c', 't')",
+            list(r),
+        )
+    # B11111111 también es contratista del municipio 46001; B33333333 no.
+    c.execute(
+        """CREATE TABLE contratos AS SELECT 'c1' AS id, '46001' AS codigo_ine,
+           'local' AS ambito"""
+    )
+    c.execute(
+        """CREATE TABLE adjudicaciones AS SELECT 'c1' AS contrato_id,
+           'B11111111' AS adjudicatario_nif"""
+    )
+    isub.build(c)
+    return c
+
+
+def flagged(con, ind):
+    q = "SELECT subvencion_id FROM alertas_subvenciones WHERE indicador = ?"
+    return {r[0] for r in con.execute(q, [ind]).fetchall()}
+
+
+@pytest.mark.parametrize(
+    "ind,esperado",
+    [
+        ("directa_no_nominativa", {1, 2, 3, 6, 7}),
+        ("beneficiario_recurrente_directa", {1, 2, 3}),
+        ("publicacion_tardia", {3}),
+        ("beneficiario_tambien_contratista", {1, 2, 3}),
+    ],
+)
+def test_indicador(con, ind, esperado):
+    assert flagged(con, ind) == esperado
+
+
+def test_concedentes(con):
+    r = con.execute(
+        """SELECT n_concesiones, round(cuota_directa, 3), n_beneficiarios
+           FROM alertas_concedentes WHERE nivel3 = 'AYTO A' AND periodo = 'estudio'"""
+    ).fetchone()
+    assert r == (5, round(24000 / 24300, 3), 3)

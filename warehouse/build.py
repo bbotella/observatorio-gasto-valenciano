@@ -147,6 +147,66 @@ def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Subvenciones (BDNS)
+# ---------------------------------------------------------------------------
+_SUBVENCIONES_SQL = """
+CREATE OR REPLACE TABLE convocatorias AS
+SELECT * EXCLUDE (rn) FROM (
+    SELECT *, row_number() OVER (PARTITION BY num_convocatoria ORDER BY id DESC) AS rn
+    FROM read_json('{detalles}', format='newline_delimited', union_by_name=true,
+                   sample_size=-1)
+) WHERE rn = 1;
+
+CREATE OR REPLACE TABLE subvenciones AS
+SELECT DISTINCT ON (s.id)
+    s.id, s.cod_concesion,
+    TRY_CAST(s.fecha_concesion AS DATE) AS fecha_concesion,
+    TRY_CAST(s.fecha_alta AS DATE)      AS fecha_alta,
+    s.beneficiario_nif, s.beneficiario_nombre, s.persona_fisica,
+    s.importe::DOUBLE AS importe, s.ayuda_equivalente::DOUBLE AS ayuda_equivalente,
+    s.instrumento, s.num_convocatoria::VARCHAR AS num_convocatoria, s.convocatoria,
+    s.nivel1, s.nivel2, s.nivel3,
+    CASE s.nivel1 WHEN 'AUTONOMICA' THEN 'autonomica' WHEN 'LOCAL' THEN 'local'
+                  ELSE 'otros' END AS ambito,
+    c.tipo_convocatoria, c.concesion_directa, c.instrumental, c.nominativa, c.finalidad,
+    s.url_bases
+FROM read_json({files}, format='newline_delimited', union_by_name=true, sample_size=-1) s
+LEFT JOIN convocatorias c ON c.num_convocatoria::VARCHAR = s.num_convocatoria::VARCHAR;
+
+-- Municipio de la entidad local concedente (nivel2 = nombre del municipio en mayúsculas).
+ALTER TABLE subvenciones ADD COLUMN codigo_ine VARCHAR;
+UPDATE subvenciones s SET codigo_ine = e.codigo_ine
+FROM (SELECT codigo_ine, nombre_clave(nombre) AS k FROM entidades) e
+WHERE s.ambito = 'local' AND nombre_clave(s.nivel2) = e.k;
+"""
+
+
+def _nombre_clave(con: duckdb.DuckDBPyConnection) -> None:
+    """Macro SQL que normaliza nombres de municipio: sin tildes, mayúsculas, sin
+    artículo pospuesto ("Atzúbia, l'" -> "L'ATZUBIA") y sin dobles denominaciones."""
+    con.execute(
+        r"""CREATE OR REPLACE MACRO nombre_clave(s) AS (
+            WITH t AS (SELECT upper(strip_accents(trim(split_part(s, '/', 1)))) AS u)
+            SELECT CASE
+                WHEN regexp_matches(u, ',\s*(EL|LA|LOS|LAS|L''|ELS|LES)$')
+                THEN regexp_extract(u, ',\s*(EL|LA|LOS|LAS|L''|ELS|LES)$', 1)
+                     || CASE WHEN u LIKE '%''' THEN '' ELSE ' ' END
+                     || regexp_replace(u, ',\s*(EL|LA|LOS|LAS|L''|ELS|LES)$', '')
+                ELSE u END FROM t)"""
+    )
+
+
+def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
+    files = sorted(glob.glob(str(RAW / "bdns" / "concesiones_*.jsonl")))
+    detalles = RAW / "bdns" / "convocatorias_detalle.jsonl"
+    if not files or not detalles.exists():
+        print("  (sin concesiones o sin detalles de convocatorias BDNS)")
+        return
+    _nombre_clave(con)
+    con.execute(_SUBVENCIONES_SQL.format(files=files, detalles=detalles))
+
+
+# ---------------------------------------------------------------------------
 # Corpus legal
 # ---------------------------------------------------------------------------
 def build_legal(con: duckdb.DuckDBPyConnection) -> None:
@@ -164,6 +224,7 @@ ETAPAS = {
     "entidades": build_entidades,
     "presupuestos": build_presupuestos,
     "contratos": build_contratos,
+    "subvenciones": build_subvenciones,
     "legal": build_legal,
 }
 

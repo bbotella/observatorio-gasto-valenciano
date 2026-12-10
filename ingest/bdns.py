@@ -278,25 +278,81 @@ def meses(desde: dt.date, hasta: dt.date) -> Iterator[tuple[dt.date, dt.date]]:
         d = nxt
 
 
-def descargar(tipo: str, desde: dt.date, hasta: dt.date) -> list:
-    """Vuelca a data/raw/bdns/{tipo}_{AAAAMM}.jsonl, un fichero por mes."""
+RAW = http.RAW_DIR / "bdns"
+DETALLES = RAW / "convocatorias_detalle.jsonl"
+
+
+def descargar(tipo: str, desde: dt.date, hasta: dt.date, *, rehacer_desde: dt.date | None = None):
+    """Vuelca a data/raw/bdns/{tipo}_{AAAAMM}.jsonl, un fichero por mes.
+
+    Reanudable: se saltan los meses ya descargados, salvo los posteriores a
+    ``rehacer_desde`` (por defecto, los dos últimos meses, que la BDNS sigue completando).
+    """
+    hoy = dt.date.today()
+    rehacer_desde = rehacer_desde or (hoy.replace(day=1) - dt.timedelta(days=40)).replace(day=1)
     orgs = organos_cv()
     fn = concesiones if tipo == "concesiones" else convocatorias
     out = []
     for a, b in meses(desde, hasta):
-        dest = http.RAW_DIR / "bdns" / f"{tipo}_{a:%Y%m}.jsonl"
+        dest = RAW / f"{tipo}_{a:%Y%m}.jsonl"
+        out.append(dest)
+        if dest.exists() and a < rehacer_desde:
+            continue
         dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_suffix(".part")
         n = 0
-        with dest.open("w", encoding="utf-8") as f:
+        with tmp.open("w", encoding="utf-8") as f:
             for r in fn(a, b, orgs, cache=False):
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
                 n += 1
-        print(f"{dest.name}: {n}", file=sys.stderr)
-        out.append(dest)
+        tmp.rename(dest)
+        print(f"{dest.name}: {n}", file=sys.stderr, flush=True)
     return out
 
 
+def descargar_detalles(workers: int = 4) -> int:
+    """Descarga el detalle (tipo de convocatoria, presupuesto…) de cada convocatoria
+    citada en las concesiones/convocatorias descargadas. Reanudable (añade a DETALLES)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    hechos = set()
+    if DETALLES.exists():
+        hechos = {json.loads(line)["num_convocatoria"] for line in DETALLES.open()}
+    pendientes: set[str] = set()
+    for p in RAW.glob("*_*.jsonl"):
+        if p == DETALLES:
+            continue
+        for line in p.open():
+            r = json.loads(line)
+            num = r.get("num_convocatoria") or r.get("numeroConvocatoria")
+            if num and str(num) not in hechos:
+                pendientes.add(str(num))
+
+    def uno(num: str) -> dict | None:
+        try:
+            d = convocatoria_detalle(num)
+            d["num_convocatoria"] = d.get("num_convocatoria") or num
+            return d
+        except Exception as e:  # noqa: BLE001
+            print(f"detalle {num}: {type(e).__name__}: {e}", file=sys.stderr)
+            return None
+
+    n = 0
+    with DETALLES.open("a", encoding="utf-8") as f, ThreadPoolExecutor(workers) as ex:
+        for d in ex.map(uno, sorted(pendientes)):
+            if d:
+                f.write(json.dumps(d, ensure_ascii=False) + "\n")
+                n += 1
+                if n % 500 == 0:
+                    f.flush()
+                    print(f"detalles: {n}/{len(pendientes)}", file=sys.stderr, flush=True)
+    return n
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["detalles"]:
+        print(descargar_detalles(), "detalles nuevos")
+        sys.exit()
     tipo, d1, d2 = (
         sys.argv[1],
         dt.date.fromisoformat(sys.argv[2]),

@@ -1,0 +1,39 @@
+"""Calcula todos los indicadores sobre data/warehouse.duckdb.
+
+Uso:  uv run python -m analysis.run
+"""
+
+from __future__ import annotations
+
+from analysis.indicadores import contratos, subvenciones
+from warehouse.build import connect
+
+
+def tablas(con) -> set[str]:
+    return {t for (t,) in con.execute("SELECT table_name FROM duckdb_tables()").fetchall()}
+
+
+def main() -> None:
+    with connect() as con:
+        t = tablas(con)
+        if "contratos" in t:
+            contratos.build(con)  # crea indicadores_def: debe ir primero
+            print("- indicadores de contratos")
+        if "subvenciones" in t:
+            subvenciones.build(con)
+            print("- indicadores de subvenciones")
+        print(
+            con.sql(
+                """SELECT indicador, count(*) AS n FROM (
+                     SELECT indicador FROM alertas_contratos
+                     UNION ALL SELECT indicador FROM alertas_subvenciones
+                   ) GROUP BY 1 ORDER BY 2 DESC"""
+                if "subvenciones" in t
+                else "SELECT indicador, count(*) AS n FROM alertas_contratos "
+                "GROUP BY 1 ORDER BY 2 DESC"
+            )
+        )
+
+
+if __name__ == "__main__":
+    main()

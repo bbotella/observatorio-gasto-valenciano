@@ -22,10 +22,14 @@ Uso:
 
 ```python
 from ingest import placsp
-p = placsp.download_zip("licitaciones", 2026, 11)          # data/raw/placsp/…_202611.zip
-for e in placsp.iter_cv(p): ...                              # streaming + filtro CV
-ultimas = placsp.latest_versions(placsp.iter_entries(p))     # dedup por id
-placsp.list_files(["menores"], dt.date(2019,1,1), monthly=False)  # anuales + mensuales del año en curso
+
+p = placsp.download_zip("licitaciones", 2026, 11)  # data/raw/placsp/…_202611.zip
+for e in placsp.iter_cv(p):
+    ...  # streaming + filtro CV
+ultimas = placsp.latest_versions(placsp.iter_entries(p))  # dedup por id
+placsp.list_files(
+    ["menores"], dt.date(2019, 1, 1), monthly=False
+)  # anuales + mensuales del año en curso
 ```
 CLI: `uv run python -m ingest.placsp licitaciones 2026 11`.
 

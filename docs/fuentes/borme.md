@@ -94,6 +94,7 @@ uv run python -m ingest.borme 2024-10-07 2024-10-11    # -> data/raw/borme/AAAA/
 
 ```python
 from ingest import borme
-docs = borme.documentos_dia("2024-10-10")              # enlaces sección A de 03, 12, 46
+
+docs = borme.documentos_dia("2024-10-10")  # enlaces sección A de 03, 12, 46
 meta, ins = borme.parse_documento(borme.documento_xml(docs[0]["identificador"]))
 ```

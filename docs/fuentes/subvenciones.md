@@ -118,7 +118,9 @@ uv run python -m ingest.bdns convocatorias 2024-01-01 2024-12-31
 
 ```python
 from ingest import bdns
-orgs = bdns.organos_cv()                          # 599 órganos (A 126, L 462, O 11)
-for c in bdns.concesiones("2024-01-01", "2024-01-31", orgs): ...
+
+orgs = bdns.organos_cv()  # 599 órganos (A 126, L 462, O 11)
+for c in bdns.concesiones("2024-01-01", "2024-01-31", orgs):
+    ...
 bdns.convocatoria_detalle("695309")["concesion_directa"]
 ```
