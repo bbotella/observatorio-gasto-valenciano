@@ -9,7 +9,10 @@ toc: false
 Se compara la <strong>línea base</strong> (enero de 2019 – junio de 2023) con el <strong>periodo de estudio</strong>
 (desde julio de 2023). Un cambio estadísticamente significativo indica que algo ha cambiado en la forma de
 contratar de un órgano, no que haya una irregularidad. Hay que tener en cuenta que en mayo de 2023 también
-cambiaron los gobiernos municipales, y que la DANA de octubre de 2024 disparó las contrataciones de emergencia.
+cambiaron los gobiernos municipales, y que la DANA de octubre de 2024 disparó las contrataciones de emergencia
+(el Decreto-ley 11/2024 declara de emergencia las actuaciones derivadas de la DANA). En la Generalitat, además, la
+reestructuración de consellerias de 2023 cambió el nombre de muchos órganos, que no se pueden comparar entre periodos.
+Los contratos basados en acuerdos marco se excluyen de las tasas porque su forma de registro cambia a partir de 2024.
 </div>
 
 <style>
@@ -20,9 +23,28 @@ cambiaron los gobiernos municipales, y que la DANA de octubre de 2024 disparó l
 </style>
 
 ```js
-const serie = FileAttachment("data/serie_mensual.parquet").parquet();
-const cambios = FileAttachment("data/cambios_organos.parquet").parquet();
-const emergentes = FileAttachment("data/proveedores_emergentes.parquet").parquet();
+const FUENTES = {
+  placsp: {
+    serie: FileAttachment("data/serie_mensual.parquet"),
+    cambios: FileAttachment("data/cambios_organos.parquet"),
+    emergentes: FileAttachment("data/proveedores_emergentes.parquet")
+  },
+  gva: {
+    serie: FileAttachment("data/serie_mensual_gva.parquet"),
+    cambios: FileAttachment("data/cambios_organos_gva.parquet"),
+    emergentes: FileAttachment("data/proveedores_emergentes_gva.parquet")
+  }
+};
+const fuente = view(Inputs.radio(new Map([
+  ["Registro Oficial de Contratos de la Generalitat (2019 – hoy)", "gva"],
+  ["Plataforma de Contratación del Sector Público (todas las administraciones; histórico en carga)", "placsp"]
+]), {label: "Fuente", value: "gva"}));
+```
+
+```js
+const serie = await FUENTES[fuente].serie.parquet();
+const cambios = await FUENTES[fuente].cambios.parquet();
+const emergentes = await FUENTES[fuente].emergentes.parquet();
 ```
 
 ```js
@@ -57,7 +79,7 @@ display(Plot.plot({
   height: 360, marginRight: 230,
   x: {label: null, type: "time"},
   y: {label: "Porcentaje", tickFormat: (d) => pct.format(d), grid: true, zero: true},
-  color: {legend: true, domain: Object.values(AMBITO), range: ["var(--series-1)", "var(--series-2)"]},
+  color: {legend: true, domain: Object.values(AMBITO).filter((a) => datos.some((d) => d.ambito === a)), range: ["var(--series-1)", "var(--series-2)"]},
   marks: [
     Plot.ruleX([new Date("2023-07-01")], {stroke: "var(--rule)", strokeDasharray: "4,3"}),
     Plot.text([new Date("2023-07-01")], {x: (d) => d, frameAnchor: "top", text: () => "Jul. 2023", dx: 4, textAnchor: "start", fill: "currentColor"}),
@@ -97,7 +119,7 @@ display(sig.length ? Inputs.table(sig, {
 
 ## Proveedores emergentes
 
-Adjudicatarios que tenían menos del 5 % del importe de un órgano en la línea base (o no aparecían) y tienen al menos el 20 % en el periodo de estudio. Solo órganos con al menos 10 contratos y 100.000 € en cada periodo.
+Adjudicatarios que tenían menos del 5 % del importe de un órgano en la línea base (o no aparecían) y tienen al menos el 20 % en el periodo de estudio. Solo órganos con al menos 10 contratos y 100.000 € en cada periodo. Cuando la cuota procede de un único contrato grande suele tratarse de una licitación periódica que ha cambiado de adjudicatario; son más significativos los casos con varios contratos.
 
 ```js
 display(emergentes.numRows ? Inputs.table(emergentes, {

@@ -25,6 +25,11 @@ def main() -> None:
             print("- indicadores de contratos")
             comparacion.build(con)
             print("- comparación línea base / estudio")
+        if "regcon" in t:
+            comparacion.build(
+                con, tabla="contratos_regcon", adjudicaciones="adjudicaciones_regcon", sufijo="_gva"
+            )
+            print("- comparación sobre el Registro Oficial de Contratos de la Generalitat")
         if "presupuestos_eell" in t and "entidades" in t:
             presupuestos.build(con)
             print("- indicadores presupuestarios")

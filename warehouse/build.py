@@ -90,6 +90,75 @@ def build_presupuesto_gva(con: duckdb.DuckDBPyConnection) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Registro Oficial de Contratos de la Generalitat (REGCON, vía GVA Oberta)
+# ---------------------------------------------------------------------------
+_REGCON_SQL = """
+CREATE OR REPLACE TABLE regcon AS
+SELECT * EXCLUDE (rn) FROM (
+    SELECT *, row_number() OVER (PARTITION BY registro_id
+                                 ORDER BY (fuente = 'eco-gvo-contratos') DESC) AS rn
+    FROM read_json('{path}', format='newline_delimited', union_by_name=true,
+                   sample_size=-1)
+) WHERE rn = 1;
+
+-- Misma forma que ``contratos`` (PLACSP) para reutilizar indicadores y comparaciones.
+-- Los contratos basados en acuerdos marco o sistemas dinámicos se registran uno a uno
+-- desde 2024: se marcan como 'derivado' para excluirlos de las tasas.
+CREATE OR REPLACE VIEW contratos_regcon AS
+SELECT
+    registro_id AS id,
+    CASE WHEN clase_de_contrato LIKE 'Menor%' THEN 'menores' ELSE 'licitaciones' END AS feed,
+    coalesce(organo, '') || ' | ' || coalesce(unidad, '') AS organo_id,
+    coalesce(organo, '') || CASE WHEN unidad IS NOT NULL THEN ' — ' || unidad ELSE '' END
+      AS organo_nombre,
+    organo AS organo_superior,
+    'GVA' AS administracion, 'autonomica' AS ambito,
+    lugar_ejecucion AS provincia,
+    objeto, tipo AS tipo_contrato,
+    CASE
+        WHEN procedimiento ILIKE '%acuerdo marco%' OR procedimiento ILIKE '%sistema din%'
+          THEN 'Derivado de acuerdo marco'
+        WHEN clase_de_contrato LIKE 'Menor%' THEN 'Contrato menor'
+        WHEN procedimiento ILIKE '%simplificado%' THEN 'Abierto simplificado'
+        WHEN procedimiento = 'Abierto' THEN 'Abierto'
+        WHEN procedimiento = 'Restringido' THEN 'Restringido'
+        WHEN procedimiento ILIKE '%negociado%' THEN 'Negociado sin publicidad'
+        WHEN procedimiento ILIKE '%negociaci%n%' THEN 'Licitación con negociación'
+        ELSE coalesce(procedimiento, 'Sin informar')
+    END AS procedimiento,
+    procedimiento AS procedimiento_original,
+    CASE tipo_tramitacion WHEN 'Urgente' THEN '2' WHEN 'De Emergencia' THEN '3' ELSE '1' END
+      AS tramitacion_code,
+    num_licitadores::INT AS n_ofertas_max,
+    valor_estimado_sin_iva AS valor_estimado,
+    importe_licit_sin_iva AS presupuesto_sin_iva,
+    imp_adjud_sin_iva AS importe_adjudicacion_sin_iva,
+    imp_total_adjud AS importe_adjudicacion_con_iva,
+    imp_total_final_contrato AS importe_final_con_iva,
+    TRY_CAST(fecha_adjudicacion AS DATE) AS fecha_adjudicacion,
+    coalesce(TRY_CAST(fecha_adjudicacion AS DATE), TRY_CAST(fecha_formalizacion AS DATE),
+             make_date(anio::INT, 1, 1)) AS fecha_ref,
+    finan_con_fondos_europeos = 'Sí' AS fondos_europeos,
+    causa_de_resolucion,
+    url_placsp,
+    fuente = 'eco-contratos-dana' OR fecha_emergencia IS NOT NULL AS dana_o_emergencia
+FROM regcon;
+
+CREATE OR REPLACE VIEW adjudicaciones_regcon AS
+SELECT registro_id AS contrato_id, adjudicatario_nombre, adjudicatario_nif
+FROM regcon WHERE adjudicatario_nif IS NOT NULL;
+"""
+
+
+def build_regcon(con: duckdb.DuckDBPyConnection) -> None:
+    path = RAW / "gva_oberta" / "regcon_2019_2026.jsonl"
+    if not path.exists():
+        print("  (sin REGCON)")
+        return
+    ejecutar_script(con, _REGCON_SQL.format(path=path))
+
+
+# ---------------------------------------------------------------------------
 # Contratos (PLACSP)
 # ---------------------------------------------------------------------------
 _CONTRATOS_SQL = """
@@ -403,6 +472,7 @@ ETAPAS = {
     "presupuestos": build_presupuestos,
     "presupuesto_gva": build_presupuesto_gva,
     "contratos": build_contratos,
+    "regcon": build_regcon,
     "subvenciones": build_subvenciones,
     "empresas": build_empresas,
     "legal": build_legal,

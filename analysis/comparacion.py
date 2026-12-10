@@ -65,7 +65,18 @@ def benjamini_hochberg(pvals: list[float | None]) -> list[float | None]:
     return q
 
 
-def build(con: duckdb.DuckDBPyConnection, estudio: str = "2023-07-01") -> None:
+def build(
+    con: duckdb.DuckDBPyConnection,
+    estudio: str = "2023-07-01",
+    *,
+    tabla: str = "contratos",
+    adjudicaciones: str = "adjudicaciones",
+    sufijo: str = "",
+) -> None:
+    """Calcula las tablas de comparación sobre ``tabla`` (PLACSP por defecto; también
+    ``contratos_regcon``). Los contratos derivados de acuerdos marco se excluyen: su forma
+    de registro cambia con los años y alteraría las tasas."""
+    filtro = "procedimiento IS DISTINCT FROM 'Derivado de acuerdo marco'"
     # --- Cambios por órgano -------------------------------------------------------
     partes = []
     for nombre, (num, den) in METRICAS.items():
@@ -80,8 +91,8 @@ def build(con: duckdb.DuckDBPyConnection, estudio: str = "2023-07-01") -> None:
             WITH base AS (
                 SELECT *, CASE WHEN fecha_ref >= DATE '{estudio}' THEN 'estudio'
                                ELSE 'linea_base' END AS periodo
-                FROM contratos
-                WHERE fecha_ref BETWEEN DATE '2019-01-01' AND current_date)
+                FROM {tabla}
+                WHERE fecha_ref BETWEEN DATE '2019-01-01' AND current_date AND {filtro})
             {" UNION ALL ".join(partes)}"""
     )
     filas = con.execute(
@@ -94,32 +105,32 @@ def build(con: duckdb.DuckDBPyConnection, estudio: str = "2023-07-01") -> None:
     pvals = [_p_dos_proporciones(x1, n1, x2, n2) for _, _, x1, n1, x2, n2 in filas]
     qvals = benjamini_hochberg(pvals)
     con.execute(
-        """CREATE OR REPLACE TABLE cambios_organos (
+        f"""CREATE OR REPLACE TABLE cambios_organos{sufijo} (
              organo_id VARCHAR, metrica VARCHAR, x_base BIGINT, n_base BIGINT,
              x_estudio BIGINT, n_estudio BIGINT, tasa_base DOUBLE, tasa_estudio DOUBLE,
              diferencia DOUBLE, p_valor DOUBLE, q_valor DOUBLE)"""
     )
     if filas:
         con.executemany(
-            "INSERT INTO cambios_organos VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            f"INSERT INTO cambios_organos{sufijo} VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             [
                 (o, m, x1, n1, x2, n2, x1 / n1, x2 / n2, x2 / n2 - x1 / n1, p, q)
                 for (o, m, x1, n1, x2, n2), p, q in zip(filas, pvals, qvals, strict=True)
             ],
         )
     con.execute(
-        """CREATE OR REPLACE TABLE cambios_organos AS
+        f"""CREATE OR REPLACE TABLE cambios_organos{sufijo} AS
            SELECT c.*, o.organo_nombre, o.administracion, o.ambito, o.provincia
-           FROM cambios_organos c
+           FROM cambios_organos{sufijo} c
            LEFT JOIN (SELECT organo_id, any_value(organo_nombre) AS organo_nombre,
                              any_value(administracion) AS administracion,
                              any_value(ambito) AS ambito, any_value(provincia) AS provincia
-                      FROM contratos GROUP BY organo_id) o USING (organo_id)"""
+                      FROM {tabla} GROUP BY organo_id) o USING (organo_id)"""
     )
 
     # --- Proveedores emergentes ---------------------------------------------------
     con.execute(
-        f"""CREATE OR REPLACE TABLE proveedores_emergentes AS
+        f"""CREATE OR REPLACE TABLE proveedores_emergentes{sufijo} AS
         WITH imp AS (
             SELECT c.organo_id,
                    CASE WHEN c.fecha_ref >= DATE '{estudio}' THEN 'estudio'
@@ -127,9 +138,9 @@ def build(con: duckdb.DuckDBPyConnection, estudio: str = "2023-07-01") -> None:
                    a.adjudicatario_nif AS nif, any_value(a.adjudicatario_nombre) AS nombre,
                    sum(coalesce(c.importe_adjudicacion_sin_iva, 0)) AS importe,
                    count(*) AS n
-            FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id
+            FROM {tabla} c JOIN {adjudicaciones} a ON a.contrato_id = c.id
             WHERE a.adjudicatario_nif IS NOT NULL
-              AND c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date
+              AND c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date AND c.{filtro}
             GROUP BY ALL),
         tot AS (SELECT organo_id, periodo, sum(importe) AS total, sum(n) AS n_total
              FROM imp GROUP BY ALL),
@@ -151,19 +162,19 @@ def build(con: duckdb.DuckDBPyConnection, estudio: str = "2023-07-01") -> None:
           AND tb.n_total >= {MIN_N}"""
     )
     con.execute(
-        """CREATE OR REPLACE TABLE proveedores_emergentes AS
+        f"""CREATE OR REPLACE TABLE proveedores_emergentes{sufijo} AS
            SELECT p.*, o.organo_nombre, o.administracion, o.ambito
-           FROM proveedores_emergentes p
+           FROM proveedores_emergentes{sufijo} p
            LEFT JOIN (SELECT organo_id, any_value(organo_nombre) AS organo_nombre,
                              any_value(administracion) AS administracion,
                              any_value(ambito) AS ambito
-                      FROM contratos GROUP BY organo_id) o USING (organo_id)"""
+                      FROM {tabla} GROUP BY organo_id) o USING (organo_id)"""
     )
 
     # --- Serie mensual ------------------------------------------------------------
     num_ou, den_ou = METRICAS["oferta_unica"]
     con.execute(
-        f"""CREATE OR REPLACE TABLE serie_mensual AS
+        f"""CREATE OR REPLACE TABLE serie_mensual{sufijo} AS
             SELECT date_trunc('month', fecha_ref)::DATE AS mes, ambito,
                    count(*) AS contratos,
                    count(*) FILTER (WHERE {den_ou}) AS n_competitivos,
@@ -175,7 +186,7 @@ def build(con: duckdb.DuckDBPyConnection, estudio: str = "2023-07-01") -> None:
                    sum(coalesce(importe_adjudicacion_sin_iva, 0)) FILTER (WHERE feed = 'menores')
                      / nullif(sum(coalesce(importe_adjudicacion_sin_iva, 0)), 0)
                      AS cuota_menores
-            FROM contratos
-            WHERE fecha_ref BETWEEN DATE '2019-01-01' AND current_date
+            FROM {tabla}
+            WHERE fecha_ref BETWEEN DATE '2019-01-01' AND current_date AND {filtro}
             GROUP BY ALL ORDER BY mes, ambito"""
     )
