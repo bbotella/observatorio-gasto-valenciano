@@ -16,13 +16,591 @@ MIN_CONTRATOS_ORGANO = 10  # por debajo, las tasas no son significativas
 
 
 def _tablas(con) -> set[str]:
-    return {t for (t,) in con.execute("SELECT table_name FROM duckdb_tables()").fetchall()}
+    return {
+        t
+        for (t,) in con.execute(
+            """SELECT table_name FROM duckdb_tables()
+               UNION SELECT view_name FROM duckdb_views() WHERE NOT internal"""
+        ).fetchall()
+    }
 
 
 def _parquet(con, sql: str, nombre: str) -> None:
     dest = OUT / nombre
     con.execute(f"COPY ({sql}) TO '{dest}' (FORMAT parquet, COMPRESSION zstd)")
     print(f"  {nombre}: {dest.stat().st_size / 1e3:.0f} kB")
+
+
+def _pj(col: str) -> str:
+    """Condición SQL: el NIF es de persona jurídica (excluye DNI/NIE de personas físicas)."""
+    return f"regexp_matches(coalesce({col}, ''), '^[ABCDEFGHJNPQRSUVW][0-9]{{7}}[0-9A-J]$')"
+
+
+def _json(obj, nombre: str) -> None:
+    dest = OUT / nombre
+    dest.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":"), default=str))
+    print(f"  {nombre}: {dest.stat().st_size / 1e3:.0f} kB")
+
+
+def _uno(con, sql: str):
+    return con.execute(sql).fetchone()
+
+
+DANA_RE = r"'\bDANA\b|CODANA|INUNDACI|DEPRESION AISLADA'"
+PERIODO = "CASE WHEN {c} < DATE '2023-07-01' THEN 'linea_base' ELSE 'estudio' END"
+
+
+# --------------------------------------------------------------------- Presupuestos
+def _exporta_presupuestos(con, t: set[str]) -> None:
+    if "presupuesto_gva" in t:
+        # Administración de la Generalitat (G001): Sindicatura 2019-2025 (cifras idénticas a
+        # NEFIS) y NEFIS para el año en curso (acumulado al último mes disponible).
+        _parquet(
+            con,
+            """WITH sind AS (
+                   SELECT anio, codigo AS capitulo, fase, importe,
+                   12 AS mes, 'sindicatura' AS fuente
+                   FROM presupuesto_gva
+                   WHERE entidad_codigo = 'G001' AND fuente = 'sindicatura_cuenta_general'
+                     AND tipo = 'gasto' AND clasificacion = 'economica' AND nivel = 1
+                     AND fase IN ('inicial', 'definitivo', 'reconocido', 'pagado')
+                     AND anio BETWEEN 2019 AND 2025),
+               nefis AS (
+                   SELECT anio, left(codigo, 1) AS capitulo, fase, sum(importe) AS importe,
+                          max(mes) AS mes, 'nefis' AS fuente
+                   FROM presupuesto_gva
+                   WHERE entidad_codigo = 'G001' AND fuente = 'gva_nefis_gastos'
+                     AND tipo = 'gasto' AND clasificacion = 'economica'
+                     AND fase IN ('inicial', 'definitivo', 'reconocido', 'pagado')
+                     AND anio > (SELECT max(anio) FROM sind)
+                   GROUP BY ALL)
+               SELECT * FROM sind UNION ALL SELECT * FROM nefis ORDER BY anio, capitulo, fase""",
+            "gva_capitulos.parquet",
+        )
+    if "presupuestos_eell" not in t:
+        return
+    _parquet(
+        con,
+        """SELECT e.codigo_ine, e.nombre, e.provincia, m.entidad_codigo,
+                  arg_max(m.poblacion, m.anio) AS poblacion, arg_max(m.tramo, m.anio) AS tramo,
+                  bool_or(m.afectado_dana) AS afectado_dana
+           FROM entidades e JOIN metricas_presupuesto m USING (codigo_ine)
+           WHERE m.tipo_entidad = 'ayuntamiento'
+           GROUP BY ALL ORDER BY e.nombre""",
+        "eell_entidades.parquet",
+    )
+    # Capítulo × fase × año por ayuntamiento (presupuesto inicial, créditos definitivos y
+    # obligaciones reconocidas). Hacienda publica la liquidación con un año de retraso.
+    con.execute(
+        """CREATE OR REPLACE TEMP TABLE _eell_cap AS
+           SELECT p.codigo_ine, p.anio, p.codigo AS capitulo,
+                  sum(importe) FILTER (WHERE fase = 'inicial') AS inicial,
+                  sum(importe) FILTER (WHERE fase = 'definitivo') AS definitivo,
+                  sum(importe) FILTER (WHERE fase = 'reconocido') AS reconocido
+           FROM presupuestos_eell p
+           WHERE p.tipo = 'gasto' AND p.clasificacion = 'economica' AND p.nivel = 1
+             AND p.codigo_ine IS NOT NULL AND p.entidad_codigo LIKE '%AA000'
+             AND p.anio >= 2019
+           GROUP BY ALL"""
+    )
+    _parquet(
+        con,
+        """SELECT c.*, m.poblacion
+           FROM _eell_cap c LEFT JOIN metricas_presupuesto m
+             ON m.codigo_ine = c.codigo_ine AND m.anio = c.anio AND m.tipo_entidad = 'ayuntamiento'
+           ORDER BY c.codigo_ine, c.anio, c.capitulo""",
+        "eell_capitulos.parquet",
+    )
+    # Referencia de pares: mediana y cuartiles del gasto por habitante en el mismo tramo y año.
+    _parquet(
+        con,
+        """WITH pc AS (
+               SELECT m.tramo, c.anio, c.capitulo, c.codigo_ine,
+                      c.inicial / m.poblacion AS inicial_pc,
+                      c.reconocido / m.poblacion AS reconocido_pc
+               FROM _eell_cap c JOIN metricas_presupuesto m
+                 ON m.codigo_ine = c.codigo_ine AND m.anio = c.anio
+                 AND m.tipo_entidad = 'ayuntamiento'
+               WHERE m.poblacion > 0
+               UNION ALL
+               SELECT m.tramo, c.anio, 'total', c.codigo_ine,
+                      sum(c.inicial) / any_value(m.poblacion),
+                      sum(c.reconocido) / any_value(m.poblacion)
+               FROM _eell_cap c JOIN metricas_presupuesto m
+                 ON m.codigo_ine = c.codigo_ine AND m.anio = c.anio
+                 AND m.tipo_entidad = 'ayuntamiento'
+               WHERE m.poblacion > 0
+               GROUP BY m.tramo, c.anio, c.codigo_ine)
+           SELECT tramo, anio, capitulo, count(*) AS n,
+                  median(inicial_pc) AS inicial_med,
+                  quantile_cont(reconocido_pc, 0.25) AS reconocido_p25,
+                  median(reconocido_pc) AS reconocido_med,
+                  quantile_cont(reconocido_pc, 0.75) AS reconocido_p75
+           FROM pc GROUP BY ALL ORDER BY ALL""",
+        "eell_pares.parquet",
+    )
+    if "control_interno_eell" in t:
+        _parquet(
+            con,
+            """SELECT ejercicio, codigo_ine, entidad_nombre, provincia, rinde, en_plazo,
+               aco, ofp, ai,
+                      en_muestra, n_aco, importe_aco, n_ofp, importe_ofp,
+                      informe, fuente_url, pagina
+               FROM control_interno_eell WHERE tipo_entidad = 'ayuntamiento'
+               ORDER BY codigo_ine, ejercicio""",
+            "control_interno.parquet",
+        )
+
+
+# ------------------------------------------------------------------------ Contratos
+_PROC = """CASE
+    WHEN {p} IN ('Contrato menor', 'Abierto', 'Abierto simplificado', 'Derivado de acuerdo marco',
+                 'Negociado sin publicidad', 'Restringido') THEN {p}
+    WHEN {p} IS NULL OR {p} = 'Sin informar' THEN 'Sin informar'
+    ELSE 'Otros' END"""
+
+
+def _exporta_contratos(con, t: set[str]) -> None:
+    partes = []
+    if "contratos_regcon" in t:
+        partes.append(
+            f"""SELECT 'gva' AS fuente, year(fecha_ref) AS anio, ambito,
+                       {_PROC.format(p="procedimiento")} AS procedimiento,
+                       count(*) AS n, sum(importe_adjudicacion_sin_iva) AS importe,
+                       count(*) FILTER (WHERE dana) AS n_dana,
+                       sum(importe_adjudicacion_sin_iva) FILTER (WHERE dana) AS importe_dana
+                FROM contratos_regcon WHERE year(fecha_ref) BETWEEN 2019 AND 2026 GROUP BY ALL"""
+        )
+    if "contratos" in t:
+        partes.append(
+            f"""SELECT 'placsp', year(fecha_ref), ambito, {_PROC.format(p="procedimiento")},
+                       count(*), sum(importe_adjudicacion_sin_iva), NULL, NULL
+                FROM contratos WHERE year(fecha_ref) BETWEEN 2019 AND 2026 GROUP BY ALL"""
+        )
+    if not partes:
+        return
+    _parquet(con, " UNION ALL ".join(partes) + " ORDER BY ALL", "contratos_anual.parquet")
+
+    # Adjudicatarios (solo personas jurídicas). Con varios adjudicatarios se reparte el importe.
+    adj = []
+    if "adjudicaciones_regcon" in t:
+        adj.append(
+            """SELECT 'gva' AS fuente, c.id, c.organo_nombre, c.fecha_ref,
+               c.importe_adjudicacion_sin_iva AS importe,
+                      a.adjudicatario_nif AS nif, a.adjudicatario_nombre AS nombre,
+                      count(*) OVER (PARTITION BY c.id) AS k
+               FROM contratos_regcon c JOIN adjudicaciones_regcon a ON a.contrato_id = c.id
+               WHERE year(c.fecha_ref) BETWEEN 2019 AND 2026"""
+        )
+    if "adjudicaciones" in t:
+        adj.append(
+            """SELECT 'placsp', c.id, c.organo_nombre, c.fecha_ref, c.importe_adjudicacion_sin_iva,
+                      a.adjudicatario_nif, a.adjudicatario_nombre, count(*) OVER (PARTITION BY c.id)
+               FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id
+               WHERE year(c.fecha_ref) BETWEEN 2019 AND 2026"""
+        )
+    con.execute("CREATE OR REPLACE TEMP TABLE _adj AS " + " UNION ALL ".join(adj))
+    _parquet(
+        con,
+        f"""WITH x AS (
+                SELECT fuente, nif, nombre, id, organo_nombre, fecha_ref, importe / k AS imp
+                FROM _adj WHERE {_pj("nif")}),
+            g AS (
+                SELECT fuente, nif, mode(nombre) AS nombre, count(DISTINCT id) AS contratos,
+                       sum(imp) AS importe,
+                       sum(imp) FILTER (WHERE fecha_ref < DATE '2023-07-01') AS importe_base,
+                       sum(imp) FILTER (WHERE fecha_ref >= DATE '2023-07-01') AS importe_estudio,
+                       count(DISTINCT organo_nombre) AS organos
+                FROM x GROUP BY fuente, nif)
+            SELECT * FROM g
+            QUALIFY row_number() OVER (PARTITION BY fuente ORDER BY importe DESC NULLS LAST)
+            <= 300""",
+        "contratos_adjudicatarios.parquet",
+    )
+    # Contratos de 1 M€ o más (sin IVA). Los adjudicatarios personas físicas no se nombran.
+    grandes = []
+    if "contratos_regcon" in t:
+        grandes.append(
+            """SELECT 'gva' AS fuente, c.id, c.fecha_ref AS fecha, c.organo_superior AS organo,
+                      left(c.objeto, 220) AS objeto, c.tipo_contrato,
+                      c.procedimiento, c.n_ofertas_max AS ofertas,
+                      c.importe_adjudicacion_sin_iva AS importe, c.dana, c.url_placsp AS link
+               FROM contratos_regcon c
+               WHERE c.importe_adjudicacion_sin_iva >= 1e6
+               AND year(c.fecha_ref) BETWEEN 2019 AND 2026"""
+        )
+    if "contratos" in t:
+        grandes.append(
+            """SELECT 'placsp', c.id, c.fecha_ref, c.organo_nombre,
+               left(c.objeto, 220), c.tipo_contrato,
+                      c.procedimiento, c.n_ofertas_max, c.importe_adjudicacion_sin_iva, NULL, c.link
+               FROM contratos c
+               WHERE c.importe_adjudicacion_sin_iva >= 1e6
+               AND year(c.fecha_ref) BETWEEN 2019 AND 2026"""
+        )
+    _parquet(
+        con,
+        f"""WITH g AS ({" UNION ALL ".join(grandes)})
+            SELECT g.* EXCLUDE (id),
+                   (SELECT string_agg(DISTINCT CASE WHEN {_pj("a.nif")} THEN a.nombre
+                                                    ELSE '(persona física)' END, '; ')
+                    FROM _adj a WHERE a.id = g.id AND a.fuente = g.fuente) AS adjudicatarios
+            FROM g ORDER BY importe DESC""",
+        "contratos_grandes.parquet",
+    )
+    if "ted" in t:
+        # Anuncios TED de compradores de la CV. En eForms (nov. 2023-) se filtra por NUTS ES52;
+        # el esquema antiguo no trae NUTS del comprador y se cuenta entero (incluye compradores
+        # de fuera con ejecución en la CV).
+        _parquet(
+            con,
+            """SELECT left(fecha_publicacion, 4)::INT AS anio, esquema,
+                      CASE WHEN tipo_anuncio LIKE 'cn-%' THEN 'Licitación'
+                           WHEN tipo_anuncio = 'can-modif' THEN 'Modificación'
+                           WHEN tipo_anuncio LIKE 'can-%' THEN 'Adjudicación'
+                           WHEN tipo_anuncio = 'veat' THEN 'Transparencia ex ante'
+                           ELSE 'Otros' END AS tipo,
+                      count(*) AS n,
+                      count(*) FILTER (WHERE ofertas_min IS NOT NULL) AS n_con_ofertas,
+                      count(*) FILTER (WHERE lotes_un_licitador > 0) AS n_algun_lote_unico,
+                      count(*) FILTER (WHERE ofertas_max = 1) AS n_oferta_unica
+               FROM ted
+               WHERE esquema = 'antiguo' OR comprador_nuts LIKE 'ES52%'
+               GROUP BY ALL ORDER BY ALL""",
+            "ted_anual.parquet",
+        )
+
+
+# --------------------------------------------------------------------- Subvenciones
+def _exporta_subvenciones(con, t: set[str]) -> None:
+    if "subvenciones" in t:
+        _parquet(
+            con,
+            """SELECT year(fecha_concesion) AS anio, ambito, concesion_directa, programa_masivo,
+                       dana, persona_fisica, count(*) AS n, sum(importe) AS importe
+                FROM subvenciones WHERE fecha_concesion IS NOT NULL GROUP BY ALL ORDER BY ALL""",
+            "subv_bdns_anual.parquet",
+        )
+        _parquet(
+            con,
+            """SELECT ambito, nivel2, nivel3, count(*) AS n, sum(importe) AS importe,
+                      sum(importe) FILTER (WHERE concesion_directa) AS importe_directa,
+                      count(DISTINCT num_convocatoria) AS convocatorias,
+                      count(*) FILTER (WHERE persona_fisica) AS n_personas_fisicas
+               FROM subvenciones GROUP BY ambito, nivel2, nivel3
+               QUALIFY row_number() OVER (ORDER BY sum(importe) DESC) <= 300""",
+            "subv_concedentes.parquet",
+        )
+        _parquet(
+            con,
+            f"""SELECT beneficiario_nif AS nif, mode(beneficiario_nombre) AS nombre, count(*) AS n,
+                       sum(importe) AS importe,
+                       sum(importe) FILTER (WHERE concesion_directa) AS importe_directa,
+                       count(DISTINCT nivel3) AS concedentes, mode(nivel3) AS concedente_principal,
+                       min(year(fecha_concesion)) AS desde, max(year(fecha_concesion)) AS hasta
+                FROM subvenciones WHERE NOT persona_fisica AND {_pj("beneficiario_nif")}
+                GROUP BY beneficiario_nif
+                QUALIFY row_number() OVER (ORDER BY sum(importe) DESC) <= 500""",
+            "subv_beneficiarios.parquet",
+        )
+        _parquet(
+            con,
+            """SELECT num_convocatoria, left(any_value(convocatoria), 220) AS convocatoria,
+                      mode(nivel3) AS concedente, any_value(ambito) AS ambito,
+                      min(year(fecha_concesion)) AS anio, count(*) AS n, sum(importe) AS importe,
+                      avg(persona_fisica::INT) AS cuota_personas_fisicas, bool_or(dana) AS dana,
+                      bool_or(concesion_directa) AS directa
+               FROM subvenciones WHERE programa_masivo GROUP BY num_convocatoria
+               ORDER BY importe DESC""",
+            "subv_programas.parquet",
+        )
+    if "subvenciones_gva" in t:
+        dana = f"regexp_matches(upper(strip_accents(coalesce(convocatoria, ''))), {DANA_RE})"
+        _parquet(
+            con,
+            f"""SELECT ejercicio::INT AS anio, concesion_directa, persona_fisica, {dana} AS dana,
+                       count(*) AS n, sum(importe) AS importe, sum(pagado) AS pagado,
+                       sum(reintegros) AS reintegros
+                FROM subvenciones_gva GROUP BY ALL ORDER BY ALL""",
+            "subv_gva_anual.parquet",
+        )
+        _parquet(
+            con,
+            """SELECT ejercicio::INT AS anio, concedente, count(*) AS n, sum(importe) AS importe,
+                      sum(pagado) AS pagado, sum(reintegros) AS reintegros
+               FROM subvenciones_gva GROUP BY ALL ORDER BY ALL""",
+            "subv_gva_concedentes.parquet",
+        )
+        _parquet(
+            con,
+            f"""SELECT cod_convocatoria, left(any_value(convocatoria), 220) AS convocatoria,
+                       mode(concedente) AS concedente, min(ejercicio)::INT AS anio, count(*) AS n,
+                       sum(importe) AS importe, sum(pagado) AS pagado,
+                       avg(persona_fisica::INT) AS cuota_personas_fisicas
+                FROM subvenciones_gva WHERE {dana}
+                GROUP BY cod_convocatoria ORDER BY importe DESC""",
+            "subv_dana.parquet",
+        )
+
+
+# ----------------------------------------------------------- Contexto político / lobbies
+def _exporta_contexto(con, t: set[str]) -> None:
+    if "gobierno_municipal" in t:
+        _parquet(
+            con,
+            """SELECT g.cod_ine, g.municipio, g.provincia, g.comarca, e.poblacion,
+                      max(partido_gobernante) FILTER (WHERE legislatura = 2019) AS partido_2019,
+                      max(familia_gobernante) FILTER (WHERE legislatura = 2019) AS familia_2019,
+                      max(partido_gobernante) FILTER (WHERE legislatura = 2023) AS partido_2023,
+                      max(familia_gobernante) FILTER (WHERE legislatura = 2023) AS familia_2023,
+                      bool_or(mayoria_absoluta) FILTER (WHERE legislatura = 2023)
+                      AS mayoria_absoluta_2023,
+                      bool_or(gobierna_mas_votada) FILTER (WHERE legislatura = 2023)
+                      AS gobierna_mas_votada_2023
+               FROM gobierno_municipal g LEFT JOIN entidades e ON e.codigo_ine = g.cod_ine
+               WHERE legislatura IN (2019, 2023) GROUP BY ALL ORDER BY g.municipio""",
+            "gobierno_municipal.parquet",
+        )
+    gob = ROOT / "config" / "gobiernos.yaml"
+    if gob.exists():
+        import yaml
+
+        datos = yaml.safe_load(gob.read_text())
+        campos = ("presidente", "partido", "familia", "desde", "hasta", "gobierno", "fuente")
+        limpio = lambda lst: [{k: d.get(k) for k in campos} for d in lst]  # noqa: E731
+        _json(
+            {
+                "generalitat": limpio(datos.get("generalitat", [])),
+                "diputaciones": {k: limpio(v) for k, v in datos.get("diputaciones", {}).items()},
+            },
+            "gobiernos.json",
+        )
+    if "regia_reuniones" in t:
+        _parquet(
+            con,
+            f"""SELECT year(r.fecha) AS anio, count(DISTINCT r.id_reunion) AS reuniones,
+                       count(DISTINCT g.nif) FILTER (WHERE {_pj("g.nif")}) AS grupos
+                FROM regia_reuniones r LEFT JOIN regia_grupos g USING (id_reunion)
+                WHERE year(r.fecha) BETWEEN 2019 AND 2026 GROUP BY 1 ORDER BY 1""",
+            "regia_anual.parquet",
+        )
+        _parquet(
+            con,
+            """SELECT c.cargo, count(DISTINCT c.id_reunion) AS reuniones
+               FROM regia_cargos c JOIN regia_reuniones r USING (id_reunion)
+               WHERE year(r.fecha) BETWEEN 2019 AND 2026
+               GROUP BY 1 ORDER BY 2 DESC LIMIT 30""",
+            "regia_cargos.parquet",
+        )
+
+
+# ------------------------------------------------------------------------ Normativa
+def _boe_url(id_norma: str, fuente: str | None, bloque: str | None) -> str:
+    if fuente == "consolidada":
+        return f"https://www.boe.es/buscar/act.php?id={id_norma}" + (f"#{bloque}" if bloque else "")
+    return f"https://www.boe.es/diario_boe/txt.php?id={id_norma}"
+
+
+def _exporta_normativa(con, t: set[str]) -> None:
+    import yaml
+
+    cfg = yaml.safe_load((ROOT / "config" / "normas.yaml").read_text())
+    n_art = {}
+    if "articulos" in t:
+        n_art = dict(con.execute("SELECT id_norma, count(*) FROM articulos GROUP BY 1").fetchall())
+    normas = []
+    for d in cfg.get("normas", []):
+        url = _boe_url(d["id"], "consolidada" if d.get("consolidada") else "diario", None)
+        normas.append(
+            {
+                "id": d["id"],
+                "titulo": d["titulo"],
+                "ambito": d.get("ambito"),
+                "diario": "BOE",
+                "materia": d.get("materia", []),
+                "consolidada": d.get("consolidada"),
+                "url": url,
+                "articulos": n_art.get(d["id"], 0),
+            }
+        )
+    for d in cfg.get("dogv", []):
+        normas.append(
+            {
+                "id": d["id"],
+                "titulo": d["titulo"],
+                "ambito": "autonomico",
+                "diario": "DOGV",
+                "materia": d.get("materia", []),
+                "consolidada": d.get("consolidada"),
+                "fecha": d.get("fecha"),
+                "estado": d.get("estado"),
+                "cambio": d.get("cambio"),
+                "url": d.get("eli") or d.get("url"),
+                "articulos": n_art.get(d["id"], 0),
+            }
+        )
+    _json(normas, "normas.json")
+    if "articulos" not in t:
+        return
+    filas = con.execute(
+        """SELECT id_norma, articulo, rubrica, ruta, fuente, bloque_id,
+                  -- quita la primera línea (repite la rúbrica) y compacta espacios
+                  regexp_replace(
+                      CASE WHEN position(chr(10) IN texto) > 0
+                           THEN substr(texto, position(chr(10) IN texto) + 1) ELSE texto END,
+                      '\\s+', ' ', 'g') AS texto
+           FROM articulos ORDER BY id_norma, rowid"""
+    ).fetchall()
+    # Compacto: el enlace se reconstruye en el cliente con la URL de la norma (normas.json)
+    # y, en el BOE consolidado, el ancla del bloque.
+    arts = []
+    for id_norma, articulo, rubrica, ruta, fuente, bloque, texto in filas:
+        rubrica = rubrica or ""
+        if articulo and rubrica.startswith(articulo):
+            rubrica = rubrica[len(articulo) :].lstrip(". ")
+        texto = (texto or "").strip()
+        fila = {
+            "n": id_norma,
+            "a": articulo,
+            "r": rubrica,
+            "s": (ruta or "")[:90],
+            "t": texto[:300] + ("…" if len(texto) > 300 else ""),
+        }
+        if fuente == "consolidada" and bloque and id_norma.startswith("BOE"):
+            fila["b"] = bloque
+        arts.append(fila)
+    _json(arts, "articulos.json")
+
+
+# ------------------------------------------------------------------------- Portada
+def _exporta_resumen(con, t: set[str]) -> None:
+    r: dict = {"actualizado": _uno(con, "SELECT current_date::VARCHAR")[0]}
+    if "contratos_regcon" in t:
+        r["regcon"] = dict(
+            zip(
+                ("n", "importe", "desde", "hasta"),
+                _uno(
+                    con,
+                    """SELECT count(*), sum(importe_adjudicacion_sin_iva), min(fecha_ref)::VARCHAR,
+                                max(fecha_ref)::VARCHAR FROM contratos_regcon
+                         WHERE year(fecha_ref) BETWEEN 2019 AND 2026""",
+                ),
+                strict=False,
+            )
+        )
+    if "contratos" in t:
+        r["placsp"] = dict(
+            zip(
+                ("n", "importe", "desde", "hasta"),
+                _uno(
+                    con,
+                    """SELECT count(*), sum(importe_adjudicacion_sin_iva), min(fecha_ref)::VARCHAR,
+                                max(fecha_ref)::VARCHAR FROM contratos
+                         WHERE year(fecha_ref) BETWEEN 2019 AND 2026""",
+                ),
+                strict=False,
+            )
+        )
+    if "ted" in t:
+        r["ted"] = dict(
+            zip(
+                ("n", "desde", "hasta"),
+                _uno(
+                    con, "SELECT count(*), min(fecha_publicacion), max(fecha_publicacion) FROM ted"
+                ),
+                strict=False,
+            )
+        )
+    if "subvenciones" in t:
+        r["bdns"] = dict(
+            zip(
+                ("n", "importe", "desde", "hasta"),
+                _uno(
+                    con,
+                    """SELECT count(*), sum(importe), min(fecha_concesion)::VARCHAR,
+                                max(fecha_concesion)::VARCHAR FROM subvenciones""",
+                ),
+                strict=False,
+            )
+        )
+    if "subvenciones_gva" in t:
+        r["gva_oberta"] = dict(
+            zip(
+                ("n", "importe", "pagado", "desde", "hasta"),
+                _uno(
+                    con,
+                    """SELECT count(*), sum(importe), sum(pagado), min(fecha_concesion)::VARCHAR,
+                                max(fecha_concesion)::VARCHAR FROM subvenciones_gva""",
+                ),
+                strict=False,
+            )
+        )
+    if "presupuesto_gva" in t:
+        r["presupuesto_gva"] = dict(
+            zip(
+                ("anio", "inicial", "mes"),
+                _uno(
+                    con,
+                    """SELECT anio, sum(importe), max(mes) FROM presupuesto_gva
+                         WHERE entidad_codigo = 'G001' AND fuente = 'gva_nefis_gastos'
+                         AND fase = 'inicial'
+                           AND clasificacion = 'economica'
+                           AND anio =
+                           (SELECT max(anio) FROM presupuesto_gva WHERE fuente = 'gva_nefis_gastos')
+                         GROUP BY anio""",
+                ),
+                strict=False,
+            )
+        )
+    if "presupuestos_eell" in t:
+        r["eell"] = dict(
+            zip(
+                ("entidades", "desde", "hasta", "ultima_liquidacion"),
+                _uno(
+                    con,
+                    """SELECT count(DISTINCT entidad_codigo), min(anio), max(anio),
+                                max(anio) FILTER (WHERE fase = 'reconocido')
+                                FROM presupuestos_eell""",
+                ),
+                strict=False,
+            )
+        )
+    if "control_interno_eell" in t:
+        r["control_interno"] = dict(
+            zip(
+                ("desde", "hasta"),
+                _uno(con, "SELECT min(ejercicio), max(ejercicio) FROM control_interno_eell"),
+                strict=False,
+            )
+        )
+    if "alertas_contratos" in t:
+        r["contratos_con_alertas"] = _uno(
+            con, "SELECT count(DISTINCT contrato_id) FROM alertas_contratos"
+        )[0]
+    if "regia_reuniones" in t:
+        r["regia"] = dict(
+            zip(
+                ("n", "desde", "hasta"),
+                _uno(
+                    con,
+                    """SELECT count(*), min(fecha)::VARCHAR, max(fecha)::VARCHAR
+                       FROM regia_reuniones
+                    WHERE year(fecha) BETWEEN 2019 AND 2026""",
+                ),
+                strict=False,
+            )
+        )
+    if "municipios_dana" in t:
+        r["municipios_dana"] = _uno(con, "SELECT count(*) FROM municipios_dana")[0]
+    if "articulos" in t:
+        r["articulos"] = dict(
+            zip(
+                ("n", "normas"),
+                _uno(con, "SELECT count(*), count(DISTINCT id_norma) FROM articulos"),
+                strict=False,
+            )
+        )
+    _json(r, "resumen.json")
 
 
 def main() -> None:
@@ -94,15 +672,16 @@ def main() -> None:
         if "alertas_concedentes" in t:
             _parquet(con, "SELECT * FROM alertas_concedentes", "concedentes.parquet")
         if "lobby_resumen" in t:
+            # Solo grupos con NIF de persona jurídica: nunca datos de personas físicas.
             _parquet(
                 con,
-                """SELECT * FROM lobby_resumen
-                   WHERE contratos_posteriores + ayudas_posteriores > 0""",
+                f"""SELECT * FROM lobby_resumen
+                   WHERE contratos_posteriores + ayudas_posteriores > 0 AND {_pj("nif")}""",
                 "lobby_resumen.parquet",
             )
             for tabla in ("lobby_contratos", "lobby_subvenciones"):
                 if tabla in t:
-                    _parquet(con, f"SELECT * FROM {tabla}", f"{tabla}.parquet")
+                    _parquet(con, f"SELECT * FROM {tabla} WHERE {_pj('nif')}", f"{tabla}.parquet")
         if "alertas_presupuesto" in t:
             _parquet(
                 con,
@@ -111,6 +690,13 @@ def main() -> None:
                    USING (entidad_codigo, anio)""",
                 "presupuesto_alertas.parquet",
             )
+
+        _exporta_presupuestos(con, t)
+        _exporta_contratos(con, t)
+        _exporta_subvenciones(con, t)
+        _exporta_contexto(con, t)
+        _exporta_normativa(con, t)
+        _exporta_resumen(con, t)
 
 
 if __name__ == "__main__":

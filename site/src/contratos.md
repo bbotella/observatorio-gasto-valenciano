@@ -1,3 +1,237 @@
-# Contratos
+---
+title: Contratos
+toc: true
+---
 
-<div class="note">Sección en construcción.</div>
+# Contratos públicos
+
+Contratos adjudicados por la Generalitat, las diputaciones y los ayuntamientos de la Comunitat Valenciana: cuántos, por qué
+procedimiento, a quién y por cuánto.
+
+<style>
+.viz-root { --series-1: #257de0; --series-2: #f47230; --rule: #888888; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root { --series-1: #338ced; --series-2: #e76624; --rule: #9c9c9c; }
+}
+.viz-root .leyenda { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: 0.85rem; margin: 0.25rem 0 0.5rem; }
+.viz-root .leyenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+</style>
+
+```js
+import {meur, nf, pct, fecha, num, filas} from "./components/fmt.js";
+const anual = filas(await FileAttachment("data/contratos_anual.parquet").parquet());
+const adjudicatarios = filas(await FileAttachment("data/contratos_adjudicatarios.parquet").parquet());
+const grandes = filas(await FileAttachment("data/contratos_grandes.parquet").parquet());
+const ted = filas(await FileAttachment("data/ted_anual.parquet").parquet());
+const resumen = await FileAttachment("data/resumen.json").json();
+const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
+const AMBITO = {autonomica: "Generalitat y sector público autonómico", local: "Entidades locales", estatal_en_cv: "Órganos estatales en la CV"};
+const PROCS = ["Abierto", "Abierto simplificado", "Restringido", "Negociado sin publicidad", "Derivado de acuerdo marco", "Contrato menor", "Otros", "Sin informar"];
+```
+
+<div class="note" label="Fuentes y cobertura">
+<strong>Registro Oficial de Contratos de la Generalitat</strong> (dadesobertes.gva.es): contratos de la Generalitat y su sector público,
+incluidos los menores, del ${fecha(resumen.regcon?.desde)} al ${fecha(resumen.regcon?.hasta)} (${num(resumen.regcon?.n)} contratos). Es completo.
+<strong>Plataforma de Contratación del Sector Público (PLACSP)</strong>: todas las administraciones con sede en la CV (también ayuntamientos y diputaciones);
+<strong>la descarga del histórico está en curso</strong> y hoy solo hay ${num(resumen.placsp?.n)} contratos, casi todos de 2026, así que sus series anuales todavía no son comparables.
+<strong>TED</strong> (Diario Oficial de la UE): anuncios de contratos por encima de los umbrales europeos, ${fecha(resumen.ted?.desde)}–${fecha(resumen.ted?.hasta)}.
+Importes de adjudicación sin IVA.
+</div>
+
+```js
+const fuente = view(Inputs.radio(new Map([
+  ["Registro de la Generalitat (2019 – hoy, completo)", "gva"],
+  ["PLACSP: todas las administraciones (histórico en carga)", "placsp"]
+]), {label: "Fuente", value: "gva"}));
+```
+
+```js
+const ambitos = [...new Set(anual.filter((d) => d.fuente === fuente).map((d) => d.ambito))];
+const ambito = ambitos.length > 1
+  ? view(Inputs.select(new Map([["Todas", null], ...ambitos.map((a) => [AMBITO[a] ?? a, a])]), {label: "Administración"}))
+  : null;
+```
+
+```js
+const datos = anual.filter((d) => d.fuente === fuente && (!ambito || d.ambito === ambito));
+const porAnio = d3.rollups(datos, (v) => ({n: d3.sum(v, (d) => d.n), importe: d3.sum(v, (d) => d.importe), importe_dana: d3.sum(v, (d) => d.importe_dana ?? 0), n_menores: d3.sum(v.filter((d) => d.procedimiento === "Contrato menor"), (d) => d.n)}), (d) => d.anio)
+  .map(([anio, v]) => ({anio, ...v})).sort((a, b) => a.anio - b.anio);
+const total = {n: d3.sum(porAnio, (d) => d.n), importe: d3.sum(porAnio, (d) => d.importe)};
+const nombreFuente = fuente === "gva" ? resumen.regcon : resumen.placsp;
+```
+
+<div class="grid grid-cols-3">
+  <div class="card"><h2>Contratos</h2><span class="big">${num(total.n)}</span><p class="muted">${fecha(nombreFuente?.desde)} – ${fecha(nombreFuente?.hasta)}</p></div>
+  <div class="card"><h2>Importe adjudicado</h2><span class="big">${meur(total.importe)}</span><p class="muted">Sin IVA</p></div>
+  <div class="card"><h2>Contratos menores</h2><span class="big">${pct.format(d3.sum(porAnio, (d) => d.n_menores) / total.n)}</span><p class="muted">del número de contratos (sin licitación)</p></div>
+</div>
+
+<div class="card viz-root">
+
+## Importe adjudicado por año
+
+```js
+const conDana = fuente === "gva";
+if (conDana) display(leyenda([["Resto", "var(--series-1)"], ["Contratos vinculados a la DANA", "var(--series-2)"]]));
+const barras = porAnio.flatMap((d) => conDana
+  ? [{anio: d.anio, parte: "Resto", importe: d.importe - d.importe_dana, d}, {anio: d.anio, parte: "DANA", importe: d.importe_dana, d}]
+  : [{anio: d.anio, parte: "Total", importe: d.importe, d}]);
+display(resize((width) => Plot.plot({
+  width, height: 300, marginLeft: 60,
+  x: {label: null, tickFormat: "d"},
+  y: {label: "Millones de € (sin IVA)", grid: true, tickFormat: (d) => nf.format(d / 1e6)},
+  color: {domain: ["Resto", "DANA", "Total"], range: ["var(--series-1)", "var(--series-2)", "var(--series-1)"]},
+  marks: [
+    Plot.barY(barras, {x: "anio", y: "importe", fill: "parte", insetLeft: 4, insetRight: 4}),
+    Plot.ruleY([0]),
+    Plot.tip(barras, Plot.pointerX({x: "anio", y: "importe", title: (b) => `${b.anio}\n${nf.format(b.d.n)} contratos · ${meur(b.d.importe)}${conDana ? `\nDANA: ${meur(b.d.importe_dana)}` : ""}`}))
+  ]
+})));
+```
+
+${fuente === "placsp" ? htl.html`<p class="muted">Histórico de PLACSP aún en descarga: los años anteriores a 2026 están muy incompletos.</p>` : htl.html`<p class="muted">El importe de un contrato se imputa al año de adjudicación (los plurianuales cuentan entero ese año). ${new Date().getFullYear()} está incompleto.</p>`}
+
+</div>
+
+<div class="card viz-root">
+
+## Peso de cada procedimiento
+
+Porcentaje del importe adjudicado cada año por tipo de procedimiento. Pasa el cursor por una celda para ver el número de contratos.
+
+```js
+const medida = view(Inputs.radio(new Map([["Importe", "importe"], ["Número de contratos", "n"]]), {value: "importe"}));
+```
+
+```js
+const celdas = d3.rollups(datos, (v) => ({n: d3.sum(v, (d) => d.n), importe: d3.sum(v, (d) => d.importe)}), (d) => d.anio, (d) => d.procedimiento)
+  .flatMap(([anio, ps]) => {
+    const tot = d3.sum(ps, ([, v]) => v[medida]);
+    return ps.map(([procedimiento, v]) => ({anio, procedimiento, ...v, cuota: tot ? v[medida] / tot : 0}));
+  });
+display(resize((width) => Plot.plot({
+  width, height: 40 + PROCS.length * 34, marginLeft: 180,
+  x: {label: null, tickFormat: "d", type: "band"},
+  y: {label: null, domain: PROCS.filter((p) => celdas.some((c) => c.procedimiento === p))},
+  color: {type: "linear", range: ["#e8f1fc", "#1a5fb0"], domain: [0, d3.max(celdas, (d) => d.cuota)], legend: true, label: medida === "n" ? "% de contratos" : "% del importe", tickFormat: (d) => pct.format(d)},
+  marks: [
+    Plot.cell(celdas, {x: "anio", y: "procedimiento", fill: "cuota", inset: 1, rx: 3}),
+    Plot.text(celdas, {x: "anio", y: "procedimiento", text: (d) => d.cuota >= 0.005 ? pct.format(d.cuota) : "", fill: (d) => d.cuota > d3.max(celdas, (c) => c.cuota) * 0.55 ? "white" : "black", fontSize: 11}),
+    Plot.tip(celdas, Plot.pointer({x: "anio", y: "procedimiento", title: (d) => `${d.procedimiento} · ${d.anio}\n${nf.format(d.n)} contratos · ${meur(d.importe)}\n${pct.format(d.cuota)} del ${medida === "n" ? "número" : "importe"}`}))
+  ]
+})));
+```
+
+Los contratos **menores** y los **negociados sin publicidad** se adjudican sin licitación abierta. Los **derivados de acuerdo marco** se adjudican entre empresas seleccionadas antes en un procedimiento competitivo.
+
+</div>
+
+<div class="card">
+
+## Principales adjudicatarios
+
+Empresas y otras personas jurídicas con más importe adjudicado en la fuente elegida (las personas físicas no se muestran). Cuando un contrato tiene varios adjudicatarios, su importe se reparte a partes iguales. **Base**: enero de 2019 – junio de 2023; **estudio**: desde julio de 2023.
+
+```js
+const adjFuente = adjudicatarios.filter((d) => d.fuente === fuente);
+const busquedaAdj = view(Inputs.search(adjFuente, {placeholder: "Buscar empresa o NIF…", columns: ["nombre", "nif"]}));
+```
+
+```js
+display(Inputs.table(busquedaAdj, {
+  columns: ["nombre", "nif", "contratos", "organos", "importe", "importe_base", "importe_estudio"],
+  header: {nombre: "Adjudicatario", nif: "NIF", contratos: "Contratos", organos: "Órganos", importe: "Importe total", importe_base: "Base", importe_estudio: "Estudio"},
+  format: {contratos: num, organos: num, importe: meur, importe_base: meur, importe_estudio: meur},
+  width: {nombre: 320, nif: 95, contratos: 80, organos: 70, importe: 100, importe_base: 90, importe_estudio: 90},
+  sort: "importe", reverse: true, rows: 15, select: false
+}));
+```
+
+</div>
+
+<div class="card">
+
+## Contratos de un millón de euros o más
+
+```js
+const grandesF = grandes.filter((d) => d.fuente === fuente);
+const busquedaG = view(Inputs.search(grandesF, {placeholder: "Buscar por objeto, órgano o adjudicatario…", columns: ["objeto", "organo", "adjudicatarios"]}));
+```
+
+```js
+display(Inputs.table(busquedaG, {
+  columns: ["fecha", "organo", "objeto", "procedimiento", "ofertas", "adjudicatarios", "importe", "link"],
+  header: {fecha: "Fecha", organo: "Órgano", objeto: "Objeto", procedimiento: "Procedimiento", ofertas: "Ofertas", adjudicatarios: "Adjudicatario(s)", importe: "Importe", link: "Ficha"},
+  format: {
+    fecha, importe: meur, ofertas: (d) => d == null ? "—" : String(d),
+    link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"
+  },
+  width: {fecha: 85, organo: 200, objeto: 320, procedimiento: 130, ofertas: 60, adjudicatarios: 200, importe: 80, link: 80},
+  sort: "importe", reverse: true, rows: 15, select: false
+}));
+```
+
+${fuente === "gva" ? htl.html`<p class="muted">El Registro de la Generalitat solo enlaza la ficha de PLACSP en una parte de los contratos; el resto se puede localizar por objeto y fecha en <a href="https://dadesobertes.gva.es/es/dataset?q=eco-gvo-contratos" target=_blank rel=noopener>dadesobertes.gva.es</a> (conjuntos <code>eco-gvo-contratos-AAAA</code>).</p>` : ""}
+
+</div>
+
+## Anuncios en el Diario Oficial de la UE (TED)
+
+Los contratos que superan los umbrales europeos (por ejemplo, 5,5 millones en obras) deben publicarse también en TED.
+Desde noviembre de 2023 los anuncios usan el formato **eForms**, que informa del número de ofertas recibidas en cada lote.
+
+```js
+const tedAnual = d3.rollups(ted.filter((d) => d.tipo === "Licitación" || d.tipo === "Adjudicación"), (v) => d3.sum(v, (d) => d.n), (d) => d.anio, (d) => d.tipo)
+  .flatMap(([anio, ts]) => ts.map(([tipo, n]) => ({anio, tipo, n})));
+const unica = d3.rollups(ted.filter((d) => d.esquema === "eforms" && d.tipo === "Adjudicación"), (v) => ({con: d3.sum(v, (d) => d.n_con_ofertas), algun: d3.sum(v, (d) => d.n_algun_lote_unico), todos: d3.sum(v, (d) => d.n_oferta_unica)}), (d) => d.anio)
+  .map(([anio, v]) => ({anio, ...v, cuota: v.con ? v.algun / v.con : null})).filter((d) => d.con >= 50).sort((a, b) => a.anio - b.anio);
+```
+
+<div class="grid grid-cols-2">
+<div class="card viz-root">
+
+### Anuncios por año
+
+```js
+display(leyenda([["Anuncios de licitación", "var(--series-1)"], ["Anuncios de adjudicación", "var(--series-2)"]]));
+display(resize((width) => Plot.plot({
+  width, height: 260, marginLeft: 50,
+  x: {label: null, tickFormat: "d"},
+  y: {label: "Anuncios", grid: true, zero: true, tickFormat: (d) => nf.format(d)},
+  color: {domain: ["Licitación", "Adjudicación"], range: ["var(--series-1)", "var(--series-2)"]},
+  marks: [
+    Plot.ruleY([0]),
+    Plot.lineY(tedAnual, {x: "anio", y: "n", stroke: "tipo", strokeWidth: 2}),
+    Plot.dot(tedAnual, {x: "anio", y: "n", fill: "tipo", r: 4}),
+    Plot.tip(tedAnual, Plot.pointer({x: "anio", y: "n", title: (d) => `${d.anio} · ${d.tipo}\n${nf.format(d.n)} anuncios`}))
+  ]
+})));
+```
+
+Hasta 2023 (formato antiguo) se cuentan todos los anuncios con ejecución en la CV; desde eForms, solo los de compradores con sede en la CV.
+
+</div>
+<div class="card viz-root">
+
+### Adjudicaciones con algún lote de oferta única (eForms)
+
+```js
+display(resize((width) => Plot.plot({
+  width, height: 260, marginLeft: 50,
+  x: {label: null, tickFormat: "d", type: "band"},
+  y: {label: "% de anuncios de adjudicación", grid: true, domain: [0, 1], tickFormat: (d) => pct.format(d)},
+  marks: [
+    Plot.barY(unica, {x: "anio", y: "cuota", fill: "var(--series-1)", rx2: 4, insetLeft: 18, insetRight: 18}),
+    Plot.text(unica, {x: "anio", y: "cuota", text: (d) => pct.format(d.cuota), dy: -8, fill: "currentColor"}),
+    Plot.ruleY([0]),
+    Plot.tip(unica, Plot.pointerX({x: "anio", y: "cuota", title: (d) => `${d.anio}\n${nf.format(d.algun)} de ${nf.format(d.con)} adjudicaciones con nº de ofertas tienen algún lote con una sola oferta\n${nf.format(d.todos)} con una sola oferta en todos los lotes`}))
+  ]
+})));
+```
+
+Una sola oferta en un procedimiento abierto es un indicador clásico de baja competencia (Comisión Europea, *Single Market Scoreboard*). No implica irregularidad.
+
+</div>
+</div>
+
+Ver también: [Indicadores de riesgo](./indicadores) (alertas por contrato y por órgano) · [Antes y después de julio de 2023](./comparacion).

@@ -1,3 +1,232 @@
-# Cargos y retribuciones
+---
+title: Cargos y contexto político
+toc: true
+---
 
-<div class="note">Sección en construcción.</div>
+# Cargos y contexto político
+
+<div class="warning" label="Qué hay (y qué no) en esta página">
+Todavía <strong>no</strong> tenemos datos abiertos y reutilizables de altos cargos (fichas, retribuciones, declaraciones de bienes):
+la Generalitat los publica solo en páginas web y PDF. Mientras tanto, esta página ofrece el <strong>contexto político</strong> para leer
+el resto del observatorio: quién gobierna cada institución y qué reuniones registran los grupos de interés con la Generalitat.
+Es <strong>contexto, no una acusación</strong>: gobernar una institución, cambiar de color político o reunirse con un cargo público
+son hechos legales y habituales.
+</div>
+
+<style>
+.viz-root { --series-1: #257de0; --series-2: #f47230; --rule: #888888; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root { --series-1: #338ced; --series-2: #e76624; --rule: #9c9c9c; }
+}
+.viz-root .leyenda { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: 0.85rem; margin: 0.25rem 0 0.5rem; }
+.viz-root .leyenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+</style>
+
+```js
+import {meur, nf, pct, fecha, num, filas} from "./components/fmt.js";
+const municipios = filas(await FileAttachment("data/gobierno_municipal.parquet").parquet());
+const gobiernos = await FileAttachment("data/gobiernos.json").json();
+const regia = filas(await FileAttachment("data/regia_anual.parquet").parquet());
+const regiaCargos = filas(await FileAttachment("data/regia_cargos.parquet").parquet());
+const lobby = filas(await FileAttachment("data/lobby_resumen.parquet").parquet());
+const resumen = await FileAttachment("data/resumen.json").json();
+const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
+const FAMILIAS = ["PP", "PSOE/PSPV", "Compromís", "EUPV/Podem", "Cs", "Vox", "Otros/locales"];
+```
+
+<div class="note" label="Fuentes y cobertura">
+<strong>Gobiernos municipales</strong>: partido del alcalde al inicio de las legislaturas 2019 y 2023 (Institut Cartogràfic Valencià y
+resultados electorales del Ministerio del Interior); no recoge mociones de censura ni cambios posteriores.
+<strong>Generalitat y diputaciones</strong>: tabla curada a mano a partir del BOE, el DOGV y webs institucionales (algunos datos de socios, de prensa).
+<strong>Grupos de interés</strong>: Registro de Grupos de Interés de la Generalitat (REGIA), ${num(resumen.regia?.n)} reuniones del
+${fecha(resumen.regia?.desde)} al ${fecha(resumen.regia?.hasta)}; solo se muestran grupos que son personas jurídicas.
+</div>
+
+## Generalitat y diputaciones
+
+```js
+const hoy = new Date();
+const tramos = [
+  ...gobiernos.generalitat.map((d) => ({...d, inst: "Generalitat (Consell)"})),
+  ...Object.entries(gobiernos.diputaciones).flatMap(([k, v]) => v.map((d) => ({...d, inst: `Diputación de ${({alicante: "Alicante", valencia: "Valencia", castellon: "Castellón"})[k] ?? k}`})))
+].map((d) => ({...d, ini: new Date(d.desde), fin: d.hasta ? new Date(d.hasta.length === 7 ? d.hasta + "-15" : d.hasta) : hoy}))
+ .filter((d) => d.fin >= new Date("2019-01-01"));
+```
+
+<div class="card viz-root">
+
+```js
+display(leyenda([["PP", "var(--series-1)"], ["PSOE/PSPV", "var(--series-2)"]]));
+display(resize((width) => Plot.plot({
+  width, height: 220, marginLeft: 170, marginRight: 10,
+  x: {label: null, type: "time", domain: [new Date("2019-01-01"), hoy]},
+  y: {label: null, domain: ["Generalitat (Consell)", "Diputación de Alicante", "Diputación de Valencia", "Diputación de Castellón"]},
+  color: {domain: ["PP", "PSOE/PSPV"], range: ["var(--series-1)", "var(--series-2)"]},
+  marks: [
+    Plot.barX(tramos, {x1: (d) => d.ini < new Date("2019-01-01") ? new Date("2019-01-01") : d.ini, x2: "fin", y: "inst", fill: "familia", inset: 3, rx: 3}),
+    Plot.text(tramos.filter((d) => d.fin - Math.max(d.ini, new Date("2019-01-01")) > 300 * 864e5), {x: (d) => new Date(Math.max(d.ini, new Date("2019-01-01"))), y: "inst", text: (d) => d.presidente.split(" ").slice(0, 2).join(" "), dx: 6, textAnchor: "start", fill: "white", fontSize: 10}),
+    Plot.ruleX([new Date("2023-07-01")], {stroke: "var(--rule)", strokeDasharray: "4,3"}),
+    Plot.tip(tramos, Plot.pointer({x1: "ini", x2: "fin", y: "inst", title: (d) => `${d.inst}\n${d.presidente} (${d.partido})\n${fecha(d.ini)} – ${d.hasta ? fecha(d.fin) : "hoy"}\n${d.gobierno}`}))
+  ]
+})));
+```
+
+La línea discontinua marca julio de 2023, inicio del periodo de estudio del observatorio.
+
+```js
+display(Inputs.table(tramos, {
+  columns: ["inst", "presidente", "partido", "desde", "hasta", "gobierno", "fuente"],
+  header: {inst: "Institución", presidente: "Presidencia", partido: "Partido", desde: "Desde", hasta: "Hasta", gobierno: "Gobierno", fuente: "Fuente"},
+  format: {desde: fecha, hasta: (d) => d ? (d.length === 7 ? d : fecha(d)) : "hoy", fuente: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>Fuente ↗</a>` : "—"},
+  width: {inst: 160, presidente: 170, partido: 85, desde: 85, hasta: 85, gobierno: 330, fuente: 75},
+  select: false
+}));
+```
+
+</div>
+
+## Ayuntamientos: quién gobierna
+
+```js
+const cuenta = (anio) => d3.rollup(municipios, (v) => v.length, (d) => d[`familia_${anio}`]);
+const c19 = cuenta(2019), c23 = cuenta(2023);
+const familias = FAMILIAS.filter((f) => c19.has(f) || c23.has(f));
+const barrasFam = familias.flatMap((f) => [{familia: f, anio: "2019", n: c19.get(f) ?? 0}, {familia: f, anio: "2023", n: c23.get(f) ?? 0}]);
+const cambios = municipios.filter((d) => d.familia_2019 && d.familia_2023 && d.familia_2019 !== d.familia_2023);
+```
+
+<div class="grid grid-cols-3">
+  <div class="card"><h2>Municipios</h2><span class="big">${num(municipios.length)}</span></div>
+  <div class="card"><h2>Cambiaron de color en 2023</h2><span class="big">${num(cambios.length)}</span><p class="muted">${pct.format(cambios.length / municipios.length)} de los ayuntamientos</p></div>
+  <div class="card"><h2>Población gobernada por el PP en 2023</h2><span class="big">${pct.format(d3.sum(municipios.filter((d) => d.familia_2023 === "PP"), (d) => d.poblacion) / d3.sum(municipios, (d) => d.poblacion))}</span><p class="muted">frente al ${pct.format(d3.sum(municipios.filter((d) => d.familia_2019 === "PP"), (d) => d.poblacion) / d3.sum(municipios, (d) => d.poblacion))} en 2019</p></div>
+</div>
+
+<div class="grid grid-cols-2">
+<div class="card viz-root">
+
+### Alcaldías por familia política
+
+```js
+display(leyenda([["Legislatura 2019", "var(--series-1)"], ["Legislatura 2023", "var(--series-2)"]]));
+display(resize((width) => Plot.plot({
+  width, height: 30 + familias.length * 46, marginLeft: 100, marginRight: 40,
+  x: {label: "Ayuntamientos", grid: true},
+  y: {domain: ["2019", "2023"], axis: null},
+  fy: {domain: familias, label: null},
+  marks: [
+    Plot.barX(barrasFam, {x: "n", y: "anio", fy: "familia", fill: (d) => d.anio === "2019" ? "var(--series-1)" : "var(--series-2)", rx2: 3, insetTop: 1, insetBottom: 1}),
+    Plot.text(barrasFam, {x: "n", y: "anio", fy: "familia", text: (d) => nf.format(d.n), dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10}),
+    Plot.ruleX([0]),
+    Plot.tip(barrasFam, Plot.pointer({x: "n", y: "anio", fy: "familia", title: (d) => `${d.familia} · ${d.anio}\n${nf.format(d.n)} alcaldías`}))
+  ]
+})));
+```
+
+</div>
+<div class="card">
+
+### De qué a qué cambiaron (2019 → 2023)
+
+```js
+const flujos = d3.rollups(cambios, (v) => v.length, (d) => d.familia_2019, (d) => d.familia_2023)
+  .flatMap(([de, as]) => as.map(([a, n]) => ({de, a, n}))).sort((x, y) => y.n - x.n);
+display(Inputs.table(flujos, {
+  columns: ["de", "a", "n"], header: {de: "Gobernaba en 2019", a: "Gobierna en 2023", n: "Ayuntamientos"},
+  rows: 12, select: false
+}));
+```
+
+</div>
+</div>
+
+<div class="card">
+
+```js
+const soloCambios = view(Inputs.toggle({label: "Solo municipios que cambiaron", value: false}));
+```
+
+```js
+const busquedaMun = view(Inputs.search(municipios.filter((d) => !soloCambios || cambios.includes(d)), {placeholder: "Buscar municipio o comarca…", columns: ["municipio", "comarca"]}));
+```
+
+```js
+display(Inputs.table(busquedaMun, {
+  columns: ["municipio", "comarca", "provincia", "poblacion", "partido_2019", "partido_2023", "mayoria_absoluta_2023", "gobierna_mas_votada_2023"],
+  header: {municipio: "Municipio", comarca: "Comarca", provincia: "Provincia", poblacion: "Población", partido_2019: "Alcaldía 2019", partido_2023: "Alcaldía 2023", mayoria_absoluta_2023: "Mayoría absoluta (2023)", gobierna_mas_votada_2023: "Gobierna la lista más votada (2023)"},
+  format: {poblacion: num, mayoria_absoluta_2023: (d) => d == null ? "—" : d ? "Sí" : "No", gobierna_mas_votada_2023: (d) => d == null ? "—" : d ? "Sí" : "No"},
+  width: {municipio: 170, comarca: 150, provincia: 120, poblacion: 80, partido_2019: 100, partido_2023: 100, mayoria_absoluta_2023: 120, gobierna_mas_votada_2023: 150},
+  sort: "poblacion", reverse: true, rows: 15, select: false
+}));
+```
+
+«OTROS» agrupa listas locales e independientes. En los municipios de menos de 250 habitantes (listas abiertas) el reparto de concejales es aproximado.
+
+</div>
+
+## Grupos de interés (REGIA)
+
+Desde 2022 los altos cargos de la Generalitat deben registrar sus reuniones con grupos de interés. Una reunión es una actividad legal
+y, a menudo, necesaria; registrarla es precisamente lo que permite la transparencia.
+
+<div class="grid grid-cols-2">
+<div class="card viz-root">
+
+### Reuniones registradas por año
+
+```js
+display(resize((width) => Plot.plot({
+  width, height: 240, marginLeft: 50,
+  x: {label: null, tickFormat: "d", type: "band"},
+  y: {label: "Reuniones", grid: true},
+  marks: [
+    Plot.barY(regia, {x: "anio", y: "reuniones", fill: "var(--series-1)", rx2: 4, insetLeft: 14, insetRight: 14}),
+    Plot.text(regia, {x: "anio", y: "reuniones", text: (d) => nf.format(d.reuniones), dy: -8, fill: "currentColor"}),
+    Plot.ruleY([0]),
+    Plot.tip(regia, Plot.pointerX({x: "anio", y: "reuniones", title: (d) => `${d.anio}\n${nf.format(d.reuniones)} reuniones\n${nf.format(d.grupos)} grupos distintos (personas jurídicas)`}))
+  ]
+})));
+```
+
+El año en curso está incompleto. El crecimiento refleja sobre todo que cada vez más cargos registran sus reuniones.
+
+</div>
+<div class="card">
+
+### Cargos con más reuniones registradas
+
+```js
+display(Inputs.table(regiaCargos, {
+  columns: ["cargo", "reuniones"], header: {cargo: "Cargo (puesto)", reuniones: "Reuniones"},
+  format: {reuniones: num}, width: {reuniones: 80}, rows: 10, select: false
+}));
+```
+
+</div>
+</div>
+
+<div class="card">
+
+### Grupos que se reunieron y después obtuvieron contratos o ayudas
+
+Para cada grupo, contratos del Registro de la Generalitat y ayudas de la BDNS (sin programas masivos) adjudicados en los 365 días siguientes a
+una reunión registrada. **Coincidir en el tiempo no implica relación causal**: muchos son laboratorios farmacéuticos cuyos negociados sin publicidad
+se deben a la exclusividad del medicamento (art. 168 LCSP). «Sin relación previa»: el grupo no tenía contratos ni ayudas de la Generalitat desde 2019
+antes de su primera reunión.
+
+```js
+const busquedaLobby = view(Inputs.search(lobby, {placeholder: "Buscar grupo o NIF…", columns: ["grupo", "nif"]}));
+```
+
+```js
+display(Inputs.table(busquedaLobby, {
+  columns: ["grupo", "nif", "n_reuniones", "primera_reunion", "contratos_posteriores", "importe_contratos", "no_competitivos", "ayudas_posteriores", "importe_ayudas", "sin_relacion_previa"],
+  header: {grupo: "Grupo", nif: "NIF", n_reuniones: "Reuniones", primera_reunion: "Primera", contratos_posteriores: "Contratos después", importe_contratos: "Importe contratos", no_competitivos: "No competitivos", ayudas_posteriores: "Ayudas después", importe_ayudas: "Importe ayudas", sin_relacion_previa: "Sin relación previa"},
+  format: {primera_reunion: fecha, importe_contratos: meur, importe_ayudas: meur, contratos_posteriores: num, ayudas_posteriores: num, no_competitivos: num, n_reuniones: num, sin_relacion_previa: (d) => d ? "Sí" : ""},
+  width: {grupo: 260, nif: 95, n_reuniones: 80, primera_reunion: 85, contratos_posteriores: 90, importe_contratos: 95, no_competitivos: 95, ayudas_posteriores: 80, importe_ayudas: 90, sin_relacion_previa: 90},
+  sort: "importe_contratos", reverse: true, rows: 15, select: false
+}));
+```
+
+</div>
+
+Ver también: [Contratos](./contratos) · [Subvenciones](./subvenciones) · [Metodología y fuentes](./metodologia).

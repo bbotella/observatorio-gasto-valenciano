@@ -1,3 +1,343 @@
+---
+title: Presupuestos y gastos
+toc: true
+---
+
 # Presupuestos y gastos
 
-<div class="note">Sección en construcción.</div>
+Cuánto presupuestan y cuánto gastan de verdad la Generalitat y los 542 ayuntamientos de la Comunitat Valenciana,
+capítulo a capítulo, y qué dice la Sindicatura de Comptes de su control interno.
+
+<style>
+.viz-root { --series-1: #257de0; --series-2: #f47230; --rule: #888888; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root { --series-1: #338ced; --series-2: #e76624; --rule: #9c9c9c; }
+}
+.viz-root .leyenda { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: 0.85rem; margin: 0.25rem 0 0.5rem; }
+.viz-root .leyenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+</style>
+
+```js
+import {meur, nf, pct, pctOrDash, fecha, num, CAPITULOS, filas} from "./components/fmt.js";
+const gva = filas(await FileAttachment("data/gva_capitulos.parquet").parquet());
+const entidades = filas(await FileAttachment("data/eell_entidades.parquet").parquet());
+const caps = filas(await FileAttachment("data/eell_capitulos.parquet").parquet());
+const pares = filas(await FileAttachment("data/eell_pares.parquet").parquet());
+const alertas = filas(await FileAttachment("data/presupuesto_alertas.parquet").parquet());
+const control = filas(await FileAttachment("data/control_interno.parquet").parquet());
+const defs = filas(await FileAttachment("data/indicadores.parquet").parquet());
+const resumen = FileAttachment("data/resumen.json").json();
+```
+
+```js
+const FASE = {inicial: "Presupuesto inicial", definitivo: "Créditos definitivos", reconocido: "Gasto ejecutado (obligaciones reconocidas)", pagado: "Pagado"};
+const COLOR = {inicial: "var(--series-1)", reconocido: "var(--series-2)"};
+const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
+const descr = new Map(defs.map((d) => [d.indicador, d.descripcion]));
+const TRAMO = (t) => t?.replace(/^[a-e] /, "") + " hab.";
+```
+
+<div class="note" label="Fuentes y cobertura">
+<strong>Generalitat</strong>: liquidación de la Administración de la Generalitat (sin organismos autónomos) publicada por la
+Sindicatura de Comptes (2019–2025) y ejecución mensual NEFIS de dadesobertes.gva.es para ${resumen.presupuesto_gva?.anio ?? "el año en curso"}
+(acumulado a ${resumen.presupuesto_gva?.mes ?? "—"}/${resumen.presupuesto_gva?.anio ?? ""}, por eso su gasto ejecutado es parcial).
+<strong>Ayuntamientos</strong>: presupuestos y liquidaciones de las entidades locales del Ministerio de Hacienda (CONPREL), ${resumen.eell?.desde}–${resumen.eell?.hasta};
+la última liquidación disponible es la de ${resumen.eell?.ultima_liquidacion}. <strong>Control interno</strong>: informes de la Sindicatura sobre
+los ejercicios ${resumen.control_interno?.desde}–${resumen.control_interno?.hasta}. Importes en euros corrientes, sin deflactar.
+</div>
+
+## Generalitat Valenciana
+
+```js
+const totGva = d3.rollups(gva.filter((d) => d.fase in COLOR), (v) => d3.sum(v, (d) => d.importe), (d) => d.anio, (d) => d.fase)
+  .flatMap(([anio, fs]) => fs.map(([fase, importe]) => ({anio, fase, importe, parcial: anio === resumen.presupuesto_gva?.anio})));
+const ultimoGva = d3.max(totGva, (d) => d.anio);
+```
+
+<div class="grid grid-cols-2">
+<div class="card viz-root">
+
+### Presupuesto inicial y gasto ejecutado
+
+```js
+display(leyenda([[FASE.inicial, COLOR.inicial], ["Gasto ejecutado", COLOR.reconocido]]));
+display(resize((width) => Plot.plot({width, 
+  height: 300, marginLeft: 50, marginRight: 20,
+  x: {label: null, tickFormat: "d", ticks: d3.range(2019, ultimoGva + 1)},
+  y: {label: "Miles de millones de €", grid: true, zero: true, tickFormat: (d) => nf.format(d / 1e9)},
+  marks: [
+    Plot.ruleY([0]),
+    Plot.lineY(totGva.filter((d) => !d.parcial || d.fase === "inicial"), {x: "anio", y: "importe", stroke: (d) => COLOR[d.fase], strokeWidth: 2}),
+    Plot.dot(totGva, {x: "anio", y: "importe", fill: (d) => d.parcial && d.fase === "reconocido" ? "none" : COLOR[d.fase], stroke: (d) => COLOR[d.fase], r: 4}),
+    Plot.text(totGva.filter((d) => d.parcial && d.fase === "reconocido"), {x: "anio", y: "importe", text: () => "hasta oct.", dy: 14, fill: "currentColor", fontSize: 10}),
+    Plot.tip(totGva, Plot.pointer({x: "anio", y: "importe", title: (d) => `${d.anio} · ${FASE[d.fase]}\n${meur(d.importe)}${d.parcial && d.fase === "reconocido" ? " (acumulado parcial)" : ""}`}))
+  ]
+})));
+```
+
+El gasto ejecutado supera al inicial cuando se aprueban modificaciones de crédito durante el año (por ejemplo, la DANA de 2024).
+
+</div>
+<div class="card viz-root">
+
+### Por capítulo económico
+
+```js
+const anioGva = view(Inputs.select(d3.range(ultimoGva, 2018, -1), {label: "Año", value: ultimoGva - 1, format: String}));
+```
+
+```js
+const capGva = Object.keys(CAPITULOS).map((c) => {
+  const f = (fase) => gva.find((d) => d.anio === anioGva && d.capitulo === c && d.fase === fase)?.importe ?? 0;
+  return {capitulo: CAPITULOS[c], inicial: f("inicial"), definitivo: f("definitivo"), reconocido: f("reconocido"), pagado: f("pagado")};
+}).filter((d) => d.inicial || d.reconocido);
+display(leyenda([[FASE.inicial, COLOR.inicial], ["Gasto ejecutado", COLOR.reconocido]]));
+display(resize((width) => Plot.plot({width, 
+  height: 40 + capGva.length * 30, marginLeft: 210, marginRight: 20,
+  x: {label: "Millones de €", grid: true, tickFormat: (d) => nf.format(d / 1e6)},
+  y: {label: null, domain: capGva.map((d) => d.capitulo)},
+  marks: [
+    Plot.ruleY(capGva, {y: "capitulo", x1: "inicial", x2: "reconocido", stroke: "var(--rule)"}),
+    Plot.dot(capGva, {y: "capitulo", x: "inicial", fill: COLOR.inicial, r: 5}),
+    Plot.dot(capGva, {y: "capitulo", x: "reconocido", fill: COLOR.reconocido, r: 5}),
+    Plot.tip(capGva, Plot.pointerY({y: "capitulo", x: "reconocido", title: (d) => `${d.capitulo} · ${anioGva}\nInicial: ${meur(d.inicial)}\nDefinitivo: ${meur(d.definitivo)}\nEjecutado: ${meur(d.reconocido)}\nPagado: ${meur(d.pagado)}`}))
+  ]
+})));
+```
+
+</div>
+</div>
+
+```js
+const tablaGva = Object.keys(CAPITULOS).flatMap((c) => d3.range(2019, ultimoGva + 1).map((anio) => {
+  const f = (fase) => gva.find((d) => d.anio === anio && d.capitulo === c && d.fase === fase)?.importe;
+  return {anio, capitulo: CAPITULOS[c], inicial: f("inicial"), definitivo: f("definitivo"), reconocido: f("reconocido"),
+    desviacion: f("inicial") ? f("reconocido") / f("inicial") - 1 : null, ejecucion: f("definitivo") ? f("reconocido") / f("definitivo") : null};
+})).filter((d) => d.inicial != null || d.reconocido != null);
+```
+
+<details>
+<summary>Tabla completa de la Generalitat por año y capítulo</summary>
+
+```js
+display(Inputs.table(tablaGva, {
+  columns: ["anio", "capitulo", "inicial", "definitivo", "reconocido", "desviacion", "ejecucion"],
+  header: {anio: "Año", capitulo: "Capítulo", inicial: "Inicial", definitivo: "Definitivo", reconocido: "Ejecutado", desviacion: "Ejecutado vs inicial", ejecucion: "Grado de ejecución"},
+  format: {anio: (d) => String(d), inicial: meur, definitivo: meur, reconocido: meur, desviacion: (d) => d == null ? "—" : `${d > 0 ? "+" : ""}${pct.format(d)}`, ejecucion: pctOrDash},
+  width: {anio: 60, capitulo: 260, inicial: 100, definitivo: 100, reconocido: 100, desviacion: 140, ejecucion: 130},
+  sort: "anio", reverse: true, rows: 12, select: false
+}));
+```
+
+</details>
+
+## Explorador municipal
+
+```js
+const opciones = new Map(entidades.map((d) => [`${d.nombre} (${d.provincia === "03" ? "Alicante" : d.provincia === "12" ? "Castellón" : "Valencia"})`, d.codigo_ine]));
+const ine = view(Inputs.select(opciones, {label: "Ayuntamiento", value: "46250"}));
+```
+
+```js
+const ent = entidades.find((d) => d.codigo_ine === ine);
+const misCaps = caps.filter((d) => d.codigo_ine === ine);
+const anios = [...new Set(misCaps.map((d) => d.anio))].sort();
+const porAnio = anios.map((anio) => {
+  const v = misCaps.filter((d) => d.anio === anio);
+  const s = (k) => v.some((d) => d[k] != null) ? d3.sum(v, (d) => d[k]) : null;
+  return {anio, inicial: s("inicial"), definitivo: s("definitivo"), reconocido: s("reconocido"), poblacion: v[0]?.poblacion};
+});
+const ultimaLiq = d3.max(porAnio.filter((d) => d.reconocido != null), (d) => d.anio);
+const misAlertas = alertas.filter((d) => d.entidad_codigo === ent?.entidad_codigo);
+const miControl = control.filter((d) => d.codigo_ine === ine);
+```
+
+<div class="grid grid-cols-4">
+  <div class="card"><h2>Población</h2><span class="big">${num(ent?.poblacion)}</span><p class="muted">Tramo de comparación: ${TRAMO(ent?.tramo)}</p></div>
+  <div class="card"><h2>Gasto ejecutado ${ultimaLiq ?? ""}</h2><span class="big">${meur(porAnio.find((d) => d.anio === ultimaLiq)?.reconocido)}</span><p class="muted">${num(Math.round((porAnio.find((d) => d.anio === ultimaLiq)?.reconocido ?? 0) / (porAnio.find((d) => d.anio === ultimaLiq)?.poblacion || NaN)))} € por habitante</p></div>
+  <div class="card"><h2>Alertas presupuestarias</h2><span class="big">${misAlertas.length}</span><p class="muted">2019–${ultimaLiq ?? "—"}, frente a su tramo de población</p></div>
+  <div class="card"><h2>Afectado por la DANA</h2><span class="big">${ent?.afectado_dana ? "Sí" : "No"}</span><p class="muted">Desde 2024 se compara aparte</p></div>
+</div>
+
+<div class="grid grid-cols-2">
+<div class="card viz-root">
+
+### Presupuesto inicial y gasto ejecutado
+
+```js
+const serieMun = porAnio.flatMap((d) => ["inicial", "reconocido"].filter((f) => d[f] != null).map((fase) => ({anio: d.anio, fase, importe: d[fase]})));
+display(leyenda([[FASE.inicial, COLOR.inicial], ["Gasto ejecutado", COLOR.reconocido]]));
+display(resize((width) => Plot.plot({width, 
+  height: 280, marginLeft: 60,
+  x: {label: null, tickFormat: "d", ticks: anios},
+  y: {label: "€", grid: true, zero: true, tickFormat: (d) => meur(d)},
+  marks: [
+    Plot.ruleY([0]),
+    Plot.lineY(serieMun, {x: "anio", y: "importe", stroke: (d) => COLOR[d.fase], z: "fase", strokeWidth: 2}),
+    Plot.dot(serieMun, {x: "anio", y: "importe", fill: (d) => COLOR[d.fase], r: 4}),
+    Plot.tip(serieMun, Plot.pointer({x: "anio", y: "importe", title: (d) => `${d.anio} · ${FASE[d.fase]}\n${meur(d.importe)}`}))
+  ]
+})));
+```
+
+</div>
+<div class="card viz-root">
+
+### Gasto por habitante frente a municipios de su tamaño
+
+```js
+const capSel = view(Inputs.select(new Map([["Total", "total"], ...Object.entries(CAPITULOS).map(([k, v]) => [v, k])]), {label: "Capítulo"}));
+```
+
+```js
+const pcMun = porAnio.filter((d) => d.poblacion > 0).map((d) => {
+  const v = capSel === "total" ? d.reconocido : misCaps.find((c) => c.anio === d.anio && c.capitulo === capSel)?.reconocido;
+  return {anio: d.anio, valor: v == null ? null : v / d.poblacion};
+}).filter((d) => d.valor != null);
+const ref = pares.filter((d) => d.tramo === ent?.tramo && d.capitulo === capSel && d.reconocido_med != null);
+display(leyenda([[ent?.nombre ?? "Municipio", "var(--series-1)"], [`Mediana del tramo ${TRAMO(ent?.tramo)} (banda: 25–75 %)`, "var(--rule)"]]));
+display(resize((width) => Plot.plot({width, 
+  height: 250, marginLeft: 60,
+  x: {label: null, tickFormat: "d", ticks: anios.filter((a) => a <= ultimaLiq)},
+  y: {label: "€ por habitante (gasto ejecutado)", grid: true, zero: true, tickFormat: (d) => nf.format(d)},
+  marks: [
+    Plot.areaY(ref, {x: "anio", y1: "reconocido_p25", y2: "reconocido_p75", fill: "var(--rule)", fillOpacity: 0.18}),
+    Plot.lineY(ref, {x: "anio", y: "reconocido_med", stroke: "var(--rule)", strokeDasharray: "4,3", strokeWidth: 1.5}),
+    Plot.lineY(pcMun, {x: "anio", y: "valor", stroke: "var(--series-1)", strokeWidth: 2}),
+    Plot.dot(pcMun, {x: "anio", y: "valor", fill: "var(--series-1)", r: 4}),
+    Plot.ruleY([0]),
+    Plot.tip(pcMun, Plot.pointerX({x: "anio", y: "valor", title: (d) => {
+      const r = ref.find((x) => x.anio === d.anio);
+      return `${d.anio}\n${ent?.nombre}: ${nf.format(Math.round(d.valor))} €/hab.\nMediana del tramo: ${r ? nf.format(Math.round(r.reconocido_med)) : "—"} €/hab. (${r?.n ?? 0} municipios)`;
+    }}))
+  ]
+})));
+```
+
+</div>
+</div>
+
+<div class="card viz-root">
+
+### Capítulos de ${ent?.nombre}
+
+```js
+const anioMun = view(Inputs.select(anios.slice().reverse(), {label: "Año", value: ultimaLiq, format: String}));
+```
+
+```js
+const capMun = Object.keys(CAPITULOS).map((c) => {
+  const d = misCaps.find((x) => x.anio === anioMun && x.capitulo === c) ?? {};
+  return {capitulo: CAPITULOS[c], inicial: d.inicial ?? null, definitivo: d.definitivo ?? null, reconocido: d.reconocido ?? null};
+}).filter((d) => d.inicial || d.reconocido);
+display(leyenda([[FASE.inicial, COLOR.inicial], ["Gasto ejecutado", COLOR.reconocido]]));
+display(resize((width) => Plot.plot({width, 
+  height: 40 + capMun.length * 30, marginLeft: 210, marginRight: 30,
+  x: {label: "€", grid: true, tickFormat: (d) => meur(d)},
+  y: {label: null, domain: capMun.map((d) => d.capitulo)},
+  marks: [
+    Plot.ruleY(capMun.filter((d) => d.inicial != null && d.reconocido != null), {y: "capitulo", x1: "inicial", x2: "reconocido", stroke: "var(--rule)"}),
+    Plot.dot(capMun.filter((d) => d.inicial != null), {y: "capitulo", x: "inicial", fill: COLOR.inicial, r: 5}),
+    Plot.dot(capMun.filter((d) => d.reconocido != null), {y: "capitulo", x: "reconocido", fill: COLOR.reconocido, r: 5}),
+    Plot.tip(capMun, Plot.pointerY({y: "capitulo", x: (d) => d.reconocido ?? d.inicial, title: (d) => `${d.capitulo} · ${anioMun}\nInicial: ${meur(d.inicial)}\nDefinitivo: ${meur(d.definitivo)}\nEjecutado: ${meur(d.reconocido)}`}))
+  ]
+})));
+```
+
+${anioMun > (ultimaLiq ?? 0) ? htl.html`<p class="muted">La liquidación de ${anioMun} aún no está publicada: solo hay presupuesto inicial.</p>` : ""}
+
+</div>
+
+<div class="grid grid-cols-2">
+<div class="card">
+
+### Alertas presupuestarias de ${ent?.nombre}
+
+```js
+display(misAlertas.length ? Inputs.table(misAlertas, {
+  columns: ["anio", "indicador", "valor", "umbral", "contexto"],
+  header: {anio: "Año", indicador: "Indicador", valor: "Valor", umbral: "Umbral (p95 del tramo)", contexto: "Contexto"},
+  format: {anio: String, indicador: (d) => descr.get(d) ?? d, valor: (d) => d.toLocaleString("es-ES", {maximumFractionDigits: 2}), umbral: (d) => d.toLocaleString("es-ES", {maximumFractionDigits: 2}), contexto: (d) => d === "dana" ? "DANA" : ""},
+  width: {anio: 50, indicador: 300, valor: 70, umbral: 100, contexto: 60}, sort: "anio", reverse: true, select: false
+}) : htl.html`<p class="muted">Sin alertas para este ayuntamiento.</p>`);
+```
+
+Los crecimientos se expresan en tanto por uno (0,45 = +45 %), las modificaciones de crédito como cociente definitivo/inicial − 1 y el gasto por habitante en euros.
+
+</div>
+<div class="card">
+
+### Control interno (Sindicatura de Comptes)
+
+```js
+const si = (v) => v == null ? "—" : v ? "Sí" : "No";
+display(miControl.length ? Inputs.table(miControl, {
+  columns: ["ejercicio", "rinde", "en_plazo", "aco", "ofp", "ai", "fuente_url"],
+  header: {ejercicio: "Ejercicio", rinde: "Rinde", en_plazo: "En plazo", aco: "ACO", ofp: "OFP", ai: "Anomalías ingresos", fuente_url: "Informe"},
+  format: {ejercicio: String, rinde: si, en_plazo: si, aco: si, ofp: si, ai: si, fuente_url: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PDF ↗</a>` : "—"},
+  width: {ejercicio: 70, rinde: 55, en_plazo: 70, aco: 50, ofp: 50, ai: 120, fuente_url: 70}, sort: "ejercicio", reverse: true, select: false
+}) : htl.html`<p class="muted">Sin datos de la Sindicatura para este ayuntamiento.</p>`);
+```
+
+**ACO**: acuerdos contrarios a reparos de la Intervención (se gastó pese a la objeción del interventor).
+**OFP**: expedientes con omisión de la fiscalización previa. **Rinde**: comunicó a la Sindicatura su información de control interno.
+Son datos que la propia entidad declara; no implican por sí mismos una irregularidad.
+
+</div>
+</div>
+
+## Panorama de la Comunitat
+
+<div class="card viz-root">
+
+### Ayuntamientos con señales de control interno, por ejercicio
+
+```js
+const ejercicios = d3.groups(control, (d) => d.ejercicio).map(([ejercicio, v]) => {
+  const rinden = v.filter((d) => d.rinde);
+  return [
+    {ejercicio, señal: "ACO", valor: d3.mean(rinden, (d) => d.aco ? 1 : 0), n: d3.sum(rinden, (d) => d.aco ? 1 : 0), base: rinden.length},
+    {ejercicio, señal: "OFP", valor: d3.mean(rinden, (d) => d.ofp ? 1 : 0), n: d3.sum(rinden, (d) => d.ofp ? 1 : 0), base: rinden.length},
+    {ejercicio, señal: "No rinden", valor: v.filter((d) => d.rinde === false).length / v.length, n: v.filter((d) => d.rinde === false).length, base: v.length}
+  ];
+}).flat();
+display(resize((width) => Plot.plot({width, 
+  height: 230, marginLeft: 45,
+  fx: {label: null, domain: ["ACO", "OFP", "No rinden"]},
+  x: {label: null, tickFormat: (d) => `'${String(d).slice(2)}`},
+  y: {label: "% de ayuntamientos", grid: true, tickFormat: (d) => pct.format(d)},
+  marks: [
+    Plot.barY(ejercicios, {fx: "señal", x: "ejercicio", y: "valor", fill: "var(--series-1)", rx2: 3, inset: 2}),
+    Plot.ruleY([0]),
+    Plot.tip(ejercicios, Plot.pointer({fx: "señal", x: "ejercicio", y: "valor", title: (d) => `${{ACO: "Con acuerdos contrarios a reparos", OFP: "Con omisión de fiscalización previa", "No rinden": "No rinden la información"}[d.señal]}\nEjercicio ${d.ejercicio}: ${pct.format(d.valor)} (${nf.format(d.n)} de ${nf.format(d.base)})`}))
+  ]
+})));
+```
+
+ACO: con acuerdos contrarios a reparos; OFP: con omisión de fiscalización previa (ambos sobre los ayuntamientos que rinden); «No rinden»: no remitieron su información de control interno. La lista de entidades que no rinden solo existe desde el ejercicio 2019.
+
+</div>
+
+<div class="card">
+
+### Todas las alertas presupuestarias
+
+Ayuntamientos cuyo indicador está en el 5 % superior de su tramo de población en ese año. Desde 2024, los municipios afectados por la DANA se comparan aparte (contexto «DANA»).
+
+```js
+const busquedaAl = view(Inputs.search(alertas, {placeholder: "Buscar municipio…", columns: ["entidad_nombre"]}));
+```
+
+```js
+display(Inputs.table(busquedaAl, {
+  columns: ["entidad_nombre", "provincia", "poblacion", "anio", "indicador", "valor", "umbral", "contexto"],
+  header: {entidad_nombre: "Municipio", provincia: "Prov.", poblacion: "Población", anio: "Año", indicador: "Indicador", valor: "Valor", umbral: "Umbral", contexto: "Contexto"},
+  format: {anio: String, poblacion: num, indicador: (d) => descr.get(d) ?? d, valor: (d) => d.toLocaleString("es-ES", {maximumFractionDigits: 2}), umbral: (d) => d.toLocaleString("es-ES", {maximumFractionDigits: 2}), contexto: (d) => d === "dana" ? "DANA" : "", provincia: (d) => ({"03": "A", "12": "CS", "46": "V"})[d] ?? d},
+  width: {entidad_nombre: 180, provincia: 45, poblacion: 80, anio: 50, indicador: 340, valor: 70, umbral: 70, contexto: 60},
+  sort: "anio", reverse: true, rows: 15, select: false
+}));
+```
+
+</div>
+
+Ver también: [Indicadores de riesgo](./indicadores) · [Metodología y fuentes](./metodologia).

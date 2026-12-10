@@ -6,7 +6,7 @@ export default {
     {name: "Presupuestos y gastos", path: "/presupuestos"},
     {name: "Contratos", path: "/contratos"},
     {name: "Subvenciones", path: "/subvenciones"},
-    {name: "Cargos y retribuciones", path: "/cargos"},
+    {name: "Cargos y contexto político", path: "/cargos"},
     {name: "Normativa", path: "/normativa"},
     {name: "Indicadores de riesgo", path: "/indicadores"},
     {name: "Antes y después de julio de 2023", path: "/comparacion"},

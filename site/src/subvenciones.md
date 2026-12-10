@@ -1,3 +1,224 @@
-# Subvenciones
+---
+title: Subvenciones
+toc: true
+---
 
-<div class="note">Sección en construcción.</div>
+# Subvenciones y ayudas públicas
+
+Ayudas concedidas por la Generalitat, las diputaciones, los ayuntamientos y otros organismos de la Comunitat Valenciana:
+cuánto, por qué vía (concurrencia competitiva o concesión directa), quién concede y qué entidades reciben más.
+
+<style>
+.viz-root { --series-1: #257de0; --series-2: #f47230; --rule: #888888; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root { --series-1: #338ced; --series-2: #e76624; --rule: #9c9c9c; }
+}
+.viz-root .leyenda { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: 0.85rem; margin: 0.25rem 0 0.5rem; }
+.viz-root .leyenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+</style>
+
+```js
+import {meur, nf, pct, fecha, num, filas} from "./components/fmt.js";
+const bdns = filas(await FileAttachment("data/subv_bdns_anual.parquet").parquet());
+const gvaAnual = filas(await FileAttachment("data/subv_gva_anual.parquet").parquet());
+const concedentes = filas(await FileAttachment("data/subv_concedentes.parquet").parquet()).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
+const beneficiarios = filas(await FileAttachment("data/subv_beneficiarios.parquet").parquet()).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
+const programas = filas(await FileAttachment("data/subv_programas.parquet").parquet());
+const dana = filas(await FileAttachment("data/subv_dana.parquet").parquet());
+const gvaConc = filas(await FileAttachment("data/subv_gva_concedentes.parquet").parquet());
+const resumen = await FileAttachment("data/resumen.json").json();
+const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
+const AMBITO = {autonomica: "Generalitat y sector autonómico", local: "Entidades locales", otros: "Otros (universidades, cámaras…)"};
+const bdnsConv = (n) => `https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/${n}`;
+```
+
+<div class="note" label="Fuentes y cobertura">
+<strong>Base de Datos Nacional de Subvenciones (BDNS)</strong>: todas las concesiones de órganos de la CV desde el ${fecha(resumen.bdns?.desde)} hasta el ${fecha(resumen.bdns?.hasta)}
+(${num(resumen.bdns?.n)} concesiones). La BDNS solo publica los <strong>últimos cuatro años</strong>, así que 2019–2021 no se pueden recuperar.
+<strong>GVA Oberta</strong> (dadesobertes.gva.es): concesiones de la Generalitat del ${fecha(resumen.gva_oberta?.desde)} al ${fecha(resumen.gva_oberta?.hasta)},
+con lo <strong>pagado</strong> y los <strong>reintegros</strong> de cada una. Los nombres de personas físicas no se muestran nunca: solo se listan
+personas jurídicas (empresas, asociaciones, fundaciones, administraciones).
+</div>
+
+```js
+const ultimoAnio = d3.max(bdns, (d) => d.anio);
+const danaGva = gvaAnual.filter((d) => d.dana && d.anio >= 2024);
+```
+
+<div class="grid grid-cols-4">
+  <div class="card"><h2>Concedido (BDNS)</h2><span class="big">${meur(resumen.bdns?.importe)}</span><p class="muted">${num(resumen.bdns?.n)} concesiones, 2022–${ultimoAnio}</p></div>
+  <div class="card"><h2>Concesión directa</h2><span class="big">${pct.format(d3.sum(bdns.filter((d) => d.concesion_directa), (d) => d.importe) / d3.sum(bdns, (d) => d.importe))}</span><p class="muted">del importe, sin concurrencia competitiva</p></div>
+  <div class="card"><h2>Pagado / concedido (GVA)</h2><span class="big">${pct.format(resumen.gva_oberta?.pagado / resumen.gva_oberta?.importe)}</span><p class="muted">${meur(resumen.gva_oberta?.pagado)} de ${meur(resumen.gva_oberta?.importe)}</p></div>
+  <div class="card"><h2>Ayudas DANA (GVA)</h2><span class="big">${meur(d3.sum(danaGva, (d) => d.importe))}</span><p class="muted">${num(d3.sum(danaGva, (d) => d.n))} concesiones desde nov. 2024</p></div>
+</div>
+
+<div class="card viz-root">
+
+## Importe concedido por año y vía de concesión (BDNS)
+
+```js
+const ambito = view(Inputs.select(new Map([["Todas las administraciones", null], ...Object.entries(AMBITO).map(([k, v]) => [v, k])]), {label: "Administración"}));
+const sinMasivos = view(Inputs.toggle({label: "Excluir programas masivos", value: false}));
+```
+
+```js
+const base = bdns.filter((d) => (!ambito || d.ambito === ambito) && (!sinMasivos || !d.programa_masivo));
+const porVia = d3.rollups(base, (v) => ({importe: d3.sum(v, (d) => d.importe), n: d3.sum(v, (d) => d.n)}), (d) => d.anio, (d) => d.concesion_directa)
+  .flatMap(([anio, vs]) => vs.map(([directa, v]) => ({anio, via: directa ? "Concesión directa" : "Concurrencia competitiva", ...v})));
+display(leyenda([["Concurrencia competitiva", "var(--series-1)"], ["Concesión directa", "var(--series-2)"]]));
+display(resize((width) => Plot.plot({
+  width, height: 300, marginLeft: 60,
+  x: {label: null, tickFormat: "d", type: "band"},
+  y: {label: "Millones de €", grid: true, tickFormat: (d) => nf.format(d / 1e6)},
+  color: {domain: ["Concurrencia competitiva", "Concesión directa"], range: ["var(--series-1)", "var(--series-2)"]},
+  marks: [
+    Plot.barY(porVia, Plot.stackY({x: "anio", y: "importe", fill: "via", insetLeft: 14, insetRight: 14, title: (d) => `${d.anio} · ${d.via}\n${meur(d.importe)} · ${nf.format(d.n)} concesiones`, tip: true})),
+    Plot.ruleY([0])
+  ]
+})));
+```
+
+${ultimoAnio} está incompleto. **Programas masivos**: convocatorias con más de 1.000 concesiones (ayudas de la PAC, bonos, ayudas DANA a particulares…), regladas y con muchos beneficiarios; conviene separarlas para ver el resto. La concesión directa (art. 22.2 de la Ley 38/2003) es legal, pero es la excepción a la concurrencia.
+
+</div>
+
+<div class="card">
+
+## Quién concede
+
+Los 300 órganos concedentes con más importe en la BDNS (2022–${ultimoAnio}).
+
+```js
+const busquedaConc = view(Inputs.search(concedentes, {placeholder: "Buscar órgano…", columns: ["nivel2", "nivel3"]}));
+```
+
+```js
+display(Inputs.table(busquedaConc, {
+  columns: ["nivel3", "nivel2", "convocatorias", "n", "importe", "directa"],
+  header: {nivel3: "Órgano concedente", nivel2: "Administración", convocatorias: "Convocatorias", n: "Concesiones", importe: "Importe", directa: "% directa"},
+  format: {convocatorias: num, n: num, importe: meur, directa: (d) => d == null ? "—" : pct.format(d)},
+  width: {nivel3: 330, nivel2: 220, convocatorias: 100, n: 100, importe: 90, directa: 80},
+  sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
+
+</div>
+
+<div class="card">
+
+## Qué entidades reciben más
+
+Las 500 personas jurídicas con más importe recibido en la BDNS. Muchas son administraciones (ayuntamientos, universidades) que reciben transferencias regladas.
+
+```js
+const busquedaBen = view(Inputs.search(beneficiarios, {placeholder: "Buscar entidad o NIF…", columns: ["nombre", "nif", "concedente_principal"]}));
+```
+
+```js
+display(Inputs.table(busquedaBen, {
+  columns: ["nombre", "nif", "n", "importe", "directa", "concedentes", "concedente_principal"],
+  header: {nombre: "Beneficiario", nif: "NIF", n: "Concesiones", importe: "Importe", directa: "% directa", concedentes: "Concedentes", concedente_principal: "Concedente principal"},
+  format: {n: num, importe: meur, directa: (d) => d == null ? "—" : pct.format(d), concedentes: num},
+  width: {nombre: 300, nif: 95, n: 90, importe: 90, directa: 75, concedentes: 90, concedente_principal: 280},
+  sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
+
+</div>
+
+<div class="card">
+
+## Programas masivos
+
+```js
+const busquedaProg = view(Inputs.search(programas, {placeholder: "Buscar convocatoria…", columns: ["convocatoria", "concedente"]}));
+```
+
+```js
+display(Inputs.table(busquedaProg, {
+  columns: ["anio", "convocatoria", "concedente", "n", "importe", "cuota_personas_fisicas", "dana", "num_convocatoria"],
+  header: {anio: "Año", convocatoria: "Convocatoria", concedente: "Concedente", n: "Concesiones", importe: "Importe", cuota_personas_fisicas: "A personas físicas", dana: "DANA", num_convocatoria: "BDNS"},
+  format: {anio: String, n: num, importe: meur, cuota_personas_fisicas: (d) => pct.format(d), dana: (d) => d ? "Sí" : "", num_convocatoria: (d) => htl.html`<a href=${bdnsConv(d)} target=_blank rel=noopener>${d} ↗</a>`},
+  width: {anio: 50, convocatoria: 360, concedente: 230, n: 90, importe: 80, cuota_personas_fisicas: 110, dana: 50, num_convocatoria: 90},
+  sort: "importe", reverse: true, rows: 10, select: false
+}));
+```
+
+</div>
+
+## Generalitat: concedido frente a pagado (GVA Oberta)
+
+```js
+const gvaPorAnio = d3.rollups(gvaAnual, (v) => ({importe: d3.sum(v, (d) => d.importe), pagado: d3.sum(v, (d) => d.pagado), reintegros: d3.sum(v, (d) => d.reintegros), n: d3.sum(v, (d) => d.n)}), (d) => d.anio)
+  .map(([anio, v]) => ({anio, ...v})).sort((a, b) => a.anio - b.anio);
+const gvaLargo = gvaPorAnio.flatMap((d) => [{anio: d.anio, serie: "Concedido", valor: d.importe, d}, {anio: d.anio, serie: "Pagado", valor: d.pagado, d}]);
+const ultimoGva = d3.max(gvaPorAnio, (d) => d.anio);
+```
+
+<div class="grid grid-cols-2">
+<div class="card viz-root">
+
+### Por año de concesión
+
+```js
+display(leyenda([["Concedido", "var(--series-1)"], ["Pagado", "var(--series-2)"]]));
+display(resize((width) => Plot.plot({
+  width, height: 280, marginLeft: 55,
+  x: {label: null, axis: null},
+  fx: {label: null, tickFormat: "d"},
+  y: {label: "Millones de €", grid: true, tickFormat: (d) => nf.format(d / 1e6)},
+  color: {domain: ["Concedido", "Pagado"], range: ["var(--series-1)", "var(--series-2)"]},
+  marks: [
+    Plot.barY(gvaLargo, {fx: "anio", x: "serie", y: "valor", fill: "serie", rx2: 3, insetLeft: 1, insetRight: 1}),
+    Plot.ruleY([0]),
+    Plot.tip(gvaLargo, Plot.pointer({fx: "anio", x: "serie", y: "valor", title: (b) => `${b.anio}\nConcedido: ${meur(b.d.importe)}\nPagado: ${meur(b.d.pagado)} (${pct.format(b.d.pagado / b.d.importe)})\nReintegros: ${meur(b.d.reintegros)}`}))
+  ]
+})));
+```
+
+Lo pagado se asigna al año en que se concedió la ayuda. Las ayudas plurianuales y las de ${ultimoGva} aún se están pagando, así que su porcentaje pagado es bajo por construcción.
+
+</div>
+<div class="card">
+
+### Por órgano concedente
+
+```js
+const anioConc = view(Inputs.select(d3.range(ultimoGva, 2021, -1), {label: "Año", value: ultimoGva - 1, format: String}));
+```
+
+```js
+const concAnio = gvaConc.filter((d) => d.anio === anioConc).map((d) => ({...d, cuota: d.importe ? d.pagado / d.importe : null}));
+display(Inputs.table(concAnio, {
+  columns: ["concedente", "n", "importe", "pagado", "cuota", "reintegros"],
+  header: {concedente: "Concedente", n: "Concesiones", importe: "Concedido", pagado: "Pagado", cuota: "% pagado", reintegros: "Reintegros"},
+  format: {n: num, importe: meur, pagado: meur, cuota: (d) => d == null ? "—" : pct.format(d), reintegros: meur},
+  width: {concedente: 200, n: 70, importe: 70, pagado: 70, cuota: 60, reintegros: 70},
+  sort: "importe", reverse: true, rows: 10, select: false
+}));
+```
+
+</div>
+</div>
+
+<div class="card">
+
+## Ayudas por la DANA de octubre de 2024
+
+Convocatorias de la Generalitat cuyo título cita la DANA o las inundaciones (GVA Oberta, desde noviembre de 2024).
+La mayoría son ayudas directas a particulares y empresas afectadas, reguladas por decreto (Decreto-ley 11/2024 y siguientes).
+Además, ${num(resumen.municipios_dana)} ayuntamientos han recibido alguna ayuda de la BDNS ligada a la DANA.
+
+```js
+display(Inputs.table(dana.filter((d) => d.anio >= 2024), {
+  columns: ["anio", "convocatoria", "concedente", "n", "importe", "pagado", "cuota_personas_fisicas"],
+  header: {anio: "Año", convocatoria: "Convocatoria", concedente: "Concedente", n: "Concesiones", importe: "Concedido", pagado: "Pagado", cuota_personas_fisicas: "A personas físicas"},
+  format: {anio: String, n: num, importe: meur, pagado: meur, cuota_personas_fisicas: (d) => pct.format(d)},
+  width: {anio: 50, convocatoria: 400, concedente: 240, n: 90, importe: 85, pagado: 85, cuota_personas_fisicas: 110},
+  sort: "importe", reverse: true, rows: 10, select: false
+}));
+```
+
+</div>
+
+Ver también: [Indicadores de riesgo](./indicadores) · [Metodología y fuentes](./metodologia).
