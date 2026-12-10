@@ -523,6 +523,21 @@ def build_registros(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(f"CREATE OR REPLACE TABLE entidades_sociales AS SELECT * FROM '{path}'")
 
 
+def build_subvenciones_gva(con: duckdb.DuckDBPyConnection) -> None:
+    """Ayudas concedidas por la Generalitat según GVA Oberta (con pagos y reintegros)."""
+    files = sorted(glob.glob(str(RAW / "gva_subv" / "*.parquet")))
+    if not files:
+        print("  (sin ayudas de GVA Oberta)")
+        return
+    con.execute(
+        f"""CREATE OR REPLACE TABLE subvenciones_gva AS
+            SELECT *, beneficiario_nif IS NULL AS persona_fisica,
+                   tipo_concesion = 'Directa' AS concesion_directa,
+                   regexp_extract(filename, '(\\d{{6}})\\.parquet$', 1) AS fichero_mes
+            FROM read_parquet({files}, union_by_name=true, filename=true)"""
+    )
+
+
 def build_legal(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "legal" / "*.jsonl")))
     if not files:
@@ -545,6 +560,7 @@ ETAPAS = {
     "empresas": build_empresas,
     "regia": build_regia,
     "registros": build_registros,
+    "subvenciones_gva": build_subvenciones_gva,
     "legal": build_legal,
 }
 

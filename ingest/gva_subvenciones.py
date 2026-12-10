@@ -1,0 +1,125 @@
+"""Ayudas y subvenciones concedidas por la Generalitat (GVA Oberta, dadesobertes.gva.es).
+
+Datasets ``eco-gvo-subv-AAAA`` (2022 en adelante), con un CSV por mes de concesión (hasta
+~400 MB). Complementan a la BDNS con:
+
+- **importe pagado, reintegros y devoluciones** de cada concesión, que la BDNS no publica;
+- tipo de concesión (concurrencia o directa), línea presupuestaria, conselleria, centro
+  gestor y programa;
+- marca ``partido_politico`` (ayudas a partidos) y el código BDNS para casar ambas fuentes.
+
+Cada CSV se descarga, se reduce a las columnas útiles y se guarda en
+``data/raw/gva_subv/AAAAMM.parquet``; el CSV se borra. Es reanudable: se saltan los meses
+ya convertidos, salvo los dos últimos publicados, que se rehacen.
+
+Uso:  uv run python -m ingest.gva_subvenciones [--desde 2022]
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import re
+
+import polars as pl
+
+from ingest.http import RAW_DIR, download, get_json
+
+CKAN = "https://dadesobertes.gva.es/api/3/action"
+OUT_DIR = RAW_DIR / "gva_subv"
+PRIMER_ANIO = 2022
+
+COLUMNAS = {
+    "cd_ejercicio": "ejercicio",
+    "fecha_concesion": "fecha_concesion",
+    "beneficiario": "beneficiario_nif",
+    "nombre": "beneficiario_nombre",
+    "ds_tipo_beneficiario_c": "tipo_beneficiario",
+    "cod_convocatoria": "cod_convocatoria",
+    "convocatoria": "convocatoria",
+    "cd_bdns": "cod_bdns",
+    "ds_finalidad_c": "finalidad",
+    "ds_concedente_c": "concedente",
+    "ds_conselleria_c": "conselleria",
+    "ds_centro_gestor_c": "centro_gestor",
+    "ds_programa_c": "programa",
+    "ds_tipo_concesion_c": "tipo_concesion",
+    "ds_capitulo_c": "capitulo",
+    "ds_linea_c": "linea",
+    "ds_tipo_ayuda_c": "tipo_ayuda",
+    "importe": "importe",
+    "pagado": "pagado",
+    "reintegros": "reintegros",
+    "devoluciones": "devoluciones",
+    "imp_financ_europ": "financiacion_ue",
+    "partido_politico": "partido_politico",
+    "base_reguladora": "base_reguladora",
+    "url_publi": "url_publicacion",
+    "ds_provincia": "provincia",
+    "ds_comarca": "comarca",
+}
+NUMERICAS = ("importe", "pagado", "reintegros", "devoluciones", "financiacion_ue")
+_MES = re.compile(r"_(\d{6})-\d{8}\.csv$")
+
+
+def recursos(anio: int) -> list[tuple[str, str]]:
+    """[(AAAAMM, url)] de los CSV mensuales del dataset de ``anio`` (vacío si no existe)."""
+    try:
+        res = get_json(f"{CKAN}/package_show", {"id": f"eco-gvo-subv-{anio}"}, cache=False)
+    except Exception:
+        return []
+    out = []
+    for r in res["result"]["resources"]:
+        m = _MES.search(r["url"])
+        if m and (r.get("format") or "").upper() == "CSV":
+            out.append((m.group(1), r["url"]))
+    return sorted(out)
+
+
+def normalizar(df: pl.DataFrame) -> pl.DataFrame:
+    presentes = [c for c in COLUMNAS if c in df.columns]
+    df = df.select(presentes).rename({c: COLUMNAS[c] for c in presentes})
+    return df.with_columns(
+        pl.col("fecha_concesion").str.to_date("%d/%m/%Y", strict=False),
+        *(
+            pl.col(c).str.replace(",", ".").cast(pl.Float64, strict=False)
+            for c in NUMERICAS
+            if c in df.columns
+        ),
+        pl.col("beneficiario_nif").str.strip_chars().str.to_uppercase(),
+        (pl.col("partido_politico") == "S").alias("partido_politico")
+        if "partido_politico" in df.columns
+        else pl.lit(None, dtype=pl.Boolean).alias("partido_politico"),
+    )
+
+
+def convertir(mes: str, url: str) -> int:
+    csv = OUT_DIR / f"{mes}.csv"
+    download(url, csv, overwrite=True)
+    df = pl.read_csv(
+        csv, separator=";", infer_schema=False, encoding="utf8-lossy", truncate_ragged_lines=True
+    )
+    out = normalizar(df)
+    out.write_parquet(OUT_DIR / f"{mes}.parquet", compression="zstd")
+    csv.unlink()
+    return out.height
+
+
+def descargar(desde: int = PRIMER_ANIO) -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    pendientes = [x for a in range(desde, dt.date.today().year + 1) for x in recursos(a)]
+    rehacer = {m for m, _ in pendientes[-2:]}
+    for mes, url in pendientes:
+        if (OUT_DIR / f"{mes}.parquet").exists() and mes not in rehacer:
+            continue
+        try:
+            n = convertir(mes, url)
+            print(f"OK {mes}: {n} concesiones", flush=True)
+        except Exception as e:  # sigue con el resto; se reintenta en la próxima ejecución
+            print(f"FALLO {mes}: {e}", flush=True)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--desde", type=int, default=PRIMER_ANIO)
+    descargar(ap.parse_args().desde)
