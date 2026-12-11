@@ -1,0 +1,65 @@
+Quadre 17. Mostra de contractes menors
+
+
+                                                                                                          Import total
+                                                                       Tipus de               Data             (sense
+ Número Referència              Objecte del contracte                  contracte          formalització     impostos)
+                                Renovació d’enllumenat públic a
+                                led al carrer de Sant Antoni i parc
+ 1            2002824A          de Sant Josep i Jesús Ferrando         Obres                 08-11-2024         31.458
+
+                                Subministrament de material
+                                esportiu fungible per a les
+                                activitats programades pel servei
+ 2            2031906R          municipal d’esports                    Subministrament       12-12-2024         14.721
+
+                                Redacció del projecte d’obra de
+                                millora, modernització i dotació
+                                d’infraestructures i serveis en els
+                                polígons industrials de Samarra i
+ 3            1851006R          Verge de la Salut de Xirivella         Serveis               04-06-2024         14.500
+
+                                Prestació de servei integral de
+                                persones majors del municipi de
+ 4            1906347E          Xirivella                              Serveis               19-09-2024         14.696
+
+ 5            1773720A          Servei d’ajuda a domicili (SAD)        Serveis               23-02-2024         14.876
+
+                                Servei d’àpats per a
+                                esdeveniments organitzats per
+ 6            1677788M          l’Ajuntament de Xirivella              Serveis               13-02-2024         13.979
+
+ 7            1749113Z          Servei de escola matinera              Serveis               15-02-2024         14.480
+
+                                Lloguer de taules i cadires per a la
+                                realització d’activitats municipals
+ 8            1889858D          ludicofestives                         Subministraments      02-08-2024          8.990
+
+                                Organització de l’esdeveniment
+ 9            1997834W          "Germanor Fallera 2024"                Serveis               21-10-2024          7.120
+
+                                Realització d’una activitat
+                                denominada "Forma’t a l’estiu
+                                2024", programa de formació i oci
+                                educatiu-saludable destinat a la
+ 10           1873918P          població adolescent                    Serveis               28-06-2024          6.925
+                                                                                                        Import total
+                                                                      Tipus de              Data             (sense
+ Número Referència              Objecte del contracte                 contracte         formalització     impostos)
+                                Impressió de calendaris de l’any
+ 11           2012660M          2025                                  Subministrament      25-11-2024          4.070
+
+Font: Plataforma de Rendició de Comptes
+
+En la revisió efectuada s’han posat de manifest les circumstàncies següents:
+
+-     En 6 dels 11 expedients analitzats (expedients números 4, 5, 6, 7, 8 i 9) el contracte
+      adjudicat s’ha efectuat sobre la base de la modalitat del denominat “contracte pont”.
+      L’Ajuntament ha utilitzat aquest recurs contractual per a mantindre la prestació del
+      servei o subministrament corresponent, durant el termini que hi ha entre la finalització
+      del contracte anterior i la licitació i adjudicació del nou contracte que empare les
+      prestacions a realitzar.
+
+-     En cap expedient analitzat consta la petició de pressupostos alternatius. En els casos
+      possibles considerem que seria aconsellable la sol·licitud, almenys, de tres ofertes
+      alternatives, tal com estableix la secció 4810 del nostre Manual de fiscalització.

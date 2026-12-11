@@ -1,0 +1,28 @@
+Quadre 3. Contractes revisats
+
+     Núm.
+     exped.     Tipus    Procediment                                     Objecte                          Import
+                                            Manteniment integral de diversos equips d’alta tecnologia
+    03/2024     SE      Obert               per al servei d’oncologia radioteràpica                       2.229.275
+                                            Subministrament de reactius de laboratori, material
+    44/2023     SU      Obert               fungible i equips per a anàlisis clíniques (lot 1)            1.355.772
+                        Obert               Obres per a la implantació d’una sala per a la producció de
+    62/2023     OB      simplificat         medicació citostàtica                                          828.592
+                                            Adquisició d’un equip de ventilació pulmonar i sis
+    1255/2024   SU      Obert               respiradors d’alta gamma per a l’UCI (lots 1 i 2)              249.303
+                                            Subministrament de reactius, controls, material fungible,
+                                            equipament i seguretat transfusional, destinats al servei
+    39/2023     SU      Obert               d’hematologia-transfusió (lots 1 i 2)                          121.325
+                                            Posada en condicions de funcionament de la cambra
+    783/2024    SE      Obert               hiperbàrica                                                    103.000
+                        Obert               Obres de reparació de vidres i impermeabilització en zona
+    47/2023     OB      simplificat         de l’escala de l’accés principal a l’Hospital                   80.909
+                                            Manteniment del domini del CHPC en la plataforma EDI de
+    60/2023     SE      Obert               la Conselleria de Sanitat                                       27.650
+
+c)   Contracte 44/2023. Subministrament de reactius de laboratori, material fungible i
+     equips per a anàlisis clíniques.
+
+     Es tracta d’un contracte de subministraments, el valor estimat dels quals ascendeix a
+     4.418.356 euros i queda subjecte a regulació harmonitzada. El contracte es licita pel
+     procediment obert i està dividit en huit lots.
