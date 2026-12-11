@@ -39,6 +39,9 @@ def _res(lote, importe, nif, nombre="X", code="8", oferta_min=None, motivo=None)
         "oferta_maxima": None,
         "motivo": motivo,
         "adjudicatarios": [{"nombre": nombre, "nif": nif, "nif_norm": nif}],
+        "contrato_id": f"N{lote}",
+        "fecha_formalizacion": None,
+        "fecha_inicio_contrato": None,
     }
 
 
@@ -65,6 +68,8 @@ def _entrada(id_, updated, organo, resultados=(), avisos=(), cv_motivo="jerarqui
         "presupuesto_sin_iva": 1000.0,
         "presupuesto_con_iva": 1210.0,
         "valor_estimado": 1000.0,
+        "duracion": "2",
+        "duracion_unidad": "ANN",
         "importe_adjudicacion_sin_iva": sum(r["importe_sin_iva"] for r in resultados) or None,
         "n_ofertas_min": 1,
         "n_ofertas_max": 1,
@@ -193,6 +198,15 @@ def test_contratos_organo_ambito_importes_y_fechas(tmp_path):
     assert r["e"][2] == 1000.0  # la UTE y sus cuotas no se suman
     assert r["f"][4] == "2024-02-01"  # primer DOC_CN de todas las versiones
     assert r["f"][5] == 40.0 and r["f"][6] == "Mejoras"
+    # Duración en meses, resultados con su número de contrato y modificaciones con el suyo
+    assert con.execute("SELECT DISTINCT duracion_meses FROM contratos").fetchall() == [(24.0,)]
+    assert con.execute(
+        "SELECT lote, numero_contrato, importe_sin_iva FROM resultados WHERE contrato_id = 'e'"
+        " ORDER BY importe_sin_iva DESC LIMIT 1"
+    ).fetchone() == (None, "NNone", 1000.0)
+    cols = {c[0] for c in con.execute("DESCRIBE modificaciones").fetchall()}
+    assert {"numero_contrato", "duracion_modificacion_meses", "duracion_final_meses"} <= cols
+    assert "contrato_id_1" not in cols
 
 
 def test_adjudicatario_repetido_y_modificaciones_duplicadas():

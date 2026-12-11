@@ -41,7 +41,7 @@ PAREJAS = {
     "procedimiento_inadecuado": ["negociado_sin_publicidad", "emergencia", "fraccionamiento"],
     "emergencia_injustificada": ["emergencia"],
     "concurrencia": ["oferta_unica", "negociado_sin_publicidad"],
-    "modificaciones_prorrogas": ["modificacion_excesiva"],
+    "modificaciones_prorrogas": ["modificacion_excesiva", "prorroga_excesiva"],
     "plazos": ["plazo_corto"],
     "criterios_adjudicacion": ["oferta_unica"],
 }

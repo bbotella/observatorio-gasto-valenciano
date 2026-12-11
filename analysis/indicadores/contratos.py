@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from analysis.indicadores import modificaciones as M
 from analysis.indicadores import reglas as R
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -237,12 +238,22 @@ _MOD_SQL = f"""
                                    - (c.adj + m.importe_modificacion_sin_iva)) > 0.01 * c.adj,
                            FALSE)
         GROUP BY 1)
-    -- M1: sobre el importe adjudicado (registros ya sin duplicados en el almacén)
-    SELECT m.contrato_id, 100 * m.s / c.adj AS pct, {MOD_LIMITE}
-    FROM m JOIN c ON c.id = m.contrato_id
-    -- M3: adjudicado simbólico (precio unitario)
-    WHERE c.adj >= greatest(100, 0.1 * coalesce(c.pres, 0))
-      AND 100 * m.s / c.adj > {MOD_LIMITE}
+    -- M1: sobre el importe adjudicado (registros ya sin duplicados en el almacén) o, si
+    -- todos los registros se asignan a un lote, sobre el importe del lote más modificado
+    -- (``_mod_lote``, analysis/indicadores/modificaciones.py).
+    , r AS (
+        SELECT m.contrato_id,
+               CASE WHEN l.n_asignados > 0 AND l.n_sin_asignar = 0 THEN l.pct_lote
+                    ELSE 100 * m.s / c.adj END AS pct,
+               -- M3: solo parte encadena y lo encadenado no pasa del límite
+               coalesce(l.n_asignados > 0 AND l.n_sin_asignar > 0
+                        AND l.pct_lote_total <= {MOD_LIMITE}, FALSE) AS incoherente
+        FROM m JOIN c ON c.id = m.contrato_id
+        LEFT JOIN _mod_lote l ON l.contrato_id = m.contrato_id
+        -- M3: adjudicado simbólico (precio unitario)
+        WHERE c.adj >= greatest(100, 0.1 * coalesce(c.pres, 0)))
+    SELECT contrato_id, pct, {MOD_LIMITE} FROM r
+    WHERE pct > {MOD_LIMITE} AND NOT incoherente
 """
 
 # Fraccionamiento (F1–F6 de revision_menores): ventanas de 12 meses por órgano (``organo_id``
@@ -541,11 +552,21 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
     (
         "modificacion_excesiva",
         f"Modificaciones (sin prórrogas ni revisiones de precio) que suman más del "
-        f"{MOD_LIMITE} % del importe adjudicado",
+        f"{MOD_LIMITE} % del importe adjudicado del contrato o del lote",
         LCSP,
         "Artículo 205",
         0.8,
         _MOD_SQL,
+    ),
+    (
+        "prorroga_excesiva",
+        f"Servicio o suministro cuya duración con prórrogas supera los "
+        f"{M.LIMITE_MESES // 12} años más {M.CONTINUIDAD_MESES} meses de continuidad "
+        "(al menos dos de tres estimaciones: duraciones, duración final e importes)",
+        LCSP,
+        "Artículo 29",
+        0.4,
+        M.sql_prorroga(),
     ),
 ]
 
@@ -573,9 +594,14 @@ _COLUMNAS_OPCIONALES = {
         "con_anuncio_previo": "BOOLEAN", "publicado_doue": "BOOLEAN",
         "resultado_desierto": "BOOLEAN", "sujeto_regulacion_armonizada": "VARCHAR",
         "cpv": "VARCHAR[]", "estado": "VARCHAR", "expediente": "VARCHAR",
-        "updated": "TIMESTAMPTZ", "organo_dir3": "VARCHAR",
+        "updated": "TIMESTAMPTZ", "organo_dir3": "VARCHAR", "duracion_meses": "DOUBLE",
+        "cpv_principal": "VARCHAR",
     },
-    "modificaciones": {"es_prorroga": "BOOLEAN", "es_revision_precios": "BOOLEAN"},
+    "modificaciones": {
+        "es_prorroga": "BOOLEAN", "es_revision_precios": "BOOLEAN", "id": "VARCHAR",
+        "numero_contrato": "VARCHAR", "duracion_modificacion_meses": "DOUBLE",
+        "duracion_final_meses": "DOUBLE",
+    },
 }  # fmt: skip
 
 
@@ -714,6 +740,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     for stmt in con.extract_statements(_MACROS_SQL):
         con.execute(stmt)
     con.execute(_CX_SQL)
+    M.build_lotes(con)
     indicadores = list(INDICADORES)
     if _existe(con, "cruce_empresas"):
         from analysis.indicadores import empresas

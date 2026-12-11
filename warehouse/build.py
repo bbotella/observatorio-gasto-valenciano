@@ -47,6 +47,11 @@ CREATE OR REPLACE MACRO fecha_ok(x) AS (
             THEN (TRY_CAST(x AS DATE) + to_years(2000))::DATE
         ELSE NULL
     END);
+
+-- Duración CODICE (DurationMeasure con unitCode ANN, MON o DAY) en meses.
+CREATE OR REPLACE MACRO meses(x, unidad) AS (
+    TRY_CAST(x AS DOUBLE) * CASE unidad WHEN 'ANN' THEN 12 WHEN 'MON' THEN 1
+                                         WHEN 'DAY' THEN 1 / 30.4375 END);
 """
 
 
@@ -248,7 +253,9 @@ SELECT
     len(adjudicatarios) AS n_adjudicatarios,
     len(lotes)          AS n_lotes,
     len(modificaciones) AS n_modificaciones,
-    cv_motivo
+    cv_motivo,
+    -- Duración prevista (PlannedPeriod/DurationMeasure) en meses.
+    meses(duracion, duracion_unidad) AS duracion_meses
 FROM dedup WHERE rn = 1;
 
 -- Fecha del anuncio de licitación: el primer DOC_CN de *todas* las versiones. El parser toma
@@ -375,13 +382,33 @@ QUALIFY row_number() OVER (
     PARTITION BY contrato_id, coalesce(adjudicatario_nif, upper(trim(adjudicatario_nombre)))
     ORDER BY orden) = 1;
 
+-- Modificaciones de la última versión. ``numero_contrato`` es el ContractID del registro (el
+-- número de contrato de PLACSP, que también lleva cada resultado: tabla ``resultados``).
 CREATE OR REPLACE TABLE modificaciones AS
 WITH dedup AS (
     SELECT id, modificaciones, row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
     FROM contratos_raw
-)
-SELECT id AS contrato_id, unnest(modificaciones, recursive := true)
-FROM dedup WHERE rn = 1 AND len(modificaciones) > 0;
+),
+u AS (SELECT id, unnest(modificaciones) AS m FROM dedup WHERE rn = 1 AND len(modificaciones) > 0)
+SELECT id AS contrato_id, m.id AS id, m.contrato_id AS numero_contrato, m.nota,
+       m.duracion_modificacion, m.duracion_final, m.duracion_unidad,
+       m.importe_modificacion_sin_iva, m.importe_final_sin_iva,
+       meses(m.duracion_modificacion, m.duracion_unidad) AS duracion_modificacion_meses,
+       meses(m.duracion_final, m.duracion_unidad) AS duracion_final_meses
+FROM u;
+
+-- Resultados (TenderResult) de la última versión, uno por lote y adjudicatario: importe por
+-- lote y número de contrato (ContractID) para reconstruir las modificaciones por lote.
+CREATE OR REPLACE TABLE resultados AS
+WITH d AS (
+    SELECT id, resultados, row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
+    FROM contratos_raw),
+u AS (SELECT id, unnest(resultados) AS r FROM d WHERE rn = 1 AND len(resultados) > 0)
+SELECT id AS contrato_id, r.lote, r.resultado_code, r.contrato_id AS numero_contrato,
+       r.importe_sin_iva, r.importe_con_iva, r.adjudicatarios[1].nif_norm AS adjudicatario_nif,
+       fecha_ok(r.fecha_formalizacion) AS fecha_formalizacion,
+       fecha_ok(r.fecha_inicio_contrato) AS fecha_inicio_contrato
+FROM u;
 
 DROP TABLE contratos_raw;
 

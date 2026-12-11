@@ -35,6 +35,7 @@ const ETIQUETA = {
   plazo_corto: "Plazo de ofertas corto", emergencia: "Emergencia",
   adjudicacion_sobre_presupuesto: "Adjudicado sobre el presupuesto", oferta_sin_baja: "Varias ofertas, sin rebaja",
   menor_supera_umbral: "Menor por encima del umbral", modificacion_excesiva: "Modificados > 50 %",
+  prorroga_excesiva: "Prórrogas más allá de 5 años",
   directa_no_nominativa: "Subvención directa no nominativa",
   beneficiario_recurrente_directa: "Beneficiario recurrente (directas)",
   publicacion_tardia: "Comunicación tardía a BDNS",
