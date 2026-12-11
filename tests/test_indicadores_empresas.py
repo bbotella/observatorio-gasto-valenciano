@@ -73,3 +73,35 @@ def test_entidad_social_reciente():
     ids = sorted(r[0] for r in c.execute(ie.sql_sociales_subvenciones(False)).fetchall())
     # 3: NIF de sociedad (B); 4: denominación ambigua; 5: fuera de plazo
     assert ids == [1, 2]
+
+
+def test_empresa_reciente_subvencion_forma_y_nif():
+    """La forma jurídica del BORME debe casar con la letra del NIF del beneficiario."""
+    c = duckdb.connect()
+    c.execute(
+        """CREATE TABLE subvenciones AS SELECT * FROM (VALUES
+           (1, 'B1', 'Nueva Empresa SL', FALSE, DATE '2024-06-01'),
+           (2, 'A2', 'Otra Nueva SL', FALSE, DATE '2024-06-01'))
+           t(id, beneficiario_nif, beneficiario_nombre, persona_fisica, fecha_concesion)"""
+    )
+    for col, tipo in (
+        ("programa_masivo", "BOOLEAN"),
+        ("financiero", "BOOLEAN"),
+        ("n_beneficiarios_conv", "INTEGER"),
+        ("emprende", "BOOLEAN"),
+    ):
+        c.execute(f"ALTER TABLE subvenciones ADD COLUMN {col} {tipo}")
+    c.execute(
+        """CREATE TABLE empresas_alias AS SELECT * FROM (VALUES
+           ('NUEVA EMPRESA|SL', 'V 1', DATE '2024-01-10'),
+           ('OTRA NUEVA|SL', 'V 2', DATE '2024-01-10')) t(clave, hoja, desde)"""
+    )
+    c.execute(
+        """CREATE TABLE empresas AS SELECT * FROM (VALUES
+           ('V 1', 'NUEVA EMPRESA SL', 'VALENCIA', DATE '2024-01-10', NULL),
+           ('V 2', 'OTRA NUEVA SL', 'VALENCIA', DATE '2024-01-10', NULL))
+           t(hoja, denominacion, provincia, fecha_constitucion, capital)"""
+    )
+    ie.build(c)
+    ids = sorted(r[0] for r in c.execute(ie.sql_subvenciones(False)).fetchall())
+    assert ids == [1]  # 2: una SL con NIF de sociedad anónima

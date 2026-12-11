@@ -255,7 +255,13 @@ SELECT
     len(modificaciones) AS n_modificaciones,
     cv_motivo,
     -- Duración prevista (PlannedPeriod/DurationMeasure) en meses.
-    meses(duracion, duracion_unidad) AS duracion_meses
+    meses(duracion, duracion_unidad) AS duracion_meses,
+    -- Fechas de origen imposibles que ``fecha_ok`` anula o corrige (calidad de datos).
+    list_filter([fecha_publicacion::VARCHAR, fecha_fin_ofertas::VARCHAR,
+                 fecha_adjudicacion::VARCHAR, fecha_formalizacion::VARCHAR],
+                lambda x: x IS NOT NULL AND TRY_CAST(x AS DATE) IS NOT NULL
+                          AND fecha_ok(x) IS DISTINCT FROM TRY_CAST(x AS DATE))
+      AS fechas_corregidas
 FROM dedup WHERE rn = 1;
 
 -- Fecha del anuncio de licitación: el primer DOC_CN de *todas* las versiones. El parser toma

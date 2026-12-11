@@ -169,7 +169,7 @@ def build_nif_bloques(con: duckdb.DuckDBPyConnection) -> None:
         )
     if _tiene(con, "subvenciones") and _tiene(con, "cruce_empresas"):
         partes.append(
-            """SELECT s.beneficiario_nif, x.fecha_constitucion
+            """SELECT s.beneficiario_nif AS nif, x.fecha_constitucion AS fc
                FROM subvenciones s JOIN claves_nombres k ON k.nombre = s.beneficiario_nombre
                JOIN cruce_empresas x ON x.clave = k.clave WHERE NOT s.persona_fisica"""
         )
@@ -259,7 +259,10 @@ def sql_subvenciones(con_contratos: bool = True) -> str:
     """Beneficiario constituido menos de un año antes de la concesión, sin cruces incoherentes
     (NIF de otra época o con concesiones o contratos más de 180 días antes: E1), programas
     masivos, líneas regladas o préstamos (E2) ni ayudas a la creación de empresas o al empleo
-    (E3) (docs/analisis/revision_subvenciones.md)."""
+    (E3) (docs/analisis/revision_subvenciones.md). Como en contratos, también se descarta el
+    cruce cuya forma jurídica no casa con la letra del NIF (SL↔B, SA↔A, cooperativa↔F...):
+    es una homónima de otra forma o el beneficiario no es la sociedad del BORME."""
+    letras = " ".join(f"WHEN '{f}' THEN '{letra}'" for f, letra in FORMA_LETRA.items())
     return f"""
         WITH {_primera_aparicion(con_contratos)}
         SELECT s.id, min(s.fecha_concesion - x.fecha_constitucion), {DIAS_EMPRESA_RECIENTE}
@@ -272,6 +275,8 @@ def sql_subvenciones(con_contratos: bool = True) -> str:
                                     AND x.fecha_constitucion + {DIAS_EMPRESA_RECIENTE}
           AND NOT coalesce(p.f < x.fecha_constitucion - {DIAS_NIF_PREVIO_SUBV}, FALSE)
           AND NOT {sql_nif_incoherente("s.beneficiario_nif", "x.fecha_constitucion")}
+          AND NOT coalesce(CASE split_part(k.clave, '|', 2) {letras} END
+                           <> substr(s.beneficiario_nif, 1, 1), FALSE)
           AND NOT coalesce(s.programa_masivo, FALSE) AND NOT coalesce(s.financiero, FALSE)
           AND coalesce(s.n_beneficiarios_conv, 0) < 100
           AND NOT coalesce(s.emprende, FALSE)

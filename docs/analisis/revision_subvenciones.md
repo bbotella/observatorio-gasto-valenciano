@@ -458,3 +458,6 @@ Las 1.260 alertas de entidades locales no cambian. Entre las de la Generalitat, 
 
 **Dato a revisar:** la fundación ISSLAFE (investigación del Hospital La Fe) aparece como beneficiaria privada de una directa de 800.000 € de la Secretaría Autonómica de Universidades; `beneficiario_publico` no reconoce por el nombre las fundaciones del sector público sanitario.
 
+### Forma jurídica y NIF (diciembre de 2026)
+
+`empresa_reciente_subvencion` descarta también, como en contratos (E3 de `revision_ejecucion.md`), el cruce cuya forma jurídica del BORME no casa con la letra del NIF del beneficiario (SL↔B, SA↔A, cooperativa↔F, SC↔J, CB↔E). En los datos actuales no cambia nada (216 alertas): las reglas E1 (primera aparición del NIF) y la numeración del NIF ya descartaban esos cruces. De paso se corrige `build_nif_bloques`, que fallaba cuando solo había subvenciones (sin contratos).

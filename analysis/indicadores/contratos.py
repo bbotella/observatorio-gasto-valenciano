@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from analysis.indicadores import festivos
 from analysis.indicadores import modificaciones as M
 from analysis.indicadores import reglas as R
 
@@ -211,13 +212,13 @@ _PLAZO_SQL = f"""
                       / CASE WHEN urgente THEN 2 ELSE 1 END
                END) AS INTEGER) AS minimo
         FROM b),
-    h AS (  -- días hábiles (lunes a viernes sin festivos nacionales fijos), solo en el sumario
+    h AS (  -- días hábiles (lunes a viernes sin festivos de la Comunitat Valenciana:
+            -- config/festivos_cv.yaml, tabla ``_festivos``), solo en el sumario
         SELECT m.id, count(*) AS habiles
         FROM m, range(m.pub::TIMESTAMP + INTERVAL 1 DAY, m.fin::TIMESTAMP + INTERVAL 1 DAY,
                       INTERVAL 1 DAY) t(d)
         WHERE m.sumario AND dayofweek(d) NOT IN (0, 6)
-          AND strftime(d, '%m-%d') NOT IN ('01-01', '01-06', '05-01', '08-15', '10-12',
-                                           '11-01', '12-06', '12-08', '12-25')
+          AND d::DATE NOT IN (SELECT fecha FROM _festivos)
         GROUP BY m.id)
     SELECT m.id, CASE WHEN sumario THEN coalesce(h.habiles, 0) ELSE fin - pub END AS plazo,
            minimo
@@ -595,11 +596,13 @@ _COLUMNAS_OPCIONALES = {
         "resultado_desierto": "BOOLEAN", "sujeto_regulacion_armonizada": "VARCHAR",
         "cpv": "VARCHAR[]", "estado": "VARCHAR", "expediente": "VARCHAR",
         "updated": "TIMESTAMPTZ", "organo_dir3": "VARCHAR", "duracion_meses": "DOUBLE",
+        "fechas_corregidas": "VARCHAR[]", "fecha_adjudicacion": "DATE",
+        "fecha_formalizacion": "DATE", "tramitacion_code": "VARCHAR",
         "cpv_principal": "VARCHAR",
     },
     "modificaciones": {
         "es_prorroga": "BOOLEAN", "es_revision_precios": "BOOLEAN", "id": "VARCHAR",
-        "numero_contrato": "VARCHAR", "duracion_modificacion_meses": "DOUBLE",
+        "numero_contrato": "VARCHAR", "duracion_modificacion_meses": "DOUBLE", "nota": "VARCHAR",
         "duracion_final_meses": "DOUBLE",
     },
 }  # fmt: skip
@@ -611,6 +614,52 @@ def _completar_columnas(con: duckdb.DuckDBPyConnection) -> None:
             continue
         for col, tipo in cols.items():
             con.execute(f"ALTER TABLE {tabla} ADD COLUMN IF NOT EXISTS {col} {tipo}")
+
+
+# Errores de datos que los indicadores descartan (tabla ``calidad_datos``, se publica en la
+# metodología del portal): un contrato puede aparecer con varios tipos.
+MAGNITUD_MENOR = 10  # S2 (revision_menores.md): un menor de 10 veces el umbral es un error
+MAGNITUD_PRESUPUESTO = 9.5  # revision_sobre_presupuesto.md: casi siempre un cero de más
+_CALIDAD_SQL = f"""
+CREATE OR REPLACE TABLE calidad_datos AS
+SELECT id AS contrato_id, 'Menor de más de {MAGNITUD_MENOR} veces el umbral' AS tipo,
+       importe_ref / umbral_menor AS valor,
+       'importe ' || round(importe_ref)::BIGINT || ' € con umbral ' || umbral_menor || ' €'
+         AS detalle
+FROM _cx
+WHERE feed = 'menores' AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
+  AND importe_ref >= {MAGNITUD_MENOR} * umbral_menor
+UNION ALL
+SELECT id, 'Adjudicado {str(MAGNITUD_PRESUPUESTO).replace(".", ",")} veces el presupuesto o más',
+       importe_adjudicacion_sin_iva / presupuesto_sin_iva,
+       'adjudicado ' || round(importe_adjudicacion_sin_iva)::BIGINT || ' € sobre '
+         || round(presupuesto_sin_iva)::BIGINT || ' € de presupuesto'
+FROM _cx
+WHERE feed = 'licitaciones' AND presupuesto_sin_iva > 0 AND coalesce(n_lotes, 0) <= 1
+  AND importe_adjudicacion_sin_iva >= {MAGNITUD_PRESUPUESTO} * presupuesto_sin_iva
+UNION ALL
+SELECT id, 'Fecha imposible en origen', NULL,
+       'fechas anuladas o corregidas: ' || array_to_string(fechas_corregidas, ', ')
+FROM _cx WHERE len(fechas_corregidas) > 0
+UNION ALL
+SELECT id, 'Fin de ofertas antes del anuncio', fecha_fin_ofertas - fecha_anuncio_licitacion,
+       'anuncio ' || fecha_anuncio_licitacion || ', fin de ofertas ' || fecha_fin_ofertas
+FROM _cx WHERE feed = 'licitaciones' AND fecha_fin_ofertas < fecha_anuncio_licitacion
+  AND coalesce(sistema_contratacion_code, '') NOT IN ('3', '4')  -- basados
+UNION ALL
+SELECT id, 'Adjudicación antes del anuncio', fecha_adjudicacion - fecha_anuncio_licitacion,
+       'anuncio ' || fecha_anuncio_licitacion || ', adjudicación ' || fecha_adjudicacion
+FROM _cx WHERE feed = 'licitaciones' AND fecha_adjudicacion < fecha_anuncio_licitacion
+  AND coalesce(sistema_contratacion_code, '') NOT IN ('3', '4')  -- basados
+UNION ALL
+SELECT id, 'Formalización antes de la adjudicación', fecha_formalizacion - fecha_adjudicacion,
+       'adjudicación ' || fecha_adjudicacion || ', formalización ' || fecha_formalizacion
+FROM _cx WHERE fecha_formalizacion < fecha_adjudicacion - 1
+"""
+
+
+def build_calidad(con: duckdb.DuckDBPyConnection) -> None:
+    con.execute(_CALIDAD_SQL)
 
 
 def _contexto(con: duckdb.DuckDBPyConnection) -> None:
@@ -740,6 +789,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     for stmt in con.extract_statements(_MACROS_SQL):
         con.execute(stmt)
     con.execute(_CX_SQL)
+    con.execute("CREATE OR REPLACE TEMP TABLE _festivos (fecha DATE)")
+    con.executemany("INSERT INTO _festivos VALUES (?)", [[f] for f in festivos.fechas()])
     M.build_lotes(con)
     indicadores = list(INDICADORES)
     if _existe(con, "cruce_empresas"):
@@ -787,6 +838,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
            WHERE a.indicador = 'fraccionamiento'""",
     )
     con.unregister("_conc")
+
+    build_calidad(con)
 
     # Puntuación por contrato: suma de pesos de sus indicadores (distintos).
     con.execute(

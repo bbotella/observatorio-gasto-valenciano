@@ -871,6 +871,22 @@ def _exporta_anomalias(con, t: set[str]) -> None:
         )
 
 
+def _exporta_calidad(con, t: set[str]) -> None:
+    """Errores de datos que los indicadores descartan (``calidad_datos``): contratos, no
+    personas; el objeto pasa por el enmascarado de ``_parquet``."""
+    if "calidad_datos" not in t:
+        return
+    _parquet(
+        con,
+        """SELECT q.tipo, q.detalle, q.valor, c.fecha_ref AS fecha, c.feed,
+                  c.organo_nombre AS organo, left(c.objeto, 220) AS objeto,
+                  c.importe_adjudicacion_sin_iva AS importe, c.link
+           FROM calidad_datos q JOIN contratos c ON c.id = q.contrato_id
+           ORDER BY q.tipo, c.fecha_ref DESC""",
+        "calidad_datos.parquet",
+    )
+
+
 def _exporta_redes(con, t: set[str]) -> None:
     """Empresas vinculadas (administradores comunes): solo empresas, nunca las personas."""
     if "fraccionamiento_vinculadas" in t:
@@ -1054,6 +1070,7 @@ def main() -> None:
         _exporta_dana(con, t)
         _exporta_redes(con, t)
         _exporta_anomalias(con, t)
+        _exporta_calidad(con, t)
         _exporta_entidades(con, t)
         _exporta_gvaoberta_manual(con, t)
 

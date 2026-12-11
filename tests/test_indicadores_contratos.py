@@ -524,3 +524,18 @@ def test_tasa_de_oferta_unica_sin_basados():
         2,
         1,
     )
+
+
+def test_calidad_datos_errores_de_magnitud_y_fechas():
+    c = construir(
+        [
+            {"id": "menor_x10", "feed": "menores", "importe_adjudicacion_sin_iva": 200000.0},
+            {"id": "x10", "importe_adjudicacion_sin_iva": 1_000_000.0},
+            {"id": "fechas", "fecha_publicacion": "2024-03-10", "fecha_fin_ofertas": "2024-03-01",
+             "fecha_anuncio_licitacion": "2024-03-10"},
+            {"id": "normal"},
+        ]
+    )  # fmt: skip
+    tipos = {r for r in c.execute("SELECT contrato_id, tipo FROM calidad_datos").fetchall()}
+    assert {t[0] for t in tipos} == {"menor_x10", "x10", "fechas"}
+    assert ("fechas", "Fin de ofertas antes del anuncio") in tipos
