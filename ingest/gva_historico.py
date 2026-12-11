@@ -677,36 +677,35 @@ def cargar_ejecucion_mensual(
     return pl.concat(partes) if partes else _filas([])
 
 
-# La web de la Sindicatura no es accesible desde GitHub Actions: copia versionada de las
-# liquidaciones ya normalizadas (son cuentas cerradas, no cambian), que se renueva cada vez
-# que la descarga funciona.
-SEMILLA_SINDICATURA = (
-    Path(__file__).resolve().parent.parent
-    / "data" / "semillas" / "gva_historico" / "sindicatura_cuenta_general.parquet"
-)  # fmt: skip
+# Las webs de la Sindicatura y de Hacienda (liquidaciones de las CCAA) cortan las conexiones
+# desde GitHub Actions: copia versionada de cada fuente ya normalizada (son cuentas cerradas o
+# casi), que se usa cuando la descarga falla y se renueva cada vez que funciona.
+SEMILLAS = Path(__file__).resolve().parent.parent / "data" / "semillas" / "gva_historico"
 
 
-def cargar_sindicatura_o_semilla(anios: Iterable[int]) -> pl.DataFrame:
-    anios = list(anios)
+def _o_semilla(nombre: str, cargar, anios: list[int]) -> pl.DataFrame:
+    semilla = SEMILLAS / f"{nombre}.parquet"
     try:
-        df = cargar_sindicatura(anios)
-    except Exception as e:  # noqa: BLE001 - sin red hacia la Sindicatura: semilla
-        if not SEMILLA_SINDICATURA.exists():
+        df = cargar(anios)
+    except Exception as e:  # noqa: BLE001 - sin red hacia la fuente: semilla
+        if not semilla.exists():
             raise
-        print(f"  (Sindicatura no disponible: {type(e).__name__}; se usa la semilla)")
-        return pl.read_parquet(SEMILLA_SINDICATURA).filter(pl.col("anio").is_in(anios))
+        print(f"  ({nombre} no disponible: {type(e).__name__}; se usa la semilla)")
+        return pl.read_parquet(semilla).filter(pl.col("anio").is_in(anios))
     if df.height:
-        SEMILLA_SINDICATURA.parent.mkdir(parents=True, exist_ok=True)
-        previa = (
-            pl.read_parquet(SEMILLA_SINDICATURA) if SEMILLA_SINDICATURA.exists() else df.clear()
-        )
+        semilla.parent.mkdir(parents=True, exist_ok=True)
+        previa = pl.read_parquet(semilla) if semilla.exists() else df.clear()
         # se conservan los años de la semilla que esta descarga no incluye
         (
             pl.concat([previa.filter(~pl.col("anio").is_in(df["anio"].unique())), df])
             .sort("anio", "entidad_codigo")
-            .write_parquet(SEMILLA_SINDICATURA, compression="zstd")
+            .write_parquet(semilla, compression="zstd")
         )
     return df
+
+
+def cargar_sindicatura_o_semilla(anios: Iterable[int]) -> pl.DataFrame:
+    return _o_semilla("sindicatura_cuenta_general", cargar_sindicatura, list(anios))
 
 
 # ---------------------------------------------------------------------------
@@ -720,8 +719,12 @@ def cargar_historico(anios: Iterable[int] = range(2019, 2026)) -> pl.DataFrame:
     return pl.concat(
         [
             cargar_sindicatura_o_semilla(anios),
-            cargar_liquidacion_ccaa([a for a in anios if a <= 2024]),
-            cargar_ejecucion_mensual(anios),
+            _o_semilla(
+                "hacienda_ccaa_liquidacion",
+                cargar_liquidacion_ccaa,
+                [a for a in anios if a <= 2024],
+            ),
+            _o_semilla("hacienda_ccaa_mensual", cargar_ejecucion_mensual, anios),
         ]
     )
 

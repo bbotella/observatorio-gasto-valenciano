@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import argparse
 import glob
+import sys
+import traceback
 from pathlib import Path
 
 import duckdb
@@ -1266,12 +1268,19 @@ def main() -> None:
     a = ap.parse_args()
     with connect() as con:
         crear_macros(con)
+        fallidas = []
         for nombre in a.solo or ETAPAS:
             print(f"- {nombre}", flush=True)
-            ETAPAS[nombre](con)
+            try:
+                ETAPAS[nombre](con)
+            except Exception:  # noqa: BLE001 - una etapa rota no debe impedir las demás
+                traceback.print_exc()
+                fallidas.append(nombre)
         for (t,) in con.execute("SELECT table_name FROM duckdb_tables() ORDER BY 1").fetchall():
             n = con.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0]
             print(f"  {t}: {n:,} filas")
+    if fallidas:
+        sys.exit(f"Etapas fallidas: {', '.join(fallidas)}")
 
 
 if __name__ == "__main__":
