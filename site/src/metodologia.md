@@ -61,6 +61,40 @@ el gasto y no debe confundirse con una anomalía. Se consideran afectados los ay
 alguna ayuda registrada en la BDNS cuya convocatoria cita la DANA y se dirige a zonas afectadas, a la
 recuperación o a paliar daños (144 municipios: 100 de la provincia de Valencia y 44 de la de Castellón).
 
+## ¿Funcionan los indicadores? Validación con la Sindicatura
+
+Se ha comprobado si los ayuntamientos con más alertas en sus contratos son los que su Intervención señala
+ante la Sindicatura de Comptes (omisión de la fiscalización previa o acuerdos contrarios a reparos), con
+datos de 2021 a 2024. **No lo son, una vez se tiene en cuenta el tamaño:** entrenando con 2021–2022 y
+evaluando en 2023–2024, un modelo que solo conoce la población y el nº de contratos acierta igual o mejor
+que uno que además conoce las alertas.
+
+```js
+const val = FileAttachment("data/validacion_prediccion.parquet").parquet();
+```
+
+```js
+{
+  const M = {solo_tamano: "Solo tamaño", tamano_e_indicadores: "Tamaño e indicadores", solo_indicadores: "Solo indicadores", "incidencia_año_anterior": "Incidencia el año anterior"};
+  const filas = Array.from(val, (d) => ({...d}));
+  const t = d3.rollups(filas, (v) => Object.fromEntries(v.map((d) => [d.etiqueta, d.auc_prueba])), (d) => d.modelo)
+    .map(([m, v]) => ({modelo: M[m] ?? m, ofp: v.ofp, aco: v.aco}));
+  display(Inputs.table(t, {
+    header: {modelo: "Modelo", ofp: "AUC omisión de fiscalización", aco: "AUC acuerdos contra reparos"},
+    format: {ofp: (d) => d.toFixed(2).replace(".", ","), aco: (d) => d.toFixed(2).replace(".", ",")},
+    select: false, rows: 5
+  }));
+}
+```
+
+AUC de 0,5 = azar; 1 = acierto perfecto. Que haya alguna incidencia en el año depende sobre todo del volumen
+de gestión del ayuntamiento y de cada Intervención, y las omisiones de fiscalización suelen ser gasto
+sin contrato, que no aparece en PLACSP. Por eso las alertas del observatorio deben leerse como
+**señales para revisar contratos concretos**, no como una nota de la gestión de un ayuntamiento, y
+las comparaciones se hacen siempre entre ayuntamientos del mismo tramo de población. Validarlas mejor
+exige etiquetas a nivel de contrato (contratos concretos señalados en informes de fiscalización), en
+preparación.
+
 ## Fuentes
 
 | Fuente | Contenido | Reutilización |

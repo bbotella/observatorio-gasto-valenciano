@@ -190,6 +190,7 @@ def construir() -> None:
     _py("warehouse.build")
     _py("analysis.run")
     _py("analysis.politica")
+    _py("analysis.validacion")
     _py("analysis.export_site")
 
 
