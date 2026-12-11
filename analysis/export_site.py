@@ -647,6 +647,71 @@ def _exporta_dana(con, t: set[str]) -> None:
         )
 
 
+def _exporta_gvaoberta_manual(con, t: set[str]) -> None:
+    """Agenda de altos cargos ↔ empresas y registro de convenios (GVA Oberta)."""
+    if "agenda_empresas" in t and "agenda_contratos" in t:
+        _parquet(
+            con,
+            """WITH r AS (
+                   SELECT nif, any_value(empresa) AS empresa,
+                          count(DISTINCT acto_id) AS reuniones,
+                          count(DISTINCT titular) AS cargos,
+                          string_agg(DISTINCT conselleria, ' · ') AS consellerias,
+                          min(fecha) AS primera_reunion, max(fecha) AS ultima_reunion
+                   FROM agenda_empresas GROUP BY nif),
+               g AS (
+                   SELECT DISTINCT nif, tipo, coalesce(id, objeto || fecha::VARCHAR) AS clave,
+                          importe, no_competitivo
+                   FROM agenda_contratos),
+               k AS (
+                   SELECT nif, count(*) FILTER (WHERE tipo = 'contrato') AS contratos,
+                          sum(importe) FILTER (WHERE tipo = 'contrato') AS importe_contratos,
+                          count(*) FILTER (WHERE tipo = 'contrato' AND no_competitivo)
+                            AS contratos_no_competitivos,
+                          sum(importe) FILTER (WHERE tipo = 'contrato' AND no_competitivo)
+                            AS importe_no_competitivo,
+                          count(*) FILTER (WHERE tipo = 'subvencion') AS ayudas,
+                          sum(importe) FILTER (WHERE tipo = 'subvencion') AS importe_ayudas
+                   FROM g GROUP BY nif)
+               SELECT r.*, coalesce(k.contratos, 0) AS contratos, k.importe_contratos,
+                      coalesce(k.contratos_no_competitivos, 0) AS contratos_no_competitivos,
+                      k.importe_no_competitivo, coalesce(k.ayudas, 0) AS ayudas,
+                      k.importe_ayudas
+               FROM r LEFT JOIN k USING (nif)
+               ORDER BY coalesce(k.importe_contratos, 0) + coalesce(k.importe_ayudas, 0) DESC""",
+            "agenda_empresas.parquet",
+        )
+        _parquet(
+            con,
+            """SELECT * FROM (
+                 SELECT empresa, tipo, organo, unidad, objeto, procedimiento, tipo_tramitacion,
+                        fecha, importe, fecha_acto, titular, cargo, titulo, dias,
+                        row_number() OVER (PARTITION BY nif, coalesce(id, objeto)
+                                           ORDER BY fecha_acto DESC) AS rk
+                 FROM agenda_contratos WHERE no_competitivo)
+               WHERE rk = 1 ORDER BY importe DESC NULLS LAST""",
+            "agenda_no_competitivos.parquet",
+        )
+    if "convenios_gva" in t:
+        _parquet(
+            con,
+            """SELECT year(fecha_firma) AS anio, conselleria, count(*) AS convenios,
+                      sum(importe) AS importe
+               FROM convenios_gva WHERE fecha_firma IS NOT NULL GROUP BY ALL ORDER BY ALL""",
+            "convenios_anual.parquet",
+        )
+        _parquet(
+            con,
+            """SELECT c.id, c.numero_registro, c.fecha_firma, c.fin_vigencia, c.tipo,
+                      c.conselleria, c.entidad_externa, c.titulo, c.objeto, c.importe,
+                      c.materias
+               FROM convenios_gva c
+               WHERE c.fecha_firma >= DATE '2019-01-01' AND c.importe > 0
+               ORDER BY c.importe DESC""",
+            "convenios.parquet",
+        )
+
+
 def _exporta_entidades(con, t: set[str]) -> None:
     """Datos para las fichas por entidad (ayuntamientos y diputaciones), por código de
     administración (INE del municipio o DIP03/DIP12/DIP46)."""
@@ -918,6 +983,7 @@ def main() -> None:
         _exporta_dana(con, t)
         _exporta_redes(con, t)
         _exporta_entidades(con, t)
+        _exporta_gvaoberta_manual(con, t)
 
 
 if __name__ == "__main__":

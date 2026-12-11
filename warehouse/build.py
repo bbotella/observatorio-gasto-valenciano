@@ -731,6 +731,22 @@ def build_declaraciones(con: duckdb.DuckDBPyConnection) -> None:
     )
 
 
+def build_gvaoberta_manual(con: duckdb.DuckDBPyConnection) -> None:
+    """Agenda de altos cargos y registro de convenios de GVA Oberta (descarga manual,
+    procesada por ``ingest.gvaoberta_manual``). Solo en local."""
+    d = RAW / "gvaoberta_proc"
+    for fichero, tabla in (
+        ("agenda", "agenda_altos_cargos"),
+        ("convenios", "convenios_gva"),
+        ("convenios_partes", "convenios_gva_partes"),
+    ):
+        path = d / f"{fichero}.parquet"
+        if path.exists():
+            con.execute(f"CREATE OR REPLACE TABLE {tabla} AS SELECT * FROM read_parquet('{path}')")
+        else:
+            print(f"  (sin {fichero} de GVA Oberta)")
+
+
 def build_legal(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "legal" / "*.jsonl")))
     if not files:
@@ -760,6 +776,7 @@ ETAPAS = {
     "legal": build_legal,
     "altos_cargos": build_altos_cargos,
     "declaraciones": build_declaraciones,
+    "gvaoberta_manual": build_gvaoberta_manual,
 }
 
 

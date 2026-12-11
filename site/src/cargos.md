@@ -31,6 +31,8 @@ const regiaCargos = filas(await FileAttachment("data/regia_cargos.parquet").parq
 const lobby = filas(await FileAttachment("data/lobby_resumen.parquet").parquet());
 const resumen = await FileAttachment("data/resumen.json").json();
 const efecto = filas(await FileAttachment("data/efecto_cambio_gobierno.parquet").parquet());
+const agendaEmp = filas(await FileAttachment("data/agenda_empresas.parquet").parquet());
+const agendaNC = filas(await FileAttachment("data/agenda_no_competitivos.parquet").parquet());
 const seguimiento = filas(await FileAttachment("data/seguimiento_cambio_gobierno.parquet").parquet());
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const FAMILIAS = ["PP", "PSOE/PSPV", "Compromís", "EUPV/Podem", "Cs", "Vox", "Otros/locales"];
@@ -266,6 +268,52 @@ display(Inputs.table(busquedaLobby, {
   format: {primera_reunion: fecha, importe_contratos: meur, importe_ayudas: meur, contratos_posteriores: num, ayudas_posteriores: num, no_competitivos: num, n_reuniones: num, sin_relacion_previa: (d) => d ? "Sí" : ""},
   width: {grupo: 260, nif: 95, n_reuniones: 80, primera_reunion: 85, contratos_posteriores: 90, importe_contratos: 95, no_competitivos: 95, ayudas_posteriores: 80, importe_ayudas: 90, sin_relacion_previa: 90},
   sort: "importe_contratos", reverse: true, rows: 15, select: false
+}));
+```
+
+</div>
+
+## Agenda de los altos cargos y empresas
+
+La agenda pública de los altos cargos de la Generalitat (GVA Oberta, julio de 2023 – hoy) registra reuniones, visitas y actos.
+Aquí se buscan las **empresas mencionadas en esos actos** («Reunión con…», «Visita a…») y lo que después contrataron o recibieron
+**de la misma conselleria** en los 365 días siguientes. Completa el registro de grupos de interés: muchas reuniones con empresas no figuran en él.
+Reunirse con empresas es parte normal de la gestión; la secuencia interesa sobre todo cuando el contrato posterior no fue competitivo
+(negociado, emergencia, adjudicación directa o menor).
+
+```js
+const busquedaAg = view(Inputs.search(agendaEmp, {format: (n) => `${n.toLocaleString("es-ES")} empresas`, placeholder: "Buscar empresa o conselleria…", columns: ["empresa", "consellerias"]}));
+```
+
+<div class="card">
+
+```js
+display(Inputs.table(busquedaAg, {
+  columns: ["empresa", "reuniones", "cargos", "consellerias", "primera_reunion", "contratos", "importe_contratos", "contratos_no_competitivos", "importe_no_competitivo", "ayudas", "importe_ayudas"],
+  header: {empresa: "Empresa", reuniones: "Actos en la agenda", cargos: "Altos cargos", consellerias: "Conselleria(s)", primera_reunion: "Primer acto", contratos: "Contratos posteriores*", importe_contratos: "Importe", contratos_no_competitivos: "No competitivos", importe_no_competitivo: "Importe no comp.", ayudas: "Ayudas posteriores*", importe_ayudas: "Importe ayudas"},
+  format: {primera_reunion: fecha, importe_contratos: meur, importe_no_competitivo: meur, importe_ayudas: meur},
+  width: {empresa: 220, reuniones: 70, cargos: 60, consellerias: 220, primera_reunion: 85, contratos: 80, importe_contratos: 80, contratos_no_competitivos: 80, importe_no_competitivo: 85, ayudas: 70, importe_ayudas: 80},
+  sort: "importe_contratos", reverse: true, rows: 15, select: false
+}));
+```
+
+<p class="muted">* De la misma conselleria, en los 365 días siguientes a un acto con la empresa. Los grandes proveedores sanitarios (farmacéuticas, material médico)
+acumulan miles de contratos de suministro con los hospitales, que no tienen por qué guardar relación con la reunión. La identificación de la empresa en el título
+del acto es automática y puede confundir nombres genéricos (p. ej. «Valencia Sur», que es también un área sanitaria).</p>
+
+</div>
+
+<div class="card">
+
+### Contratos no competitivos tras un acto con la empresa
+
+```js
+display(Inputs.table(agendaNC, {
+  columns: ["fecha_acto", "cargo", "titulo", "empresa", "fecha", "dias", "procedimiento", "objeto", "importe"],
+  header: {fecha_acto: "Acto", cargo: "Cargo", titulo: "Título del acto", empresa: "Empresa", fecha: "Adjudicación", dias: "Días después", procedimiento: "Procedimiento", objeto: "Objeto", importe: "Importe"},
+  format: {fecha_acto: fecha, fecha: fecha, importe: meur, procedimiento: (d) => d ?? "—"},
+  width: {fecha_acto: 85, cargo: 200, titulo: 260, empresa: 180, fecha: 85, dias: 60, procedimiento: 150, objeto: 280, importe: 80},
+  sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```
 

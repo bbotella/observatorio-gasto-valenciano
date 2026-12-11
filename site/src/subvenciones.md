@@ -26,6 +26,8 @@ const beneficiarios = filas(await FileAttachment("data/subv_beneficiarios.parque
 const programas = filas(await FileAttachment("data/subv_programas.parquet").parquet());
 const dana = filas(await FileAttachment("data/subv_dana.parquet").parquet());
 const pagoSuperior = filas(await FileAttachment("data/pago_superior.parquet").parquet());
+const convAnual = filas(await FileAttachment("data/convenios_anual.parquet").parquet());
+const convenios = filas(await FileAttachment("data/convenios.parquet").parquet());
 const danaBenef = filas(await FileAttachment("data/dana_beneficiarios.parquet").parquet());
 const danaContratistas = filas(await FileAttachment("data/dana_contratistas.parquet").parquet());
 const danaContratos = filas(await FileAttachment("data/dana_contratos_resumen.parquet").parquet())[0];
@@ -285,6 +287,68 @@ display(Inputs.table(contratistasT, {
   header: {nombre: "Adjudicatario", contratos: "Contratos", emergencias: "De emergencia", importe: "Importe", cuota: "% del total DANA", organos: "Órganos", marcas: "Marcas"},
   format: {importe: meur, cuota: (d) => pct1.format(d)},
   width: {nombre: 280, contratos: 70, emergencias: 90, importe: 80, cuota: 90, organos: 70, marcas: 320},
+  sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
+
+</div>
+
+## Convenios de la Generalitat
+
+Los convenios son otra vía para transferir dinero sin concurrencia: subvenciones nominativas, colaboración con ayuntamientos,
+universidades, asociaciones o empresas. Registro de convenios de GVA Oberta (2014 – hoy).
+
+```js
+const convPorAnio = d3.rollups(convAnual.filter((d) => d.anio >= 2019), (v) => ({n: d3.sum(v, (d) => d.convenios), importe: d3.sum(v, (d) => d.importe ?? 0)}), (d) => d.anio)
+  .map(([anio, v]) => ({anio, ...v})).sort((a, b) => a.anio - b.anio);
+```
+
+<div class="grid grid-cols-2">
+<div class="card viz-root">
+
+### Convenios firmados por año
+
+```js
+display(resize((width) => Plot.plot({
+  width, height: 240, marginLeft: 55,
+  x: {label: null, tickFormat: "d", type: "band"},
+  y: {label: "Millones de €", grid: true, tickFormat: (d) => nf.format(d / 1e6)},
+  marks: [
+    Plot.barY(convPorAnio, {x: "anio", y: "importe", fill: "var(--series-1)", rx2: 4, insetLeft: 12, insetRight: 12}),
+    Plot.ruleY([0]),
+    Plot.tip(convPorAnio, Plot.pointerX({x: "anio", y: "importe", title: (d) => `${d.anio}\n${num(d.n)} convenios · ${meur(d.importe)}`}))
+  ]
+})));
+```
+
+</div>
+<div class="card">
+
+### Consellerias con más importe en convenios (2019 – hoy)
+
+```js
+display(Inputs.table(d3.rollups(convAnual.filter((d) => d.anio >= 2019), (v) => ({n: d3.sum(v, (d) => d.convenios), importe: d3.sum(v, (d) => d.importe ?? 0)}), (d) => d.conselleria)
+  .map(([conselleria, v]) => ({conselleria, ...v})), {
+  columns: ["conselleria", "n", "importe"], header: {conselleria: "Conselleria u organismo", n: "Convenios", importe: "Importe"},
+  format: {n: num, importe: meur}, sort: "importe", reverse: true, rows: 8, select: false, width: {conselleria: 240, n: 65, importe: 75}
+}));
+```
+
+</div>
+</div>
+
+<div class="card">
+
+```js
+const busquedaConv = view(Inputs.search(convenios, {format: (n) => `${n.toLocaleString("es-ES")} convenios`, placeholder: "Buscar por entidad, conselleria u objeto…", columns: ["entidad_externa", "conselleria", "titulo", "objeto"]}));
+```
+
+```js
+display(Inputs.table(busquedaConv, {
+  columns: ["fecha_firma", "conselleria", "entidad_externa", "titulo", "importe", "fin_vigencia", "numero_registro"],
+  header: {fecha_firma: "Firma", conselleria: "Conselleria", entidad_externa: "Entidad", titulo: "Convenio", importe: "Importe", fin_vigencia: "Vigente hasta", numero_registro: "Registro"},
+  format: {fecha_firma: fecha, fin_vigencia: fecha, importe: meur, entidad_externa: (d) => d ?? "—"},
+  width: {fecha_firma: 85, conselleria: 220, entidad_externa: 220, titulo: 380, importe: 85, fin_vigencia: 85, numero_registro: 80},
   sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```
