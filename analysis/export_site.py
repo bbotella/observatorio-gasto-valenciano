@@ -365,7 +365,12 @@ def _exporta_subvenciones(con, t: set[str]) -> None:
                           anios_sin_concesiones, array_to_string(anios, ', ') AS anios,
                           contratos, importe_contratos, transferencias_cap4_7,
                           concesiones_otros_anios
-                   FROM omision_bdns ORDER BY anios_sin_concesiones DESC, poblacion DESC""",
+                   FROM omision_bdns
+                   -- solo ayuntamientos que sí aparecen como concedentes otros años: si no
+                   -- aparecen nunca, puede ser un hueco de la ingesta (árbol de órganos de la
+                   -- BDNS) y no una omisión; se revisan aparte antes de publicarlos
+                   WHERE concesiones_otros_anios > 0
+                   ORDER BY anios_sin_concesiones DESC, poblacion DESC""",
                 "omision_bdns.parquet",
             )
     if "subvenciones_gva" in t:

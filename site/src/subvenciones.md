@@ -117,9 +117,11 @@ display(Inputs.table(busquedaConc, {
 
 Ayuntamientos que adjudican contratos en PLACSP pero no tienen **ninguna concesión** registrada en la BDNS en uno o más años completos
 (los años de la serie de la BDNS con datos de enero a diciembre). La Ley General de Subvenciones obliga a comunicar todas las
-concesiones, también las nominativas; la Sindicatura de Comptes confirmó que Xirivella no comunicó las de 2022. No es una prueba de
+concesiones, también las nominativas; la Sindicatura de Comptes, por ejemplo, confirmó que un ayuntamiento no comunicó las de 2022. No es una prueba de
 omisión: un ayuntamiento puede no conceder subvenciones, o figurar en la BDNS con otro nombre. Las transferencias (capítulos 4 y 7 del
 presupuesto liquidado) incluyen las que se hacen a otras administraciones, que no se registran como concesiones.
+Solo se listan ayuntamientos que **sí aparecen como concedentes en otros años**: los que no aparecen nunca (p. ej. por figurar
+en la BDNS bajo otro órgano) pueden ser un hueco de nuestra descarga y se revisan aparte antes de publicarse.
 
 ```js
 const busquedaOm = view(Inputs.search(omision.filter((d) => d.poblacion >= 5000), {format: (n) => `${n.toLocaleString("es-ES")} ayuntamientos de 5.000 habitantes o más`, placeholder: "Buscar municipio…", columns: ["municipio"]}));

@@ -729,17 +729,25 @@ def test_vinculadas_puntuan_y_peso_cero_informativo():
     )
     p = dict(c.execute("SELECT contrato_id, puntuacion FROM riesgo_contratos").fetchall())
     assert p["v"] == pytest.approx(0.55)
-    # oferta sin baja: peso 0, la alerta queda como informativa
-    assert flagged(c, "oferta_sin_baja") == {"sinbaja"} and p["sinbaja"] == 0
+    # oferta sin baja: peso 0,2 (evidencia de la Sindicatura), sin matiz informativo
+    assert flagged(c, "oferta_sin_baja") == {"sinbaja"}
+    assert p["sinbaja"] == pytest.approx(0.2)
+    assert not c.execute(
+        "SELECT * FROM matices_contratos WHERE contrato_id = 'sinbaja' AND regla = 'INF'"
+    ).fetchall()
+    # los indicadores con peso 0 quedan como informativos
+    c.execute("UPDATE indicadores_def SET peso = 0 WHERE indicador = 'oferta_sin_baja'")
+    ic.build_matices(c)
     assert (
         c.execute(
             "SELECT matiz FROM matices_contratos WHERE contrato_id = 'sinbaja' AND regla = 'INF'"
         )
-        .fetchone()[0]
+        .fetchall()[0][0]
         .startswith("Varias ofertas, sin rebaja: indicador informativo")
     )
+    c.execute("UPDATE indicadores_def SET peso = 0.2 WHERE indicador = 'oferta_sin_baja'")
     # analysis.redes recalcula la tabla: las alertas y la puntuación se actualizan
     c.execute("UPDATE fraccionamiento_vinculadas SET contrato_id = 'sinbaja'")
     ic.actualizar_vinculadas(c)
     p = dict(c.execute("SELECT contrato_id, puntuacion FROM riesgo_contratos").fetchall())
-    assert p["v"] == 0 and p["sinbaja"] == pytest.approx(0.55)
+    assert p["v"] == 0 and p["sinbaja"] == pytest.approx(0.75)

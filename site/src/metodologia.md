@@ -154,7 +154,7 @@ límite inferior del intervalo de su precisión, más prudente que el 1,0 de la 
 | Prórroga excesiva | 5 → 2 | — → 2 de 5 | 0,4 → 0,4 |
 | Empresa reciente | 3.855 → 3.855 | 13 % → 14 % | 0,3 → 0 (informativo) |
 | Empresa reciente sin concurrencia | 905 → 905 | — → 100 % (circular) | 0,5 → 0,6 |
-| Oferta sin baja | 2.308 → 1.858 | 5 % → 5 % | 0,2 → 0 (informativo) |
+| Oferta sin baja | 2.308 → 1.858 | 5 % → 5 % (74 % indeterminado) | 0,2 → 0,2 (ver abajo) |
 | Sin baja, demás ofertas por encima | 29 → 21 | — → 69 % | 0,6 → 0,7 |
 | Sin baja, única oferta admitida | 58 → 50 | 2 de 2 → 72 % | 0,6 → 0,7 |
 | Adjudicado sobre el presupuesto | 58 → 37 | 3 % → 31 % | 0,8 → 0,3 |
@@ -180,7 +180,9 @@ empeoran (0,548 con los pesos anteriores); lo empeoran los pesos nuevos (−0,01
 −0,001), sobre todo porque la oferta sin baja pasa a 0 y en sus 17 contratos fiscalizados hay incidencias en el 82 %.
 Las dos medidas responden a preguntas distintas: la precisión dice si la alerta señala lo que pretende; la incidencia
 de la Sindicatura incluye cualquier defecto del expediente, en una muestra elegida por riesgo e importe. Las pruebas
-por tipo de incidencia, más específicas, no cambian.
+por tipo de incidencia, más específicas, no cambian. Por esa evidencia externa, la oferta sin baja conserva su peso de 0,2 en lugar del 0 que
+proponía la reevaluación (en su muestra, tres de cada cuatro casos eran indeterminados por falta de datos de las
+ofertas): con ello el AUC vuelve a 0,542, prácticamente el de partida.
 
 ### Calidad de los datos
 
