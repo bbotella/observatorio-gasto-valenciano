@@ -20,11 +20,17 @@ gasto público y publicarlos en un portal estático.
 | `legal/` | Corpus legislativo (BOE/DOGV) troceado por artículos |
 | `warehouse/` | Construcción del almacén DuckDB |
 | `analysis/` | Indicadores de riesgo, puntuación, anomalías, redes |
+| `pipeline/` | Actualización de extremo a extremo (la usa GitHub Actions) |
 | `site/` | Portal (Observable Framework) |
 | `docs/fuentes/` | Documentación de cada fuente: URLs, campos, licencia, limitaciones |
+| `docs/analisis/` | Análisis: cruces entre fuentes, cambio de gobierno, ayudas DANA… |
 
 ## Uso
 ```sh
 uv sync
 uv run pytest
+uv run python -m pipeline.actualizar   # descarga lo nuevo, reconstruye y exporta
+cd site && npm run dev                   # portal en local
 ```
+
+Actualización automática y publicación en GitHub Pages: ver [`docs/despliegue.md`](docs/despliegue.md).

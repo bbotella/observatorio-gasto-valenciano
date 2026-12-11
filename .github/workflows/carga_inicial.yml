@@ -1,0 +1,87 @@
+# Primera carga (o reconstrucción) de los datos brutos: descarga el histórico de cada
+# fuente en trabajos paralelos, los junta en la caché de Actions y lanza una
+# actualización normal. Tarda varias horas.
+#
+# Los trabajos intermedios se pasan los datos como artefactos con 1 día de retención
+# (contienen datos personales publicados por las fuentes oficiales: no se conservan).
+name: Carga inicial de datos
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  placsp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        anio: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: >-
+          uv run python -m pipeline.actualizar --completo --sin-construir --fuentes placsp
+          --placsp-desde ${{ matrix.anio }}-01 --placsp-hasta ${{ matrix.anio }}-12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-placsp-${{ matrix.anio }}
+          path: data/raw/placsp/cv/
+          retention-days: 1
+          if-no-files-found: ignore
+
+  fuentes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        fuente: [bdns, borme, ted, gva_subvenciones, regcon, legal, hacienda, sindicatura, registros, electoral]
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.fuente == 'hacienda'
+        run: sudo apt-get update -q && sudo apt-get install -yq mdbtools
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run python -m pipeline.actualizar --completo --sin-construir --fuentes ${{ matrix.fuente }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-f-${{ matrix.fuente }}
+          path: |
+            data/raw/
+            !data/raw/placsp/*.zip
+          retention-days: 1
+
+  combinar:
+    needs: [placsp, fuentes]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raw-placsp-*
+          path: data/raw/placsp/cv
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raw-f-*
+          path: data/raw
+          merge-multiple: true
+      - run: du -sh data/raw/* | sort -h
+      - uses: actions/cache/save@v4
+        with:
+          key: raw-${{ github.run_id }}
+          path: |
+            data/raw
+            !data/raw/placsp/*.zip
+
+  actualizar:
+    needs: combinar
+    uses: ./.github/workflows/actualizar.yml

@@ -1,0 +1,104 @@
+# Actualización periódica: recupera de la caché de Actions los datos brutos, descarga lo
+# nuevo de cada fuente, reconstruye el almacén y los indicadores, sube a main los ficheros
+# del portal (site/src/data) y publica la web.
+#
+# Los datos brutos (varios GB, con datos personales de las fuentes oficiales) se guardan
+# solo en la caché de Actions, que no es descargable públicamente. La caché caduca a los
+# 7 días sin uso: por eso se ejecuta dos veces por semana. Si se pierde, hay que lanzar
+# "Carga inicial de datos".
+name: Actualizar datos
+
+on:
+  schedule:
+    - cron: "17 3 * * 1,4" # lunes y jueves, 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      completo:
+        description: "Volver a descargar el histórico completo (lento)"
+        type: boolean
+        default: false
+      fuentes:
+        description: "Solo estas fuentes, separadas por espacios (vacío = todas)"
+        type: string
+        default: ""
+  workflow_call:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: actualizar-datos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    outputs:
+      cambios: ${{ steps.commit.outputs.cambios }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencias del sistema (lectura de Access de Hacienda)
+        run: sudo apt-get update -q && sudo apt-get install -yq mdbtools
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+
+      - name: Recuperar datos brutos
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          key: raw-${{ github.run_id }}
+          restore-keys: raw-
+          path: |
+            data/raw
+            !data/raw/placsp/*.zip
+      - name: Comprobar que hay datos
+        if: steps.cache.outputs.cache-matched-key == ''
+        run: |
+          echo "::error::No hay datos brutos en la caché de Actions. Lanza el workflow 'Carga inicial de datos'."
+          exit 1
+
+      - name: Descargar, construir y exportar
+        id: pipeline
+        continue-on-error: true
+        run: >-
+          uv run python -m pipeline.actualizar
+          ${{ inputs.completo && '--completo' || '' }}
+          ${{ inputs.fuentes != '' && format('--fuentes {0}', inputs.fuentes) || '' }}
+
+      - name: Guardar datos brutos
+        if: always() && steps.cache.outputs.cache-matched-key != ''
+        uses: actions/cache/save@v4
+        with:
+          key: raw-${{ github.run_id }}
+          path: |
+            data/raw
+            !data/raw/placsp/*.zip
+
+      - name: Subir los datos del portal
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/src/data
+          if git diff --cached --quiet; then
+            echo "cambios=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -q -m "Datos: actualización del $(date -u +%Y-%m-%d)"
+            git pull -q --rebase
+            git push -q
+            echo "cambios=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Avisar si alguna fuente falló
+        if: steps.pipeline.outcome == 'failure'
+        run: |
+          echo "::error::Alguna fuente o paso falló: ver el registro del paso 'Descargar, construir y exportar'. Se publicó lo que se pudo construir."
+          exit 1
+
+  publicar:
+    needs: actualizar
+    if: always() && needs.actualizar.outputs.cambios == 'true'
+    uses: ./.github/workflows/publicar.yml

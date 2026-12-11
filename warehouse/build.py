@@ -155,11 +155,12 @@ FROM regcon WHERE adjudicatario_nif IS NOT NULL;
 
 
 def build_regcon(con: duckdb.DuckDBPyConnection) -> None:
-    path = RAW / "gva_oberta" / "regcon_2019_2026.jsonl"
-    if not path.exists():
+    # regcon_2019_AAAA.jsonl: el último año cambia cada enero.
+    files = sorted((RAW / "gva_oberta").glob("regcon_2019_*.jsonl"))
+    if not files:
         print("  (sin REGCON)")
         return
-    ejecutar_script(con, _REGCON_SQL.format(path=path))
+    ejecutar_script(con, _REGCON_SQL.format(path=files[-1]))
 
 
 # ---------------------------------------------------------------------------

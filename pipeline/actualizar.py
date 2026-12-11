@@ -1,0 +1,237 @@
+"""Actualización de extremo a extremo: descarga incremental → almacén → indicadores → web.
+
+Cada fuente se actualiza por separado y un fallo en una no detiene a las demás (se informa
+al final y el proceso termina con código 1 si alguna falló, después de construir con lo que
+haya). Es lo que ejecuta el workflow semanal de GitHub Actions.
+
+Modos:
+
+- por defecto (semanal): solo los periodos recientes de cada fuente (mes en curso y
+  anteriores que la fuente aún completa);
+- ``--completo``: histórico entero desde 2019 (primera carga o reconstrucción);
+- ``--fuentes``: limita a unas fuentes (p. ej. ``--fuentes placsp bdns``);
+- ``--sin-construir``: solo descarga (lo usa la carga inicial en paralelo).
+
+Las fuentes de publicación anual o estable (Hacienda, Sindicatura, registros, electoral)
+solo se consultan en la primera ejecución de cada mes o con ``--completo``.
+
+Uso:
+    uv run python -m pipeline.actualizar
+    uv run python -m pipeline.actualizar --completo --fuentes placsp --placsp-desde 2019-01 \\
+        --placsp-hasta 2019-12 --sin-construir
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import shutil
+import subprocess
+import sys
+import time
+import traceback
+from collections.abc import Callable
+
+from ingest.http import RAW_DIR
+
+PRIMER_ANIO = 2019
+HOY = dt.date.today()
+
+
+def _mes(d: dt.date, atras: int) -> dt.date:
+    """Primer día del mes ``atras`` meses antes de ``d``."""
+    y, m = d.year, d.month - atras
+    while m <= 0:
+        y, m = y - 1, m + 12
+    return dt.date(y, m, 1)
+
+
+def _py(*args: str) -> None:
+    """Ejecuta ``python -m ...`` en un proceso aparte (aisla memoria y argv)."""
+    subprocess.run([sys.executable, "-m", *args], check=True)
+
+
+# --------------------------------------------------------------------------- fuentes
+
+
+def placsp(completo: bool, desde: str | None = None, hasta: str | None = None) -> None:
+    from ingest import placsp as p
+    from ingest import placsp_bulk
+
+    desde = desde or ("2019-01" if completo else f"{_mes(HOY, 2):%Y-%m}")
+    hasta = hasta or f"{HOY:%Y-%m}"
+    if not completo:
+        # Los meses en curso y anterior se descargaron incompletos: se rehacen, también el
+        # ZIP si quedó en disco (en local; en Actions se borra tras procesarlo).
+        for m in (_mes(HOY, 0), _mes(HOY, 1)):
+            for t in placsp_bulk.TIPOS:
+                placsp_bulk.destino(t, m.year, m.month).unlink(missing_ok=True)
+                (p.DEST_DIR / p.zip_name(t, m.year, m.month)).unlink(missing_ok=True)
+    _py("ingest.placsp_bulk", "--desde", desde, "--hasta", hasta, "--workers", "2",
+        "--borrar-zip")  # fmt: skip
+
+
+def bdns(completo: bool) -> None:
+    from ingest import bdns as b
+
+    # La API solo expone los últimos 4 años.
+    desde = dt.date(HOY.year - 4, HOY.month, 1) if completo else _mes(HOY, 2)
+    for tipo in ("concesiones", "convocatorias"):
+        b.descargar(tipo, desde, HOY)
+    b.descargar_detalles()
+
+
+def borme(completo: bool) -> None:
+    from ingest import borme as b
+
+    if completo:
+        desde = dt.date(PRIMER_ANIO, 1, 1)
+    else:
+        dias = sorted((RAW_DIR / "borme").glob("*/*.jsonl"))
+        ultimo = dt.datetime.strptime(dias[-1].stem, "%Y%m%d").date() if dias else None
+        desde = (ultimo + dt.timedelta(days=1)) if ultimo else HOY - dt.timedelta(days=30)
+    b.descargar(desde, HOY)
+
+
+def ted(completo: bool) -> None:
+    args = ["ingest.ted", "--desde", "2019-01" if completo else f"{_mes(HOY, 2):%Y-%m}"]
+    if not completo:
+        args.append("--forzar")
+    _py(*args)
+
+
+def gva_subvenciones(completo: bool) -> None:
+    from ingest import gva_subvenciones as g
+
+    g.descargar(g.PRIMER_ANIO)  # reanudable: rehace siempre los dos últimos meses
+
+
+def regcon(completo: bool) -> None:
+    """Registro de contratos y REGIA (GVA Oberta). Se rehacen los CSV del año en curso y
+    los de la DANA, que se actualizan con el mismo nombre de fichero."""
+    from ingest import gva_oberta as g
+
+    base = RAW_DIR / "gva_oberta"
+    if not completo:
+        for d in (g.dataset_contratos(HOY.year), g.DATASET_CONTRATOS_DANA):
+            shutil.rmtree(base / d, ignore_errors=True)
+        shutil.rmtree(base / "sec-regia-actividades", ignore_errors=True)
+    _py("ingest.gva_oberta", "contratos", str(PRIMER_ANIO), str(HOY.year))
+    # Solo cuando el nuevo se ha generado: los de años anteriores (regcon_2019_AAAA).
+    for viejo in base.glob("regcon_*.jsonl"):
+        if viejo.name != f"regcon_{PRIMER_ANIO}_{HOY.year}.jsonl":
+            viejo.unlink()
+    _py("ingest.gva_oberta", "regia")
+
+
+def nefis(completo: bool) -> None:
+    """Ejecución presupuestaria de la Generalitat: se borra el CSV del año en curso para
+    que el almacén lo vuelva a descargar (se descarga al construir)."""
+    for f in (RAW_DIR / "gva").glob(f"ejecucion_*_{HOY.year}.csv"):
+        f.unlink()
+
+
+def legal(completo: bool) -> None:
+    _py("legal.boe", "--todas")
+    _py("legal.dogv", "--todas")
+    from analysis import dana
+
+    dana.decretos_dana(refrescar=True)
+
+
+def hacienda(completo: bool) -> None:
+    """Presupuestos y liquidaciones de entidades locales (CONPREL). Idempotente: solo
+    descarga los ejercicios aún no extraídos; borra después el Access nacional."""
+    from ingest import hacienda_eell as h
+
+    for tipo in ("Liquidaciones", "Presupuestos"):
+        for anio in h.ejercicios_disponibles(tipo):
+            if anio < PRIMER_ANIO or (h.RAW / f"{tipo}{anio}_cv" / "_ok").exists():
+                continue
+            h.extraer_cv(anio, tipo)
+            print(f"  CONPREL {tipo} {anio}")
+    for p in h.RAW.iterdir():
+        if p.suffix == ".zip" or (p.is_dir() and p.name[:3] in ("liq", "pre")):
+            shutil.rmtree(p) if p.is_dir() else p.unlink()
+
+
+def sindicatura(completo: bool) -> None:
+    _py("ingest.sindicatura_control")
+
+
+def registros(completo: bool) -> None:
+    _py("ingest.registros")
+
+
+def electoral(completo: bool) -> None:
+    _py("ingest.electoral")
+
+
+SEMANALES: dict[str, Callable[[bool], None]] = {
+    "placsp": placsp,
+    "bdns": bdns,
+    "borme": borme,
+    "ted": ted,
+    "gva_subvenciones": gva_subvenciones,
+    "regcon": regcon,
+    "nefis": nefis,
+    "legal": legal,
+}
+MENSUALES: dict[str, Callable[[bool], None]] = {
+    "hacienda": hacienda,
+    "sindicatura": sindicatura,
+    "registros": registros,
+}
+SOLO_COMPLETO: dict[str, Callable[[bool], None]] = {"electoral": electoral}
+FUENTES = {**SEMANALES, **MENSUALES, **SOLO_COMPLETO}
+
+
+def construir() -> None:
+    _py("warehouse.build")
+    _py("analysis.run")
+    _py("analysis.politica")
+    _py("analysis.export_site")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--completo", action="store_true")
+    ap.add_argument("--fuentes", nargs="+", choices=sorted(FUENTES))
+    ap.add_argument("--sin-construir", action="store_true")
+    ap.add_argument("--placsp-desde")
+    ap.add_argument("--placsp-hasta")
+    a = ap.parse_args(argv)
+
+    if a.fuentes:
+        elegidas = a.fuentes
+    elif a.completo:
+        elegidas = list(FUENTES)
+    else:
+        elegidas = list(SEMANALES) + (list(MENSUALES) if HOY.day <= 7 else [])
+
+    fallos = []
+    for nombre in elegidas:
+        t0 = time.time()
+        print(f"== {nombre}", flush=True)
+        try:
+            if nombre == "placsp":
+                placsp(a.completo, a.placsp_desde, a.placsp_hasta)
+            else:
+                FUENTES[nombre](a.completo)
+            print(f"   {nombre}: OK ({time.time() - t0:.0f} s)", flush=True)
+        except Exception:  # noqa: BLE001 - se sigue con las demás fuentes
+            traceback.print_exc()
+            fallos.append(nombre)
+            print(f"   {nombre}: FALLO ({time.time() - t0:.0f} s)", flush=True)
+
+    if not a.sin_construir:
+        print("== almacén, indicadores y exportación", flush=True)
+        construir()
+    if fallos:
+        print(f"Fuentes con fallos: {', '.join(fallos)}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
