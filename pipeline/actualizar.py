@@ -155,8 +155,21 @@ def hacienda(completo: bool) -> None:
             shutil.rmtree(p) if p.is_dir() else p.unlink()
 
 
+SEMILLA_SINDICATURA = RAW_DIR.parent / "semillas" / "sindicatura" / "control_intern.csv"
+
+
 def sindicatura(completo: bool) -> None:
-    _py("ingest.sindicatura_control")
+    """sindicom.gva.es no responde desde GitHub Actions (tiempo de conexión agotado). Si
+    falla, se sigue con la copia versionada en data/semillas, que se refresca en local:
+    tras descargar, se copia ahí para que el repositorio lleve la última versión."""
+    try:
+        _py("ingest.sindicatura_control")
+    except subprocess.CalledProcessError:
+        if not SEMILLA_SINDICATURA.exists():
+            raise
+        print("   Sindicatura inaccesible: se usa la copia de data/semillas", flush=True)
+        return
+    shutil.copy(RAW_DIR / "sindicatura" / "control_intern.csv", SEMILLA_SINDICATURA)
 
 
 def registros(completo: bool) -> None:
@@ -186,12 +199,19 @@ SOLO_COMPLETO: dict[str, Callable[[bool], None]] = {"electoral": electoral}
 FUENTES = {**SEMANALES, **MENSUALES, **SOLO_COMPLETO}
 
 
-def construir() -> None:
+def construir() -> list[str]:
+    """Almacén, indicadores y exportación. Los estudios (cambio de gobierno, validación)
+    dependen de fuentes que pueden faltar: si fallan, se exporta igualmente."""
     _py("warehouse.build")
     _py("analysis.run")
-    _py("analysis.politica")
-    _py("analysis.validacion")
+    fallos = []
+    for estudio in ("analysis.politica", "analysis.validacion"):
+        try:
+            _py(estudio)
+        except subprocess.CalledProcessError:
+            fallos.append(estudio)
     _py("analysis.export_site")
+    return fallos
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -227,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not a.sin_construir:
         print("== almacén, indicadores y exportación", flush=True)
-        construir()
+        fallos += construir()
     if fallos:
         print(f"Fuentes con fallos: {', '.join(fallos)}", file=sys.stderr)
         return 1

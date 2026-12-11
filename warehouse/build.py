@@ -624,6 +624,10 @@ def build_control_interno(con: duckdb.DuckDBPyConnection) -> None:
     """Informes de control interno de EELL de la Sindicatura (reparos: ACO, OFP, AI)."""
     path = RAW / "sindicatura" / "control_intern.csv"
     if not path.exists():
+        # sindicom.gva.es no responde desde GitHub Actions: copia versionada en el repositorio
+        # (solo entidades públicas), que se actualiza al descargar en local.
+        path = ROOT / "data" / "semillas" / "sindicatura" / "control_intern.csv"
+    if not path.exists():
         print("  (sin informes de control interno)")
         return
     con.execute(
