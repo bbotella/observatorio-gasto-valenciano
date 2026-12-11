@@ -52,7 +52,9 @@ const ETIQUETA = {
   empresa_reciente: "Empresa de menos de un año",
   empresa_reciente_sin_concurrencia: "Empresa nueva sin concurrencia (≥ 15.000 €)",
   empresa_reciente_subvencion: "Empresa beneficiaria de menos de un año",
-  entidad_reciente_subvencion: "Entidad beneficiaria recién inscrita"
+  entidad_reciente_subvencion: "Entidad beneficiaria recién inscrita",
+  linea_directa_recurrente: "Línea de concesión directa repetida",
+  fraccionamiento_vinculadas: "Fraccionamiento entre empresas vinculadas"
 };
 const etiqueta = (cod) => ETIQUETA[cod] ?? nombre(cod);
 const meur = (d) => d == null ? "—" : d >= 1e6 ? `${(d / 1e6).toLocaleString("es-ES", {maximumFractionDigits: 1})} M€` : `${Math.round(d / 1e3).toLocaleString("es-ES")} k€`;

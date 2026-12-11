@@ -32,6 +32,7 @@ const danaBenef = filas(await FileAttachment("data/dana_beneficiarios.parquet").
 const danaContratistas = filas(await FileAttachment("data/dana_contratistas.parquet").parquet());
 const danaContratos = filas(await FileAttachment("data/dana_contratos_resumen.parquet").parquet())[0];
 const gvaConc = filas(await FileAttachment("data/subv_gva_concedentes.parquet").parquet());
+const omision = filas(await FileAttachment("data/omision_bdns.parquet").parquet());
 const resumen = await FileAttachment("data/resumen.json").json();
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const AMBITO = {autonomica: "Generalitat y sector autonómico", local: "Entidades locales", otros: "Otros (universidades, cámaras…)"};
@@ -105,6 +106,32 @@ display(Inputs.table(busquedaConc, {
   format: {convocatorias: num, n: num, importe: meur, directa: (d) => d == null ? "—" : pct.format(d)},
   width: {nivel3: 330, nivel2: 220, convocatorias: 100, n: 100, importe: 90, directa: 80},
   sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
+
+</div>
+
+<div class="card">
+
+## Ayuntamientos sin concesiones en la BDNS
+
+Ayuntamientos que adjudican contratos en PLACSP pero no tienen **ninguna concesión** registrada en la BDNS en uno o más años completos
+(los años de la serie de la BDNS con datos de enero a diciembre). La Ley General de Subvenciones obliga a comunicar todas las
+concesiones, también las nominativas; la Sindicatura de Comptes confirmó que Xirivella no comunicó las de 2022. No es una prueba de
+omisión: un ayuntamiento puede no conceder subvenciones, o figurar en la BDNS con otro nombre. Las transferencias (capítulos 4 y 7 del
+presupuesto liquidado) incluyen las que se hacen a otras administraciones, que no se registran como concesiones.
+
+```js
+const busquedaOm = view(Inputs.search(omision.filter((d) => d.poblacion >= 5000), {format: (n) => `${n.toLocaleString("es-ES")} ayuntamientos de 5.000 habitantes o más`, placeholder: "Buscar municipio…", columns: ["municipio"]}));
+```
+
+```js
+display(Inputs.table(busquedaOm, {
+  columns: ["municipio", "poblacion", "anios", "contratos", "importe_contratos", "transferencias_cap4_7"],
+  header: {municipio: "Ayuntamiento", poblacion: "Habitantes", anios: "Años sin concesiones", contratos: "Contratos esos años", importe_contratos: "Importe contratado", transferencias_cap4_7: "Transferencias (cap. 4 y 7)"},
+  format: {poblacion: num, contratos: num, importe_contratos: meur, transferencias_cap4_7: meur},
+  width: {municipio: 220, poblacion: 90, anios: 180, contratos: 110, importe_contratos: 120, transferencias_cap4_7: 140},
+  sort: "poblacion", reverse: true, rows: 12, select: false
 }));
 ```
 

@@ -12,9 +12,12 @@ Ley 1/2015, art. 168).
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from pathlib import Path
 
 import duckdb
+import pandas as pd
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -185,6 +188,101 @@ def sql_contratista(con_regcon: bool) -> str:
         WHERE importe >= {CONTRATOS_MIN}"""
 
 
+# Línea de concesión directa recurrente (docs/analisis/reevaluacion_subvenciones.md,
+# «Validación con la Sindicatura»): decreto del Consell de bases y concesión directa que se
+# repite en otro ejercicio con el mismo objeto. La Sindicatura (LABORA 2024, línea S0456 de
+# centros especiales de empleo) y la IGG consideran que una línea que se repite cada año
+# debe convocarse en concurrencia, aunque tenga decenas de beneficiarios.
+LINEA_SIMILITUD = 0.5  # Jaccard de las palabras del título (sin la cabecera del decreto)
+LINEA_PALABRAS_COMUNES = 4
+_RE_DECRETO = r"^\s*decre(to|t)\b"
+_RE_CONCESION = r"conce(sion|ssio|de)"
+# Ayudas urgentes por catástrofes (cada decreto es un episodio distinto) y decretos-ley.
+_RE_NO_LINEA = (
+    r"urgen|\bdana\b|temporal|inundaci|incendi|pluges|lluvia|catastrof|emergencia"
+    r"|decreto.ley|decret.llei"
+)
+_STOP_LINEA = set(
+    """de del la las el los y e o u a al en con para por sin sobre per i amb dels les els d l
+    un una uno decreto decret consell aprobacion aprueban aprueba aprova bases reguladoras
+    reguladores procedimiento concesion concessio directa directe subvencion subvenciones
+    subvencio subvencions ayudas ayuda ajudes que se publicas publica destinadas destinada
+    enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre
+    gener febrer marc maig juny juliol setembre novembre desembre regula concede""".split()
+)
+
+
+def _palabras(s: str | None) -> frozenset[str]:
+    if not isinstance(s, str):
+        return frozenset()
+    s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+    return frozenset(w for w in re.findall(r"[a-z]{3,}", s.lower()) if w not in _STOP_LINEA)
+
+
+def lineas_recurrentes(conv: pd.DataFrame) -> pd.DataFrame:
+    """``conv``: una fila por convocatoria (``num_convocatoria``, ``organo``, ``anio``,
+    ``titulo``). Devuelve las convocatorias de una línea que ya se concedió en un ejercicio
+    anterior: (``num_convocatoria``, ``anteriores``: ejercicios previos de la línea). Una línea
+    agrupa los decretos del mismo órgano con títulos parecidos (Jaccard ≥ ``LINEA_SIMILITUD``
+    y al menos ``LINEA_PALABRAS_COMUNES`` palabras en común)."""
+    filas = []
+    for _, g in conv.groupby("organo", sort=False):
+        g = g.reset_index(drop=True)
+        toks = [_palabras(t) for t in g["titulo"]]
+        padre = list(range(len(g)))
+
+        def raiz(i: int, padre: list[int] = padre) -> int:
+            while padre[i] != i:
+                padre[i] = padre[padre[i]]
+                i = padre[i]
+            return i
+
+        for i in range(len(g)):
+            for j in range(i + 1, len(g)):
+                comun = toks[i] & toks[j]
+                if (
+                    len(comun) >= LINEA_PALABRAS_COMUNES
+                    and len(comun) / len(toks[i] | toks[j]) >= LINEA_SIMILITUD
+                ):
+                    padre[raiz(i)] = raiz(j)
+        g["linea"] = [raiz(i) for i in range(len(g))]
+        for _, linea in g.groupby("linea"):
+            anios = sorted(set(linea["anio"]))
+            for r in linea.itertuples():
+                previos = sum(a < r.anio for a in anios)
+                if previos:
+                    filas.append((str(r.num_convocatoria), previos))
+    return pd.DataFrame(filas, columns=["num_convocatoria", "anteriores"])
+
+
+def build_linea_recurrente(con: duckdb.DuckDBPyConnection) -> str:
+    """Registra ``_lineas`` (convocatorias de una línea directa repetida) y devuelve el SQL
+    del indicador: concesiones a entidades privadas de esas convocatorias."""
+    conv = con.execute(
+        f"""SELECT num_convocatoria, coalesce(nivel3, nivel2) AS organo,
+                   min(year(fecha_concesion)) AS anio, any_value(convocatoria) AS titulo
+            FROM subvenciones
+            WHERE concesion_directa AND ambito = 'autonomica' AND num_convocatoria IS NOT NULL
+              AND regexp_matches(lower(strip_accents(coalesce(convocatoria, ''))), '{_RE_DECRETO}')
+              AND regexp_matches(lower(strip_accents(convocatoria)), '{_RE_CONCESION}')
+              AND NOT regexp_matches(lower(strip_accents(convocatoria)), '{_RE_NO_LINEA}')
+            GROUP BY ALL"""
+    ).df()
+    lineas = lineas_recurrentes(conv) if len(conv) else None
+    if lineas is None or lineas.empty:
+        lineas = pd.DataFrame(
+            {"num_convocatoria": pd.Series(dtype="string"), "anteriores": pd.Series(dtype="int")}
+        )
+    con.register("_lineas_df", lineas)
+    con.execute("CREATE OR REPLACE TEMP TABLE _lineas AS SELECT * FROM _lineas_df")
+    con.unregister("_lineas_df")
+    privada = _PRIVADA.replace("persona_fisica", "s.persona_fisica")
+    return f"""SELECT s.id, l.anteriores, 1 FROM subvenciones s
+               JOIN _lineas l ON l.num_convocatoria = s.num_convocatoria
+               WHERE s.concesion_directa AND {privada}
+                 AND NOT coalesce(s.financiero, FALSE) AND {_NO_INTERMEDIARIO}"""
+
+
 def sql_otro_organismo(con_regcon: bool) -> str:
     """Concesión directa grande de la Generalitat a un adjudicatario de contratos grandes de
     otros organismos de la Generalitat (y no del concedente)."""
@@ -226,8 +324,69 @@ _COLUMNAS_OPCIONALES = {
     "beneficiario_publico": "BOOLEAN", "prevista_en_ley": "BOOLEAN", "pago_contrato": "BOOLEAN",
     "financiero": "BOOLEAN", "n_beneficiarios_conv": "INTEGER", "emprende": "BOOLEAN",
     "programa_masivo": "BOOLEAN", "nivel2": "VARCHAR", "intermediario": "BOOLEAN",
-    "tipo_convocatoria": "VARCHAR",
+    "tipo_convocatoria": "VARCHAR", "num_convocatoria": "VARCHAR", "convocatoria": "VARCHAR",
 }  # fmt: skip
+
+
+def _tiene(con: duckdb.DuckDBPyConnection, tabla: str) -> bool:
+    q = "SELECT count(*) FROM duckdb_tables() WHERE table_name = ?"
+    return bool(con.execute(q, [tabla]).fetchone()[0])
+
+
+def build_omision_bdns(con: duckdb.DuckDBPyConnection) -> None:
+    """``omision_bdns``: ayuntamientos que contratan (PLACSP) y no tienen ninguna concesión
+    en la BDNS en algún año completo de la serie (docs/analisis/reevaluacion_subvenciones.md,
+    error 4: la Sindicatura confirma que Xirivella no comunicó sus nominativas de 2022). Una
+    fila por ayuntamiento, con los años sin concesiones, sus contratos y, como contexto, las
+    transferencias corrientes y de capital reconocidas (capítulos 4 y 7, que incluyen las
+    transferencias a otras administraciones). No es una alerta por concesión: es una omisión
+    a comprobar en el registro del propio ayuntamiento."""
+    if not (_tiene(con, "contratos") and _tiene(con, "entidades")):
+        return
+    transf = "NULL::DOUBLE"
+    if _tiene(con, "presupuestos_eell"):
+        transf = """(SELECT sum(p.importe) FROM presupuestos_eell p
+                     WHERE p.codigo_ine = a.codigo_ine AND p.anio = a.anio
+                       AND p.tipo = 'gasto' AND p.clasificacion = 'economica' AND p.nivel = 1
+                       AND p.fase = 'reconocido' AND p.codigo IN ('4', '7')
+                       AND p.entidad_codigo LIKE '%AA000')"""
+    con.execute(
+        f"""CREATE OR REPLACE TABLE omision_bdns AS
+        WITH cobertura AS (  -- años completos de la BDNS
+            SELECT y AS anio FROM (
+                SELECT year(fecha_concesion) AS y, min(fecha_concesion) AS d0,
+                       max(fecha_concesion) AS d1
+                FROM subvenciones WHERE fecha_concesion IS NOT NULL GROUP BY 1)
+            WHERE d0 <= make_date(y, 1, 7) AND d1 >= make_date(y, 12, 24)),
+        ctr AS (
+            SELECT administracion AS codigo_ine, year(fecha_ref) AS anio, count(*) AS contratos,
+                   sum(coalesce(importe_adjudicacion_sin_iva, 0)) AS importe_contratos
+            FROM contratos WHERE regexp_matches(coalesce(administracion, ''), '^[0-9]{{5}}$')
+            GROUP BY ALL),
+        sub AS (
+            SELECT administracion AS codigo_ine, year(fecha_concesion) AS anio,
+                   count(*) AS concesiones
+            FROM subvenciones WHERE ambito = 'local' GROUP BY ALL),
+        a AS (
+            SELECT c.codigo_ine, c.anio, c.contratos, c.importe_contratos,
+                   coalesce(s.concesiones, 0) AS concesiones
+            FROM ctr c JOIN cobertura USING (anio)
+            LEFT JOIN sub s USING (codigo_ine, anio)),
+        b AS (SELECT a.*, {transf} AS transferencias FROM a)
+        SELECT b.codigo_ine, any_value(e.nombre) AS municipio, any_value(e.provincia) AS provincia,
+               any_value(e.poblacion) AS poblacion,
+               count(*) AS anios_completos,
+               count(*) FILTER (WHERE concesiones = 0) AS anios_sin_concesiones,
+               list(anio ORDER BY anio) FILTER (WHERE concesiones = 0) AS anios,
+               sum(contratos) FILTER (WHERE concesiones = 0) AS contratos,
+               sum(importe_contratos) FILTER (WHERE concesiones = 0) AS importe_contratos,
+               sum(transferencias) FILTER (WHERE concesiones = 0) AS transferencias_cap4_7,
+               sum(concesiones) AS concesiones_otros_anios
+        FROM b JOIN entidades e USING (codigo_ine)
+        GROUP BY b.codigo_ine
+        HAVING count(*) FILTER (WHERE concesiones = 0) > 0
+        ORDER BY anios_sin_concesiones DESC, poblacion DESC"""
+    )
 
 
 def build(con: duckdb.DuckDBPyConnection) -> None:
@@ -249,6 +408,18 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     for col, tipo in _COLUMNAS_OPCIONALES.items():
         con.execute(f"ALTER TABLE subvenciones ADD COLUMN IF NOT EXISTS {col} {tipo}")
     indicadores = list(INDICADORES)
+    indicadores.append(
+        (
+            "linea_directa_recurrente",
+            "Concesión directa a una entidad privada por un decreto de bases que repite una "
+            "línea de concesión directa de un ejercicio anterior (la Sindicatura y la IGG piden "
+            "convocarla en concurrencia)",
+            LGS,
+            "Artículo 22",
+            0.2,
+            build_linea_recurrente(con),
+        )
+    )
     if tiene_contratos:
         from analysis import organismos_gva
 
@@ -341,6 +512,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             LEFT JOIN indicadores_def d USING (indicador)
             GROUP BY ALL"""
     )
+
+    build_omision_bdns(con)
 
     con.execute(
         """CREATE OR REPLACE TABLE alertas_concedentes AS

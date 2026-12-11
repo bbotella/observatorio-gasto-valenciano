@@ -246,3 +246,55 @@ def test_reglas_reevaluacion():
     isub.build(c)
     assert flagged(c, "beneficiario_recurrente_directa") == {4, 5, 6}
     assert flagged(c, "directa_no_nominativa") == {4, 5, 6}
+
+
+def test_lineas_recurrentes():
+    conv = isub.pd.DataFrame(
+        [
+            ("1", "DG EMPLEO", 2022, "DECRETO 44/2022, de 22 de abril, del Consell, de "
+             "aprobación de las bases reguladoras para la concesión directa de las subvenciones "
+             "destinadas al fomento del empleo de personas con diversidad funcional o "
+             "discapacidad en centros especiales de empleo"),
+            ("2", "DG EMPLEO", 2024, "DECRETO 54/2024, de 13 de mayo, del Consell, de "
+             "aprobación de las bases reguladoras para la concesión directa de las subvenciones "
+             "destinadas al fomento del empleo de personas con discapacidad en centros "
+             "especiales de empleo (CEE) y enclaves laborales"),
+            # otro objeto del mismo órgano: no es la misma línea
+            ("3", "DG EMPLEO", 2024, "DECRETO 82/2024, del Consell, de concesión directa de "
+             "subvenciones para acciones formativas con compromiso de contratación"),
+            # misma línea, mismo año: no se repite en otro ejercicio
+            ("4", "DG CULTURA", 2024, "DECRETO 1/2024 de concesión directa a la Federación X "
+             "para la promoción de la música tradicional valenciana"),
+            ("5", "DG CULTURA", 2024, "DECRETO 9/2024 de concesión directa a la Federación X "
+             "para la promoción de la música tradicional valenciana"),
+        ],
+        columns=["num_convocatoria", "organo", "anio", "titulo"],
+    )  # fmt: skip
+    r = isub.lineas_recurrentes(conv)
+    assert r.values.tolist() == [["2", 1]]
+
+
+def test_omision_bdns():
+    c = duckdb.connect()
+    c.execute(
+        """CREATE TABLE subvenciones AS SELECT * FROM (VALUES
+             (1, DATE '2022-01-02', 'local', '46001'), (2, DATE '2022-12-30', 'local', '46002'),
+             (3, DATE '2023-01-03', 'local', '46001'), (4, DATE '2023-12-28', 'local', '46001'),
+             (5, DATE '2024-02-01', 'local', '46001'))
+           t(id, fecha_concesion, ambito, administracion)"""
+    )
+    c.execute(
+        """CREATE TABLE contratos AS SELECT * FROM (VALUES
+             ('a', '46001', DATE '2022-05-01', 100.0), ('b', '46002', DATE '2023-05-01', 100.0),
+             ('c', '46003', DATE '2023-05-01', 100.0))
+           t(id, administracion, fecha_ref, importe_adjudicacion_sin_iva)"""
+    )
+    c.execute(
+        """CREATE TABLE entidades AS SELECT * FROM (VALUES ('46001', 'A', '46', 1000),
+             ('46002', 'B', '46', 2000), ('46003', 'C', '46', 3000))
+           t(codigo_ine, nombre, provincia, poblacion)"""
+    )
+    isub.build_omision_bdns(c)
+    r = c.execute("SELECT codigo_ine, anios FROM omision_bdns ORDER BY 1").fetchall()
+    # 2024 no es un año completo; 46002 contrata en 2023 sin concesiones ese año
+    assert r == [("46002", [2023]), ("46003", [2023])]

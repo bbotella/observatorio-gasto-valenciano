@@ -356,6 +356,18 @@ def _exporta_subvenciones(con, t: set[str]) -> None:
                ORDER BY importe DESC""",
             "subv_programas.parquet",
         )
+        if "omision_bdns" in t:
+            # Ayuntamientos sin ninguna concesión en la BDNS en años completos (por entidad, no
+            # por concesión: no hay datos personales).
+            _parquet(
+                con,
+                """SELECT codigo_ine, municipio, provincia, poblacion, anios_completos,
+                          anios_sin_concesiones, array_to_string(anios, ', ') AS anios,
+                          contratos, importe_contratos, transferencias_cap4_7,
+                          concesiones_otros_anios
+                   FROM omision_bdns ORDER BY anios_sin_concesiones DESC, poblacion DESC""",
+                "omision_bdns.parquet",
+            )
     if "subvenciones_gva" in t:
         dana = f"regexp_matches(upper(strip_accents(coalesce(convocatoria, ''))), {DANA_RE})"
         _parquet(

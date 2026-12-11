@@ -789,7 +789,7 @@ RE_SUBV_CORPORACION = (
 # vulnerables, becas de comedor pagadas al proveedor, ayudas de emergencia social (regla N6).
 RE_SUBV_INTERMEDIARIO = (
     r"colectivos de personas|becas? de comedor|emergencia social|necesidades basicas"
-    r"|ayudas? de urgencia"
+    r"|ayudas? de urgencia|copago|compensar gastos.{0,40}(proteccion|salud)"
 )
 
 _SUBVENCIONES_MARCAS_SQL = f"""
