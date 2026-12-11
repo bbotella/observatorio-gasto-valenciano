@@ -8,16 +8,16 @@
 
 | Indicador | Qué detecta | Contratos | Peso |
 |---|---|---|---|
-| `adjudicacion_sobre_presupuesto` | Licitación adjudicada por encima de su presupuesto base. Las ofertas que lo superan deben rechazarse (RGLCAP art. 84). | 815 | 0,8 |
+| `adjudicacion_sobre_presupuesto` | Licitación adjudicada por encima de su presupuesto base. Las ofertas que lo superan deben rechazarse (RGLCAP art. 84). | 814 | 0,8 |
 | `oferta_sin_baja` | Licitación abierta o restringida con varias ofertas adjudicada exactamente al presupuesto, sin ninguna rebaja: es una señal de colusión según la OCDE. | 5.451 | 0,3 |
 
 **Descartes en `adjudicacion_sobre_presupuesto`**, para no contar errores de la fuente:
 - importes ×1,21 o ×1,10, porque probablemente incluyen el IVA (116 contratos);
 - importes dentro del valor estimado, que incluye prórrogas y modificados (773);
 - contratos con lotes;
-- errores ×10.
+- errores de un cero de más (×9,5 o más: un contrato de Enguera de 438 M€ con un presupuesto de 43,8 M€ se colaba con ×10 exacto).
 
-Lo que queda suma 1.378 M€.
+Lo que queda suma unos 940 M€.
 
 **`oferta_sin_baja` también ocurre** cuando el precio lo fija la Administración y se compite solo en calidad. Por eso tiene un peso bajo.
 

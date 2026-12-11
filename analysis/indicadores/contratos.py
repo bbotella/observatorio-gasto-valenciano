@@ -53,7 +53,8 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
            WHERE feed = 'licitaciones' AND presupuesto_sin_iva > 0
              AND coalesce(n_lotes, 0) <= 1
              AND importe_adjudicacion_sin_iva > presupuesto_sin_iva * 1.01
-             AND importe_adjudicacion_sin_iva < presupuesto_sin_iva * 10
+             -- ×10 o más: casi siempre un cero de más en la fuente
+             AND importe_adjudicacion_sin_iva < presupuesto_sin_iva * 9.5
              AND NOT (importe_adjudicacion_sin_iva / presupuesto_sin_iva BETWEEN 1.205 AND 1.215)
              AND NOT (importe_adjudicacion_sin_iva / presupuesto_sin_iva BETWEEN 1.095 AND 1.105)
              AND NOT (valor_estimado > 0
