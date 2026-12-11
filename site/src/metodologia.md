@@ -52,6 +52,39 @@ display(Inputs.table(defs, {
 }));
 ```
 
+### Depuración de los indicadores: revisiones manuales
+
+Cada indicador de contratos y subvenciones se ha revisado sobre una **muestra estratificada de
+45 alertas** leídas una a una en la fuente (cinco revisiones, 1.000 casos en total; el detalle está en
+`docs/analisis/revision_*.md` del repositorio). De cada revisión se aplican solo las **reglas básicas**:
+las que quitan artefactos de datos y casos legítimos sin perder ninguna señal plausible de la muestra.
+Las reglas opcionales no excluyen alertas; algunas se han convertido en **subindicadores** con su propio
+peso.
+
+| Indicador | Qué se depura | Por qué |
+|---|---|---|
+| Una sola oferta | Contratos basados en acuerdos marco, licitaciones al alza (bares, cánones, patrimoniales), prórrogas publicadas como licitación nueva y medicamentos por principio activo. La oferta única en un sistema dinámico de adquisición va aparte, con peso 0,5. | En un contrato basado o en una prórroga solo puede ofertar una empresa. |
+| Negociado sin publicidad | Emergencias (ya tienen su indicador), basados en acuerdos marco, exclusividad artística o técnica, licencias y medicamentos, y negociados tras una licitación desierta del mismo órgano (art. 168.a). | El 92 % de las alertas eran excepciones legales. |
+| Emergencia | Las de la DANA en sus primeros 6 meses, las de la COVID-19 y los contratos menores que no mencionan ninguna emergencia. Se añaden **emergencia impropia** (servicios ordinarios por emergencia mientras se licita, concesiones caducadas, transporte, campañas; peso 1,0) y **DANA tardía** (más de 180 días después; peso 0,8). | La tramitación de emergencia casi siempre es real; la señal está en el uso impropio. |
+| Plazo corto | Se mide desde el **primer anuncio de licitación** de todas las versiones, con los mínimos de la LCSP por tipo (26 días en obras y concesiones, 30 en armonizados, 5 o 10 días hábiles en el sumario, la mitad si es urgente o con fondos PRTR). Se excluyen basados, préstamos, inmuebles y patrimoniales. Faltar un solo día pesa 0,4. | La fecha de la última versión ocultaba y fabricaba alertas, y el mínimo de 10 días era demasiado estricto para suministros y demasiado laxo para obras. |
+| Menores (cerca, supera, fraccionamiento) | Umbral del TRLCSP antes del 9-3-2018 y de **50.000 € para universidades, centros de investigación y del Sistema Nacional de Salud** desde el 9-2-2019 (DA 54.ª LCSP), sin emergencias, errores de magnitud (×10 el umbral) ni IVA incluido por error. El fraccionamiento tiene una fila por contrato, sin republicaciones, y un subindicador **concentrado** (el umbral se alcanza en 30 días, con dos contratos al 80 % del umbral o con objetos parecidos). | Una cuarta parte del fraccionamiento y la mitad de los «supera» eran DA 54.ª; un tercio, objetos distintos al mismo proveedor. |
+| Modificaciones | Se excluyen las prórrogas y las revisiones de precios, se quitan los registros repetidos y el porcentaje se calcula sobre el importe adjudicado. | Tres de cada cuatro alertas eran prórrogas (art. 29), no modificados (art. 205). |
+| Empresa reciente | NIF que ya contrataba antes, de otra época por su numeración o que no casa con la forma jurídica; compraventas y concesiones. Peso 0,3; las adjudicaciones sin concurrencia de 15.000 € o más tienen indicador propio (0,5). | El 70 % eran menores de pocos cientos de euros. |
+| Oferta sin baja | Precio fijado, basados, ofertas más bajas registradas y adjudicación por mejoras. Peso 0,2; los patrones «demás ofertas por encima» y «única oferta admitida» tienen indicador propio (0,6). | El precio lo fijaba la Administración en la mayoría de los casos. |
+| Subvenciones | Personas físicas, entes públicos (ayuntamientos, universidades), nominativas (también las que lo dicen en las bases o tienen la ley de presupuestos como bases), previstas en una ley, préstamos y garantías, líneas regladas (50 o más beneficiarios) y pagos de contratos registrados como subvención. La recurrencia se cuenta por año natural. | Casi ninguna alerta era por sí sola un indicio: dos tercios eran personas físicas o entes públicos. |
+
+**Correcciones del almacén** que afectan a todo el portal (diciembre de 2026):
+
+- Los contratos menores publicados hasta octubre de 2021 y otras 28.000 licitaciones no traían el
+  identificador del órgano: se rellena con el del mismo órgano en otras entradas (por DIR3 y nombre). Antes,
+  115.145 contratos formaban un único «órgano» sin nombre en las tasas por órgano y fabricaban 11.000 alertas
+  de fraccionamiento.
+- 104.000 contratos de ayuntamientos y universidades figuraban como órganos estatales: se reasignan.
+- Se conserva el **sistema de contratación** (acuerdo marco, sistema dinámico): las tasas de oferta única
+  por órgano y las comparaciones entre periodos excluyen los contratos basados.
+- Las modificaciones sin registros repetidos (el 13 %), con las prórrogas marcadas; un adjudicatario por
+  contrato y NIF; y el importe de las entradas que agrupan contratos distintos sin lotes se suma.
+
 Los indicadores presupuestarios comparan cada ayuntamiento con los de su mismo tramo de población
 en el mismo año, y marcan los valores en el **percentil 95** o superior.
 
@@ -132,10 +165,16 @@ ayuntamientos del mismo tramo de población.
 
 ## Limitaciones conocidas
 
-- **Contratos.** La fecha de publicación de PLACSP puede ser la del primer aviso disponible, lo que
-  puede generar falsas alertas de plazo corto. Algunos lotes repiten el presupuesto total del expediente.
+- **Contratos.** La fecha de publicación es la del primer anuncio de licitación entre todas las versiones
+  de la entrada; 29.223 licitaciones no tienen anuncio de licitación y no se evalúa su plazo. En los
+  contratos armonizados el plazo se cuenta desde el envío al DOUE, que no publica PLACSP: se mide desde la
+  publicación en el perfil con 5 días de margen. Algunos lotes repiten el presupuesto total del expediente,
+  y algunos importes adjudicados son el presupuesto y no la oferta. Las reglas de texto de las revisiones
+  fallan cuando el objeto no nombra la causa (una DANA sin la palabra «DANA»).
 - **Subvenciones.** La BDNS no distingue explícitamente las subvenciones nominativas; se detectan por el
-  texto. Desde finales de 2024 hay programas masivos con decenas de miles de concesiones (ayudas por la
+  texto (tipo, título, descripción y bases reguladoras). En la Generalitat, «misma administración» agrupa
+  consellerias y organismos; solo las universidades se separan. 13 concesiones (130 M€) que son pagos de
+  contratos registrados como subvención no se suman como subvenciones. Desde finales de 2024 hay programas masivos con decenas de miles de concesiones (ayudas por la
   DANA de octubre de 2024, ayudas agrarias anuales, Bono Viaje, Bono Alquiler Joven…). Las
   convocatorias con 1.000 o más concesiones se marcan como **programa masivo** y se excluyen de los
   indicadores de concesión directa, porque son líneas regladas y no decisiones individuales; las

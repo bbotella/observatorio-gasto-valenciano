@@ -317,3 +317,28 @@ Nuevos indicadores sugeridos:
 - **Sin acceso a PLACSP.** No se pudieron leer los pliegos ni las resoluciones, solo la entrada CODICE. Las exclusividades se juzgan por el objeto y el motivo de adjudicación. Las licitaciones previas «desiertas» incluyen las que no tienen adjudicación registrada, que pueden estar simplemente incompletas.
 - **Reglas de texto.** Fallan cuando el objeto no nombra la causa: una DANA sin la palabra «DANA», un mantenimiento de software sin la palabra «aplicación». En el residuo de emergencia, 6 de los 10 legítimos son DANA o COVID que las reglas no reconocen. Los otros 4 son emergencias por otras causas, que ninguna regla descarta a propósito: la causa concreta solo se ve leyendo el caso.
 - **Clasificación de órganos.** `tipo_organo` clasifica algunas universidades como «otros» y otras como Generalitat. Solo afecta a la estratificación.
+
+## Integración (diciembre de 2026)
+
+**Almacén** (`warehouse/build.py`):
+- `contratos` guarda `sistema_contratacion_code` (16.771 contratos basados en un acuerdo marco o en un SDA), `motivo_resultado` (el `TenderResult/Description` de los resultados, concatenado) y `resultado_desierto` (algún resultado con código 3, 6 o 7).
+- `organo_id` se rellena cuando falta (ver la integración de `revision_menores.md`): NSP5 busca la licitación previa por órgano sin perder los contratos antiguos.
+
+**Indicadores** (`analysis/indicadores/contratos.py`; las expresiones regulares, adaptadas a RE2, están en `analysis/indicadores/reglas.py`):
+- `oferta_unica`: OU1–OU4. La regla de prórrogas reconoce también «Prórroga» con tilde aguda (el patrón de la revisión solo admitía «o» y «ò») y se aplica además al motivo de adjudicación; OU4 mira todos los CPV, no solo el principal. La oferta única en un SDA (`sistema_contratacion_code = '4'` o «sistema dinámico» en el objeto) pasa al subindicador **`oferta_unica_sda`**, con peso 0,5.
+- `negociado_sin_publicidad`: NSP1–NSP5. NSP2 usa también REGCON (procedimiento «acuerdo marco» o «sistema dinámico», enlazado por la URL). NSP5 busca en SQL la licitación del mismo órgano de los 455 días anteriores, desierta o sin adjudicar, con 3 palabras de 4 o más letras en común que cubran el 60 % del objeto más corto. Las opcionales NSP6–NSP8 no se aplican.
+- `emergencia`: EM1–EM3; EM1 y EM2 no descartan la emergencia impropia. EM4 (opcional) no se aplica. Subindicadores nuevos: **`emergencia_impropia`** (peso 1,0) y **`emergencia_dana_tardia`** (peso 0,8). La marca DANA combina el texto del objeto y del motivo, REGCON y la lista oficial de municipios afectados.
+- `alertas_organos`, `analysis/comparacion.py` y `analysis/politica.py` excluyen los contratos basados en acuerdos marco o SDA de las tasas de oferta única.
+
+**Efecto real** (almacén reconstruido el 11-12-2026):
+
+| Indicador | Antes | Después | Importe antes | Importe después |
+|---|---:|---:|---:|---:|
+| `oferta_unica` | 26.180 | **18.534** | 5.890 M€ | 4.262 M€ |
+| `oferta_unica_sda` (nuevo, 0,5) | — | 2.319 | — | 124 M€ |
+| `negociado_sin_publicidad` | 11.453 | **2.640** | 3.875 M€ | 427 M€ |
+| `emergencia` | 4.117 | **1.356** | 1.918 M€ | 584 M€ |
+| `emergencia_impropia` (nuevo, 1,0) | — | 248 | — | 181 M€ |
+| `emergencia_dana_tardia` (nuevo, 0,8) | — | 108 | — | 102 M€ |
+
+Las cifras cuadran con las de la revisión: oferta única con y sin SDA suma 20.853 frente a 21.814 previstas (la diferencia es la prórroga con tilde y los CPV secundarios), negociado 2.640 frente a 2.717, emergencia 1.356 frente a 1.360 y emergencia impropia 248 frente a 248. La DANA tardía sube de 77 a 108 porque más contratos tienen ahora municipio (ver el ámbito corregido en `revision_menores.md`).

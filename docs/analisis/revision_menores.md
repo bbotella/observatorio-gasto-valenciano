@@ -295,3 +295,30 @@ Son para revisión humana: se nombran empresas, nunca personas físicas.
   - en la aplicación de la DA 54.ª a compras asistenciales de los departamentos de salud. El texto vigente incluye los centros del SNS, pero el espíritu de la norma es la investigación.
 - La similitud de objetos es léxica: con Jaccard ≥ 0,5, «mantenimiento de caminos» y «pistas forestales» no se reconocen como el mismo objeto.
 - Aena y las autoridades portuarias contratan, en parte, con las reglas de los sectores especiales. Su umbral de menor puede venir de sus instrucciones internas, y no se ha verificado.
+
+## Integración (diciembre de 2026)
+
+**Almacén** (`warehouse/build.py`):
+- **Órgano NULL (error 1).** `organo_id` se rellena en los 115.145 contratos sin id de plataforma (87.052 menores y 28.093 licitaciones) con el id del mismo órgano en otras entradas: por DIR3 y nombre normalizado (sin tildes ni mayúsculas); si no hay DIR3, por nombre; si el DIR3 es de un solo órgano, por DIR3. Así se rellenan 114.170; los 975 restantes reciben una clave sintética `dir3:…|nombre` o `nom:…`. El original queda en `organo_id_plataforma`. Todo lo que agrupa por órgano lo hereda: fraccionamiento (F1), `alertas_organos` (ya no hay una fila NULL con 115.145 contratos), la comparación línea base / estudio, Benford y redes.
+- **Ámbito (error 2).** Las entradas atribuidas a la CV por código postal pasan a `local` si el NIF del órgano empieza por P, el DIR3 por L o el nombre es de entidad local, y a `autonomica` si son universidades. `estatal_en_cv` baja de 121.700 contratos (4.583 M€) a 17.421 (1.830 M€): quedan las autoridades portuarias, Aena, la Confederación del Júcar, la Seguridad Social, etc. `local` sube de 289.258 a 403.501.
+- **Duplicados (error 6).** `adjudicaciones` tiene un adjudicatario por contrato y NIF (28 filas menos) y `alertas_contratos` una fila por contrato e indicador.
+
+**Indicadores** (`analysis/indicadores/contratos.py`):
+- El umbral de cada menor (`umbral_menor`) es el legal de su fecha y órgano: TRLCSP antes del 9-3-2018 (F5, S5, C2) y 50.000 € de la DA 54.ª para suministros y servicios no generales de los agentes de ciencia y del SNS desde el 9-2-2019 (F6, S6, C3, V2). Con el umbral legal, los menores DA 54.ª entre 45.000 y 50.000 € y los anteriores a la LCSP entre 16.200 y 18.000 € pasan a «cerca del umbral».
+- `fraccionamiento`: F1–F6, con el SQL de la revisión; peso 0,5. F7 (opcional) se calcula como subindicador **`fraccionamiento_concentrado`** (peso 0,5: los contratos que cumplen ambos suman 1,0), con la misma función `concentrado` de la revisión. No se crea `menores_recurrentes`: el indicador básico cumple ese papel.
+- `menor_cerca_umbral`: C1–C3; C4 (opcional) no se aplica y el peso baja de 0,4 a 0,3.
+- `menor_supera_umbral`: S1–S6. S7 (importe igual al umbral) pasa al subindicador **`menor_igual_umbral`**, con peso 0,1.
+- `fraccionamiento_vinculadas` (`analysis/redes.py`): V1–V3 (umbral legal, sin emergencias y sin la alerta de REGCON que repite una de PLACSP). V4 (opcional) no se aplica.
+
+**Efecto real:**
+
+| Indicador | Antes | Después | Importe antes | Importe después |
+|---|---:|---:|---:|---:|
+| `fraccionamiento` | 85.657 contratos (86.747 filas) | **59.760** | 564 M€ | 382 M€ |
+| `fraccionamiento_concentrado` (nuevo) | — | 16.716 | — | 202 M€ |
+| `menor_cerca_umbral` | 23.724 | **21.429** | 452 M€ | 420 M€ |
+| `menor_supera_umbral` | 1.898 | **505** | 252 M€ | 16 M€ |
+| `menor_igual_umbral` (nuevo, 0,1) | — | 287 | — | 4,6 M€ |
+| `fraccionamiento_vinculadas` | 911 filas | **727** | | |
+
+El fraccionamiento queda por encima de las 55.463 alertas previstas porque F1 no crea un «órgano» por cada DIR3 o nombre, sino que reúne los contratos antiguos con los recientes del mismo órgano: sus ventanas de 12 meses se llenan más. El SQL de la revisión, ejecutado sobre el almacén corregido, da exactamente las mismas 59.760 alertas. El concentrado (16.716 frente a 15.872) sube por la misma razón.

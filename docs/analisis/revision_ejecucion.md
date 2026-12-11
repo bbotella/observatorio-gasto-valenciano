@@ -343,3 +343,35 @@ Cada regla está en `REGLAS` del módulo, con su función sobre los rasgos y su 
 - **El umbral de materialidad de `empresa_reciente` (15.000 €) es una elección.** No es un criterio legal: un contrato menor pequeño a una sociedad nueva sigue siendo un patrón real, solo que no merece revisión prioritaria.
 - **Las muestras son de 45 casos.** Las clases raras tienen intervalos anchos. Las cifras del «censo automático» aplican las reglas a todas las alertas y son más estables, pero dependen de que las reglas acierten.
 - **Las alertas se reconstruyen desde el almacén actual.** Si se reconstruye el almacén, la muestra cambia (se ordena por `id`) y `preparar_indicador` fallará con los casos sin revisar.
+
+## Integración (diciembre de 2026)
+
+**Almacén** (`warehouse/build.py`):
+- **Fecha de publicación (error 2).** No hace falta volver a parsear PLACSP: `contratos_raw` tiene los avisos de todas las versiones. `fecha_anuncio_licitacion` es el primer DOC_CN de todas ellas, y `fecha_publicacion` pasa a ser esa fecha cuando existe (corrige las 1.754 licitaciones con fecha posterior y las 1.491 con fecha anterior al anuncio). Las 29.223 licitaciones sin DOC_CN conservan la fecha anterior en `fecha_publicacion`, pero no tienen `fecha_anuncio_licitacion` y `plazo_corto` no las evalúa (P1). Se añaden `con_anuncio_previo` (algún DOC_PIN) y `publicado_doue` (DOC_CN en el DOUE).
+- **Modificaciones (error 1).** Un registro por contrato, importe de modificación e importe final (sin importes: también por nota y duración): de 10.452 a 9.063 registros y de 1.252 a 1.091 M€. Las marcas `es_prorroga` (3.601 registros, 285 M€) y `es_revision_precios` (48) siguen las reglas de `es_prorroga` y `RE_REVISION` de la revisión.
+- **Oferta mínima y motivo.** `oferta_minima` (mínima de los resultados) y `motivo_resultado` (ver `revision_procedimientos.md`).
+- **Resultados sin lote (error 4).** Cuando los resultados no tienen lote y son de adjudicatarios distintos con importes distintos, se suma el máximo de cada adjudicatario, salvo en los acuerdos marco o SDA (el importe es el techo de cada proveedor) y si el mayor es la suma de los demás (la UTE y las cuotas de sus empresas). En la muestra eran casi siempre contratos distintos agrupados en una entrada: menores de una campaña de publicidad, actuaciones de emergencia, ponentes de un curso. El total adjudicado sube 51 M€ en las licitaciones y 0,9 M€ en los menores.
+- **Filas repetidas (error 5).** `alertas_contratos` tiene una fila por contrato e indicador.
+
+**Indicadores** (`analysis/indicadores/contratos.py` y `analysis/indicadores/empresas.py`):
+- `plazo_corto`: P1–P5 y los mínimos legales propuestos, con días hábiles (lunes a viernes sin festivos nacionales fijos) en el sumario. **Cambio respecto a la propuesta:** en los armonizados el plazo de 30 días cuenta desde el envío al DOUE, que no está en los datos. El perfil no puede publicar el anuncio antes que el DOUE (art. 135 LCSP), que tarda hasta 5 días: con el mínimo de 30 desde PLACSP salían unas 2.500 alertas de 27 a 29 días, casi todas por ese desfase. Se exigen 25 días desde PLACSP (10 con anuncio previo o urgencia). P6 (opcional) pasa al subindicador **`plazo_corto_un_dia`**, con peso 0,4.
+- `modificacion_excesiva`: M1 y M2, y de M3 el registro que repite el importe adjudicado y el adjudicado simbólico. La reconstrucción de cadenas por lote no se aplica (hace falta el `ContractID` de cada resultado). M4 y M5 (opcionales) no se aplican.
+- `empresa_reciente`: E1 (con la primera aparición del NIF en los contratos), E2 (con la tabla `nif_bloques`: año de cada prefijo de NIF calibrado con el BORME, la misma aproximación de `revision_subvenciones.md`, solo para constituciones desde 2020), E3 y E4. El peso baja a 0,3 y se añade **`empresa_reciente_sin_concurrencia`** (peso 0,5): sin concurrencia (negociado, una oferta o menor) y con al menos 15.000 € del contrato o de lo adjudicado por el órgano en el primer año (E5 y E6 al revés).
+- `oferta_sin_baja`: O1–O4 y O7 con las columnas nuevas; el peso baja a 0,2. Los dos patrones propuestos son subindicadores: **`oferta_sin_baja_ofertas_encima`** y **`oferta_sin_baja_unica_admitida`** (peso 0,6). O5 y O6 no se aplican.
+
+**Efecto real:**
+
+| Indicador | Antes | Después | Importe antes | Importe después |
+|---|---:|---:|---:|---:|
+| `plazo_corto` | 2.904 | **2.518** | 806 M€ | 548 M€ |
+| `plazo_corto_un_dia` (nuevo, 0,4) | — | 848 | — | 73 M€ |
+| `modificacion_excesiva` | 814 | **96** | 919 M€ | 127 M€ |
+| `empresa_reciente` | 3.985 | **3.855** | 87 M€ | 61 M€ |
+| `empresa_reciente_sin_concurrencia` (nuevo, 0,5) | — | 905 | — | 38 M€ |
+| `oferta_sin_baja` | 5.370 | **2.308** | 2.102 M€ | 583 M€ |
+| `oferta_sin_baja_ofertas_encima` (nuevo, 0,6) | — | 29 | — | 8,8 M€ |
+| `oferta_sin_baja_unica_admitida` (nuevo, 0,6) | — | 58 | — | 8,1 M€ |
+
+`plazo_corto` cambia de composición más que de tamaño: se van los sumarios de suministros, los basados y las fechas erróneas, y entran unas 1.000 obras y concesiones con 15 a 25 días y sumarios de servicios con menos de 10 días hábiles. Las cifras del resto cuadran con la revisión (96 modificaciones frente a las 70 previstas, porque no se reconstruyen las cadenas por lote; 3.855 empresas frente a 3.862; 2.308 ofertas sin baja frente a 2.291).
+
+**Pendiente:** un indicador propio de prórrogas (suma de prórrogas sobre la duración inicial y límite de 5 años del art. 29) y el cálculo de modificaciones por lote.

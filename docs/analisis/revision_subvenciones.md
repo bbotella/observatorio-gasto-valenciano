@@ -407,3 +407,31 @@ AND (concesion_directa AND importe >= 15000 OR importe >= 50000)  -- entidad
 7. **Tipo de convocatoria erróneo.** Hay 30 alertas de directas cuyo título dice «concurrencia competitiva».
 8. **Los programas masivos solo se excluyen a partir de 1.000 concesiones** (`PROGRAMA_MASIVO_MIN`). Las líneas de 20 a 999 concesiones quedan dentro: son el grueso de D6 (50.008 alertas).
 9. **Personas físicas.** `directa_no_nominativa` y `publicacion_tardia` no las excluyen, aunque `beneficiario_recurrente_directa` y `beneficiario_tambien_contratista` sí. Son 25.183 y 12.206 alertas que no se pueden mostrar ni cruzar. Además, en 59 concesiones el nombre del beneficiario es su NIF.
+
+## Integración (diciembre de 2026)
+
+**Almacén** (`warehouse/build.py`, `_SUBVENCIONES_MARCAS_SQL`, y `ingest/bdns.py`):
+- **`nominativa`** se recalcula en las concesiones directas sobre el tipo, el título, la descripción y las bases, sin tildes, con `RE_NOMINATIVA` y `RE_PRESUPUESTO`: pasa de 11.657 a 19.183 concesiones. `ingest/bdns.py` lee también las bases y quita tildes.
+- Columnas nuevas: `prevista_en_ley`, `beneficiario_publico`, `pago_contrato`, `financiero`, `emprende` y `n_beneficiarios_conv` (beneficiarios distintos de la convocatoria).
+- **Pagos de contratos:** las 13 concesiones (130 M€) quedan marcadas con `pago_contrato`; no cuentan en los indicadores y el portal no las suma como subvenciones (19.896 → 19.765 M€).
+
+**Indicadores** (`analysis/indicadores/subvenciones.py` y `empresas.py`):
+- `directa_no_nominativa`: D1–D7. **Cambio respecto a la propuesta:** la línea reglada (D6, T8, R3, C2) es la variante estricta que proponía la advertencia: 50 o más beneficiarios distintos en la convocatoria, no 20 concesiones, para no perder repartos entre pocas entidades elegidas.
+- `beneficiario_recurrente_directa`: R1–R5, por año natural (R4) y por `coalesce(nivel3, nivel2)`. `alertas_concedentes` también agrupa por `coalesce(nivel3, nivel2)`.
+- `publicacion_tardia`: solo directas a personas jurídicas privadas (T1, T2, T3, T5), sin préstamos, nominativas, previstas en ley, líneas, pagos de contratos (T4, T7, T8) ni cargas en bloque (T6).
+- `beneficiario_tambien_contratista`: C1–C4, con contratos de al menos 5.000 € por NIF y administración. Para no agregar tanto a la Generalitat, los contratos de las universidades cuentan como una administración aparte, y se descartan los contratos cuyo adjudicatario es el propio órgano. Una separación más fina (conselleria u organismo) queda pendiente: exige casar los nombres de los órganos de la BDNS y de PLACSP, y uno de los casos destacados (Stadler: subvención de Presidencia y contratos de FGV) cruza organismos.
+- `empresa_reciente_subvencion`: E1–E3 (E1 con la tabla `nif_bloques`). E4 es un umbral de gravedad: no se aplica y el peso baja de 0,4 a 0,3.
+- `entidad_reciente_subvencion`: S1. S2 y S3 no se aplican y el peso baja a 0,3.
+
+**Efecto real:**
+
+| Indicador | Antes | Después | Importe antes | Importe después | Previsto |
+|---|---:|---:|---:|---:|---:|
+| `directa_no_nominativa` | 67.191 | **10.034** | 10.728 M€ | 734 M€ | 8.423 |
+| `beneficiario_recurrente_directa` | 26.552 | **1.502** | 8.499 M€ | 76 M€ | 1.235 |
+| `publicacion_tardia` | 43.898 | **1.432** | 1.398 M€ | 74 M€ | 1.330 |
+| `beneficiario_tambien_contratista` | 6.651 | **1.859** | 6.929 M€ | 368 M€ | 1.809 |
+| `empresa_reciente_subvencion` | 2.710 | **216** | 49 M€ | 20 M€ | 191 (sin E4) |
+| `entidad_reciente_subvencion` | 329 | **188** | 18 M€ | 7 M€ | 188 (sin S2–S3) |
+
+Las alertas de subvenciones bajan de 147.331 a 15.231. Las diferencias con lo previsto se deben sobre todo a la línea reglada estricta.
