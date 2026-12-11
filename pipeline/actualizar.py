@@ -170,6 +170,11 @@ def sindicatura(completo: bool) -> None:
         print("   Sindicatura inaccesible: se usa la copia de data/semillas", flush=True)
         return
     shutil.copy(RAW_DIR / "sindicatura" / "control_intern.csv", SEMILLA_SINDICATURA)
+    # Informes de fiscalización de la contratación (etiquetas a nivel de contrato).
+    _py("ingest.sindicatura_contratacion")
+    incid = RAW_DIR / "sindicatura" / "contratacion" / "incidencias.jsonl"
+    if incid.exists():
+        shutil.copy(incid, SEMILLA_SINDICATURA.parent / "incidencias_contratacion.jsonl")
 
 
 def registros(completo: bool) -> None:
@@ -216,6 +221,7 @@ def construir() -> list[str]:
     for estudio in (
         "analysis.politica",
         "analysis.validacion",
+        "analysis.validacion_contratos",  # contratos revisados por la Sindicatura
         "analysis.verificaciones",  # TED y PLACSP: comprueba las listas de cruces
         "analysis.pagos",  # convocatorias con más pagado que concedido
     ):
