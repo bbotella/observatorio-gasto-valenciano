@@ -65,3 +65,43 @@ def test_patron_titulo():
     assert dana.PATRON_TITULO.search("temporal de viento y lluvias iniciado el 29")
     assert not dana.PATRON_TITULO.search("ayudas a la ciudadanía")
     assert dt.date.fromisoformat(dana.FECHA_DANA).year == 2024
+
+
+def test_contratos_dana_marcas():
+    import duckdb
+
+    from analysis import dana
+
+    con = duckdb.connect()
+    con.execute(
+        """CREATE TABLE contratos_regcon AS SELECT * FROM (VALUES
+          ('c0', 'Org', 'Org — U', 'Obra previa', 'Obras', 'Abierto', '1', 1000.0,
+           DATE '2023-05-01', FALSE),
+          ('c1', 'Org', 'Org — U', 'Emergencia puente', 'Obras', 'Sin informar', '3', 500000.0,
+           DATE '2024-11-15', TRUE),
+          ('c2', 'Org', 'Org — U', 'Emergencia limpieza', 'Servicios', 'Sin informar', '3',
+           200000.0, DATE '2024-11-20', TRUE),
+          ('c3', 'Org', 'Org — U', 'Mal fechado', 'Obras', 'Sin informar', '3', 1000.0,
+           DATE '2024-02-19', TRUE)
+        ) t(id, organo_superior, organo_nombre, objeto, tipo_contrato, procedimiento,
+            tramitacion_code, importe_adjudicacion_sin_iva, fecha_ref, dana)"""
+    )
+    con.execute(
+        """CREATE TABLE adjudicaciones_regcon AS SELECT * FROM (VALUES
+          ('c0', 'VIEJA SA', 'A11111111'), ('c1', 'VIEJA SA', 'A11111111'),
+          ('c2', 'UTE LIMPIEZA DANA', 'U22222222'), ('c3', 'NUEVA SL', 'B33333333')
+        ) t(contrato_id, adjudicatario_nombre, adjudicatario_nif)"""
+    )
+    dana.build_contratos(con)
+    r = {
+        x[0]: x[1:]
+        for x in con.execute(
+            """SELECT id, emergencia, sin_relacion_previa, ute, fecha_incoherente
+               FROM dana_contratos"""
+        ).fetchall()
+    }
+    assert r["c1"] == (True, False, False, False)
+    assert r["c2"] == (True, True, True, False)
+    assert r["c3"] == (True, True, False, True)
+    cuotas = dict(con.execute("SELECT nif, cuota FROM dana_contratistas").fetchall())
+    assert abs(cuotas["A11111111"] - 500000 / 701000) < 1e-9

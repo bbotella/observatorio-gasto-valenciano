@@ -213,6 +213,96 @@ def build(con: duckdb.DuckDBPyConnection, decretos: list[dict]) -> None:
     )
 
 
+def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
+    """``dana_contratos``: contratos de la Generalitat marcados como DANA en el REGCON, con
+    marcas para revisar (no implican irregularidad; la emergencia es legal, LCSP art. 120):
+
+    - ``emergencia``: tramitación de emergencia (sin licitación ni publicidad previa);
+    - ``sin_relacion_previa``: el adjudicatario no tenía ningún contrato con la Generalitat
+      (REGCON) entre 2019 y la DANA (las UTE, marcadas con ``ute``, lo son por definición);
+    - ``empresa_reciente``: sociedad constituida (BORME) menos de un año antes del contrato;
+    - ``reunion_previa``: el adjudicatario, inscrito en REGIA, se reunió con altos cargos de
+      la Generalitat en los 365 días anteriores;
+    - ``fecha_incoherente``: fecha de adjudicación anterior a la DANA (error de origen).
+
+    ``dana_contratistas`` agrega por adjudicatario (solo personas jurídicas)."""
+    pj = (
+        "regexp_matches(coalesce(a.adjudicatario_nif, ''), '^[ABCDEFGHJNPQRSUVW][0-9]{7}[0-9A-J]$')"
+    )
+    tiene = {
+        t
+        for (t,) in con.execute(
+            "SELECT table_name FROM duckdb_tables() UNION ALL SELECT view_name FROM duckdb_views()"
+        ).fetchall()
+    }
+    if "cruce_empresas" in tiene:
+        from analysis.indicadores import empresas
+
+        empresas.registrar_udf(con)
+        con.execute(
+            """CREATE OR REPLACE TEMP TABLE _dana_claves_c AS
+               SELECT nombre, clave_empresa(nombre) AS clave FROM (
+                   SELECT DISTINCT a.adjudicatario_nombre AS nombre
+                   FROM adjudicaciones_regcon a JOIN contratos_regcon r ON r.id = a.contrato_id
+                   WHERE r.dana AND a.adjudicatario_nombre IS NOT NULL)"""
+        )
+        borme = """LEFT JOIN _dana_claves_c k ON k.nombre = c.adjudicatario_nombre
+                   LEFT JOIN cruce_empresas x ON x.clave = k.clave"""
+        constitucion = "x.fecha_constitucion"
+    else:
+        borme, constitucion = "", "NULL::DATE"
+    lobby = (
+        "EXISTS (SELECT 1 FROM lobby_contratos l WHERE l.contrato_id = c.id)"
+        if "lobby_contratos" in tiene
+        else "FALSE"
+    )
+    con.execute(
+        f"""CREATE OR REPLACE TABLE dana_contratos AS
+        WITH c AS (
+            SELECT r.id, r.organo_superior, r.organo_nombre, r.objeto, r.tipo_contrato,
+                   r.procedimiento, r.tramitacion_code = '3' AS emergencia,
+                   r.importe_adjudicacion_sin_iva AS importe, r.fecha_ref AS fecha,
+                   a.adjudicatario_nif, a.adjudicatario_nombre, {pj} AS persona_juridica,
+                   -- Las UTE se constituyen para un contrato: siempre son "nuevas".
+                   coalesce(a.adjudicatario_nif LIKE 'U%', FALSE)
+                     OR regexp_matches(coalesce(a.adjudicatario_nombre, ''),
+                                       '(?i)\bUTE\b|UNI[OÓ]N TEMPORAL') AS ute
+            FROM contratos_regcon r
+            LEFT JOIN adjudicaciones_regcon a ON a.contrato_id = r.id
+            WHERE r.dana),
+        previos AS (
+            SELECT DISTINCT a.adjudicatario_nif AS nif
+            FROM adjudicaciones_regcon a JOIN contratos_regcon r ON r.id = a.contrato_id
+            WHERE NOT r.dana AND r.fecha_ref < DATE '{FECHA_DANA}')
+        SELECT c.*,
+               c.adjudicatario_nif IS NOT NULL
+                 AND c.adjudicatario_nif NOT IN (SELECT nif FROM previos) AS sin_relacion_previa,
+               {constitucion} AS fecha_constitucion,
+               coalesce({constitucion} BETWEEN c.fecha - 365 AND c.fecha, FALSE)
+                 AS empresa_reciente,
+               {lobby} AS reunion_previa,
+               c.fecha < DATE '{FECHA_DANA}' AS fecha_incoherente
+        FROM c {borme}"""
+    )
+    con.execute(
+        """CREATE OR REPLACE TABLE dana_contratistas AS
+           SELECT adjudicatario_nif AS nif, any_value(adjudicatario_nombre) AS nombre,
+                  count(DISTINCT id) AS contratos,
+                  count(DISTINCT id) FILTER (WHERE emergencia) AS emergencias,
+                  sum(importe) AS importe,
+                  sum(importe) / (SELECT sum(importe) FROM dana_contratos) AS cuota,
+                  count(DISTINCT organo_superior) AS organos,
+                  bool_or(ute) AS ute,
+                  bool_or(sin_relacion_previa) AS sin_relacion_previa,
+                  bool_or(empresa_reciente) AS empresa_reciente,
+                  any_value(fecha_constitucion) AS fecha_constitucion,
+                  bool_or(reunion_previa) AS reunion_previa,
+                  min(fecha) AS primer_contrato
+           FROM dana_contratos WHERE persona_juridica
+           GROUP BY 1 ORDER BY importe DESC NULLS LAST"""
+    )
+
+
 def build_pago_superior(con: duckdb.DuckDBPyConnection) -> None:
     """``gva_pago_superior``: convocatorias de GVA Oberta (todas, no solo DANA) en las que
     el importe pagado supera el concedido en más de 100 concesiones. Puede deberse a
@@ -235,6 +325,7 @@ def main() -> None:
     decretos = decretos_dana()
     with connect() as con:
         build(con, decretos)
+        build_contratos(con)
         build_pago_superior(con)
         print(f"decretos DANA: {len(decretos)}")
         print(

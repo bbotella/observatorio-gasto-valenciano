@@ -60,3 +60,15 @@ Explicaciones posibles, en orden de verosimilitud:
 - `municipios_dana` son los 144 municipios que recibieron ayudas municipales DANA según la BDNS. No es el listado oficial de municipios afectados (RDL 7/2024), aunque se aproxima.
 - El cruce con el BORME es por denominación, y solo con claves no ambiguas.
 - GVA Oberta no recoge las ayudas tramitadas por entidades del sector público instrumental que no publican en ella.
+
+## Contratos de la Generalitat por la DANA (`dana_contratos`, `dana_contratistas`)
+
+Son los contratos del REGCON marcados como DANA: 815 contratos por 607 M€, de los que 596 son de tramitación de emergencia (LCSP art. 120: sin licitación ni publicidad previa). A 11 de diciembre de 2026:
+
+- **Concentración:** los tres primeros adjudicatarios se llevan el 27 %. Son PreZero (54,5 M€), Paprec (54,2 M€) y Urbaser (55,3 M€), todos de recogida de residuos y enseres.
+- **Sin contratos previos con la Generalitat** desde 2019: 97 empresas (80,7 M€) más 9 UTE (20,5 M€). Las UTE se constituyen para cada obra y son «nuevas» por definición. Entre las empresas, la mayor es Paprec Servicio Ambiental (54,2 M€).
+- **Constituidas menos de un año antes del contrato** (BORME): 3, todas por importes pequeños; la mayor, IKN Reformas (0,46 M€).
+- **Reunión previa con altos cargos** (REGIA, 365 días antes): 41 contratos. Entre ellos PreZero, CHM, Eiffage, Agricultores de la Vega, Vías y Construcciones, Valoriza y PwC (1,8 M€, sin contratos previos).
+- **Fecha incoherente:** 3 contratos fechados antes de la DANA, errores de tecleo del año en origen.
+
+Ninguna de estas marcas indica irregularidad por sí misma. En una emergencia es lógico acudir a empresas con medios disponibles, y es frecuente que no hubieran contratado antes con la Generalitat. Las marcas sirven para priorizar la revisión de los expedientes de emergencia, que deben justificarse y comunicarse al Consell después (LCSP art. 120.1).

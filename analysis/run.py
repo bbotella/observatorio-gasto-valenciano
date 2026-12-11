@@ -50,6 +50,11 @@ def main() -> None:
         if "regia_grupos" in t:
             lobbies.build(con)
             print("- cruce con el registro de grupos de interés (REGIA)")
+        if "regcon" in t:
+            from analysis import dana
+
+            dana.build_contratos(con)  # después de REGIA: usa lobby_contratos
+            print("- contratos de la DANA")
         print(
             con.sql(
                 """SELECT indicador, count(*) AS n FROM (

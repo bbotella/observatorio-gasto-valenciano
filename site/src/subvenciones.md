@@ -18,13 +18,16 @@ cuánto, por qué vía (concurrencia competitiva o concesión directa), quién c
 </style>
 
 ```js
-import {meur, nf, pct, fecha, num, filas} from "./components/fmt.js";
+import {meur, nf, pct, pct1, fecha, num, filas} from "./components/fmt.js";
 const bdns = filas(await FileAttachment("data/subv_bdns_anual.parquet").parquet());
 const gvaAnual = filas(await FileAttachment("data/subv_gva_anual.parquet").parquet());
 const concedentes = filas(await FileAttachment("data/subv_concedentes.parquet").parquet()).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
 const beneficiarios = filas(await FileAttachment("data/subv_beneficiarios.parquet").parquet()).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
 const programas = filas(await FileAttachment("data/subv_programas.parquet").parquet());
 const dana = filas(await FileAttachment("data/subv_dana.parquet").parquet());
+const danaBenef = filas(await FileAttachment("data/dana_beneficiarios.parquet").parquet());
+const danaContratistas = filas(await FileAttachment("data/dana_contratistas.parquet").parquet());
+const danaContratos = filas(await FileAttachment("data/dana_contratos_resumen.parquet").parquet())[0];
 const gvaConc = filas(await FileAttachment("data/subv_gva_concedentes.parquet").parquet());
 const resumen = await FileAttachment("data/resumen.json").json();
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
@@ -216,6 +219,53 @@ display(Inputs.table(dana.filter((d) => d.anio >= 2024), {
   format: {anio: String, n: num, importe: meur, pagado: meur, cuota_personas_fisicas: (d) => pct.format(d)},
   width: {anio: 50, convocatoria: 400, concedente: 240, n: 90, importe: 85, pagado: 85, cuota_personas_fisicas: 110},
   sort: "importe", reverse: true, rows: 10, select: false
+}));
+```
+
+### Empresas y entidades beneficiarias que conviene revisar
+
+Los decretos de ayudas DANA eximen de estar al corriente con Hacienda y la Seguridad Social (Decreto-ley 11/2024, art. 7) y sustituyen
+la justificación por la acreditación del daño, con controles sobre una muestra del 5 %. Estas marcas sirven para orientar esos controles; **no implican fraude**.
+Solo personas jurídicas.
+
+```js
+const MARCAS = {constituida_tras_dana: "Constituida después de la DANA", fuera_zona: "Fuera de las comarcas afectadas", importe_atipico: "Importe > 5 veces la mediana del programa", multiprograma: "En 4 o más programas", contratista_dana: "También contratista DANA"};
+const marcaSel = view(Inputs.select(new Map([["Cualquier marca", null], ...Object.entries(MARCAS).map(([k, v]) => [v, k])]), {label: "Marca"}));
+```
+
+```js
+const benefF = danaBenef.filter((d) => !marcaSel || d[marcaSel])
+  .map((d) => ({...d, marcas: Object.entries(MARCAS).filter(([k]) => d[k]).map(([, v]) => v).join(" · ")}));
+display(Inputs.table(benefF, {
+  columns: ["nombre", "nif", "programas", "concesiones", "importe", "pagado", "comarcas", "fecha_constitucion", "marcas"],
+  header: {nombre: "Beneficiario", nif: "NIF", programas: "Programas", concesiones: "Concesiones", importe: "Concedido", pagado: "Pagado", comarcas: "Comarca(s)", fecha_constitucion: "Constitución", marcas: "Marcas"},
+  format: {programas: num, concesiones: num, importe: meur, pagado: meur, fecha_constitucion: fecha},
+  width: {nombre: 240, nif: 90, programas: 70, concesiones: 80, importe: 80, pagado: 80, comarcas: 150, fecha_constitucion: 90, marcas: 280},
+  sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
+
+### Contratos de la Generalitat por la DANA
+
+${num(danaContratos.contratos)} contratos (${meur(danaContratos.importe)}), ${num(danaContratos.emergencias)} de ellos por **tramitación de emergencia**
+(${meur(danaContratos.importe_emergencia)}): sin licitación ni publicidad previa, algo que la ley permite ante una catástrofe (LCSP, art. 120).
+Se marcan los adjudicatarios que no habían contratado antes con la Generalitat (desde 2019), las sociedades constituidas menos de un año antes
+y los inscritos en el registro de grupos de interés que se reunieron con altos cargos en el año anterior. Las UTE se crean para cada obra
+y siempre son «nuevas».
+
+```js
+const contratistasT = danaContratistas.map((d) => ({...d, marcas: [
+  d.ute ? "UTE" : null,
+  d.sin_relacion_previa && !d.ute ? "Sin contratos previos con la GVA" : null,
+  d.empresa_reciente ? `Constituida el ${fecha(d.fecha_constitucion)}` : null,
+  d.reunion_previa ? "Reunión previa (REGIA)" : null
+].filter(Boolean).join(" · ")}));
+display(Inputs.table(contratistasT, {
+  columns: ["nombre", "contratos", "emergencias", "importe", "cuota", "organos", "marcas"],
+  header: {nombre: "Adjudicatario", contratos: "Contratos", emergencias: "De emergencia", importe: "Importe", cuota: "% del total DANA", organos: "Órganos", marcas: "Marcas"},
+  format: {importe: meur, cuota: (d) => pct1.format(d)},
+  width: {nombre: 280, contratos: 70, emergencias: 90, importe: 80, cuota: 90, organos: 70, marcas: 320},
+  sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```
 

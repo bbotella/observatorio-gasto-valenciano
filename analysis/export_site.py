@@ -606,6 +606,38 @@ def _exporta_resumen(con, t: set[str]) -> None:
     _json(r, "resumen.json")
 
 
+def _exporta_dana(con, t: set[str]) -> None:
+    """Beneficiarios de ayudas DANA con marcas y contratistas DANA (solo personas jurídicas)."""
+    if "dana_beneficiarios" in t:
+        _parquet(
+            con,
+            f"""SELECT nif, nombre, tipo_beneficiario, programas, concesiones, importe, pagado,
+                       max_veces_mediana, array_to_string(comarcas, ', ') AS comarcas,
+                       fecha_constitucion, constituida_tras_dana, fuera_zona, importe_atipico,
+                       multiprograma, contratista_dana, importe_contratos_dana
+                FROM dana_beneficiarios
+                WHERE {_pj("nif")} AND (constituida_tras_dana OR fuera_zona OR importe_atipico
+                                        OR multiprograma OR contratista_dana)
+                ORDER BY importe DESC""",
+            "dana_beneficiarios.parquet",
+        )
+    if "dana_contratistas" in t:
+        _parquet(
+            con,
+            f"""SELECT * FROM dana_contratistas WHERE {_pj("nif")} ORDER BY importe DESC""",
+            "dana_contratistas.parquet",
+        )
+        _parquet(
+            con,
+            """SELECT count(*) AS contratos, count(*) FILTER (WHERE emergencia) AS emergencias,
+                      sum(importe) AS importe, sum(importe) FILTER (WHERE emergencia)
+                        AS importe_emergencia,
+                      count(*) FILTER (WHERE fecha_incoherente) AS fechas_incoherentes
+               FROM dana_contratos""",
+            "dana_contratos_resumen.parquet",
+        )
+
+
 def _exporta_cruces(con, t: set[str]) -> None:
     """Cruces PLACSP × TED, REGCON × PLACSP y estudio de cambio de gobierno."""
     if "placsp_sara_ted" in t:
@@ -744,6 +776,7 @@ def main() -> None:
         _exporta_normativa(con, t)
         _exporta_resumen(con, t)
         _exporta_cruces(con, t)
+        _exporta_dana(con, t)
 
 
 if __name__ == "__main__":
