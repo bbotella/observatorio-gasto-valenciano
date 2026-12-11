@@ -163,7 +163,14 @@ def build(con: duckdb.DuckDBPyConnection, decretos: list[dict]) -> None:
         from analysis.indicadores import empresas
 
         empresas.registrar_udf(con)
-        borme = f"""LEFT JOIN cruce_empresas x ON x.clave = clave_empresa(b.nombre)
+        con.execute(
+            """CREATE OR REPLACE TEMP TABLE _dana_claves AS
+               SELECT nombre, clave_empresa(nombre) AS clave FROM (
+                   SELECT DISTINCT beneficiario_nombre AS nombre FROM _dana
+                   WHERE NOT persona_fisica AND beneficiario_nombre IS NOT NULL)"""
+        )
+        borme = f"""LEFT JOIN _dana_claves k ON k.nombre = b.nombre
+                    LEFT JOIN cruce_empresas x ON x.clave = k.clave
                     AND x.fecha_constitucion > DATE '{FECHA_DANA}'"""
         constituida = "x.fecha_constitucion"
     else:

@@ -1,4 +1,4 @@
-# Cambio de gobierno municipal en 2023 y reparos de la Intervención
+# Cambio de gobierno municipal en 2023: reparos de la Intervención y contratación
 
 - **Código:** `analysis/politica.py`.
 - **Tablas:** `efecto_cambio_gobierno`, `efecto_cambio_gobierno_eventos` y `control_interno_por_grupo`.
@@ -73,4 +73,36 @@ Con estos datos no hay evidencia de que el cambio de gobierno de 2023 alterara l
 - Los grupos `desde_pp` y `otro_cambio` son pequeños, así que la potencia estadística es baja: un efecto de 5–10 puntos podría pasar inadvertido.
 - El partido es el del inicio de la legislatura; las mociones de censura no se recogen.
 - Los ayuntamientos que dejan de rendir salen de la muestra. Esa no rendición se analizará aparte, cuando se complete el anexo II de 2019–2022.
-- **Siguiente paso:** repetir el análisis con indicadores de contratación (PLACSP), cuando termine la descarga del histórico. Esos indicadores tienen cuantía y más observaciones.
+
+## Ampliación: indicadores de contratación (PLACSP)
+
+Mismo diseño (efectos fijos de ayuntamiento y de año × tramo, control DANA, errores agrupados por ayuntamiento) sobre un panel ayuntamiento × año 2021–2026 construido con los contratos del propio ayuntamiento en PLACSP. Antes de 2021 la cobertura de PLACSP, sobre todo de menores, es mucho menor. Se excluyen los contratos basados en acuerdos marco.
+
+Resultados (proporciones de 0 a 1):
+- `oferta_unica`: licitaciones (no menores) con una sola oferta. Requiere ≥ 3 licitaciones ese año.
+- `negociado`: licitaciones por negociado sin publicidad. Requiere ≥ 3 licitaciones.
+- `peso_menores`: importe adjudicado en contratos menores sobre el total. Requiere ≥ 8 contratos.
+- `fraccionamiento`: menores con alerta de posible fraccionamiento (art. 99 LCSP). Requiere ≥ 5 menores.
+
+**Descriptivo** (media de los ayuntamientos; pre = 2021–2022, post = 2024–2026):
+
+| Grupo | Oferta única pre → post | Negociado pre → post | Peso menores pre → post | Fraccionamiento pre → post |
+|---|---|---|---|---|
+| a_pp | 29,3 % → 38,4 % | 5,3 % → 7,4 % | 35,2 % → 37,7 % | 12,3 % → 14,5 % |
+| desde_pp | 38,2 % → 37,7 % | 3,7 % → 10,2 % | 62,5 % → 55,3 % | 7,0 % → 10,4 % |
+| otro_cambio | 33,2 % → 36,2 % | 4,8 % → 7,1 % | 47,2 % → 36,8 % | 11,6 % → 11,2 % |
+| sin_cambio | 30,4 % → 38,6 % | 4,9 % → 5,6 % | 41,4 % → 43,5 % | 13,0 % → 13,3 % |
+
+**Diferencias en diferencias** (puntos porcentuales respecto a `sin_cambio`; `post_2023` / `sin_2023`):
+
+| | Oferta única | Negociado | Peso menores | Fraccionamiento |
+|---|---|---|---|---|
+| a_pp | −2,2 (p = 0,40) / −2,0 (p = 0,47) | +0,2 (p = 0,89) / +0,0 (p = 0,98) | −2,6 (p = 0,48) / −2,0 (p = 0,61) | +1,3 (p = 0,34) / +2,0 (p = 0,18) |
+| desde_pp | −4,1 (p = 0,59) / −6,0 (p = 0,45) | +2,5 (p = 0,25) / +3,1 (p = 0,28) | −8,5 (p = 0,22) / −5,9 (p = 0,45) | −0,1 (p = 0,97) / +0,2 (p = 0,96) |
+| otro_cambio | −7,3 (p = 0,11) / −7,8 (p = 0,13) | +0,3 (p = 0,85) / +1,0 (p = 0,63) | −10,4 (p = 0,014) / −10,9 (p = 0,021) | −1,9 (p = 0,27) / −2,5 (p = 0,18) |
+
+- **Ningún efecto para los ayuntamientos que pasan al PP.** La subida de la oferta única (del 29 % al 38 %) es general: ocurre igual en los que no cambian de gobierno.
+- La única diferencia significativa es la **bajada del peso de los menores en `otro_cambio`**. Pero el estudio de eventos ya muestra −8 puntos en 2021 y −11 en 2023 respecto a 2022: es en parte una tendencia previa. Además se han hecho 24 contrastes (4 resultados × 3 grupos × 2 especificaciones), así que uno con p ≈ 0,02 es esperable por azar.
+- En el estudio de eventos, `a_pp` tiene +4,6 puntos de fraccionamiento en 2025 (p = 0,008), pero no en 2024 ni en 2026. No es un efecto sostenido; conviene vigilarlo cuando se publiquen más años.
+
+**Conclusión de la ampliación:** los indicadores de contratación confirman lo que mostraban los reparos. No hay un cambio en la forma de contratar asociado al partido que llega al gobierno municipal en 2023. Los indicadores de riesgo sirven para señalar órganos y contratos concretos, no para atribuir patrones a un partido.

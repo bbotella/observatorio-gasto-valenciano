@@ -71,13 +71,18 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "Artículo 22",
         0.4,
         # Misma administración: mismo municipio, misma diputación o la Generalitat.
-        """SELECT DISTINCT s.id, NULL, NULL
+        # Semi-join sobre pares (NIF, administración) distintos: un JOIN directo multiplica
+        # filas (miles de contratos × miles de concesiones del mismo NIF).
+        """WITH contratistas AS (
+               SELECT DISTINCT a.adjudicatario_nif AS nif, c.administracion
+               FROM adjudicaciones a JOIN contratos c ON c.id = a.contrato_id
+               WHERE a.adjudicatario_nif IS NOT NULL)
+           SELECT s.id, NULL, NULL
            FROM subvenciones s
-           JOIN adjudicaciones a ON a.adjudicatario_nif = s.beneficiario_nif
-           JOIN contratos c ON c.id = a.contrato_id
+           SEMI JOIN contratistas k
+             ON k.nif = s.beneficiario_nif AND k.administracion = s.administracion
            WHERE s.concesion_directa AND NOT s.persona_fisica
-             AND NOT coalesce(s.programa_masivo, false)
-             AND c.administracion = s.administracion""",
+             AND NOT coalesce(s.programa_masivo, false)""",
     ),
 ]
 

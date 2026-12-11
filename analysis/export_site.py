@@ -603,6 +603,43 @@ def _exporta_resumen(con, t: set[str]) -> None:
     _json(r, "resumen.json")
 
 
+def _exporta_cruces(con, t: set[str]) -> None:
+    """Cruces PLACSP × TED, REGCON × PLACSP y estudio de cambio de gobierno."""
+    if "placsp_sara_ted" in t:
+        _parquet(con, "SELECT * FROM placsp_sara_ted_resumen", "sara_ted_resumen.parquet")
+        _parquet(
+            con,
+            """SELECT id, organo_nombre, administracion, expediente, objeto, tipo_contrato,
+                      procedimiento, estado, valor_estimado, fecha_publicacion, link
+               FROM placsp_sara_ted WHERE sin_ted ORDER BY valor_estimado DESC""",
+            "sara_sin_ted.parquet",
+        )
+    if "regcon_placsp" in t:
+        _parquet(con, "SELECT * FROM regcon_placsp_resumen", "regcon_placsp_resumen.parquet")
+        # El adjudicatario solo se publica si es persona jurídica.
+        _parquet(
+            con,
+            f"""SELECT registro_id, anio, expediente, organo, unidad, objeto, tipo,
+                       procedimiento, tipo_tramitacion, imp_adjud_sin_iva AS importe,
+                       CASE WHEN {_pj("adjudicatario_nif")} THEN adjudicatario_nombre END
+                         AS adjudicatario,
+                       CASE WHEN {_pj("adjudicatario_nif")} THEN adjudicatario_nif END
+                         AS adjudicatario_nif,
+                       en_placsp, mismo_adjudicatario, dana
+                FROM regcon_placsp
+                WHERE NOT en_placsp OR mismo_adjudicatario = FALSE
+                ORDER BY imp_adjud_sin_iva DESC NULLS LAST""",
+            "regcon_sin_placsp.parquet",
+        )
+    for tabla in (
+        "efecto_cambio_gobierno",
+        "efecto_cambio_gobierno_eventos",
+        "control_interno_por_grupo",
+    ):
+        if tabla in t:
+            _parquet(con, f"SELECT * FROM {tabla}", f"{tabla}.parquet")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     with connect(read_only=True) as con:
@@ -645,14 +682,14 @@ def main() -> None:
             )
             _parquet(
                 con,
-                """SELECT r.contrato_id, r.feed, r.organo_nombre, r.ambito, r.provincia,
+                f"""SELECT r.contrato_id, r.feed, r.organo_nombre, r.ambito, r.provincia,
                           r.objeto, r.tipo_contrato, r.procedimiento,
                           r.importe_adjudicacion_sin_iva AS importe, r.fecha_ref AS fecha,
                           r.periodo, r.puntuacion, array_to_string(r.indicadores, ', ')
                             AS indicadores, r.link,
                           (SELECT string_agg(DISTINCT adjudicatario_nombre, '; ')
-                             FROM adjudicaciones a WHERE a.contrato_id = r.contrato_id)
-                            AS adjudicatarios
+                             FROM adjudicaciones a WHERE a.contrato_id = r.contrato_id
+                               AND {_pj("a.adjudicatario_nif")}) AS adjudicatarios
                    FROM riesgo_contratos r WHERE r.puntuacion > 0
                    ORDER BY r.puntuacion DESC, r.importe_adjudicacion_sin_iva DESC NULLS LAST""",
                 "contratos_alertas.parquet",
@@ -661,13 +698,17 @@ def main() -> None:
             _parquet(con, "SELECT * FROM cambios_organos_gva", "cambios_organos_gva.parquet")
             _parquet(
                 con,
-                "SELECT * FROM proveedores_emergentes_gva",
+                f"SELECT * FROM proveedores_emergentes_gva WHERE {_pj('nif')}",
                 "proveedores_emergentes_gva.parquet",
             )
             _parquet(con, "SELECT * FROM serie_mensual_gva", "serie_mensual_gva.parquet")
         if "cambios_organos" in t:
             _parquet(con, "SELECT * FROM cambios_organos", "cambios_organos.parquet")
-            _parquet(con, "SELECT * FROM proveedores_emergentes", "proveedores_emergentes.parquet")
+            _parquet(
+                con,
+                f"SELECT * FROM proveedores_emergentes WHERE {_pj('nif')}",
+                "proveedores_emergentes.parquet",
+            )
             _parquet(con, "SELECT * FROM serie_mensual", "serie_mensual.parquet")
         if "alertas_concedentes" in t:
             _parquet(con, "SELECT * FROM alertas_concedentes", "concedentes.parquet")
@@ -697,6 +738,7 @@ def main() -> None:
         _exporta_contexto(con, t)
         _exporta_normativa(con, t)
         _exporta_resumen(con, t)
+        _exporta_cruces(con, t)
 
 
 if __name__ == "__main__":

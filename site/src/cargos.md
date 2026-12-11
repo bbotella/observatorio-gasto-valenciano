@@ -30,6 +30,7 @@ const regia = filas(await FileAttachment("data/regia_anual.parquet").parquet());
 const regiaCargos = filas(await FileAttachment("data/regia_cargos.parquet").parquet());
 const lobby = filas(await FileAttachment("data/lobby_resumen.parquet").parquet());
 const resumen = await FileAttachment("data/resumen.json").json();
+const efecto = filas(await FileAttachment("data/efecto_cambio_gobierno.parquet").parquet());
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const FAMILIAS = ["PP", "PSOE/PSPV", "Compromís", "EUPV/Podem", "Cs", "Vox", "Otros/locales"];
 ```
@@ -162,6 +163,44 @@ display(Inputs.table(busquedaMun, {
 «OTROS» agrupa listas locales e independientes. En los municipios de menos de 250 habitantes (listas abiertas) el reparto de concejales es aproximado.
 
 </div>
+
+## ¿Cambió la gestión municipal tras las elecciones de 2023?
+
+Se compara la evolución de los ayuntamientos donde cambió el partido de la alcaldía con la de los que no cambiaron (diferencias en diferencias),
+con efectos fijos de ayuntamiento y de año por tramo de población, y control de los municipios afectados por la DANA.
+Cada punto es la variación adicional, en puntos porcentuales, respecto a los ayuntamientos sin cambio; la barra es el intervalo de confianza del 95 %.
+**Si la barra cruza el cero, la diferencia no es estadísticamente distinguible del azar.**
+
+```js
+const RES = {aco: "Acuerdos contrarios a reparos", ofp: "Omisión de fiscalización previa", oferta_unica: "Licitaciones con oferta única", negociado: "Negociado sin publicidad", peso_menores: "Peso de los contratos menores", fraccionamiento: "Menores con posible fraccionamiento"};
+const GRP = {post_a_pp: "Pasa a gobernar el PP", post_desde_pp: "El PP pierde la alcaldía", post_otro_cambio: "Otro cambio de partido"};
+const efectos = efecto.filter((d) => d.especificacion === "post_2023" && GRP[d.termino])
+  .map((d) => ({...d, res: RES[d.resultado], grupo: GRP[d.termino], lo: d.coef - 1.96 * d.ee, hi: d.coef + 1.96 * d.ee}));
+```
+
+<div class="card viz-root">
+
+```js
+display(resize((width) => Plot.plot({
+  width, height: 520, marginLeft: 180, marginRight: 20,
+  x: {label: "Diferencia respecto a ayuntamientos sin cambio (puntos porcentuales)", grid: true, tickFormat: (d) => `${d > 0 ? "+" : ""}${Math.round(d * 100)}`},
+  y: {label: null, domain: Object.values(GRP)},
+  fy: {label: null, domain: Object.values(RES), padding: 0.25},
+  marks: [
+    Plot.ruleX([0], {stroke: "var(--rule)"}),
+    Plot.ruleY(efectos, {fy: "res", y: "grupo", x1: "lo", x2: "hi", stroke: "var(--series-1)", strokeWidth: 2}),
+    Plot.dot(efectos, {fy: "res", y: "grupo", x: "coef", fill: "var(--series-1)", stroke: "var(--theme-background)", strokeWidth: 2, r: 5}),
+    Plot.tip(efectos, Plot.pointer({fy: "res", y: "grupo", x: "coef", title: (d) => `${d.res}\n${d.grupo}: ${d.coef > 0 ? "+" : ""}${(d.coef * 100).toFixed(1)} puntos\nIC 95 %: ${(d.lo * 100).toFixed(1)} a ${(d.hi * 100).toFixed(1)} · p = ${d.p_valor.toFixed(2)}\n${num(d.n_ayuntamientos)} ayuntamientos`}))
+  ]
+})));
+```
+
+</div>
+
+- **Reparos** (Sindicatura de Comptes, 2019–2024): si el ayuntamiento comunicó acuerdos contrarios a reparos u omisiones de fiscalización ese año.
+- **Contratación** (PLACSP, 2021–2026): proporciones calculadas con los contratos del propio ayuntamiento.
+- **Resultado:** ningún efecto significativo para los ayuntamientos que pasan a gobernar el PP. La única diferencia significativa (menos peso de los menores en «otro cambio») ya se veía antes de 2023 y, con 12 comparaciones, una así es esperable por azar.
+- El partido es el del inicio de la legislatura, así que no se recogen las mociones de censura. Detalle en <code>docs/analisis/cambio_gobierno.md</code>.
 
 ## Grupos de interés (REGIA)
 

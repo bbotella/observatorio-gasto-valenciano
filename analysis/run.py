@@ -42,6 +42,11 @@ def main() -> None:
             dana.build(con, dana.decretos_dana())
             dana.build_pago_superior(con)
             print("- ayudas de la DANA")
+        if "contratos" in t and ("ted" in t or "regcon" in t):
+            from analysis import cruces_contratos
+
+            cruces_contratos.build(con)
+            print("- cruces PLACSP × TED y REGCON × PLACSP")
         if "regia_grupos" in t:
             lobbies.build(con)
             print("- cruce con el registro de grupos de interés (REGIA)")

@@ -24,6 +24,10 @@ const adjudicatarios = filas(await FileAttachment("data/contratos_adjudicatarios
 const grandes = filas(await FileAttachment("data/contratos_grandes.parquet").parquet());
 const ted = filas(await FileAttachment("data/ted_anual.parquet").parquet());
 const resumen = await FileAttachment("data/resumen.json").json();
+const saraResumen = filas(await FileAttachment("data/sara_ted_resumen.parquet").parquet());
+const saraSinTed = filas(await FileAttachment("data/sara_sin_ted.parquet").parquet());
+const regconResumen = filas(await FileAttachment("data/regcon_placsp_resumen.parquet").parquet());
+const regconSin = filas(await FileAttachment("data/regcon_sin_placsp.parquet").parquet());
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const AMBITO = {autonomica: "Generalitat y sector público autonómico", local: "Entidades locales", estatal_en_cv: "Órganos estatales en la CV"};
 const PROCS = ["Abierto", "Abierto simplificado", "Restringido", "Negociado sin publicidad", "Derivado de acuerdo marco", "Contrato menor", "Otros", "Sin informar"];
@@ -32,8 +36,8 @@ const PROCS = ["Abierto", "Abierto simplificado", "Restringido", "Negociado sin 
 <div class="note" label="Fuentes y cobertura">
 <strong>Registro Oficial de Contratos de la Generalitat</strong> (dadesobertes.gva.es): contratos de la Generalitat y su sector público,
 incluidos los menores, del ${fecha(resumen.regcon?.desde)} al ${fecha(resumen.regcon?.hasta)} (${num(resumen.regcon?.n)} contratos). Es completo.
-<strong>Plataforma de Contratación del Sector Público (PLACSP)</strong>: todas las administraciones con sede en la CV (también ayuntamientos y diputaciones);
-<strong>la descarga del histórico está en curso</strong> y hoy solo hay ${num(resumen.placsp?.n)} contratos, casi todos de 2026, así que sus series anuales todavía no son comparables.
+<strong>Plataforma de Contratación del Sector Público (PLACSP)</strong>: todas las administraciones con sede en la CV (también ayuntamientos y diputaciones),
+${num(resumen.placsp?.n)} contratos del ${fecha(resumen.placsp?.desde)} al ${fecha(resumen.placsp?.hasta)}. Hasta 2021 muchas entidades locales no publicaban aún sus contratos menores en PLACSP, así que el crecimiento de 2019–2021 es en parte de cobertura.
 <strong>TED</strong> (Diario Oficial de la UE): anuncios de contratos por encima de los umbrales europeos, ${fecha(resumen.ted?.desde)}–${fecha(resumen.ted?.hasta)}.
 Importes de adjudicación sin IVA.
 </div>
@@ -41,7 +45,7 @@ Importes de adjudicación sin IVA.
 ```js
 const fuente = view(Inputs.radio(new Map([
   ["Registro de la Generalitat (2019 – hoy, completo)", "gva"],
-  ["PLACSP: todas las administraciones (histórico en carga)", "placsp"]
+  ["PLACSP: todas las administraciones (2019 – hoy)", "placsp"]
 ]), {label: "Fuente", value: "gva"}));
 ```
 
@@ -232,6 +236,84 @@ display(resize((width) => Plot.plot({
 Una sola oferta en un procedimiento abierto es un indicador clásico de baja competencia (Comisión Europea, *Single Market Scoreboard*). No implica irregularidad.
 
 </div>
+</div>
+
+## Cruces entre fuentes
+
+Tres fuentes describen los mismos contratos: comparándolas aparecen contratos que deberían estar publicados en una y no lo están.
+Son **listas para comprobar**: un expediente escrito de forma distinta en cada fuente o un anuncio con la región mal declarada producen el mismo resultado que una omisión real.
+Metodología completa en <code>docs/analisis/cruces_contratos.md</code>.
+
+```js
+const ADMIN = {GVA: "Generalitat y sector público", DIP03: "Diputación de Alicante", DIP12: "Diputación de Castellón", DIP46: "Diputación de Valencia", ayuntamientos: "Ayuntamientos", otros: "Otros"};
+const saraTabla = d3.rollups(saraResumen, (v) => ({sara: d3.sum(v, (d) => d.sara), sin: d3.sum(v, (d) => d.sin_ted), valor: d3.sum(v, (d) => d.valor_sin_ted ?? 0)}), (d) => d.administracion)
+  .map(([a, v]) => ({administracion: ADMIN[a] ?? a, ...v, cuota: v.sin / v.sara})).sort((a, b) => b.sara - a.sara);
+const regconAnual = d3.rollups(regconResumen, (v) => ({n: d3.sum(v, (d) => d.contratos), sin: d3.sum(v, (d) => d.sin_placsp), importe: d3.sum(v, (d) => d.importe_sin_placsp ?? 0)}), (d) => d.anio)
+  .map(([anio, v]) => ({anio, ...v, cuota: v.sin / v.n})).sort((a, b) => a.anio - b.anio);
+```
+
+<div class="card">
+
+### Contratos armonizados sin anuncio en el Diario Oficial de la UE (2024 – hoy)
+
+Los contratos sujetos a regulación armonizada (SARA) deben anunciarse en el DOUE (art. 135 LCSP). Se buscan en TED las licitaciones de PLACSP marcadas como SARA,
+excluidos los contratos basados en acuerdos marco, las prórrogas y los negociados sin publicidad.
+
+```js
+display(Inputs.table(saraTabla, {
+  columns: ["administracion", "sara", "sin", "cuota", "valor"],
+  header: {administracion: "Administración", sara: "Contratos SARA", sin: "Sin anuncio encontrado", cuota: "%", valor: "Valor estimado sin anuncio"},
+  format: {sara: num, sin: num, cuota: (d) => pct.format(d), valor: meur},
+  select: false, rows: 8
+}));
+const busquedaS = view(Inputs.search(saraSinTed, {placeholder: "Buscar por órgano, objeto o expediente…", columns: ["organo_nombre", "objeto", "expediente"]}));
+```
+
+```js
+display(Inputs.table(busquedaS, {
+  columns: ["fecha_publicacion", "organo_nombre", "expediente", "objeto", "procedimiento", "valor_estimado", "link"],
+  header: {fecha_publicacion: "Publicación", organo_nombre: "Órgano", expediente: "Expediente", objeto: "Objeto", procedimiento: "Procedimiento", valor_estimado: "Valor estimado", link: "Ficha"},
+  format: {fecha_publicacion: fecha, valor_estimado: meur, link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"},
+  width: {fecha_publicacion: 90, organo_nombre: 220, expediente: 150, objeto: 320, procedimiento: 110, valor_estimado: 90, link: 80},
+  sort: "valor_estimado", reverse: true, rows: 12, select: false
+}));
+```
+
+</div>
+
+<div class="card">
+
+### Contratos del Registro de la Generalitat que no aparecen en PLACSP
+
+Contratos no menores inscritos en el Registro Oficial de Contratos de la Generalitat cuyo expediente no se encuentra en PLACSP, donde está el perfil de contratante (art. 63 LCSP).
+También se listan los que sí aparecen pero con un adjudicatario distinto (a menudo UTE o cambios de NIF).
+
+```js
+display(Inputs.table(regconAnual, {
+  columns: ["anio", "n", "sin", "cuota", "importe"],
+  header: {anio: "Año", n: "Contratos no menores", sin: "Sin PLACSP", cuota: "%", importe: "Importe sin PLACSP"},
+  format: {anio: (d) => String(d), n: num, sin: num, cuota: (d) => pct.format(d), importe: meur},
+  select: false, rows: 10
+}));
+const soloSin = view(Inputs.toggle({label: "Solo los que no aparecen en PLACSP", value: true}));
+```
+
+```js
+const busquedaR = view(Inputs.search(regconSin.filter((d) => !soloSin || !d.en_placsp), {placeholder: "Buscar por órgano, objeto o adjudicatario…", columns: ["organo", "unidad", "objeto", "adjudicatario", "expediente"]}));
+```
+
+```js
+display(Inputs.table(busquedaR, {
+  columns: ["anio", "organo", "expediente", "objeto", "procedimiento", "adjudicatario", "importe", "en_placsp"],
+  header: {anio: "Año", organo: "Órgano", expediente: "Expediente", objeto: "Objeto", procedimiento: "Procedimiento", adjudicatario: "Adjudicatario", importe: "Importe", en_placsp: "En PLACSP"},
+  format: {anio: (d) => String(d), importe: meur, adjudicatario: (d) => d ?? "—", en_placsp: (d) => d ? "Sí (otro adjudicatario)" : "No"},
+  width: {anio: 50, organo: 200, expediente: 150, objeto: 300, procedimiento: 120, adjudicatario: 180, importe: 80, en_placsp: 110},
+  sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
+
+<p class="muted">Solo se muestra el nombre del adjudicatario cuando es una persona jurídica.</p>
+
 </div>
 
 Ver también: [Indicadores de riesgo](./indicadores) (alertas por contrato y por órgano) · [Antes y después de julio de 2023](./comparacion).

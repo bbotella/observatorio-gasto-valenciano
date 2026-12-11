@@ -34,21 +34,28 @@ from warehouse.build import connect
 
 GRUPOS = ("a_pp", "desde_pp", "otro_cambio")
 RESULTADOS = ("aco", "ofp")
+# Indicadores de contratación por ayuntamiento y año (PLACSP). Panel 2021-2026: antes de
+# 2021 la cobertura de PLACSP, sobre todo de menores, es mucho menor.
+RESULTADOS_CONTRATOS = ("oferta_unica", "negociado", "peso_menores", "fraccionamiento")
+MIN_LICITACIONES = 3
+MIN_MENORES = 5
+
+
+_SQL_GRUPOS = """
+    SELECT g23.cod_ine AS codigo_ine,
+           CASE WHEN NOT coalesce(g23.cambio_partido, FALSE) THEN 'sin_cambio'
+                WHEN g23.familia_gobernante = 'PP' THEN 'a_pp'
+                WHEN g19.familia_gobernante = 'PP' THEN 'desde_pp'
+                ELSE 'otro_cambio' END AS grupo
+    FROM gobierno_municipal g23
+    JOIN gobierno_municipal g19 ON g19.cod_ine = g23.cod_ine AND g19.legislatura = 2019
+    WHERE g23.legislatura = 2023"""
 
 
 def panel(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     return con.execute(
-        """
-        WITH g AS (
-            SELECT g23.cod_ine AS codigo_ine,
-                   CASE WHEN NOT coalesce(g23.cambio_partido, FALSE) THEN 'sin_cambio'
-                        WHEN g23.familia_gobernante = 'PP' THEN 'a_pp'
-                        WHEN g19.familia_gobernante = 'PP' THEN 'desde_pp'
-                        ELSE 'otro_cambio' END AS grupo
-            FROM gobierno_municipal g23
-            JOIN gobierno_municipal g19 ON g19.cod_ine = g23.cod_ine
-                                       AND g19.legislatura = 2019
-            WHERE g23.legislatura = 2023),
+        f"""
+        WITH g AS ({_SQL_GRUPOS}),
         tramo AS (
             SELECT codigo_ine, any_value(tramo) AS tramo
             FROM metricas_presupuesto WHERE anio = 2022 AND codigo_ine IS NOT NULL
@@ -62,6 +69,62 @@ def panel(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
         LEFT JOIN municipios_dana d USING (codigo_ine)
         WHERE c.tipo_entidad = 'ayuntamiento' AND c.rinde
           AND c.ejercicio BETWEEN 2019 AND 2024
+        """
+    ).df()
+
+
+def panel_contratos(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Ayuntamiento × año con tasas de contratación (NaN si hay pocos contratos):
+
+    - ``oferta_unica``: licitaciones (no menores) con una sola oferta;
+    - ``negociado``: licitaciones por negociado sin publicidad;
+    - ``peso_menores``: importe adjudicado en menores sobre el total;
+    - ``fraccionamiento``: menores con alerta de posible fraccionamiento (art. 99).
+    """
+    return con.execute(
+        f"""
+        WITH g AS ({_SQL_GRUPOS}),
+        tramo AS (
+            SELECT codigo_ine, any_value(tramo) AS tramo
+            FROM metricas_presupuesto WHERE anio = 2022 AND codigo_ine IS NOT NULL
+            GROUP BY 1),
+        fr AS (SELECT DISTINCT contrato_id FROM alertas_contratos
+               WHERE indicador = 'fraccionamiento'),
+        c AS (
+            SELECT c.codigo_ine, year(c.fecha_ref) AS ejercicio,
+                   c.feed = 'menores' AS menor,
+                   c.n_ofertas_max, c.procedimiento,
+                   coalesce(c.importe_adjudicacion_sin_iva, 0) AS importe,
+                   fr.contrato_id IS NOT NULL AS fracc
+            FROM contratos c LEFT JOIN fr ON fr.contrato_id = c.id
+            WHERE c.administracion = c.codigo_ine
+              AND year(c.fecha_ref) BETWEEN 2021 AND 2026
+              AND c.procedimiento IS DISTINCT FROM 'Derivado de acuerdo marco'),
+        a AS (
+            SELECT codigo_ine, ejercicio,
+                   count(*) FILTER (WHERE NOT menor) AS licitaciones,
+                   count(*) FILTER (WHERE menor) AS menores,
+                   avg((n_ofertas_max = 1)::INT) FILTER (WHERE NOT menor
+                       AND n_ofertas_max IS NOT NULL) AS oferta_unica,
+                   avg((procedimiento = 'Negociado sin publicidad')::INT)
+                       FILTER (WHERE NOT menor) AS negociado,
+                   sum(importe) FILTER (WHERE menor) / nullif(sum(importe), 0) AS peso_menores,
+                   avg(fracc::INT) FILTER (WHERE menor) AS fraccionamiento
+            FROM c GROUP BY 1, 2)
+        SELECT a.codigo_ine, a.ejercicio, a.licitaciones, a.menores,
+               CASE WHEN a.licitaciones >= {MIN_LICITACIONES} THEN a.oferta_unica END
+                 AS oferta_unica,
+               CASE WHEN a.licitaciones >= {MIN_LICITACIONES} THEN a.negociado END
+                 AS negociado,
+               CASE WHEN a.licitaciones + a.menores >= {MIN_LICITACIONES + MIN_MENORES}
+                    THEN a.peso_menores END AS peso_menores,
+               CASE WHEN a.menores >= {MIN_MENORES} THEN a.fraccionamiento END
+                 AS fraccionamiento,
+               g.grupo, coalesce(t.tramo, 'desconocido') AS tramo,
+               (d.codigo_ine IS NOT NULL)::INT AS dana
+        FROM a JOIN g USING (codigo_ine)
+        LEFT JOIN tramo t USING (codigo_ine)
+        LEFT JOIN municipios_dana d USING (codigo_ine)
         """
     ).df()
 
@@ -87,7 +150,7 @@ def _ajustar(d: pd.DataFrame, y: str, terminos: list[str]):
 
 
 def _did(df: pd.DataFrame, y: str, post_desde: int) -> pd.DataFrame:
-    d = df.reset_index(drop=True).copy()
+    d = df.dropna(subset=[y]).reset_index(drop=True).copy()
     d["post"] = (d["ejercicio"] >= post_desde).astype(int)
     d["dana_post"] = d["dana"] * (d["ejercicio"] >= 2024).astype(int)
     terminos = []
@@ -113,7 +176,7 @@ def _did(df: pd.DataFrame, y: str, post_desde: int) -> pd.DataFrame:
 
 
 def _eventos(df: pd.DataFrame, y: str) -> pd.DataFrame:
-    d = df.reset_index(drop=True).copy()
+    d = df.dropna(subset=[y]).reset_index(drop=True).copy()
     terminos = []
     for g in GRUPOS:
         for a in sorted(d["ejercicio"].unique()):
@@ -138,25 +201,50 @@ def _eventos(df: pd.DataFrame, y: str) -> pd.DataFrame:
     )
 
 
-def calcular(con: duckdb.DuckDBPyConnection) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    df = panel(con)
+def _estimar(df: pd.DataFrame, resultados: tuple[str, ...], fuente: str):
     res = []
-    for y in RESULTADOS:
+    for y in resultados:
         a = _did(df, y, 2023)
         a.insert(0, "especificacion", "post_2023")
         b = _did(df[df["ejercicio"] != 2023], y, 2024)
         b.insert(0, "especificacion", "sin_2023")
         res += [a, b]
-    eventos = pd.concat([_eventos(df, y) for y in RESULTADOS], ignore_index=True)
+    did = pd.concat(res, ignore_index=True)
+    eventos = pd.concat([_eventos(df, y) for y in resultados], ignore_index=True)
+    did.insert(0, "fuente", fuente)
+    eventos.insert(0, "fuente", fuente)
+    return did, eventos
+
+
+def calcular(con: duckdb.DuckDBPyConnection) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    df = panel(con)
+    did, eventos = _estimar(df, RESULTADOS, "sindicatura")
+    dc = panel_contratos(con)
+    did_c, eventos_c = _estimar(dc, RESULTADOS_CONTRATOS, "placsp")
     descriptivo = (
-        df.assign(
-            periodo=lambda x: x["ejercicio"].map(lambda a: "2019-2022" if a < 2023 else "2023-2024")
-        )
+        df.assign(periodo=lambda x: x["ejercicio"].map(lambda a: "pre" if a < 2023 else "post"))
         .groupby(["grupo", "periodo"])
         .agg(n_ayuntamientos=("codigo_ine", "nunique"), aco=("aco", "mean"), ofp=("ofp", "mean"))
         .reset_index()
     )
-    return pd.concat(res, ignore_index=True), eventos, descriptivo
+    desc_c = (
+        dc[dc["ejercicio"] != 2023]
+        .assign(periodo=lambda x: x["ejercicio"].map(lambda a: "pre" if a < 2023 else "post"))
+        .groupby(["grupo", "periodo"])
+        .agg(
+            n_ayuntamientos=("codigo_ine", "nunique"),
+            **{y: (y, "mean") for y in RESULTADOS_CONTRATOS},
+        )
+        .reset_index()
+    )
+    descriptivo = descriptivo.merge(
+        desc_c, on=["grupo", "periodo"], how="outer", suffixes=("", "_contratos")
+    )
+    return (
+        pd.concat([did, did_c], ignore_index=True),
+        pd.concat([eventos, eventos_c], ignore_index=True),
+        descriptivo,
+    )
 
 
 def main() -> None:

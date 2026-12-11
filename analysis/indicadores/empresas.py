@@ -25,8 +25,35 @@ def registrar_udf(con: duckdb.DuckDBPyConnection) -> None:
         )
 
 
+def build_claves(con: duckdb.DuckDBPyConnection) -> None:
+    """``claves_nombres``: denominación -> clave normalizada, calculada una sola vez por
+    nombre distinto. La UDF de Python dentro de una condición de JOIN impide a DuckDB
+    usar un hash join (se vuelve cuadrático con cientos de miles de contratos)."""
+    registrar_udf(con)
+    partes = []
+    if _tiene(con, "adjudicaciones"):
+        partes.append(
+            "SELECT adjudicatario_nombre AS nombre FROM adjudicaciones "
+            "WHERE adjudicatario_nombre IS NOT NULL"
+        )
+    if _tiene(con, "subvenciones"):
+        partes.append(
+            "SELECT beneficiario_nombre AS nombre FROM subvenciones "
+            "WHERE NOT persona_fisica AND beneficiario_nombre IS NOT NULL"
+        )
+    if not partes:
+        con.execute("CREATE OR REPLACE TABLE claves_nombres (nombre VARCHAR, clave VARCHAR)")
+        return
+    con.execute(
+        f"""CREATE OR REPLACE TABLE claves_nombres AS
+            SELECT nombre, clave_empresa(nombre) AS clave
+            FROM ({" UNION ".join(partes)})"""
+    )
+
+
 def build(con: duckdb.DuckDBPyConnection) -> None:
     registrar_udf(con)
+    build_claves(con)
     if _tiene(con, "entidades_sociales"):
         build_sociales(con)
     if not _tiene(con, "empresas_alias"):
@@ -80,8 +107,9 @@ def sql_sociales_subvenciones() -> str:
                                     AND x.fecha_inscripcion + {DIAS_EMPRESA_RECIENTE}
         UNION
         SELECT s.id, s.fecha_concesion - x.fecha_inscripcion, {DIAS_EMPRESA_RECIENTE}
-        FROM subvenciones s JOIN cruce_sociales x
-          ON x.clave = clave_empresa(s.beneficiario_nombre)
+        FROM subvenciones s
+        JOIN claves_nombres k ON k.nombre = s.beneficiario_nombre
+        JOIN cruce_sociales x ON x.clave = k.clave
         WHERE NOT s.persona_fisica AND s.beneficiario_nif LIKE 'G%'
           AND s.fecha_concesion BETWEEN x.fecha_inscripcion
                                     AND x.fecha_inscripcion + {DIAS_EMPRESA_RECIENTE}"""
@@ -92,7 +120,8 @@ def sql_contratos() -> str:
         SELECT DISTINCT c.id, c.fecha_ref - x.fecha_constitucion, {DIAS_EMPRESA_RECIENTE}
         FROM contratos c
         JOIN adjudicaciones a ON a.contrato_id = c.id
-        JOIN cruce_empresas x ON x.clave = clave_empresa(a.adjudicatario_nombre)
+        JOIN claves_nombres k ON k.nombre = a.adjudicatario_nombre
+        JOIN cruce_empresas x ON x.clave = k.clave
         WHERE x.fecha_constitucion IS NOT NULL
           AND c.fecha_ref BETWEEN x.fecha_constitucion
                               AND x.fecha_constitucion + {DIAS_EMPRESA_RECIENTE}"""
@@ -102,7 +131,8 @@ def sql_subvenciones() -> str:
     return f"""
         SELECT DISTINCT s.id, s.fecha_concesion - x.fecha_constitucion, {DIAS_EMPRESA_RECIENTE}
         FROM subvenciones s
-        JOIN cruce_empresas x ON x.clave = clave_empresa(s.beneficiario_nombre)
+        JOIN claves_nombres k ON k.nombre = s.beneficiario_nombre
+        JOIN cruce_empresas x ON x.clave = k.clave
         WHERE NOT s.persona_fisica AND x.fecha_constitucion IS NOT NULL
           AND s.fecha_concesion BETWEEN x.fecha_constitucion
                                     AND x.fecha_constitucion + {DIAS_EMPRESA_RECIENTE}"""
