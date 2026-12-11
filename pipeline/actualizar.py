@@ -207,12 +207,18 @@ FUENTES = {**SEMANALES, **MENSUALES, **SOLO_COMPLETO}
 
 
 def construir() -> list[str]:
-    """Almacén, indicadores y exportación. Los estudios (cambio de gobierno, validación)
-    dependen de fuentes que pueden faltar: si fallan, se exporta igualmente."""
+    """Almacén, indicadores y exportación. Los estudios (cambio de gobierno, validación,
+    verificaciones, pagos) dependen de fuentes o servicios que pueden fallar: si fallan, se
+    exporta igualmente."""
     _py("warehouse.build")
     _py("analysis.run")
     fallos = []
-    for estudio in ("analysis.politica", "analysis.validacion"):
+    for estudio in (
+        "analysis.politica",
+        "analysis.validacion",
+        "analysis.verificaciones",  # TED y PLACSP: comprueba las listas de cruces
+        "analysis.pagos",  # convocatorias con más pagado que concedido
+    ):
         try:
             _py(estudio)
         except subprocess.CalledProcessError:

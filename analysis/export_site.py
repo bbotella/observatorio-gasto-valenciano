@@ -621,6 +621,15 @@ def _exporta_dana(con, t: set[str]) -> None:
                 ORDER BY importe DESC""",
             "dana_beneficiarios.parquet",
         )
+    if "gva_pago_superior_diagnostico" in t:
+        _parquet(
+            con,
+            """SELECT cod_bdns, convocatoria, concedente, concesiones, con_exceso, importe,
+                      pagado, exceso, patron, ratio_mas_frecuente, dotacion_decreto,
+                      importe_unitario_decreto, supera_dotacion, diagnostico
+               FROM gva_pago_superior_diagnostico ORDER BY exceso DESC""",
+            "pago_superior.parquet",
+        )
     if "dana_contratistas" in t:
         _parquet(
             con,
@@ -642,16 +651,23 @@ def _exporta_cruces(con, t: set[str]) -> None:
     """Cruces PLACSP × TED, REGCON × PLACSP y estudio de cambio de gobierno."""
     if "placsp_sara_ted" in t:
         _parquet(con, "SELECT * FROM placsp_sara_ted_resumen", "sara_ted_resumen.parquet")
+        verif = "verificacion_sara_ted" in t
         _parquet(
             con,
-            """SELECT id, organo_nombre, administracion, expediente, objeto, tipo_contrato,
-                      procedimiento, estado, valor_estimado, fecha_publicacion, link
-               FROM placsp_sara_ted WHERE sin_ted ORDER BY valor_estimado DESC""",
+            f"""SELECT p.id, p.organo_nombre, p.administracion, p.expediente, p.objeto,
+                       p.tipo_contrato, p.procedimiento, p.estado, p.valor_estimado,
+                       p.fecha_publicacion, p.link,
+                       {"v.estado" if verif else "NULL"} AS verificacion,
+                       {"v.publicacion" if verif else "NULL"} AS ted_encontrado
+                FROM placsp_sara_ted p
+                {"LEFT JOIN verificacion_sara_ted v USING (id)" if verif else ""}
+                WHERE p.sin_ted ORDER BY p.valor_estimado DESC""",
             "sara_sin_ted.parquet",
         )
     if "regcon_placsp" in t:
         _parquet(con, "SELECT * FROM regcon_placsp_resumen", "regcon_placsp_resumen.parquet")
         # El adjudicatario solo se publica si es persona jurídica.
+        verif_r = "verificacion_regcon_placsp" in t
         _parquet(
             con,
             f"""SELECT registro_id, anio, expediente, organo, unidad, objeto, tipo,
@@ -660,8 +676,11 @@ def _exporta_cruces(con, t: set[str]) -> None:
                          AS adjudicatario,
                        CASE WHEN {_pj("adjudicatario_nif")} THEN adjudicatario_nif END
                          AS adjudicatario_nif,
-                       en_placsp, mismo_adjudicatario, dana
-                FROM regcon_placsp
+                       en_placsp, mismo_adjudicatario, dana,
+                       {"v.estado" if verif_r else "NULL"} AS verificacion,
+                       {"v.metodo" if verif_r else "NULL"} AS verificacion_metodo
+                FROM regcon_placsp r
+                {"LEFT JOIN verificacion_regcon_placsp v USING (registro_id)" if verif_r else ""}
                 WHERE NOT en_placsp OR mismo_adjudicatario = FALSE
                 ORDER BY imp_adjud_sin_iva DESC NULLS LAST""",
             "regcon_sin_placsp.parquet",
@@ -672,6 +691,7 @@ def _exporta_cruces(con, t: set[str]) -> None:
         "efecto_cambio_gobierno",
         "efecto_cambio_gobierno_eventos",
         "control_interno_por_grupo",
+        "seguimiento_cambio_gobierno",
     ):
         if tabla in t:
             _parquet(con, f"SELECT * FROM {tabla}", f"{tabla}.parquet")

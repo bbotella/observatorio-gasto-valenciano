@@ -247,6 +247,39 @@ def calcular(con: duckdb.DuckDBPyConnection) -> tuple[pd.DataFrame, pd.DataFrame
     )
 
 
+def seguimiento(eventos: pd.DataFrame, alfa: float = 0.05) -> pd.DataFrame:
+    """Vigilancia automática del estudio de eventos: para cada resultado y grupo, años
+    posteriores a 2023 con efecto significativo y si hay al menos dos seguidos con el mismo
+    signo (``persistente``). Un año suelto significativo es esperable por azar."""
+    filas = []
+    post = eventos[eventos["ejercicio"] >= 2023]
+    for (fuente, res, grupo), g in post.groupby(["fuente", "resultado", "grupo"]):
+        g = g.sort_values("ejercicio")
+        sig = g[g["p_valor"] < alfa]
+        persistente = False
+        anios = g["ejercicio"].tolist()
+        for a, b in zip(anios, anios[1:], strict=False):
+            ga, gb = g[g["ejercicio"] == a].iloc[0], g[g["ejercicio"] == b].iloc[0]
+            if (
+                ga["p_valor"] < alfa
+                and gb["p_valor"] < alfa
+                and (ga["coef"] > 0) == (gb["coef"] > 0)
+            ):
+                persistente = True
+        filas.append(
+            {
+                "fuente": fuente,
+                "resultado": res,
+                "grupo": grupo,
+                "anios_significativos": ", ".join(str(int(a)) for a in sig["ejercicio"]),
+                "coef_ultimo": float(g["coef"].iloc[-1]),
+                "p_ultimo": float(g["p_valor"].iloc[-1]),
+                "persistente": persistente,
+            }
+        )
+    return pd.DataFrame(filas)
+
+
 def main() -> None:
     with connect(read_only=True) as con:
         did, eventos, descriptivo = calcular(con)
@@ -255,6 +288,7 @@ def main() -> None:
             ("efecto_cambio_gobierno", did),
             ("efecto_cambio_gobierno_eventos", eventos),
             ("control_interno_por_grupo", descriptivo),
+            ("seguimiento_cambio_gobierno", seguimiento(eventos)),
         ):
             con.register("_df", df)
             con.execute(f"CREATE OR REPLACE TABLE {nombre} AS SELECT * FROM _df")
