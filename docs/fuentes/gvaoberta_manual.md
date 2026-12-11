@@ -1,6 +1,21 @@
 # GVA Oberta: datos descargados a mano
 
-GVA Oberta (`gvaoberta.gva.es`) veta en su robots.txt a los agentes de IA. Las secciones que solo están allí las descarga una persona siguiendo `docs/descarga_manual_gvaoberta.md`. Se dejan en `data/raw/manual/gvaoberta/`, que en este equipo es un enlace a la carpeta de descarga; no se versionan. `ingest/gvaoberta_manual.py` las lee sin acceder a la red.
+GVA Oberta (`gvaoberta.gva.es`) veta en su robots.txt a los agentes de IA. Las secciones que solo están allí las descarga una persona siguiendo `docs/descarga_manual_gvaoberta.md`. Después, `ingest/ordenar_manual.py` las copia al proyecto, en `data/raw/manual/gvaoberta/` (5,9 GB, no se versionan):
+
+```
+uv run python -m ingest.ordenar_manual ~/Downloads/gvaoberta_direct_links
+```
+
+Estructura resultante:
+- `agenda/`;
+- `convenios/`, con los anexos en `convenios/documentos/regc_doc_<id>.<ext>`;
+- `compatibilidades/<año>/T<trimestre>_…`;
+- `retribuciones/<tipo>/`;
+- `encargos/<año>/`;
+- `_descarga/`, con las notas y la lista de enlaces de la descarga;
+- `indice.csv`: nombre original, tipo, bytes, sha256 y duplicados (1.622 ficheros son copias idénticas de otro, sobre todo anexos de convenios repetidos).
+
+La extensión se deduce del contenido cuando falta. `ingest/gvaoberta_manual.py` lee estos ficheros sin acceder a la red.
 
 ## Descargado el 11-12-2026
 
