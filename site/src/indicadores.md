@@ -107,7 +107,7 @@ sobre procedimientos abiertos y restringidos con nº de ofertas conocido; la **c
 adjudicatario** mide qué parte del importe se lleva el principal proveedor y la columna **en menores** la parte adjudicada mediante contratos menores, sin licitación. Ambas reflejan la concentración del importe.
 
 ```js
-const busquedaOrg = view(Inputs.search(Array.from(organos).filter(filtra), {placeholder: "Buscar órgano…"}));
+const busquedaOrg = view(Inputs.search(Array.from(organos).filter(filtra), {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar órgano…"}));
 ```
 
 ```js
@@ -129,7 +129,7 @@ display(Inputs.table(busquedaOrg, {
 Ordenados por puntuación (suma de pesos de sus indicadores) e importe.
 
 ```js
-const busquedaC = view(Inputs.search(cs, {placeholder: "Buscar por objeto, órgano o adjudicatario…"}));
+const busquedaC = view(Inputs.search(cs, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar por objeto, órgano o adjudicatario…"}));
 ```
 
 ```js

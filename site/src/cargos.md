@@ -148,7 +148,7 @@ const soloCambios = view(Inputs.toggle({label: "Solo municipios que cambiaron", 
 ```
 
 ```js
-const busquedaMun = view(Inputs.search(municipios.filter((d) => !soloCambios || cambios.includes(d)), {placeholder: "Buscar municipio o comarca…", columns: ["municipio", "comarca"]}));
+const busquedaMun = view(Inputs.search(municipios.filter((d) => !soloCambios || cambios.includes(d)), {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar municipio o comarca…", columns: ["municipio", "comarca"]}));
 ```
 
 ```js
@@ -183,12 +183,13 @@ const efectos = efecto.filter((d) => d.especificacion === "post_2023" && GRP[d.t
 
 ```js
 display(resize((width) => Plot.plot({
-  width, height: 520, marginLeft: 180, marginRight: 20,
+  width, height: 600, marginLeft: 180, marginRight: 20, marginTop: 24,
   x: {label: "Diferencia respecto a ayuntamientos sin cambio (puntos porcentuales)", grid: true, tickFormat: (d) => `${d > 0 ? "+" : ""}${Math.round(d * 100)}`},
   y: {label: null, domain: Object.values(GRP)},
-  fy: {label: null, domain: Object.values(RES), padding: 0.25},
+  fy: {label: null, domain: Object.values(RES), padding: 0.3, axis: null},
   marks: [
     Plot.ruleX([0], {stroke: "var(--rule)"}),
+    Plot.text(Object.values(RES), {fy: (d) => d, text: (d) => d, frameAnchor: "top-left", dy: -12, fontWeight: 600, fontSize: 11, fill: "currentColor"}),
     Plot.ruleY(efectos, {fy: "res", y: "grupo", x1: "lo", x2: "hi", stroke: "var(--series-1)", strokeWidth: 2}),
     Plot.dot(efectos, {fy: "res", y: "grupo", x: "coef", fill: "var(--series-1)", stroke: "var(--theme-background)", strokeWidth: 2, r: 5}),
     Plot.tip(efectos, Plot.pointer({fy: "res", y: "grupo", x: "coef", title: (d) => `${d.res}\n${d.grupo}: ${d.coef > 0 ? "+" : ""}${(d.coef * 100).toFixed(1)} puntos\nIC 95 %: ${(d.lo * 100).toFixed(1)} a ${(d.hi * 100).toFixed(1)} · p = ${d.p_valor.toFixed(2)}\n${num(d.n_ayuntamientos)} ayuntamientos`}))
@@ -255,7 +256,7 @@ se deben a la exclusividad del medicamento (art. 168 LCSP). «Sin relación prev
 antes de su primera reunión.
 
 ```js
-const busquedaLobby = view(Inputs.search(lobby, {placeholder: "Buscar grupo o NIF…", columns: ["grupo", "nif"]}));
+const busquedaLobby = view(Inputs.search(lobby, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar grupo o NIF…", columns: ["grupo", "nif"]}));
 ```
 
 ```js

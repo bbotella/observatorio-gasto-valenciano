@@ -93,7 +93,7 @@ ${ultimoAnio} está incompleto. **Programas masivos**: convocatorias con más de
 Los 300 órganos concedentes con más importe en la BDNS (2022–${ultimoAnio}).
 
 ```js
-const busquedaConc = view(Inputs.search(concedentes, {placeholder: "Buscar órgano…", columns: ["nivel2", "nivel3"]}));
+const busquedaConc = view(Inputs.search(concedentes, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar órgano…", columns: ["nivel2", "nivel3"]}));
 ```
 
 ```js
@@ -115,7 +115,7 @@ display(Inputs.table(busquedaConc, {
 Las 500 personas jurídicas con más importe recibido en la BDNS. Muchas son administraciones (ayuntamientos, universidades) que reciben transferencias regladas.
 
 ```js
-const busquedaBen = view(Inputs.search(beneficiarios, {placeholder: "Buscar entidad o NIF…", columns: ["nombre", "nif", "concedente_principal"]}));
+const busquedaBen = view(Inputs.search(beneficiarios, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar entidad o NIF…", columns: ["nombre", "nif", "concedente_principal"]}));
 ```
 
 ```js
@@ -135,7 +135,7 @@ display(Inputs.table(busquedaBen, {
 ## Programas masivos
 
 ```js
-const busquedaProg = view(Inputs.search(programas, {placeholder: "Buscar convocatoria…", columns: ["convocatoria", "concedente"]}));
+const busquedaProg = view(Inputs.search(programas, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar convocatoria…", columns: ["convocatoria", "concedente"]}));
 ```
 
 ```js

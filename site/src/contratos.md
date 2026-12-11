@@ -18,7 +18,7 @@ procedimiento, a quién y por cuánto.
 </style>
 
 ```js
-import {meur, nf, pct, fecha, num, filas} from "./components/fmt.js";
+import {meur, nf, pct, pct1, fecha, num, filas} from "./components/fmt.js";
 const anual = filas(await FileAttachment("data/contratos_anual.parquet").parquet());
 const adjudicatarios = filas(await FileAttachment("data/contratos_adjudicatarios.parquet").parquet());
 const grandes = filas(await FileAttachment("data/contratos_grandes.parquet").parquet());
@@ -138,7 +138,7 @@ Empresas y otras personas jurídicas con más importe adjudicado en la fuente el
 
 ```js
 const adjFuente = adjudicatarios.filter((d) => d.fuente === fuente);
-const busquedaAdj = view(Inputs.search(adjFuente, {placeholder: "Buscar empresa o NIF…", columns: ["nombre", "nif"]}));
+const busquedaAdj = view(Inputs.search(adjFuente, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar empresa o NIF…", columns: ["nombre", "nif"]}));
 ```
 
 ```js
@@ -159,7 +159,7 @@ display(Inputs.table(busquedaAdj, {
 
 ```js
 const grandesF = grandes.filter((d) => d.fuente === fuente);
-const busquedaG = view(Inputs.search(grandesF, {placeholder: "Buscar por objeto, órgano o adjudicatario…", columns: ["objeto", "organo", "adjudicatarios"]}));
+const busquedaG = view(Inputs.search(grandesF, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar por objeto, órgano o adjudicatario…", columns: ["objeto", "organo", "adjudicatarios"]}));
 ```
 
 ```js
@@ -273,10 +273,17 @@ Metodología completa en <code>docs/analisis/cruces_contratos.md</code>.
 
 ```js
 const ADMIN = {GVA: "Generalitat y sector público", DIP03: "Diputación de Alicante", DIP12: "Diputación de Castellón", DIP46: "Diputación de Valencia", ayuntamientos: "Ayuntamientos", otros: "Otros"};
-const saraTabla = d3.rollups(saraResumen, (v) => ({sara: d3.sum(v, (d) => d.sara), sin: d3.sum(v, (d) => d.sin_ted), valor: d3.sum(v, (d) => d.valor_sin_ted ?? 0)}), (d) => d.administracion)
-  .map(([a, v]) => ({administracion: ADMIN[a] ?? a, ...v, cuota: v.sin / v.sara})).sort((a, b) => b.sara - a.sara);
-const regconAnual = d3.rollups(regconResumen, (v) => ({n: d3.sum(v, (d) => d.contratos), sin: d3.sum(v, (d) => d.sin_placsp), importe: d3.sum(v, (d) => d.importe_sin_placsp ?? 0)}), (d) => d.anio)
-  .map(([anio, v]) => ({anio, ...v, cuota: v.sin / v.n})).sort((a, b) => a.anio - b.anio);
+// Contratos SARA por administración (resumen) y, de ellos, los que siguen sin anuncio tras
+// buscarlos en la API de TED sin filtro territorial (verificación).
+const grupoAdmin = (a) => a == null ? "otros" : /^DIP|^GVA$/.test(a) ? a : /^\d{5}$/.test(a) ? "ayuntamientos" : "otros";
+const sinVerif = d3.rollup(saraSinTed.filter((d) => (d.verificacion ?? "no_encontrado") === "no_encontrado"), (v) => ({n: v.length, valor: d3.sum(v, (d) => d.valor_estimado ?? 0)}), (d) => grupoAdmin(d.administracion));
+const saraTabla = d3.rollups(saraResumen, (v) => d3.sum(v, (d) => d.sara), (d) => d.administracion)
+  .map(([a, sara]) => ({administracion: ADMIN[a] ?? a, sara, sin: sinVerif.get(a)?.n ?? 0, valor: sinVerif.get(a)?.valor ?? 0}))
+  .map((d) => ({...d, cuota: d.sin / d.sara})).sort((a, b) => b.sara - a.sara);
+const sinTrasVerif = d3.rollup(regconSin.filter((d) => !d.en_placsp && d.verificacion !== "encontrado"), (v) => ({n: v.length, importe: d3.sum(v, (d) => d.importe ?? 0)}), (d) => d.anio);
+const regconAnual = d3.rollups(regconResumen, (v) => ({n: d3.sum(v, (d) => d.contratos), sin: d3.sum(v, (d) => d.sin_placsp)}), (d) => d.anio)
+  .map(([anio, v]) => ({anio, ...v, verif: sinTrasVerif.get(anio)?.n ?? 0, importe: sinTrasVerif.get(anio)?.importe ?? 0}))
+  .map((d) => ({...d, cuota: d.verif / d.n})).sort((a, b) => a.anio - b.anio);
 ```
 
 <div class="card">
@@ -289,7 +296,7 @@ excluidos los contratos basados en acuerdos marco, las prórrogas y los negociad
 ```js
 display(Inputs.table(saraTabla, {
   columns: ["administracion", "sara", "sin", "cuota", "valor"],
-  header: {administracion: "Administración", sara: "Contratos SARA", sin: "Sin anuncio encontrado", cuota: "%", valor: "Valor estimado sin anuncio"},
+  header: {administracion: "Administración", sara: "Contratos SARA", sin: "Sin anuncio (verificado)", cuota: "%", valor: "Valor estimado sin anuncio"},
   format: {sara: num, sin: num, cuota: (d) => pct.format(d), valor: meur},
   select: false, rows: 8
 }));
@@ -302,7 +309,7 @@ Cada contrato se ha buscado además en la API de TED **sin filtro territorial** 
 ${num(nVerif.get("encontrado") ?? 0)} sí tenían anuncio (con otra región o expediente) y ${num(nVerif.get("no_encontrado") ?? 0)} siguen sin aparecer.
 
 ```js
-const busquedaS = view(Inputs.search(saraSinTed.filter((d) => !verifSel || d.verificacion === verifSel), {placeholder: "Buscar por órgano, objeto o expediente…", columns: ["organo_nombre", "objeto", "expediente"]}));
+const busquedaS = view(Inputs.search(saraSinTed.filter((d) => !verifSel || d.verificacion === verifSel), {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar por órgano, objeto o expediente…", columns: ["organo_nombre", "objeto", "expediente"]}));
 ```
 
 ```js
@@ -326,9 +333,9 @@ También se listan los que sí aparecen pero con un adjudicatario distinto (a me
 
 ```js
 display(Inputs.table(regconAnual, {
-  columns: ["anio", "n", "sin", "cuota", "importe"],
-  header: {anio: "Año", n: "Contratos no menores", sin: "Sin PLACSP", cuota: "%", importe: "Importe sin PLACSP"},
-  format: {anio: (d) => String(d), n: num, sin: num, cuota: (d) => pct.format(d), importe: meur},
+  columns: ["anio", "n", "sin", "verif", "cuota", "importe"],
+  header: {anio: "Año", n: "Contratos no menores", sin: "Sin el mismo expediente", verif: "Sin PLACSP tras verificar", cuota: "%", importe: "Importe sin PLACSP"},
+  format: {anio: (d) => String(d), n: num, sin: num, verif: num, cuota: (d) => pct1.format(d), importe: meur},
   select: false, rows: 10
 }));
 const soloSin = view(Inputs.toggle({label: "Solo los que no aparecen en PLACSP ni tras buscarlos en todo PLACSP", value: true}));
@@ -336,7 +343,7 @@ const nVerifR = d3.rollup(regconSin.filter((d) => !d.en_placsp), (v) => v.length
 ```
 
 ```js
-const busquedaR = view(Inputs.search(regconSin.filter((d) => !soloSin || (!d.en_placsp && d.verificacion !== "encontrado")), {placeholder: "Buscar por órgano, objeto o adjudicatario…", columns: ["organo", "unidad", "objeto", "adjudicatario", "expediente"]}));
+const busquedaR = view(Inputs.search(regconSin.filter((d) => !soloSin || (!d.en_placsp && d.verificacion !== "encontrado")), {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar por órgano, objeto o adjudicatario…", columns: ["organo", "unidad", "objeto", "adjudicatario", "expediente"]}));
 ```
 
 ```js

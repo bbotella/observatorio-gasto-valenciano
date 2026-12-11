@@ -325,7 +325,7 @@ ACO: con acuerdos contrarios a reparos; OFP: con omisión de fiscalización prev
 Ayuntamientos cuyo indicador está en el 5 % superior de su tramo de población en ese año. Desde 2024, los municipios afectados por la DANA se comparan aparte (contexto «DANA»).
 
 ```js
-const busquedaAl = view(Inputs.search(alertas, {placeholder: "Buscar municipio…", columns: ["entidad_nombre"]}));
+const busquedaAl = view(Inputs.search(alertas, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar municipio…", columns: ["entidad_nombre"]}));
 ```
 
 ```js

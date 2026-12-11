@@ -118,12 +118,16 @@ ayuntamientos del mismo tramo de población.
 
 | Fuente | Contenido | Reutilización |
 |---|---|---|
-| [Plataforma de Contratación del Sector Público](https://contrataciondelsectorpublico.gob.es/) | Licitaciones, adjudicaciones y contratos menores (sindicación ATOM/CODICE) | Ley 37/2007 y RD 1495/2011, con cita de la fuente |
-| [Base de Datos Nacional de Subvenciones](https://www.infosubvenciones.es/) | Convocatorias y concesiones | Aviso legal del SNPSAP |
+| [Plataforma de Contratación del Sector Público](https://contrataciondelsectorpublico.gob.es/) | Licitaciones, adjudicaciones y contratos menores de todas las administraciones (2019–) | Ley 37/2007 y RD 1495/2011, con cita de la fuente |
+| [TED — Diario Oficial de la UE](https://ted.europa.eu/) | Anuncios de contratos por encima de los umbrales europeos | Reutilización libre (Decisión 2011/833/UE) |
+| [Dades obertes GVA](https://dadesobertes.gva.es/) | Registro Oficial de Contratos, ayudas concedidas (con importe pagado), grupos de interés (REGIA), ejecución presupuestaria, registros de fundaciones, asociaciones y cooperativas | CC BY 4.0 |
+| [Base de Datos Nacional de Subvenciones](https://www.infosubvenciones.es/) | Convocatorias y concesiones (últimos 4 años) | Aviso legal del SNPSAP |
 | [Ministerio de Hacienda — CONPREL](https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL) | Presupuestos y liquidaciones de las entidades locales | Ley 37/2007 |
-| [Dades obertes GVA](https://dadesobertes.gva.es/) | Ejecución presupuestaria de la Generalitat, pagos, periodo medio de pago | CC BY 4.0 |
+| [Sindicatura de Comptes](https://www.sindicom.gva.es/) | Informes de control interno de entidades locales y de fiscalización de la contratación | Documentos públicos, con cita |
 | [BOE — BORME](https://www.boe.es/diario_borme/) | Actos inscritos en el Registro Mercantil (Alicante, Castellón, Valencia) | Condiciones de reutilización del BOE |
-| [BOE — Legislación consolidada](https://www.boe.es/datosabiertos/) | Texto vigente de las normas citadas | Condiciones de reutilización del BOE |
+| [BOE](https://www.boe.es/datosabiertos/) y [DOGV](https://dogv.gva.es/) | Normas consolidadas, decretos de ayudas, nombramientos y ceses de altos cargos, leyes de presupuestos | Condiciones de reutilización del BOE y del DOGV |
+| [Institut Cartogràfic Valencià](https://icv.gva.es/) | Partido gobernante municipal, municipios afectados por la DANA | CC BY 4.0 |
+| [Ministerio del Interior](https://infoelectoral.interior.gob.es/) | Resultados de las elecciones municipales | Ley 37/2007 |
 | [INE](https://www.ine.es/) | Padrón municipal | Ley 37/2007 |
 
 ## Limitaciones conocidas
