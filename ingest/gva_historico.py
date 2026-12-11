@@ -677,6 +677,38 @@ def cargar_ejecucion_mensual(
     return pl.concat(partes) if partes else _filas([])
 
 
+# La web de la Sindicatura no es accesible desde GitHub Actions: copia versionada de las
+# liquidaciones ya normalizadas (son cuentas cerradas, no cambian), que se renueva cada vez
+# que la descarga funciona.
+SEMILLA_SINDICATURA = (
+    Path(__file__).resolve().parent.parent
+    / "data" / "semillas" / "gva_historico" / "sindicatura_cuenta_general.parquet"
+)  # fmt: skip
+
+
+def cargar_sindicatura_o_semilla(anios: Iterable[int]) -> pl.DataFrame:
+    anios = list(anios)
+    try:
+        df = cargar_sindicatura(anios)
+    except Exception as e:  # noqa: BLE001 - sin red hacia la Sindicatura: semilla
+        if not SEMILLA_SINDICATURA.exists():
+            raise
+        print(f"  (Sindicatura no disponible: {type(e).__name__}; se usa la semilla)")
+        return pl.read_parquet(SEMILLA_SINDICATURA).filter(pl.col("anio").is_in(anios))
+    if df.height:
+        SEMILLA_SINDICATURA.parent.mkdir(parents=True, exist_ok=True)
+        previa = (
+            pl.read_parquet(SEMILLA_SINDICATURA) if SEMILLA_SINDICATURA.exists() else df.clear()
+        )
+        # se conservan los años de la semilla que esta descarga no incluye
+        (
+            pl.concat([previa.filter(~pl.col("anio").is_in(df["anio"].unique())), df])
+            .sort("anio", "entidad_codigo")
+            .write_parquet(SEMILLA_SINDICATURA, compression="zstd")
+        )
+    return df
+
+
 # ---------------------------------------------------------------------------
 # Conjunto y cuadre con NEFIS
 # ---------------------------------------------------------------------------
@@ -687,7 +719,7 @@ def cargar_historico(anios: Iterable[int] = range(2019, 2026)) -> pl.DataFrame:
     anios = list(anios)
     return pl.concat(
         [
-            cargar_sindicatura(anios),
+            cargar_sindicatura_o_semilla(anios),
             cargar_liquidacion_ccaa([a for a in anios if a <= 2024]),
             cargar_ejecucion_mensual(anios),
         ]
