@@ -21,11 +21,14 @@ nuevo contrato no se ha formalizado por causas imprevisibles. Las duraciones de 
 muchos errores de unidad (meses por días, duración final por incremento), así que se estiman de
 tres formas y se exige que al menos dos superen el límite:
 
-- duración inicial + Σ duraciones de las prórrogas distintas;
+- duración inicial + Σ duraciones de las prórrogas distintas del lote más prorrogado (por
+  número de contrato: las de lotes distintos no se suman);
 - la mayor ``duracion_final`` de las prórrogas;
 - duración inicial × (1 + Σ importes de las prórrogas / importe adjudicado).
 
-Una estimación de más de 15 años se trata como error de unidad y no cuenta.
+Una estimación de más de 15 años se trata como error de unidad y no cuenta. No se evalúan
+los servicios a las personas (CPV 85) ni los de arquitectura e ingeniería ligados a una obra
+(CPV 71, art. 29.7).
 """
 
 from __future__ import annotations
@@ -194,10 +197,16 @@ def sql_prorroga(cx: str = "_cx") -> str:
     return f"""
     WITH p AS (
         -- Una prórroga por identificador (PLACSP la repite por lote).
-        SELECT contrato_id, id, max(duracion_modificacion_meses) AS d,
+        SELECT contrato_id, id, coalesce(numero_contrato, '_') AS lote,
+               max(duracion_modificacion_meses) AS d,
                max(duracion_final_meses) AS f, max(importe_modificacion_sin_iva) AS imp
         FROM modificaciones WHERE es_prorroga GROUP BY ALL),
-    q AS (SELECT contrato_id, sum(d) AS s, max(f) AS f, sum(imp) AS imp FROM p GROUP BY 1),
+    -- Las duraciones se suman por lote (número de contrato) y se toma el lote más prorrogado:
+    -- sumar las prórrogas de lotes distintos duplica la duración (socorrismo de Borriana).
+    pl AS (SELECT contrato_id, max(s) AS s
+           FROM (SELECT contrato_id, lote, sum(d) AS s FROM p GROUP BY ALL) GROUP BY 1),
+    q AS (SELECT contrato_id, pl.s, max(f) AS f, sum(imp) AS imp
+          FROM p JOIN pl USING (contrato_id) GROUP BY ALL),
     e AS (
         SELECT c.id, c.duracion_meses + q.s AS t_dur, q.f AS t_fin,
                c.duracion_meses * (1 + q.imp / nullif(c.importe_adjudicacion_sin_iva, 0))
@@ -206,7 +215,10 @@ def sql_prorroga(cx: str = "_cx") -> str:
         WHERE c.tipo_contrato IN ('Servicios', 'Suministros')
           AND c.duracion_meses BETWEEN 1 AND {LIMITE_MESES}
           -- art. 29.4: los servicios a las personas pueden durar más (continuidad asistencial)
-          AND coalesce(c.cpv_principal, '') NOT LIKE '85%'),
+          AND coalesce(c.cpv_principal, '') NOT LIKE '85%'
+          -- art. 29.7: los servicios de arquitectura e ingeniería ligados a una obra (dirección
+          -- de obra, CPV 71) duran lo que la obra
+          AND coalesce(c.cpv_principal, '') NOT LIKE '71%'),
     v AS (
         SELECT id, list_filter([t_dur, t_fin, t_imp],
                                lambda x: x IS NOT NULL AND x <= {plaus}) AS est

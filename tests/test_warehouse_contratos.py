@@ -7,9 +7,11 @@ import duckdb
 
 from warehouse.build import (
     _CONTRATOS_SQL,
+    _MODIFICACIONES_CORRECCIONES_SQL,
     _MODIFICACIONES_SQL,
     _ORGANO_SQL,
     _SUBVENCIONES_MARCAS_SQL,
+    _SUBVENCIONES_PODER_ADJUDICADOR_SQL,
     RE_ORGANO_LOCAL,
     _nombre_clave,
     crear_macros,
@@ -99,12 +101,17 @@ def _entrada(id_, updated, organo, resultados=(), avisos=(), cv_motivo="jerarqui
     return base
 
 
-def _construye(tmp_path, entradas):
-    d = tmp_path / "licitaciones"
-    d.mkdir()
-    with gzip.open(d / "202401.jsonl.gz", "wt", encoding="utf-8") as f:
-        for e in entradas:
-            f.write(json.dumps(e) + "\n")
+def _construye(tmp_path, entradas, menores=()):
+    files = []
+    for feed, filas in (("licitaciones", entradas), ("menores", menores)):
+        if not filas:
+            continue
+        d = tmp_path / feed
+        d.mkdir()
+        with gzip.open(d / "202401.jsonl.gz", "wt", encoding="utf-8") as f:
+            for e in filas:
+                f.write(json.dumps(e) + "\n")
+        files.append(str(d / "202401.jsonl.gz"))
     con = duckdb.connect()
     crear_macros(con)
     con.execute(
@@ -113,10 +120,10 @@ def _construye(tmp_path, entradas):
            t(nif, codigo_ine, nombre, nombre_dir3)"""
     )
     _nombre_clave(con)
-    files = [str(d / "202401.jsonl.gz")]
     ejecutar_script(con, _CONTRATOS_SQL.format(files=files, re_local=RE_ORGANO_LOCAL))
     ejecutar_script(con, _ORGANO_SQL)
     ejecutar_script(con, _MODIFICACIONES_SQL)
+    ejecutar_script(con, _MODIFICACIONES_CORRECCIONES_SQL)
     return con
 
 
@@ -247,7 +254,9 @@ def test_marcas_de_subvenciones():
              ('2', 'Concesión directa - instrumental', 'SUBVENCIÓN NÓMINATIVA', NULL),
              ('3', 'Concesión directa - instrumental', 'Ayuda singular', NULL),
              ('4', 'Concesión directa - instrumental',
-              'Subvención de explotación del contrato de servicio público de transporte', NULL)
+              'Subvención de explotación del contrato de servicio público de transporte', NULL),
+             ('5', 'Concesión directa - instrumental', 'SUB. NOM. a la cofradía', NULL),
+             ('6', 'Concesión directa - instrumental', 'Subvención nomiativa', NULL)
            ) t(num_convocatoria, tipo_convocatoria, descripcion, bases_reguladoras)"""
     )
     con.execute(
@@ -260,7 +269,12 @@ def test_marcas_de_subvenciones():
               'SUBVENCIÓN'),
              (5, '3', 'C3', 'Q4600000A', 'COLEGIO OFICIAL DE MEDICOS', FALSE, TRUE, FALSE,
               'PRÉSTAMO'),
-             (6, '4', 'C4', 'U12345678', 'UTE AUTOBUSES', FALSE, TRUE, FALSE, 'SUBVENCIÓN')
+             (6, '4', 'C4', 'U12345678', 'UTE AUTOBUSES', FALSE, TRUE, FALSE, 'SUBVENCIÓN'),
+             (7, '5', 'C5', 'G77777777', 'COFRADIA', FALSE, TRUE, FALSE, 'SUBVENCIÓN'),
+             (8, '6', 'C6', 'G88888888', 'CLUB', FALSE, TRUE, FALSE, 'SUBVENCIÓN'),
+             (9, '3', 'C3', 'G16913162', 'FUNDACIO VALGRAI', FALSE, TRUE, FALSE,
+              'SUBVENCIÓN'),
+             (10, '3', 'C3', 'G10101010', 'FERIA X', FALSE, TRUE, FALSE, 'SUBVENCIÓN')
            ) t(id, num_convocatoria, convocatoria, beneficiario_nif, beneficiario_nombre,
                persona_fisica, concesion_directa, nominativa, instrumento)"""
     )
@@ -276,3 +290,94 @@ def test_marcas_de_subvenciones():
     assert r[3][1] and r[4][1] and not r[5][1]  # el colegio profesional no es público
     assert r[6][2] and not r[1][2]
     assert r[5][3]
+    assert r[7][0] and r[8][0]  # «SUB. NOM.» y la errata «nomiativa»
+    assert r[9][1]  # ValgrAI: sector público
+    assert not r[10][1]
+    # Regla N2: el beneficiario es órgano de contratación en PLACSP
+    con.execute("CREATE TABLE contratos AS SELECT 'G10101010' AS organo_nif")
+    ejecutar_script(con, _SUBVENCIONES_PODER_ADJUDICADOR_SQL)
+    pub = dict(con.execute("SELECT id, beneficiario_publico FROM subvenciones").fetchall())
+    assert pub[10] and not pub[1]
+
+
+def test_menor_con_ofertas_como_resultados_y_fin_de_ofertas(tmp_path):
+    org = _org("Dirección del Centro Penitenciario", "333", "E1", "S1", jerarquia=["INTERIOR"])
+    menores = [
+        # Tres ofertas pedidas registradas como resultados: no se suman
+        _entrada(
+            "ofertas",
+            "2024-01-01T00:00:00",
+            org,
+            [_res(None, 10944.0, "B1"), _res(None, 11000.0, "B2"), _res(None, 11206.0, "B3")],
+            presupuesto_sin_iva=12397.0,
+        ),
+        # Dos contratos distintos agrupados en una entrada: se suman
+        _entrada(
+            "agrupados",
+            "2024-01-01T00:00:00",
+            org,
+            [_res(None, 6000.0, "B1"), _res(None, 4000.0, "B2")],
+            presupuesto_sin_iva=10000.0,
+        ),
+    ]
+    entradas = [
+        # La última versión adelanta el fin de ofertas del anuncio
+        _entrada(
+            "plazo",
+            "2024-03-01T00:00:00",
+            org,
+            fecha_fin_ofertas="2024-03-30",
+            avisos=[{"tipo": "DOC_CN", "medio": None, "fechas": ["2024-03-01"]}],
+        ),
+        _entrada(
+            "plazo",
+            "2024-04-01T00:00:00",
+            org,
+            fecha_fin_ofertas="2024-03-15",
+            avisos=[{"tipo": "DOC_CN", "medio": None, "fechas": ["2024-03-01"]}],
+        ),
+    ]
+    con = _construye(tmp_path, entradas, menores)
+    r = dict(con.execute("SELECT id, importe_adjudicacion_sin_iva FROM contratos").fetchall())
+    assert r["ofertas"] == 11206.0 and r["agrupados"] == 10000.0
+    assert con.execute(
+        "SELECT fecha_fin_ofertas::VARCHAR, fecha_fin_ofertas_max::VARCHAR FROM contratos"
+        " WHERE id = 'plazo'"
+    ).fetchone() == ("2024-03-15", "2024-03-30")
+
+
+def test_correcciones_de_modificaciones():
+    con = duckdb.connect()
+    con.execute(
+        """CREATE TABLE contratos AS SELECT * FROM (VALUES
+             ('red', 1875.0, 1.0), ('total', 1000000.0, 9.0), ('pro', 12000.0, 12.0),
+             ('mod', 100000.0, 12.0))
+           t(id, importe_adjudicacion_sin_iva, duracion_meses)"""
+    )
+    con.execute(
+        """CREATE TABLE modificaciones AS SELECT * FROM (VALUES
+             -- reducción anotada en positivo: 1.875 − 1.400 = 475
+             ('red', 'Modificación', 1400.0, 475.0, NULL, FALSE),
+             -- el segundo registro trae el total anterior como importe de la modificación
+             ('total', 'Ampliación', 100000.0, 1100000.0, NULL, FALSE),
+             ('total', 'Modificación', 1100000.0, 1300000.0, NULL, FALSE),
+             -- 12 meses más por el importe anual, aunque diga «modificación prevista»
+             ('pro', 'Modificación prevista en los pliegos', 12000.0, 24000.0, 12.0, FALSE),
+             -- modificado de verdad que también amplía el plazo
+             ('mod', 'Modificación', 60000.0, 160000.0, 3.0, FALSE))
+           t(contrato_id, nota, importe_modificacion_sin_iva, importe_final_sin_iva,
+             duracion_modificacion_meses, es_prorroga)"""
+    )
+    con.execute("ALTER TABLE modificaciones ADD COLUMN es_revision_precios BOOLEAN DEFAULT FALSE")
+    ejecutar_script(con, _MODIFICACIONES_CORRECCIONES_SQL)
+    r = con.execute(
+        """SELECT contrato_id, importe_modificacion_sin_iva, importe_modificacion_registrado,
+                  es_prorroga FROM modificaciones ORDER BY contrato_id, importe_final_sin_iva"""
+    ).fetchall()
+    assert r == [
+        ("mod", 60000.0, 60000.0, False),
+        ("pro", 12000.0, 12000.0, True),
+        ("red", -1400.0, 1400.0, False),
+        ("total", 100000.0, 100000.0, False),
+        ("total", 200000.0, 1100000.0, False),
+    ]

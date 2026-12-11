@@ -68,13 +68,14 @@ def test_mismo_organismo_y_otro_organismo():
         """CREATE TABLE contratos AS SELECT * FROM (VALUES
            ('c1', 'GVA', 'Q4640001F', NULL,
             'Dirección General del Instituto Valenciano de Competitividad Empresarial (IVACE)',
-            50000.0),
+            50000.0, DATE '2023-06-01'),
            ('c3', 'GVA', 'Q9650001B', NULL,
-            'Gerencia de Ferrocarrils de la Generalitat Valenciana', 100000000.0),
+            'Gerencia de Ferrocarrils de la Generalitat Valenciana', 100000000.0,
+            DATE '2023-06-01'),
            ('c4', 'GVA', 'S4611001A', NULL, 'Conselleria de Educación, Cultura y Deporte',
-            30000.0))
+            30000.0, DATE '2023-06-01'))
            AS t(id, administracion, organo_nif, organo_dir3, organo_nombre,
-                importe_adjudicacion_sin_iva)"""
+                importe_adjudicacion_sin_iva, fecha_ref)"""
     )
     c.execute(
         """CREATE TABLE adjudicaciones AS SELECT * FROM (VALUES ('c1', 'A1'), ('c3', 'A3'),

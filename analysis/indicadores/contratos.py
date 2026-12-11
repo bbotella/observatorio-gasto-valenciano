@@ -56,6 +56,9 @@ INICIO_ALARMA, FIN_ALARMA = "2020-03-14", "2020-06-21"
 DIAS_DANA = 180  # emergencias DANA adjudicadas después: «DANA tardía»
 MATERIALIDAD = 15_000  # importe a partir del cual una empresa reciente merece revisión
 DESFASE_DOUE = 5  # días entre el envío del anuncio al DOUE y su publicación en el perfil
+# Umbrales armonizados mínimos de 2018 a 2026 (servicios y suministros de la AGE; obras): por
+# debajo, ningún contrato es armonizado aunque PLACSP lo marque (reevaluacion_contratos.md, P7).
+SARA_MIN_SERV, SARA_MIN_OBRAS = 139_000, 5_350_000
 
 _AL_ALZA = ", ".join(f"'{t}'" for t in TIPOS_AL_ALZA)
 _re = R.sql
@@ -68,6 +71,8 @@ _re = R.sql
 #   planes de autoprotección ni el alumbrado de emergencia).
 # - ``dana``: el objeto o el motivo nombran la DANA, REGCON la marca o el municipio está en la
 #   lista oficial de afectados.
+# - ``dana_texto``: lo mismo sin el municipio (docs/analisis/reevaluacion_contratos.md,
+#   error 6: la marca del municipio alcanza a contratos sin relación con la DANA).
 _CX_SQL = f"""
 CREATE OR REPLACE TEMP TABLE _cx AS
 SELECT c.*,
@@ -88,6 +93,10 @@ SELECT c.*,
        coalesce(x.regcon_dana, FALSE) OR coalesce(x.municipio_dana, FALSE)
          OR regexp_matches(coalesce(c.objeto, '') || ' ' || coalesce(c.motivo_resultado, ''),
                            {_re(R.RE_DANA)}) AS dana,
+       -- sin la marca del municipio (que alcanza a contratos sin relación con la DANA)
+       coalesce(x.regcon_dana, FALSE)
+         OR regexp_matches(coalesce(c.objeto, '') || ' ' || coalesce(c.motivo_resultado, ''),
+                           {_re(R.RE_DANA)}) AS dana_texto,
        coalesce(x.regcon_acuerdo_marco, FALSE) AS regcon_acuerdo_marco
 FROM contratos c LEFT JOIN _contexto x ON x.id = c.id
 """
@@ -163,20 +172,31 @@ _OSB_SQL = f"""
 # Plazo de presentación de ofertas (P1–P5 de revision_ejecucion): desde el primer anuncio de
 # licitación (DOC_CN) de todas las versiones, con los mínimos de la LCSP.
 _PLAZO_SQL = f"""
-    WITH b AS (
+    WITH b0 AS (
+        SELECT *,
+               -- P8: el fin de ofertas más tardío de todas las versiones (la última a veces
+               -- adelanta el del anuncio de licitación)
+               greatest(fecha_fin_ofertas, fecha_fin_ofertas_max) AS fin_ofertas
+        FROM _cx),
+    b AS (
         SELECT id, tipo_contrato AS tipo, procedimiento,
-               fecha_anuncio_licitacion AS pub, fecha_fin_ofertas AS fin,
+               fecha_anuncio_licitacion AS pub, fin_ofertas AS fin,
                coalesce(nullif(valor_estimado, 0), nullif(presupuesto_sin_iva, 0), 0) AS ve,
-               coalesce(sujeto_regulacion_armonizada, '') = 'true'
-                 OR coalesce(publicado_doue, FALSE) AS sara,
+               (coalesce(sujeto_regulacion_armonizada, '') = 'true'
+                OR coalesce(publicado_doue, FALSE))
+                 -- P7: marca de armonizado con un valor estimado bajo cualquier umbral
+                 -- armonizado de 2018-2026: se exige el mínimo no armonizado
+                 AND NOT coalesce(nullif(valor_estimado, 0), presupuesto_sin_iva, 0)
+                         < CASE WHEN tipo_contrato = 'Obras' THEN {SARA_MIN_OBRAS}
+                                ELSE {SARA_MIN_SERV} END AS sara,
                coalesce(con_anuncio_previo, FALSE) AS pin,
                -- urgencia declarada o fondos PRTR (urgentes por ley: art. 50 RDL 36/2020)
                coalesce(tramitacion_code, '') = '2'
                  OR regexp_matches(coalesce(objeto, ''), {_re(R.RE_PRTR)}) AS urgente
-        FROM _cx
+        FROM b0
         WHERE procedimiento IN ('Abierto', 'Abierto simplificado')
           -- P1: con anuncio de licitación y plazo de ofertas posterior
-          AND fecha_anuncio_licitacion IS NOT NULL AND fecha_fin_ofertas > fecha_anuncio_licitacion
+          AND fecha_anuncio_licitacion IS NOT NULL AND fin_ofertas > fecha_anuncio_licitacion
           AND coalesce(estado, '') <> 'Anuncio previo'
           -- P3: basados en AM o SDA (art. 221.4.c), emergencias, anteriores a la LCSP y fuera
           -- de la LCSP (patrimoniales, préstamos, inmuebles)
@@ -252,7 +272,11 @@ _MOD_SQL = f"""
         FROM m JOIN c ON c.id = m.contrato_id
         LEFT JOIN _mod_lote l ON l.contrato_id = m.contrato_id
         -- M3: adjudicado simbólico (precio unitario)
-        WHERE c.adj >= greatest(100, 0.1 * coalesce(c.pres, 0)))
+        WHERE c.adj >= greatest(100, 0.1 * coalesce(c.pres, 0))
+          -- M7: algún registro con un importe final menor que la modificación (registro
+          -- erróneo que el almacén no ha podido corregir)
+          AND m.contrato_id NOT IN (SELECT contrato_id FROM modificaciones
+                                    WHERE importe_final_sin_iva < importe_modificacion_sin_iva))
     SELECT contrato_id, pct, {MOD_LIMITE} FROM r
     WHERE pct > {MOD_LIMITE} AND NOT incoherente
 """
@@ -469,8 +493,12 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "Artículo 120",
         0.8,
         f"""SELECT id, fecha_ref - DATE '{INICIO_DANA}', {DIAS_DANA} FROM _cx
-            WHERE tramitacion_code = '3' AND dana
-              AND fecha_ref > DATE '{INICIO_DANA}' + {DIAS_DANA}""",
+            WHERE tramitacion_code = '3'
+              -- EM6: el objeto, el motivo o REGCON nombran la DANA (no basta el municipio)
+              AND dana_texto
+              AND fecha_ref > DATE '{INICIO_DANA}' + {DIAS_DANA}
+              -- EM7: otra DANA posterior («DANA Adam»): los días no cuentan desde el 29-10-2024
+              AND NOT regexp_matches(texto, {_re(R.RE_OTRA_DANA)})""",
     ),
     (
         "plazo_corto",
@@ -598,7 +626,7 @@ _COLUMNAS_OPCIONALES = {
         "updated": "TIMESTAMPTZ", "organo_dir3": "VARCHAR", "duracion_meses": "DOUBLE",
         "fechas_corregidas": "VARCHAR[]", "fecha_adjudicacion": "DATE",
         "fecha_formalizacion": "DATE", "tramitacion_code": "VARCHAR",
-        "cpv_principal": "VARCHAR",
+        "cpv_principal": "VARCHAR", "fecha_fin_ofertas_max": "DATE",
     },
     "modificaciones": {
         "es_prorroga": "BOOLEAN", "es_revision_precios": "BOOLEAN", "id": "VARCHAR",

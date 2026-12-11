@@ -50,20 +50,27 @@ def test_prorroga_excesiva():
            ('largo', 'Servicios', 48.0, 100000.0, '50000000'),
            ('error_unidad', 'Servicios', 24.0, 100000.0, '50000000'),
            ('personas', 'Servicios', 48.0, 100000.0, '85000000'),
-           ('obra', 'Obras', 48.0, 100000.0, '45000000'))
+           ('obra', 'Obras', 48.0, 100000.0, '45000000'),
+           ('lotes', 'Servicios', 24.0, 100000.0, '92000000'),
+           ('direccion', 'Servicios', 48.0, 100000.0, '71000000'))
            AS t(id, tipo_contrato, duracion_meses, importe_adjudicacion_sin_iva, cpv_principal)"""
     )
     c.execute(
         """CREATE TABLE modificaciones AS SELECT * FROM (VALUES
            -- 48 meses + 2 prórrogas de 12: 72 meses por las tres estimaciones
-           ('largo', '1', 12.0, 60.0, 25000.0, TRUE),
-           ('largo', '2', 12.0, 72.0, 25000.0, TRUE),
+           ('largo', '1', 'A', 12.0, 60.0, 25000.0, TRUE),
+           ('largo', '2', 'A', 12.0, 72.0, 25000.0, TRUE),
            -- duración final en días tomada por meses: solo una estimación supera el límite
-           ('error_unidad', '1', 12.0, 1095.0, 50000.0, TRUE),
-           ('personas', '1', 24.0, 72.0, 50000.0, TRUE),
-           ('obra', '1', 24.0, 72.0, 50000.0, TRUE))
-           AS t(contrato_id, id, duracion_modificacion_meses, duracion_final_meses,
-                importe_modificacion_sin_iva, es_prorroga)"""
+           ('error_unidad', '1', 'A', 12.0, 1095.0, 50000.0, TRUE),
+           ('personas', '1', 'A', 24.0, 72.0, 50000.0, TRUE),
+           ('obra', '1', 'A', 24.0, 72.0, 50000.0, TRUE),
+           -- dos lotes con una prórroga de 24 meses cada uno: 48 meses, no 72
+           ('lotes', '1', 'L1', 24.0, 48.0, 100000.0, TRUE),
+           ('lotes', '2', 'L2', 24.0, 48.0, 100000.0, TRUE),
+           -- dirección de obra (CPV 71): dura lo que la obra (art. 29.7)
+           ('direccion', '1', 'A', 24.0, 72.0, 50000.0, TRUE))
+           AS t(contrato_id, id, numero_contrato, duracion_modificacion_meses,
+                duracion_final_meses, importe_modificacion_sin_iva, es_prorroga)"""
     )
     filas = c.execute(M.sql_prorroga()).fetchall()
     assert {f[0] for f in filas} == {"largo"}

@@ -31,6 +31,9 @@ PUBLICACION_TARDIA_DIAS = 180
 # entidades elegidas (docs/analisis/revision_subvenciones.md, advertencia sobre D6 y T8).
 LINEA_REGLADA_MIN = 50
 CONTRATOS_MIN = 5_000  # € de contratos por debajo de los cuales la relación es anecdótica
+# Ventana de los contratos alrededor de la concesión: sin ella contaban contratos de un
+# acuerdo marco de 2019 para subvenciones de 2023-2025 (institutos tecnológicos del IVACE).
+VENTANA_CONTRATOS_ANIOS = 3
 CARGA_BLOQUE_MIN = 50  # altas del mismo órgano el mismo día: regularización en bloque
 # Cruce entre organismos distintos de la Generalitat: solo importes grandes en los dos lados.
 OTRO_ORGANISMO_MIN = 500_000
@@ -108,7 +111,8 @@ contratos_org AS (
                      AND (coalesce(c.organo_dir3, '') LIKE 'U%'
                           OR regexp_matches(coalesce(c.organo_nombre, ''), '(?i)universi'))
                 THEN 'UNIV' ELSE c.administracion END AS administracion,
-           c.organo_nombre, c.organo_nif, coalesce(c.importe_adjudicacion_sin_iva, 0) AS importe
+           c.organo_nombre, c.organo_nif, coalesce(c.importe_adjudicacion_sin_iva, 0) AS importe,
+           c.fecha_ref AS fecha
     FROM adjudicaciones a JOIN contratos c ON c.id = a.contrato_id
     WHERE a.adjudicatario_nif IS NOT NULL
       AND a.adjudicatario_nif IS DISTINCT FROM c.organo_nif
@@ -123,7 +127,7 @@ contratos_clave AS (
 contratistas AS (
     SELECT nif, administracion, clave, max(importe) AS importe
     FROM (SELECT fuente, nif, administracion, clave, sum(importe) AS importe
-          FROM contratos_clave GROUP BY ALL)
+          FROM contratos_clave GROUP BY nif, administracion, clave, fuente)
     GROUP BY ALL),
 concedentes AS (
     SELECT s.id, CASE WHEN s.administracion = 'GVA' THEN coalesce(o.clave, 'GVA:sin_area')
@@ -136,7 +140,7 @@ concedentes AS (
 _REGCON = """
     UNION ALL
     SELECT 'regcon', r.id, a.adjudicatario_nif, r.administracion, r.organo_nombre, NULL,
-           coalesce(r.importe_adjudicacion_sin_iva, 0)
+           coalesce(r.importe_adjudicacion_sin_iva, 0), r.fecha_ref
     FROM adjudicaciones_regcon a JOIN contratos_regcon r ON r.id = a.contrato_id
     WHERE a.adjudicatario_nif IS NOT NULL AND r.administracion = 'GVA'"""
 
@@ -148,15 +152,21 @@ _DIRECTA_PRIVADA = (
 
 def sql_contratista(con_regcon: bool) -> str:
     """Beneficiario de una concesión directa que es adjudicatario del mismo organismo: la
-    misma administración local o, en la Generalitat, el mismo organismo o área de gobierno."""
-    return f"""WITH {_CONTRATISTAS.format(regcon=_REGCON if con_regcon else "")}
-        SELECT s.id, NULL, NULL
-        FROM subvenciones s
-        WHERE {_DIRECTA_PRIVADA}
-          AND EXISTS (SELECT 1 FROM concedentes g JOIN contratistas k ON k.clave = g.clave
-                      WHERE g.id = s.id AND k.nif = s.beneficiario_nif
-                        AND k.administracion = s.administracion
-                        AND k.importe >= {CONTRATOS_MIN})"""
+    misma administración local o, en la Generalitat, el mismo organismo o área de gobierno,
+    con contratos adjudicados en los ``VENTANA_CONTRATOS_ANIOS`` años anteriores o
+    posteriores a la concesión (docs/analisis/reevaluacion_subvenciones.md, error 7)."""
+    return f"""WITH {_CONTRATISTAS.format(regcon=_REGCON if con_regcon else "")},
+        directas AS (SELECT s.* FROM subvenciones s WHERE {_DIRECTA_PRIVADA}),
+        importes AS (
+            SELECT s.id, k.clave, k.fuente, sum(k.importe) AS importe
+            FROM directas s JOIN concedentes g ON g.id = s.id
+            JOIN contratos_clave k ON k.clave = g.clave AND k.nif = s.beneficiario_nif
+                                  AND k.administracion = s.administracion
+            WHERE abs(date_diff('day', k.fecha, s.fecha_concesion))
+                  <= {VENTANA_CONTRATOS_ANIOS} * 366
+            GROUP BY ALL)
+        SELECT DISTINCT id, NULL::DOUBLE, NULL::DOUBLE FROM importes
+        WHERE importe >= {CONTRATOS_MIN}"""
 
 
 def sql_otro_organismo(con_regcon: bool) -> str:
@@ -225,9 +235,9 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             (
                 "beneficiario_tambien_contratista",
                 "Entidad privada beneficiaria de concesión directa que también es adjudicataria "
-                f"de contratos (≥ {CONTRATOS_MIN:,} €) del mismo organismo: la misma "
-                "administración local o, en la Generalitat, el mismo organismo o área de "
-                "gobierno".replace(",", "."),
+                f"de contratos (≥ {CONTRATOS_MIN:,} € en los {VENTANA_CONTRATOS_ANIOS} años "
+                "anteriores o posteriores) del mismo organismo: la misma administración local "
+                "o, en la Generalitat, el mismo organismo o área de gobierno".replace(",", "."),
                 LGS,
                 "Artículo 22",
                 0.4,

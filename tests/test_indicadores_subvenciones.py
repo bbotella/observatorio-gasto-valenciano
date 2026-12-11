@@ -120,16 +120,20 @@ def con():
             " false, false, coalesce(?, 'GVA'))",
             [*r, r[8]],
         )
-    # B11111111 también es contratista del municipio 46001; B33333333 no.
+    # B11111111 también es contratista del municipio 46001 (en 2023); B33333333 solo en 2015,
+    # fuera de la ventana de 3 años de sus concesiones de 2022.
     c.execute(
-        """CREATE TABLE contratos AS SELECT 'c1' AS id, '46001' AS codigo_ine,
-           'local' AS ambito, '46001' AS administracion, 'P4600100A' AS organo_nif,
-           'L01460010' AS organo_dir3, 'Alcaldía' AS organo_nombre,
-           20000.0 AS importe_adjudicacion_sin_iva"""
+        """CREATE TABLE contratos AS SELECT * FROM (VALUES
+             ('c1', '46001', 'local', '46001', 'P4600100A', 'L01460010', 'Alcaldía', 20000.0,
+              DATE '2023-05-01'),
+             ('c2', NULL, 'autonomica', 'GVA', 'S4611001A', 'A10000000', 'Conselleria',
+              20000.0, DATE '2015-05-01'))
+           t(id, codigo_ine, ambito, administracion, organo_nif, organo_dir3, organo_nombre,
+             importe_adjudicacion_sin_iva, fecha_ref)"""
     )
     c.execute(
-        """CREATE TABLE adjudicaciones AS SELECT 'c1' AS contrato_id,
-           'B11111111' AS adjudicatario_nif"""
+        """CREATE TABLE adjudicaciones AS SELECT * FROM (VALUES
+             ('c1', 'B11111111'), ('c2', 'B33333333')) t(contrato_id, adjudicatario_nif)"""
     )
     isub.build(c)
     return c

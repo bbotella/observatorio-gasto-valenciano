@@ -241,7 +241,8 @@ DEFECTO = {
     "oferta_minima": None, "sistema_contratacion_code": None, "motivo_resultado": None,
     "fecha_anuncio_licitacion": None, "cpv": None, "expediente": None, "updated": None,
     "sujeto_regulacion_armonizada": None, "con_anuncio_previo": None, "estado": None,
-    "resultado_desierto": None,
+    "resultado_desierto": None, "fecha_fin_ofertas_max": None, "cpv_principal": None,
+    "tramitacion": None,
 }  # fmt: skip
 TIPOS = {
     "presupuesto_sin_iva": "DOUBLE", "valor_estimado": "DOUBLE",
@@ -251,11 +252,13 @@ TIPOS = {
     "n_resultados": "INT", "max_importe_resultado_sin_iva": "DOUBLE", "oferta_maxima": "DOUBLE",
     "oferta_minima": "DOUBLE", "fecha_anuncio_licitacion": "DATE", "cpv": "VARCHAR[]",
     "updated": "TIMESTAMP", "con_anuncio_previo": "BOOLEAN", "resultado_desierto": "BOOLEAN",
+    "fecha_fin_ofertas_max": "DATE",
 }  # fmt: skip
 
 
-def construir(filas, adjudicatarios=None, modificaciones=()):
-    """Almacén mínimo con los contratos ``filas`` (dicts sobre ``DEFECTO``)."""
+def construir(filas, adjudicatarios=None, modificaciones=(), antes=()):
+    """Almacén mínimo con los contratos ``filas`` (dicts sobre ``DEFECTO``); ``antes``:
+    sentencias SQL que se ejecutan antes de calcular los indicadores."""
     c = duckdb.connect()
     cols = ", ".join(f"{k} {TIPOS.get(k, 'VARCHAR')}" for k in ["id", *DEFECTO])
     c.execute(f"CREATE TABLE contratos ({cols})")
@@ -279,6 +282,8 @@ def construir(filas, adjudicatarios=None, modificaciones=()):
     )
     for m in modificaciones:
         c.execute("INSERT INTO modificaciones VALUES (?, ?, ?, ?, ?)", list(m))
+    for sql in antes:
+        c.execute(sql)
     ic.build(c)
     return c
 
@@ -363,6 +368,22 @@ def test_emergencia_covid_dana_impropia_y_tardia():
     assert flagged(c, "emergencia_dana_tardia") == {"tardia"}
 
 
+def test_dana_tardia_sin_municipio_ni_otra_dana():
+    em = {"procedimiento": "Negociado sin publicidad", "tramitacion_code": "3",
+          "fecha_ref": "2026-01-15", "codigo_ine": "46017"}  # fmt: skip
+    c = construir(
+        [
+            {"id": "texto", "objeto": "Reparación de daños de la DANA", **em},
+            # solo el municipio está en la lista de afectados: sin relación con la DANA
+            {"id": "municipio", "objeto": "Vinilado de puertas", **em},
+            # otra DANA posterior: los días no cuentan desde el 29-10-2024
+            {"id": "adam", "objeto": "Limpieza tras la DANA Adam", **em},
+        ],
+        antes=["CREATE TABLE municipios_dana AS SELECT '46017' AS codigo_ine"],
+    )
+    assert flagged(c, "emergencia_dana_tardia") == {"texto"}
+
+
 def test_plazo_corto_minimos_legales_y_primer_anuncio():
     def p(i, pub, fin, **kw):
         return {
@@ -387,8 +408,24 @@ def test_plazo_corto_minimos_legales_y_primer_anuncio():
             # 14 días frente a 15
             p("un_dia", "2024-02-01", "2024-02-15"),
             # armonizado: 30 días desde el envío al DOUE (25 desde la publicación en PLACSP)
-            p("sara", "2024-02-01", "2024-02-21", sujeto_regulacion_armonizada="true"),
-            p("sara28", "2024-02-01", "2024-02-29", sujeto_regulacion_armonizada="true"),
+            p(
+                "sara",
+                "2024-02-01",
+                "2024-02-21",
+                sujeto_regulacion_armonizada="true",
+                valor_estimado=300000.0,
+            ),
+            p(
+                "sara28",
+                "2024-02-01",
+                "2024-02-29",
+                sujeto_regulacion_armonizada="true",
+                valor_estimado=300000.0,
+            ),
+            # marca de armonizado con valor estimado bajo cualquier umbral: mínimo de 15 días
+            p("sara_bajo", "2024-02-01", "2024-02-21", sujeto_regulacion_armonizada="true"),
+            # la última versión adelanta el fin de ofertas del anuncio: cuenta el más tardío
+            p("fin_cambiado", "2024-02-01", "2024-02-10", fecha_fin_ofertas_max="2024-02-20"),
             # sin anuncio de licitación: la fecha no es fiable
             p("sin_cn", None, "2024-02-08", fecha_publicacion="2024-02-01"),
             # basado en acuerdo marco: el plazo lo fija el órgano

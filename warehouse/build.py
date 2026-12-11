@@ -291,6 +291,14 @@ UPDATE contratos c SET fecha_anuncio_licitacion = a.f,
        con_anuncio_previo = a.pin, publicado_doue = a.doue
 FROM _anuncio a WHERE a.id = c.id;
 
+-- Fin de ofertas más tardío de todas las versiones. La última versión a veces adelanta el
+-- fin de ofertas del anuncio (zonas verdes de Alicante: 17-11 en el anuncio y 1-11 después);
+-- el indicador de plazo usa el más tardío (docs/analisis/reevaluacion_contratos.md, error 2).
+ALTER TABLE contratos ADD COLUMN fecha_fin_ofertas_max DATE;
+UPDATE contratos c SET fecha_fin_ofertas_max = v.f
+FROM (SELECT id, max(fecha_ok(fecha_fin_ofertas)) AS f FROM contratos_raw GROUP BY id) v
+WHERE v.id = c.id;
+
 -- Importe adjudicado sin duplicados: el parser suma todos los resultados de la entrada,
 -- pero un mismo lote puede aparecer varias veces (adjudicado y después formalizado; la UTE
 -- y cada una de sus empresas). Se toma el máximo por lote y se suman los lotes; no
@@ -299,22 +307,29 @@ FROM _anuncio a WHERE a.id = c.id;
 -- distintos agrupados en una entrada (menores de una campaña, actuaciones de emergencia):
 -- se suma el máximo de cada adjudicatario, salvo en los acuerdos marco o SDA (el importe
 -- es el techo de cada proveedor) o si el mayor es la suma de los demás (UTE y sus cuotas)
--- (docs/analisis/revision_ejecucion.md, error 4).
+-- (docs/analisis/revision_ejecucion.md, error 4). En los menores, si cada resultado cabe en
+-- el presupuesto y la suma pasa de 1,5 veces el presupuesto, los resultados son las ofertas
+-- pedidas y no contratos distintos: se toma el mayor (CP de Villena: tres ofertas de unos
+-- 11.000 € sumaban 33.155 € con un presupuesto de 12.397 €;
+-- docs/analisis/reevaluacion_contratos.md, error 1).
 CREATE OR REPLACE TEMP TABLE _resultados AS
 WITH d AS (
     SELECT id, resultados, sistema_contratacion_code AS sis,
+           filename LIKE '%/menores/%' AS menor, presupuesto_sin_iva AS pres,
            row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
     FROM contratos_raw),
-u AS (SELECT id, sis, unnest(resultados) AS r FROM d WHERE rn = 1 AND len(resultados) > 0),
+u AS (SELECT id, sis, menor, pres, unnest(resultados) AS r
+      FROM d WHERE rn = 1 AND len(resultados) > 0),
 v AS (
-    SELECT id, sis, r.lote, r.resultado_code, r.importe_sin_iva, r.importe_con_iva,
+    SELECT id, sis, menor, pres, r.lote, r.resultado_code, r.importe_sin_iva, r.importe_con_iva,
            r.oferta_minima, r.oferta_maxima, r.motivo,
            coalesce(r.adjudicatarios[1].nif_norm, r.adjudicatarios[1].nombre, '') AS adj,
            coalesce(r.resultado_code, '') NOT IN ('3', '4', '5', '6', '7') AS valido
     FROM u),
 -- Máximo por lote y, en los resultados sin lote, por adjudicatario.
 la AS (
-    SELECT id, any_value(sis) AS sis, coalesce(lote, '_') AS lote, adj, count(*) AS n,
+    SELECT id, any_value(sis) AS sis, any_value(menor) AS menor, any_value(pres) AS pres,
+           coalesce(lote, '_') AS lote, adj, count(*) AS n,
            max(importe_sin_iva) FILTER (WHERE valido) AS imp,
            max(importe_con_iva) FILTER (WHERE valido) AS imp_iva,
            max(oferta_maxima) AS oferta_maxima,
@@ -326,12 +341,18 @@ l AS (
                      AND coalesce(any_value(sis), '') NOT IN ('1', '2')
                      AND count(DISTINCT imp) > 1
                      AND NOT abs(max(imp) - (sum(imp) - max(imp))) <= 0.01 * max(imp)
+                     AND NOT coalesce(any_value(menor) AND any_value(pres) > 0
+                                      AND max(imp) <= 1.05 * any_value(pres)
+                                      AND sum(imp) > 1.5 * any_value(pres), FALSE)
                 THEN sum(imp) ELSE max(imp) END AS imp,
            CASE WHEN lote = '_' AND count(imp_iva) > 1
                      AND coalesce(any_value(sis), '') NOT IN ('1', '2')
                      AND count(DISTINCT imp_iva) > 1
                      AND NOT abs(max(imp_iva) - (sum(imp_iva) - max(imp_iva)))
                              <= 0.01 * max(imp_iva)
+                     AND NOT coalesce(any_value(menor) AND any_value(pres) > 0
+                                      AND max(imp) <= 1.05 * any_value(pres)
+                                      AND sum(imp) > 1.5 * any_value(pres), FALSE)
                 THEN sum(imp_iva) ELSE max(imp_iva) END AS imp_iva,
            max(oferta_maxima) AS oferta_maxima, min(oferta_minima) AS oferta_minima
     FROM la GROUP BY id, lote),
@@ -554,6 +575,50 @@ FROM (SELECT *, row_number() OVER (
 WHERE rn = 1;
 """
 
+# Correcciones de los registros de modificación que necesitan el contrato (importe adjudicado
+# y duración): se aplican tras ``_MODIFICACIONES_SQL``.
+_MODIFICACIONES_CORRECCIONES_SQL = """
+-- Importes mal registrados (docs/analisis/reevaluacion_contratos.md, error 4). Se conserva
+-- el importe original en ``importe_modificacion_registrado``.
+ALTER TABLE modificaciones ADD COLUMN importe_modificacion_registrado DOUBLE;
+UPDATE modificaciones SET importe_modificacion_registrado = importe_modificacion_sin_iva;
+-- Reducción anotada con signo positivo: el importe final es el adjudicado menos la
+-- modificación (actuación de 1.875 € con «modificación» de 1.400 € y final de 475 €).
+UPDATE modificaciones m SET importe_modificacion_sin_iva = -m.importe_modificacion_sin_iva
+FROM contratos c
+WHERE c.id = m.contrato_id AND m.importe_modificacion_sin_iva > 0
+  AND m.importe_final_sin_iva < m.importe_modificacion_sin_iva
+  AND abs(m.importe_final_sin_iva - (c.importe_adjudicacion_sin_iva
+                                     - m.importe_modificacion_sin_iva))
+      <= 0.01 * c.importe_adjudicacion_sin_iva;
+-- El «importe de la modificación» es el total vigente antes de modificar (coincide con el
+-- importe final de otro registro): el incremento es la diferencia (albergue de Torrevieja:
+-- «modificación» de 1,17 M€, que era el total anterior, con un final de 1,41 M€).
+UPDATE modificaciones m SET importe_modificacion_sin_iva
+    = m.importe_final_sin_iva - m.importe_modificacion_sin_iva
+WHERE m.importe_modificacion_sin_iva > 0
+  AND m.importe_final_sin_iva > m.importe_modificacion_sin_iva
+  AND EXISTS (SELECT 1 FROM modificaciones o
+              WHERE o.contrato_id = m.contrato_id AND o.rowid <> m.rowid
+                AND abs(o.importe_final_sin_iva - m.importe_modificacion_sin_iva)
+                    <= 0.001 * m.importe_modificacion_sin_iva);
+-- Prórroga sin nota: el registro añade duración y su importe es la parte proporcional del
+-- adjudicado o del importe vigente (seguros e indumentaria que añaden 12 meses por el
+-- importe anual, aunque la nota diga «modificación prevista»).
+UPDATE modificaciones m SET es_prorroga = TRUE
+FROM contratos c
+WHERE c.id = m.contrato_id AND NOT m.es_prorroga AND NOT m.es_revision_precios
+  AND m.duracion_modificacion_meses > 0 AND c.duracion_meses > 0
+  AND m.importe_modificacion_sin_iva > 0
+  AND (abs(m.importe_modificacion_sin_iva / nullif(c.importe_adjudicacion_sin_iva, 0)
+           - m.duracion_modificacion_meses / c.duracion_meses)
+         <= 0.1 * m.duracion_modificacion_meses / c.duracion_meses
+       OR abs(m.importe_modificacion_sin_iva
+                / nullif(m.importe_final_sin_iva - m.importe_modificacion_sin_iva, 0)
+              - m.duracion_modificacion_meses / c.duracion_meses)
+         <= 0.1 * m.duracion_modificacion_meses / c.duracion_meses);
+"""
+
 
 def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "placsp" / "cv" / "*" / "*.jsonl.gz")))
@@ -563,6 +628,7 @@ def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
     ejecutar_script(con, _CONTRATOS_SQL.format(files=files, re_local=RE_ORGANO_LOCAL))
     ejecutar_script(con, _ORGANO_SQL)
     ejecutar_script(con, _MODIFICACIONES_SQL)
+    ejecutar_script(con, _MODIFICACIONES_CORRECCIONES_SQL)
 
 
 # ---------------------------------------------------------------------------
@@ -658,6 +724,9 @@ PROGRAMA_MASIVO_MIN = 1000  # concesiones por convocatoria
 # descripción, sin quitar tildes («NÓMINATIVA») ni leer las bases reguladoras (ley de
 # presupuestos de la Generalitat, bases de ejecución del presupuesto municipal).
 RE_SUBV_NOMINATIVA = r"nominativ|nominal|nominad|subvencions? nominatives"
+# Abreviaturas y erratas («SUB. NOM.», «subv. nomin.», «conces. subv. nomina.», «nomiativa»):
+# docs/analisis/reevaluacion_subvenciones.md, regla N1.
+RE_SUBV_NOMINATIVA_ABREV = r"\bnom\.|\bnomin\.|\bnomina\.|nomiativ|subv?\.? ?nom\b"
 RE_SUBV_PRESUPUESTO = (
     r"ley\s*\d+/\d{4}.{0,80}presupuest|llei\s*\d+/\d{4}.{0,80}pressupost"
     r"|presupuestos? (general|municipal|de la generalitat|del ayuntamiento|de la diputacion)"
@@ -682,6 +751,9 @@ RE_SUBV_CONTRATO = (
     r"contrato (de|del) (servicio|gestion|concesion|transporte)|explotacion del (servicio|contrato)"
     r"|liquidacion.{0,60}contrato|prorroga.{0,40}contrato|subvencion de explotacion"
     r"|deficit de explotacion|compensacion.{0,40}(servicio publico|obligacion)"
+    # déficit o tarifa de un servicio concedido (autobuses de Alcoi; regla N3)
+    r"|deficit (del|de la|de) (transporte|servicio)|compensacion (de la )?tarifa"
+    r"|tarifa del servicio de transporte"
 )
 # Ayudas a la creación de empresas, al empleo o a jóvenes agricultores: que el beneficiario
 # sea una empresa nueva es la condición de la ayuda, no un riesgo.
@@ -737,6 +809,7 @@ UPDATE subvenciones s SET
     nominativa = coalesce(s.concesion_directa, FALSE) AND (
         coalesce(s.nominativa, FALSE)
         OR regexp_matches(t.texto, '{RE_SUBV_NOMINATIVA}')
+        OR regexp_matches(t.texto, '{RE_SUBV_NOMINATIVA_ABREV}')
         OR regexp_matches(t.bases, '{RE_SUBV_PRESUPUESTO}')
         OR regexp_matches(t.texto, 'ley\\s*\\d+/\\d{{4}}.{{0,80}}presupuest')),
     prevista_en_ley = regexp_matches(t.texto, '{RE_SUBV_LEY}')
@@ -759,7 +832,21 @@ UPDATE subvenciones SET
         -- fundaciones de investigación sanitaria del sector público de la Generalitat
         -- (ISSLAFE, INCLIVA, FISABIO, FIHGUV, ISABIAL, Hospital Provincial de Castellón)
         OR beneficiario_nif IN ('G97067557', 'G96886080', 'G98073760', 'G96792221',
-                                'G42641308', 'G12633228'));
+                                'G42641308', 'G12633228')
+        -- ValgrAI: entidad del sector público según la Sindicatura (contratación de la
+        -- Administración de la Generalitat, 2022)
+        OR beneficiario_nif = 'G16913162');
+"""
+
+# Regla N2 (docs/analisis/reevaluacion_subvenciones.md): el beneficiario es órgano de
+# contratación en PLACSP, luego es sector público aunque tenga forma privada (FVMP, Fira
+# València, fundaciones universitarias, aeropuerto de Castellón...). Se aplica si existe la
+# tabla ``contratos``.
+_SUBVENCIONES_PODER_ADJUDICADOR_SQL = """
+UPDATE subvenciones SET beneficiario_publico = TRUE
+WHERE NOT persona_fisica AND NOT coalesce(beneficiario_publico, FALSE)
+  AND beneficiario_nif IN (SELECT DISTINCT organo_nif FROM contratos
+                           WHERE organo_nif IS NOT NULL);
 """
 
 
@@ -774,6 +861,10 @@ def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
         con, _SUBVENCIONES_SQL.format(files=files, detalles=detalles, masivo=PROGRAMA_MASIVO_MIN)
     )
     ejecutar_script(con, _SUBVENCIONES_MARCAS_SQL)
+    if con.execute(
+        "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'contratos'"
+    ).fetchone()[0]:
+        ejecutar_script(con, _SUBVENCIONES_PODER_ADJUDICADOR_SQL)
 
 
 # ---------------------------------------------------------------------------
