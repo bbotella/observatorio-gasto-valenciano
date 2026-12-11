@@ -225,6 +225,9 @@ SELECT
     -- (docs/analisis/revision_menores.md, error 2).
     CASE
         WHEN list_contains(organo.jerarquia, 'ENTIDADES LOCALES')
+          -- empresas, fundaciones y consorcios municipales (EMT, aguas, patronatos…)
+          OR list_contains(organo.jerarquia,
+                           'SOCIEDADES, FUNDACIONES Y CONSORCIOS ENTIDADES LOCALES')
           OR organo.nif LIKE 'P%' OR organo.dir3 LIKE 'L%'
           OR (cv_motivo = 'cp' AND regexp_matches(coalesce(organo.nombre, ''),
                 '{re_local}'))
@@ -432,6 +435,26 @@ FROM (SELECT id, organo_jerarquia[list_position(organo_jerarquia, 'Ayuntamientos
         AND list_position(organo_jerarquia, 'Ayuntamientos') > 1) j
 JOIN municipio_claves m ON m.k = nombre_clave(j.nivel)
 WHERE c.id = j.id AND c.codigo_ine IS NULL;
+
+-- Sector público local instrumental (EMT de València, Aigües de l'Horta, patronatos…): la
+-- jerarquía es [Ente, (Ente matriz,) Municipio, Comunidad Valenciana, SOCIEDADES…LOCALES].
+-- Se toma el primer nivel que sea un municipio y, si no hay, el municipio del órgano.
+UPDATE contratos c SET codigo_ine = m.codigo_ine
+FROM (SELECT id, min_by(nivel, i) AS nivel FROM (
+        SELECT id, unnest(organo_jerarquia) AS nivel,
+               generate_subscripts(organo_jerarquia, 1) AS i
+        FROM contratos
+        WHERE codigo_ine IS NULL AND list_contains(organo_jerarquia,
+              'SOCIEDADES, FUNDACIONES Y CONSORCIOS ENTIDADES LOCALES')) u
+      WHERE nombre_clave(nivel) IN (SELECT k FROM municipio_claves)
+      GROUP BY id) j
+JOIN municipio_claves m ON m.k = nombre_clave(j.nivel)
+WHERE c.id = j.id AND c.codigo_ine IS NULL;
+UPDATE contratos c SET codigo_ine = m.codigo_ine
+FROM municipio_claves m
+WHERE c.codigo_ine IS NULL AND c.ambito = 'local'
+  AND list_contains(c.organo_jerarquia, 'SOCIEDADES, FUNDACIONES Y CONSORCIOS ENTIDADES LOCALES')
+  AND m.k = nombre_clave(c.organo_municipio);
 
 -- Administración a la que pertenece el órgano (clave común con subvenciones):
 -- código INE del municipio, DIPPP para las diputaciones o GVA.

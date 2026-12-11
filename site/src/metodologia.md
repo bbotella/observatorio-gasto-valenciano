@@ -82,6 +82,7 @@ varias ofertas tramitada como emergencia.
   115.145 contratos formaban un único «órgano» sin nombre en las tasas por órgano y fabricaban 11.000 alertas
   de fraccionamiento.
 - 104.000 contratos de ayuntamientos y universidades figuraban como órganos estatales: se reasignan.
+- 18.800 contratos (1.794 M€) de empresas, fundaciones y consorcios municipales o provinciales (EMT de València, aguas municipales, patronatos, consorcios de bomberos…) figuraban como Generalitat: se asignan a su ayuntamiento o diputación.
 - Se conserva el **sistema de contratación** (acuerdo marco, sistema dinámico): las tasas de oferta única
   por órgano y las comparaciones entre periodos excluyen los contratos basados.
 - Las modificaciones sin registros repetidos (el 13 %), con las prórrogas marcadas; un adjudicatario por
