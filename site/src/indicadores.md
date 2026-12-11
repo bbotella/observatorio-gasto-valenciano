@@ -179,3 +179,32 @@ display(Inputs.table(busquedaFV, {
 ```
 
 </div>
+
+<div class="card">
+
+## Órganos que contratan con varias empresas de un mismo grupo
+
+Órganos de contratación que han adjudicado contratos (de cualquier tipo, desde 2019) a **dos o más empresas vinculadas** entre sí por
+administradores, consejeros o socios fundadores comunes en el BORME. Muchas veces es normal: las filiales de un grupo se especializan
+(obra civil, agua, transporte) o forman UTE. Interesa sobre todo cuando las empresas del grupo **compiten entre sí** en las mismas licitaciones
+o se reparten contratos de un mismo servicio, porque la competencia sería solo aparente. PLACSP no publica la lista de licitadores,
+así que esa comprobación hay que hacerla en el expediente de cada contrato.
+
+```js
+const ro = Array.from(redesOrg, (d) => ({...d, fuente: d.fuente === "regcon" ? "Registro GVA" : "PLACSP"}));
+const busquedaRO = view(Inputs.search(ro, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar por órgano o empresa…", columns: ["organo_nombre", "empresas"]}));
+```
+
+```js
+display(Inputs.table(busquedaRO, {
+  columns: ["organo_nombre", "empresas_del_grupo", "empresas", "contratos", "importe", "desde", "hasta", "fuente"],
+  header: {organo_nombre: "Órgano", empresas_del_grupo: "Empresas del grupo", empresas: "Empresas", contratos: "Contratos", importe: "Importe", desde: "Desde", hasta: "Hasta", fuente: "Fuente"},
+  format: {importe: (d) => eur.format(d ?? 0), desde: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), hasta: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES")},
+  width: {organo_nombre: 260, empresas_del_grupo: 80, empresas: 340, contratos: 75, importe: 100, desde: 85, hasta: 85, fuente: 90},
+  sort: "importe", reverse: true, rows: 15, select: false
+}));
+```
+
+<p class="muted">Solo se muestran empresas: por privacidad no se publican las personas que las vinculan. Los vínculos se deducen por coincidencia de nombre en el BORME (registros de la Comunitat desde 2019) y pueden incluir homónimos.</p>
+
+</div>

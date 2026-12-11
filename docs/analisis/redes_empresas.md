@@ -13,10 +13,9 @@
 
 ## Resultado (11-12-2026)
 - **Grupos:** 1.472 empresas adjudicatarias forman parte de algún grupo.
-- **Órganos que contratan con dos o más empresas del mismo grupo:** 1.077 casos.
-- **Reparto de menores entre empresas vinculadas:** 1.059 contratos (7,4 M€) en 170 órganos.
-  - **Publicidad institucional** repartida entre cabeceras y televisiones de un mismo grupo de comunicación, en varios ayuntamientos y en una universidad.
-  - **Obras menores en departamentos de salud** repartidas entre empresas de mantenimiento o construcción vinculadas (por ejemplo, Requena y Alcoy, con 9–12 contratos que juntos superan el límite cada año).
+- **Órganos que contratan con dos o más empresas del mismo grupo:** 1.077 casos, 1.430 M€. Están en el portal: Indicadores → «Órganos que contratan con varias empresas de un mismo grupo».
+- **Reparto de menores entre empresas vinculadas:** 910 contratos, 7,0 M€, en 204 órganos. El patrón más repetido son las **obras y el mantenimiento en departamentos de salud** (Requena, Alcoy, La Fe y otros): varias empresas de mantenimiento o construcción vinculadas entre sí reciben contratos menores que juntos superan el límite cada año.
+- **Corrección:** una primera versión trataba como un solo órgano todos los contratos de PLACSP sin identificador de órgano, y mezclaba contratos de administraciones distintas. Ahora, si falta el identificador, se usa el nombre del órgano.
 
 ## Límites
 - El BORME solo cubre la Comunitat desde 2019, y el emparejamiento empresa–hoja es por denominación: se escapan vínculos.

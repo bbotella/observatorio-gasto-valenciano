@@ -740,13 +740,17 @@ def _exporta_redes(con, t: set[str]) -> None:
     if "fraccionamiento_vinculadas" in t:
         _parquet(
             con,
-            """SELECT fuente, organo_nombre, tipo_contrato, grupo_id,
-                      string_agg(DISTINCT empresa, ' · ') AS empresas,
-                      count(*) AS contratos, sum(importe) AS importe,
-                      max(acumulado_grupo) AS max_acumulado_12m, any_value(umbral) AS umbral,
-                      min(fecha) AS desde, max(fecha) AS hasta
-               FROM fraccionamiento_vinculadas
-               GROUP BY fuente, organo_id, organo_nombre, tipo_contrato, grupo_id
+            """SELECT f.fuente, f.organo_nombre, f.tipo_contrato, f.grupo_id,
+                      -- todas las empresas del grupo que contratan con el órgano, no solo
+                      -- las de los contratos marcados
+                      coalesce(any_value(r.empresas), string_agg(DISTINCT f.empresa, ' · '))
+                        AS empresas,
+                      count(*) AS contratos, sum(f.importe) AS importe,
+                      max(f.acumulado_grupo) AS max_acumulado_12m,
+                      any_value(f.umbral) AS umbral, min(f.fecha) AS desde, max(f.fecha) AS hasta
+               FROM fraccionamiento_vinculadas f
+               LEFT JOIN redes_organos r USING (fuente, organo_id, grupo_id)
+               GROUP BY f.fuente, f.organo_id, f.organo_nombre, f.tipo_contrato, f.grupo_id
                ORDER BY max_acumulado_12m DESC""",
             "fraccionamiento_vinculadas.parquet",
         )
@@ -755,7 +759,7 @@ def _exporta_redes(con, t: set[str]) -> None:
             con,
             """SELECT fuente, organo_nombre, grupo_id, empresas_del_grupo, empresas, contratos,
                       importe, desde, hasta
-               FROM redes_organos ORDER BY importe DESC LIMIT 500""",
+               FROM redes_organos ORDER BY importe DESC""",
             "redes_organos.parquet",
         )
 

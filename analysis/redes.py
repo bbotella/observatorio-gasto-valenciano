@@ -59,7 +59,10 @@ def adjudicatarios(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Contratos (PLACSP y REGCON) con la hoja registral del adjudicatario."""
     empresas.registrar_udf(con)
     partes = [
-        """SELECT 'placsp' AS fuente, c.id AS contrato_id, c.organo_id,
+        # Sin identificador de órgano en PLACSP se usa su nombre: con NULL se juntarían
+        # contratos de órganos distintos.
+        """SELECT 'placsp' AS fuente, c.id AS contrato_id,
+                  coalesce(c.organo_id, c.organo_nombre) AS organo_id,
                   c.organo_nombre, c.feed, c.tipo_contrato,
                   coalesce(c.importe_adjudicacion_sin_iva, c.presupuesto_sin_iva) AS importe,
                   c.fecha_ref AS fecha, a.adjudicatario_nombre AS nombre
@@ -67,7 +70,8 @@ def adjudicatarios(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     ]
     if _tabla(con, "regcon"):
         partes.append(
-            """SELECT 'regcon', r.id, r.organo_id, r.organo_nombre, r.feed, r.tipo_contrato,
+            """SELECT 'regcon', r.id, coalesce(r.organo_id, r.organo_nombre), r.organo_nombre,
+                      r.feed, r.tipo_contrato,
                       r.importe_adjudicacion_sin_iva, r.fecha_ref, a.adjudicatario_nombre
                FROM contratos_regcon r JOIN adjudicaciones_regcon a ON a.contrato_id = r.id"""
         )
