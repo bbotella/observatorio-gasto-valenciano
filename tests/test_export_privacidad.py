@@ -6,7 +6,7 @@ from analysis.export_site import _sin_personas
 def _limpia(texto: str) -> str:
     return duckdb.sql(
         f"SELECT {_sin_personas('x')} FROM (SELECT $t AS x)", params={"t": texto}
-    ).fetchone()[0]
+    ).fetchall()[0][0]
 
 
 def test_enmascara_nombres_y_dni():
