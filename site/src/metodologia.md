@@ -57,9 +57,8 @@ en el mismo año, y marcan los valores en el **percentil 95** o superior.
 
 **Control de la DANA.** Desde 2024, los municipios afectados por la DANA de octubre de 2024 se excluyen
 del grupo de comparación y sus alertas se muestran aparte, con contexto "DANA": la reconstrucción dispara
-el gasto y no debe confundirse con una anomalía. Se consideran afectados los ayuntamientos que reciben
-alguna ayuda registrada en la BDNS cuya convocatoria cita la DANA y se dirige a zonas afectadas, a la
-recuperación o a paliar daños (144 municipios: 100 de la provincia de Valencia y 44 de la de Castellón).
+el gasto y no debe confundirse con una anomalía. Se usa el listado oficial de la Generalitat (Decreto 164/2024
+y ampliaciones, publicado por el Institut Cartogràfic Valencià): 103 municipios, todos de la provincia de Valencia.
 
 ## ¿Funcionan los indicadores? Validación con la Sindicatura
 

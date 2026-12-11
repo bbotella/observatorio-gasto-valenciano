@@ -105,4 +105,6 @@ Resultados (proporciones de 0 a 1):
 - La única diferencia significativa es la **bajada del peso de los menores en `otro_cambio`**. Pero el estudio de eventos ya muestra −8 puntos en 2021 y −11 en 2023 respecto a 2022: es en parte una tendencia previa. Además se han hecho 24 contrastes (4 resultados × 3 grupos × 2 especificaciones), así que uno con p ≈ 0,02 es esperable por azar.
 - En el estudio de eventos, `a_pp` tiene +4,6 puntos de fraccionamiento en 2025 (p = 0,008), pero no en 2024 ni en 2026. No es un efecto sostenido; conviene vigilarlo cuando se publiquen más años.
 
+**Control DANA.** Desde el 11-12-2026 se usa el listado oficial de municipios afectados (103, Decreto 164/2024 y ampliaciones), en lugar de la aproximación de la BDNS (144). Las conclusiones no cambian. El control DANA recoge un aumento del negociado sin publicidad de +2,4 puntos en los municipios afectados desde 2024 (p = 0,02), coherente con la reconstrucción.
+
 **Conclusión de la ampliación:** los indicadores de contratación confirman lo que mostraban los reparos. No hay un cambio en la forma de contratar asociado al partido que llega al gobierno municipal en 2023. Los indicadores de riesgo sirven para señalar órganos y contratos concretos, no para atribuir patrones a un partido.

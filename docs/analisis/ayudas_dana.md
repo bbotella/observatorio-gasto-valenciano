@@ -57,7 +57,7 @@ Explicaciones posibles, en orden de verosimilitud:
 
 ## Límites
 - Las comarcas de GVA Oberta y del ICV tienen nombres distintos; se ha hecho una tabla de equivalencias (Los Serranos = La Serranía…).
-- `municipios_dana` son los 144 municipios que recibieron ayudas municipales DANA según la BDNS. No es el listado oficial de municipios afectados (RDL 7/2024), aunque se aproxima.
+- `municipios_dana` es el listado oficial de la Generalitat (capas del ICV, `ingest/dana_municipios.py`): los 103 municipios del Decreto 164/2024 y sus ampliaciones, todos de la provincia de Valencia, con el nivel de riesgo de inundación; 85 de ellos están también en el Decreto 163/2024. Hasta el 11-12-2026 se usaba una aproximación de la BDNS (144 ayuntamientos con alguna ayuda DANA, incluidos 44 de Castellón con daños menores), que se conserva en `municipios_dana_bdns`.
 - El cruce con el BORME es por denominación, y solo con claves no ambiguas.
 - GVA Oberta no recoge las ayudas tramitadas por entidades del sector público instrumental que no publican en ella.
 

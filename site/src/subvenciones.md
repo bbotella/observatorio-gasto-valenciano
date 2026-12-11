@@ -210,7 +210,7 @@ display(Inputs.table(concAnio, {
 
 Convocatorias de la Generalitat cuyo título cita la DANA o las inundaciones (GVA Oberta, desde noviembre de 2024).
 La mayoría son ayudas directas a particulares y empresas afectadas, reguladas por decreto (Decreto-ley 11/2024 y siguientes).
-Además, ${num(resumen.municipios_dana)} ayuntamientos han recibido alguna ayuda de la BDNS ligada a la DANA.
+El listado oficial de municipios afectados (Decreto 164/2024 y ampliaciones) incluye ${num(resumen.municipios_dana)}, todos de la provincia de Valencia.
 
 ```js
 display(Inputs.table(dana.filter((d) => d.anio >= 2024), {

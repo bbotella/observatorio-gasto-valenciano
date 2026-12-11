@@ -406,16 +406,39 @@ def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
 # Municipios afectados por la DANA de octubre de 2024
 # ---------------------------------------------------------------------------
 def build_municipios_dana(con: duckdb.DuckDBPyConnection) -> None:
-    """``municipios_dana``: municipios beneficiarios (por NIF del ayuntamiento) de alguna
-    ayuda de la BDNS cuya convocatoria cita la DANA (palabra completa: no "ciudaDANA") y
-    va dirigida a zonas afectadas, a la recuperación o a paliar daños, desde el 29-10-2024.
-    Sirve para separar el efecto de la reconstrucción en los indicadores."""
-    files = sorted(glob.glob(str(RAW / "bdns" / "concesiones_202[4-9]*.jsonl")))
-    if not files:
-        print("  (sin concesiones BDNS)")
+    """``municipios_dana``: listado oficial de municipios afectados por la DANA del
+    29-10-2024 (Decretos 163/2024 y 164/2024 y ampliaciones; capas del ICV, ver
+    ``ingest.dana_municipios``): 103 municipios, todos de la provincia de Valencia, con la
+    tanda de inclusión y el nivel de riesgo por inundación. Sirve para separar el efecto de
+    la reconstrucción en los indicadores.
+
+    ``municipios_dana_bdns`` conserva la aproximación anterior (ayuntamientos que reciben
+    ayudas DANA en la BDNS), más amplia: incluye municipios de Castellón con daños menores."""
+    _municipios_dana_bdns(con)
+    path = ROOT / "data" / "semillas" / "dana" / "municipios_afectados.csv"
+    if not path.exists():
+        print("  (sin listado oficial: se usa la aproximación de la BDNS)")
+        con.execute("CREATE OR REPLACE TABLE municipios_dana AS SELECT * FROM municipios_dana_bdns")
         return
     con.execute(
         f"""CREATE OR REPLACE TABLE municipios_dana AS
+            SELECT * FROM read_csv('{path}', types={{'codigo_ine': 'VARCHAR'}})"""
+    )
+
+
+def _municipios_dana_bdns(con: duckdb.DuckDBPyConnection) -> None:
+    """``municipios_dana_bdns``: municipios beneficiarios (por NIF del ayuntamiento) de alguna
+    ayuda de la BDNS cuya convocatoria cita la DANA (palabra completa: no "ciudaDANA") y
+    va dirigida a zonas afectadas, a la recuperación o a paliar daños, desde el 29-10-2024."""
+    files = sorted(glob.glob(str(RAW / "bdns" / "concesiones_202[4-9]*.jsonl")))
+    if not files:
+        print("  (sin concesiones BDNS)")
+        con.execute(
+            "CREATE OR REPLACE TABLE municipios_dana_bdns (codigo_ine VARCHAR, nombre VARCHAR)"
+        )
+        return
+    con.execute(
+        f"""CREATE OR REPLACE TABLE municipios_dana_bdns AS
             SELECT e.codigo_ine, any_value(e.nombre) AS nombre,
                    count(DISTINCT s.num_convocatoria) AS n_convocatorias,
                    sum(s.importe) AS importe, min(s.fecha_concesion::DATE) AS primera

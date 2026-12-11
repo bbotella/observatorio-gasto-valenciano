@@ -180,6 +180,10 @@ def electoral(completo: bool) -> None:
     _py("ingest.electoral")
 
 
+def dana_municipios(completo: bool) -> None:
+    _py("ingest.dana_municipios")  # listado oficial, estable: se guarda en data/semillas
+
+
 SEMANALES: dict[str, Callable[[bool], None]] = {
     "placsp": placsp,
     "bdns": bdns,
@@ -195,7 +199,10 @@ MENSUALES: dict[str, Callable[[bool], None]] = {
     "sindicatura": sindicatura,
     "registros": registros,
 }
-SOLO_COMPLETO: dict[str, Callable[[bool], None]] = {"electoral": electoral}
+SOLO_COMPLETO: dict[str, Callable[[bool], None]] = {
+    "electoral": electoral,
+    "dana_municipios": dana_municipios,
+}
 FUENTES = {**SEMANALES, **MENSUALES, **SOLO_COMPLETO}
 
 
