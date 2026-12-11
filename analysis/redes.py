@@ -32,7 +32,9 @@ import duckdb
 import networkx as nx
 import pandas as pd
 
+from analysis.indicadores import contratos as ic
 from analysis.indicadores import empresas
+from analysis.indicadores import reglas as R
 from warehouse.build import connect
 
 MAX_EMPRESAS_PERSONA = 8
@@ -65,14 +67,16 @@ def adjudicatarios(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                   coalesce(c.organo_id, c.organo_nombre) AS organo_id,
                   c.organo_nombre, c.feed, c.tipo_contrato,
                   coalesce(c.importe_adjudicacion_sin_iva, c.presupuesto_sin_iva) AS importe,
-                  c.fecha_ref AS fecha, a.adjudicatario_nombre AS nombre
+                  c.fecha_ref AS fecha, a.adjudicatario_nombre AS nombre,
+                  c.objeto, c.tramitacion_code
            FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id"""
     ]
     if _tabla(con, "regcon"):
         partes.append(
             """SELECT 'regcon', r.id, coalesce(r.organo_id, r.organo_nombre), r.organo_nombre,
                       r.feed, r.tipo_contrato,
-                      r.importe_adjudicacion_sin_iva, r.fecha_ref, a.adjudicatario_nombre
+                      r.importe_adjudicacion_sin_iva, r.fecha_ref, a.adjudicatario_nombre,
+                      r.objeto, r.tramitacion_code
                FROM contratos_regcon r JOIN adjudicaciones_regcon a ON a.contrato_id = r.id"""
         )
     con.execute(
@@ -159,12 +163,28 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
         WITH m AS (
             SELECT a.fuente, a.contrato_id, a.organo_id, a.organo_nombre, a.tipo_contrato,
                    a.fecha, a.importe, a.hoja, a.denominacion, g.grupo_id,
-                   CASE WHEN a.tipo_contrato = 'Obras' THEN {MENOR_OBRAS}
+                   -- umbral legal: TRLCSP antes del 9-3-2018 y DA 54.ª para los agentes de
+                   -- ciencia y del SNS (docs/analisis/revision_menores.md, V2)
+                   CASE WHEN a.tipo_contrato = 'Obras'
+                             THEN CASE WHEN a.fecha < DATE '{ic.FECHA_LCSP}' THEN 50000
+                                       ELSE {MENOR_OBRAS} END
+                        WHEN a.fecha < DATE '{ic.FECHA_LCSP}' THEN 18000
+                        WHEN a.fecha >= DATE '{ic.FECHA_DA54}'
+                             AND regexp_matches(coalesce(a.organo_nombre, ''),
+                                                {R.sql(R.RE_AGENTE_CIENCIA)})
+                             AND NOT regexp_matches(coalesce(a.objeto, ''),
+                                                    {R.sql(R.RE_SERV_GENERALES)})
+                             THEN {ic.UMBRAL_DA54}
                         ELSE {MENOR_OTROS} END AS umbral
             FROM _adjh a JOIN _gr g USING (hoja)
             WHERE a.feed = 'menores' AND a.importe > 0 AND a.fecha IS NOT NULL
               AND a.tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
-              AND g.tamano_grupo <= {MAX_TAMANO_GRUPO}),
+              AND g.tamano_grupo <= {MAX_TAMANO_GRUPO}
+              -- V3: sin emergencias
+              AND NOT coalesce(a.tramitacion_code = '3', FALSE)
+              AND NOT (regexp_matches(coalesce(a.objeto, ''), {R.sql(R.RE_EMERGENCIA_MENOR)})
+                       AND NOT regexp_matches(coalesce(a.objeto, ''),
+                                              {R.sql(R.RE_NO_EMERGENCIA)}))),
         w AS (
             SELECT *,
                    sum(importe) OVER v AS acumulado_grupo,
@@ -180,12 +200,20 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             SELECT *, sum(importe) OVER (PARTITION BY fuente, organo_id, hoja, tipo_contrato
                                          ORDER BY fecha RANGE BETWEEN INTERVAL 365 DAYS
                                          PRECEDING AND CURRENT ROW) AS acumulado_empresa
-            FROM w)
-        SELECT fuente, contrato_id, organo_id, organo_nombre, tipo_contrato, fecha, importe,
-               denominacion AS empresa, grupo_id, empresas AS empresas_en_ventana,
-               acumulado_grupo, acumulado_empresa, umbral
-        FROM e
-        WHERE empresas >= 2 AND acumulado_grupo >= umbral AND acumulado_empresa < umbral"""
+            FROM w),
+        f AS (
+            SELECT fuente, contrato_id, organo_id, organo_nombre, tipo_contrato, fecha, importe,
+                   denominacion AS empresa, grupo_id, empresas AS empresas_en_ventana,
+                   acumulado_grupo, acumulado_empresa, umbral
+            FROM e
+            WHERE empresas >= 2 AND acumulado_grupo >= umbral AND acumulado_empresa < umbral)
+        -- V1: la alerta de REGCON que repite una de PLACSP (mismo grupo, tipo, fecha e
+        -- importe redondeado) es el mismo contrato en las dos fuentes
+        SELECT * FROM f
+        WHERE NOT (fuente = 'regcon' AND EXISTS (
+            SELECT 1 FROM f p WHERE p.fuente = 'placsp' AND p.grupo_id = f.grupo_id
+              AND p.tipo_contrato = f.tipo_contrato AND p.fecha = f.fecha
+              AND round(p.importe) = round(f.importe)))"""
     )
     for t in ("_gr", "_adjh"):
         con.unregister(t)

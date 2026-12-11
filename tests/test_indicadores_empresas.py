@@ -70,6 +70,6 @@ def test_entidad_social_reciente():
            t(id, beneficiario_nif, beneficiario_nombre, persona_fisica, fecha_concesion)"""
     )
     ie.build(c)
-    ids = sorted(r[0] for r in c.execute(ie.sql_sociales_subvenciones()).fetchall())
+    ids = sorted(r[0] for r in c.execute(ie.sql_sociales_subvenciones(False)).fetchall())
     # 3: NIF de sociedad (B); 4: denominación ambigua; 5: fuera de plazo
     assert ids == [1, 2]

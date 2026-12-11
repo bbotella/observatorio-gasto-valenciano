@@ -38,7 +38,19 @@ const ETIQUETA = {
   directa_no_nominativa: "Subvención directa no nominativa",
   beneficiario_recurrente_directa: "Beneficiario recurrente (directas)",
   publicacion_tardia: "Comunicación tardía a BDNS",
-  beneficiario_tambien_contratista: "Beneficiario también contratista"
+  beneficiario_tambien_contratista: "Beneficiario también contratista",
+  oferta_unica_sda: "Una sola oferta en un sistema dinámico",
+  oferta_sin_baja_ofertas_encima: "Sin rebaja y las demás ofertas por encima",
+  oferta_sin_baja_unica_admitida: "Única oferta admitida, al presupuesto",
+  emergencia_impropia: "Emergencia para un servicio ordinario",
+  emergencia_dana_tardia: "Emergencia DANA tardía (> 6 meses)",
+  plazo_corto_un_dia: "Plazo de ofertas un día corto",
+  menor_igual_umbral: "Menor justo en el umbral",
+  fraccionamiento_concentrado: "Fraccionamiento concentrado",
+  empresa_reciente: "Empresa de menos de un año",
+  empresa_reciente_sin_concurrencia: "Empresa nueva sin concurrencia (≥ 15.000 €)",
+  empresa_reciente_subvencion: "Empresa beneficiaria de menos de un año",
+  entidad_reciente_subvencion: "Entidad beneficiaria recién inscrita"
 };
 const etiqueta = (cod) => ETIQUETA[cod] ?? nombre(cod);
 const meur = (d) => d == null ? "—" : d >= 1e6 ? `${(d / 1e6).toLocaleString("es-ES", {maximumFractionDigits: 1})} M€` : `${Math.round(d / 1e3).toLocaleString("es-ES")} k€`;

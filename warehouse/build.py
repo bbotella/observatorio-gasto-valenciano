@@ -257,15 +257,22 @@ FROM dedup WHERE rn = 1;
 -- adelantan la fecha y, sin anuncio de licitación, la fecha es la de la adjudicación
 -- (docs/analisis/revision_ejecucion.md, error 2). ``fecha_publicacion`` pasa a ser el primer
 -- DOC_CN cuando existe; ``fecha_anuncio_licitacion`` queda nula si no hay DOC_CN.
+-- También se marca si hubo anuncio previo (DOC_PIN: reduce el plazo mínimo) y si el anuncio de
+-- licitación se publicó en el DOUE (contrato armonizado).
 CREATE OR REPLACE TEMP TABLE _anuncio AS
-SELECT id, fecha_ok(min(f)) AS f
-FROM (SELECT id, unnest(a.fechas) AS f
-      FROM (SELECT id, unnest(avisos) AS a FROM contratos_raw WHERE len(avisos) > 0)
-      WHERE a.tipo = 'DOC_CN')
+WITH a AS (SELECT id, unnest(avisos) AS a FROM contratos_raw WHERE len(avisos) > 0)
+SELECT id,
+       fecha_ok(min(f) FILTER (WHERE tipo = 'DOC_CN')) AS f,
+       bool_or(tipo LIKE 'DOC_PIN%') AS pin,
+       bool_or(tipo = 'DOC_CN' AND upper(coalesce(medio, '')) LIKE '%DOUE%') AS doue
+FROM (SELECT id, a.tipo AS tipo, a.medio AS medio, unnest(a.fechas) AS f FROM a)
 GROUP BY id;
 ALTER TABLE contratos ADD COLUMN fecha_anuncio_licitacion DATE;
+ALTER TABLE contratos ADD COLUMN con_anuncio_previo BOOLEAN;
+ALTER TABLE contratos ADD COLUMN publicado_doue BOOLEAN;
 UPDATE contratos c SET fecha_anuncio_licitacion = a.f,
-       fecha_publicacion = coalesce(a.f, c.fecha_publicacion)
+       fecha_publicacion = coalesce(a.f, c.fecha_publicacion),
+       con_anuncio_previo = a.pin, publicado_doue = a.doue
 FROM _anuncio a WHERE a.id = c.id;
 
 -- Importe adjudicado sin duplicados: el parser suma todos los resultados de la entrada,
@@ -314,11 +321,14 @@ l AS (
     FROM la GROUP BY id, lote),
 m AS (
     SELECT id, string_agg(DISTINCT motivo, ' | ') AS motivo
-    FROM v WHERE motivo IS NOT NULL AND trim(motivo) <> '' GROUP BY id)
+    FROM v WHERE motivo IS NOT NULL AND trim(motivo) <> '' GROUP BY id),
+de AS (
+    SELECT id, bool_or(resultado_code IN ('3', '6', '7')) AS desierto FROM v GROUP BY id)
 SELECT l.id, sum(n) AS n_resultados, sum(imp) AS imp, sum(imp_iva) AS imp_iva,
        max(imp) AS max_imp_resultado, max(oferta_maxima) AS oferta_maxima,
-       min(oferta_minima) AS oferta_minima, any_value(m.motivo) AS motivo
-FROM l LEFT JOIN m USING (id) GROUP BY l.id;
+       min(oferta_minima) AS oferta_minima, any_value(m.motivo) AS motivo,
+       any_value(de.desierto) AS desierto
+FROM l LEFT JOIN m USING (id) LEFT JOIN de USING (id) GROUP BY l.id;
 
 ALTER TABLE contratos ADD COLUMN importe_adjudicacion_sumado DOUBLE;
 ALTER TABLE contratos ADD COLUMN importe_adjudicacion_con_iva DOUBLE;
@@ -329,11 +339,13 @@ ALTER TABLE contratos ADD COLUMN oferta_minima DOUBLE;
 -- Motivo de adjudicación (TenderResult/Description de los resultados, concatenado): explica
 -- exclusividades, emergencias o el criterio de adjudicación.
 ALTER TABLE contratos ADD COLUMN motivo_resultado VARCHAR;
+-- Algún lote desierto (TenderResultCode 3, 6 o 7).
+ALTER TABLE contratos ADD COLUMN resultado_desierto BOOLEAN;
 UPDATE contratos c SET importe_adjudicacion_sumado = c.importe_adjudicacion_sin_iva,
        importe_adjudicacion_sin_iva = r.imp, importe_adjudicacion_con_iva = r.imp_iva,
        n_resultados = r.n_resultados, max_importe_resultado_sin_iva = r.max_imp_resultado,
        oferta_maxima = r.oferta_maxima, oferta_minima = r.oferta_minima,
-       motivo_resultado = left(r.motivo, 2000)
+       motivo_resultado = left(r.motivo, 2000), resultado_desierto = r.desierto
 FROM _resultados r WHERE r.id = c.id;
 
 -- Fecha de referencia del contrato para asignarlo a un periodo.
@@ -615,6 +627,13 @@ RE_SUBV_CONTRATO = (
     r"|liquidacion.{0,60}contrato|prorroga.{0,40}contrato|subvencion de explotacion"
     r"|deficit de explotacion|compensacion.{0,40}(servicio publico|obligacion)"
 )
+# Ayudas a la creación de empresas, al empleo o a jóvenes agricultores: que el beneficiario
+# sea una empresa nueva es la condición de la ayuda, no un riesgo.
+RE_SUBV_EMPRENDE = (
+    r"empren|inicio de (la )?actividad|nueva creacion|autoemple|creacion de empresas"
+    r"|jovenes agricultor|primera instalacion|incorporacion de jovenes|start.?up|autonom"
+    r"|emprenedor|nou empresari|fomento del empleo|economia social|contratacion"
+)
 # Beneficiarios públicos: administraciones, sus organismos, universidades y empresas públicas.
 RE_SUBV_PUBLICA = (
     r"^(excmo\.? |excm\.? |il\.?lm\.? )?(ayuntamiento|ajuntament|diputacio|universi|consorci"
@@ -657,6 +676,7 @@ ALTER TABLE subvenciones ADD COLUMN beneficiario_publico BOOLEAN;
 ALTER TABLE subvenciones ADD COLUMN pago_contrato BOOLEAN;
 ALTER TABLE subvenciones ADD COLUMN financiero BOOLEAN;
 ALTER TABLE subvenciones ADD COLUMN n_beneficiarios_conv INTEGER;
+ALTER TABLE subvenciones ADD COLUMN emprende BOOLEAN;
 UPDATE subvenciones s SET
     nominativa = coalesce(s.concesion_directa, FALSE) AND (
         coalesce(s.nominativa, FALSE)
@@ -668,6 +688,7 @@ UPDATE subvenciones s SET
                 lower(strip_accents(coalesce(s.beneficiario_nombre, ''))),
                 '{RE_SUBV_LEY_BENEFICIARIO}')),
     pago_contrato = NOT s.persona_fisica AND regexp_matches(t.titulo, '{RE_SUBV_CONTRATO}'),
+    emprende = regexp_matches(t.texto, '{RE_SUBV_EMPRENDE}'),
     n_beneficiarios_conv = t.n_beneficiarios
 FROM _conv_texto t WHERE t.num_convocatoria IS NOT DISTINCT FROM s.num_convocatoria;
 

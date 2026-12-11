@@ -78,6 +78,9 @@ def build(
     de registro cambia con los años y alteraría las tasas."""
     filtro = "procedimiento IS DISTINCT FROM 'Derivado de acuerdo marco'"
     columnas = {r[0] for r in con.execute(f"DESCRIBE {tabla}").fetchall()}
+    if "sistema_contratacion_code" in columnas:
+        # PLACSP: contratos basados en acuerdos marco o SDA (con el procedimiento del acuerdo)
+        filtro += " AND coalesce(sistema_contratacion_code, '') NOT IN ('3', '4')"
     metricas = dict(METRICAS)
     if "dana" in columnas:  # REGCON marca los contratos de la DANA
         metricas["emergencia_sin_dana"] = (

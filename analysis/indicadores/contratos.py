@@ -13,7 +13,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import duckdb
+import numpy as np
+import pandas as pd
 import yaml
+
+from analysis.indicadores import reglas as R
 
 ROOT = Path(__file__).resolve().parents[2]
 U = yaml.safe_load((ROOT / "config" / "umbrales_legales.yaml").read_text())
@@ -41,19 +45,257 @@ RE_AL_ALZA_SQL = (
     r"descontaminaci[oó]n|veh[ií]culos abandonados)"
 )
 
+# Fechas de los umbrales de la LCSP (docs/analisis/revision_menores.md, «Marco legal usado»).
+FECHA_LCSP = "2018-03-09"  # antes, TRLCSP: menores de 50.000 (obras) y 18.000 (resto)
+FECHA_DA54 = "2019-02-09"  # DA 54.ª (RDL 3/2019): 50.000 para los agentes públicos de ciencia
+UMBRAL_DA54 = 50_000
+INICIO_DANA, INICIO_COVID, FIN_COVID = "2024-10-29", "2020-03-01", "2022-06-30"
+INICIO_ALARMA, FIN_ALARMA = "2020-03-14", "2020-06-21"
+DIAS_DANA = 180  # emergencias DANA adjudicadas después: «DANA tardía»
+MATERIALIDAD = 15_000  # importe a partir del cual una empresa reciente merece revisión
+DESFASE_DOUE = 5  # días entre el envío del anuncio al DOUE y su publicación en el perfil
+
+_AL_ALZA = ", ".join(f"'{t}'" for t in TIPOS_AL_ALZA)
+_re = R.sql
+
+# Tabla de trabajo ``_cx``: contratos con los campos derivados que usan las reglas.
+# - ``umbral_menor``: umbral legal del contrato menor según la fecha (TRLCSP antes del
+#   9-3-2018) y, para suministros y servicios no generales de los agentes de ciencia y del
+#   SNS, la DA 54.ª (50.000 € desde el 9-2-2019).
+# - ``emergencia_menor``: tramitación de emergencia u objeto de emergencia o DANA (sin los
+#   planes de autoprotección ni el alumbrado de emergencia).
+# - ``dana``: el objeto o el motivo nombran la DANA, REGCON la marca o el municipio está en la
+#   lista oficial de afectados.
+_CX_SQL = f"""
+CREATE OR REPLACE TEMP TABLE _cx AS
+SELECT c.*,
+       coalesce(c.objeto, '') || ' ' || coalesce(c.motivo_resultado, '') AS texto,
+       coalesce(c.importe_adjudicacion_sin_iva, c.presupuesto_sin_iva) AS importe_ref,
+       CASE WHEN c.tipo_contrato = 'Obras'
+                 THEN CASE WHEN c.fecha_ref < DATE '{FECHA_LCSP}' THEN 50000 ELSE {MENOR_OBRAS} END
+            WHEN c.fecha_ref < DATE '{FECHA_LCSP}' THEN 18000
+            WHEN c.fecha_ref >= DATE '{FECHA_DA54}'
+                 AND regexp_matches(coalesce(c.organo_nombre, ''), {_re(R.RE_AGENTE_CIENCIA)})
+                 AND NOT regexp_matches(coalesce(c.objeto, ''), {_re(R.RE_SERV_GENERALES)})
+                 THEN {UMBRAL_DA54}
+            ELSE {MENOR_OTROS} END AS umbral_menor,
+       coalesce(c.tramitacion_code = '3', FALSE)
+         OR (regexp_matches(coalesce(c.objeto, ''), {_re(R.RE_EMERGENCIA_MENOR)})
+             AND NOT regexp_matches(coalesce(c.objeto, ''), {_re(R.RE_NO_EMERGENCIA)}))
+         AS emergencia_menor,
+       coalesce(x.regcon_dana, FALSE) OR coalesce(x.municipio_dana, FALSE)
+         OR regexp_matches(coalesce(c.objeto, '') || ' ' || coalesce(c.motivo_resultado, ''),
+                           {_re(R.RE_DANA)}) AS dana,
+       coalesce(x.regcon_acuerdo_marco, FALSE) AS regcon_acuerdo_marco
+FROM contratos c LEFT JOIN _contexto x ON x.id = c.id
+"""
+
+# Palabras de 4 o más letras del objeto (para comparar objetos parecidos).
+_MACROS_SQL = r"""
+CREATE OR REPLACE TEMP MACRO palabras(s) AS list_distinct(list_filter(
+    regexp_extract_all(lower(coalesce(s, '')), '[\pL\pN_]+'),
+    lambda w: length(w) >= 4 AND NOT regexp_matches(w, '^[0-9]+$')));
+CREATE OR REPLACE TEMP MACRO cerca1(x, iva) AS x IS NOT NULL AND (abs(x - 1) < 0.001
+    OR coalesce(iva > 1 AND abs(x / iva - 1) < 0.001, FALSE));
+"""
+
+_OU_BASE = f"""
+    feed = 'licitaciones' AND n_ofertas_max = 1
+    AND procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')
+    -- OU1: basados en un acuerdo marco (no SDA): una sola empresa posible
+    AND NOT ((coalesce(sistema_contratacion_code, '') = '3'
+              OR regexp_matches(coalesce(objeto, ''), {_re(R.RE_BASADO_AM)}))
+             AND coalesce(sistema_contratacion_code, '') <> '4'
+             AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_SDA)}))
+    -- OU2: licitaciones al alza (patrimoniales, especiales, cánones, bares...)
+    AND coalesce(tipo_contrato, '') NOT IN ('Patrimonial', 'Administrativo especial')
+    AND NOT regexp_matches(coalesce(objeto, ''), '{RE_AL_ALZA_SQL}', 'i')
+    -- OU3: prórrogas y continuidades publicadas como licitación nueva
+    AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_PRORROGA_OBJETO)})
+    AND NOT regexp_matches(coalesce(motivo_resultado, ''), {_re(R.RE_PRORROGA_OBJETO)})
+    -- OU4: medicamentos (un lote por principio activo: solo puede ofertar el titular)
+    AND len(list_filter(coalesce(cpv, []), lambda x: x LIKE '336%')) = 0"""
+_SDA = f"""(coalesce(sistema_contratacion_code, '') = '4'
+            OR regexp_matches(coalesce(objeto, ''), {_re(R.RE_SDA)}))"""
+
+# Emergencia «impropia»: para dar continuidad a un servicio ordinario mientras se licita,
+# reversiones, concesiones caducadas, transporte de viajeros, socorrismo, campañas...
+_EMERG_IMPROPIA = f"""(regexp_matches(texto, {_re(R.RE_EMERGENCIA_CONTINUIDAD)})
+    OR regexp_matches(coalesce(objeto, ''), {_re(R.RE_SERVICIO_RECURRENTE)})
+    OR coalesce(tipo_contrato, '') IN ('Concesión de Servicios',
+                                       'Gestión de Servicios Públicos'))"""
+
+# Fuera de la LCSP o licitado al alza (préstamos, inmuebles, patrimoniales, cánones).
+_EXCLUIDO_LCSP = f"""(coalesce(tipo_contrato, '') IN ({_AL_ALZA})
+    OR regexp_matches(coalesce(objeto, ''), {_re(R.RE_FINANCIERO)})
+    OR regexp_matches(coalesce(objeto, ''), {_re(R.RE_INMUEBLE)})
+    OR regexp_matches(coalesce(objeto, ''), '{RE_AL_ALZA_SQL}', 'i'))"""
+
+# Oferta sin baja: rasgos de las ofertas registradas (O1–O7 de revision_ejecucion).
+_OSB_SQL = f"""
+    WITH b AS (
+        SELECT id, n_ofertas_max, sistema_contratacion_code AS sis,
+               oferta_minima / presupuesto_sin_iva AS mn,
+               oferta_maxima / presupuesto_sin_iva AS mx,
+               presupuesto_con_iva / presupuesto_sin_iva AS iva,
+               regexp_matches(coalesce(motivo_resultado, ''), {_re(R.RE_MOTIVO_UNICA)}) AS unica,
+               regexp_matches(coalesce(motivo_resultado, ''), {_re(R.RE_MOTIVO_BAJA)})
+                 OR regexp_matches(coalesce(motivo_resultado, ''), {_re(R.RE_MOTIVO_MEJORAS)})
+                 AS motivo_precio,
+               {_EXCLUIDO_LCSP} AS excluido
+        FROM _cx
+        WHERE feed = 'licitaciones' AND n_ofertas_max >= 2
+          AND procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')
+          AND presupuesto_sin_iva > 0 AND coalesce(n_lotes, 0) <= 1
+          AND abs(importe_adjudicacion_sin_iva / presupuesto_sin_iva - 1) < 0.001),
+    f AS (
+        SELECT *, unica AND (mx IS NULL OR mx >= 0.999) AS unica_en_presupuesto FROM b)
+    SELECT * FROM f
+    WHERE NOT (cerca1(mn, iva) AND cerca1(mx, iva))               -- O1 precio fijado
+      AND coalesce(sis, '') NOT IN ('3', '4')                     -- O2 basado en AM o SDA
+      AND NOT (coalesce(mn < 0.999, FALSE) AND NOT unica_en_presupuesto)  -- O3 ofertas más bajas
+      AND NOT excluido                                            -- O4 fuera de la LCSP
+      AND NOT (motivo_precio AND NOT unica_en_presupuesto)        -- O7 el motivo lo explica
+"""
+
+# Plazo de presentación de ofertas (P1–P5 de revision_ejecucion): desde el primer anuncio de
+# licitación (DOC_CN) de todas las versiones, con los mínimos de la LCSP.
+_PLAZO_SQL = f"""
+    WITH b AS (
+        SELECT id, tipo_contrato AS tipo, procedimiento,
+               fecha_anuncio_licitacion AS pub, fecha_fin_ofertas AS fin,
+               coalesce(nullif(valor_estimado, 0), nullif(presupuesto_sin_iva, 0), 0) AS ve,
+               coalesce(sujeto_regulacion_armonizada, '') = 'true'
+                 OR coalesce(publicado_doue, FALSE) AS sara,
+               coalesce(con_anuncio_previo, FALSE) AS pin,
+               -- urgencia declarada o fondos PRTR (urgentes por ley: art. 50 RDL 36/2020)
+               coalesce(tramitacion_code, '') = '2'
+                 OR regexp_matches(coalesce(objeto, ''), {_re(R.RE_PRTR)}) AS urgente
+        FROM _cx
+        WHERE procedimiento IN ('Abierto', 'Abierto simplificado')
+          -- P1: con anuncio de licitación y plazo de ofertas posterior
+          AND fecha_anuncio_licitacion IS NOT NULL AND fecha_fin_ofertas > fecha_anuncio_licitacion
+          AND coalesce(estado, '') <> 'Anuncio previo'
+          -- P3: basados en AM o SDA (art. 221.4.c), emergencias, anteriores a la LCSP y fuera
+          -- de la LCSP (patrimoniales, préstamos, inmuebles)
+          AND coalesce(sistema_contratacion_code, '') NOT IN ('3', '4')
+          AND tramitacion_code IS DISTINCT FROM '3'
+          AND fecha_anuncio_licitacion >= DATE '{FECHA_LCSP}'
+          AND coalesce(tipo_contrato, '') <> 'Patrimonial'
+          AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_FINANCIERO)})
+          AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_INMUEBLE)})
+          AND NOT (coalesce(tipo_contrato, '') IN ('', 'Privado')
+                   AND regexp_matches(coalesce(objeto, ''), '{RE_AL_ALZA_SQL}', 'i'))),
+    m AS (
+        SELECT *,
+               procedimiento <> 'Abierto'
+                 AND ve < CASE WHEN tipo = 'Obras' THEN 80000 ELSE 60000 END AS sumario,
+               CAST(ceil(CASE
+                 -- abierto armonizado: 30 días desde el envío al DOUE (presentación
+                 -- electrónica); 15 con anuncio previo o urgencia (art. 156.3). El perfil
+                 -- no puede publicarlo antes que el DOUE, que tarda hasta 5 días (art. 135):
+                 -- medido desde PLACSP, se exigen 5 días menos.
+                 WHEN procedimiento = 'Abierto' AND sara
+                   THEN CASE WHEN urgente OR pin THEN 15 ELSE 30 END - {DESFASE_DOUE}
+                 -- abierto: 26 en obras y concesiones, 15 en el resto (art. 156.6)
+                 WHEN procedimiento = 'Abierto'
+                   THEN CASE WHEN tipo IN ('Obras', 'Concesión de Servicios', 'Concesión de Obras',
+                                           'Concesión de Obras Públicas') THEN 26 ELSE 15 END
+                        / CASE WHEN urgente THEN 2 ELSE 1 END  -- urgencia: la mitad (119.2.b)
+                 -- simplificado sumario: 5 días hábiles en suministros, 10 en el resto (159.6)
+                 WHEN ve < CASE WHEN tipo = 'Obras' THEN 80000 ELSE 60000 END
+                   THEN CASE WHEN tipo = 'Suministros' THEN 5 ELSE 10 END
+                 -- simplificado: 20 días en obras, 15 en el resto (159.3)
+                 ELSE CASE WHEN tipo = 'Obras' THEN 20 ELSE 15 END
+                      / CASE WHEN urgente THEN 2 ELSE 1 END
+               END) AS INTEGER) AS minimo
+        FROM b),
+    h AS (  -- días hábiles (lunes a viernes sin festivos nacionales fijos), solo en el sumario
+        SELECT m.id, count(*) AS habiles
+        FROM m, range(m.pub::TIMESTAMP + INTERVAL 1 DAY, m.fin::TIMESTAMP + INTERVAL 1 DAY,
+                      INTERVAL 1 DAY) t(d)
+        WHERE m.sumario AND dayofweek(d) NOT IN (0, 6)
+          AND strftime(d, '%m-%d') NOT IN ('01-01', '01-06', '05-01', '08-15', '10-12',
+                                           '11-01', '12-06', '12-08', '12-25')
+        GROUP BY m.id)
+    SELECT m.id, CASE WHEN sumario THEN coalesce(h.habiles, 0) ELSE fin - pub END AS plazo,
+           minimo
+    FROM m LEFT JOIN h USING (id)
+"""
+
+_MOD_SQL = f"""
+    WITH c AS (SELECT id, importe_adjudicacion_sin_iva AS adj, presupuesto_sin_iva AS pres
+               FROM _cx WHERE importe_adjudicacion_sin_iva > 0),
+    m AS (
+        SELECT m.contrato_id, sum(m.importe_modificacion_sin_iva) AS s
+        FROM modificaciones m JOIN c ON c.id = m.contrato_id
+        WHERE NOT coalesce(m.es_prorroga, FALSE)                 -- M2: sin prórrogas (art. 29)
+          AND NOT coalesce(m.es_revision_precios, FALSE)         --     ni revisiones de precio
+          -- M3: el registro repite el importe adjudicado con un importe final incoherente
+          AND NOT coalesce(abs(m.importe_modificacion_sin_iva - c.adj) < 1
+                           AND abs(m.importe_final_sin_iva
+                                   - (c.adj + m.importe_modificacion_sin_iva)) > 0.01 * c.adj,
+                           FALSE)
+        GROUP BY 1)
+    -- M1: sobre el importe adjudicado (registros ya sin duplicados en el almacén)
+    SELECT m.contrato_id, 100 * m.s / c.adj AS pct, {MOD_LIMITE}
+    FROM m JOIN c ON c.id = m.contrato_id
+    -- M3: adjudicado simbólico (precio unitario)
+    WHERE c.adj >= greatest(100, 0.1 * coalesce(c.pres, 0))
+      AND 100 * m.s / c.adj > {MOD_LIMITE}
+"""
+
+# Fraccionamiento (F1–F6 de revision_menores): ventanas de 12 meses por órgano (``organo_id``
+# ya rellenado en el almacén: F1), adjudicatario y tipo, sin los contratos que por sí solos
+# alcanzan el umbral (F2), sin republicaciones (F3) ni emergencias (F4) y con el umbral legal
+# de su fecha y de la DA 54.ª (F5, F6).
+_FRAC_FILAS_SQL = """
+    WITH m0 AS (
+        SELECT c.id, c.organo_id AS org, a.adjudicatario_nif AS nif, c.tipo_contrato AS tipo,
+               c.fecha_ref AS f, c.objeto, c.expediente, c.updated, c.umbral_menor AS umbral,
+               c.importe_ref AS importe, c.emergencia_menor
+        FROM _cx c
+        JOIN (SELECT DISTINCT contrato_id, adjudicatario_nif FROM adjudicaciones) a
+          ON a.contrato_id = c.id
+        WHERE c.feed = 'menores' AND a.adjudicatario_nif IS NOT NULL
+          AND c.tipo_contrato IN ('Obras', 'Servicios', 'Suministros')),
+    -- Republicaciones: mismo órgano, adjudicatario, importe y fecha; expediente igual o con
+    -- sufijo. Se conserva la versión más reciente.
+    d AS (
+        SELECT DISTINCT a.id
+        FROM m0 a JOIN m0 b
+          ON a.org = b.org AND a.nif = b.nif AND a.importe = b.importe AND a.f = b.f
+         AND a.id <> b.id
+        WHERE (starts_with(b.expediente, a.expediente) OR starts_with(a.expediente, b.expediente))
+          AND (b.updated > a.updated OR (b.updated = a.updated AND b.id > a.id)))
+    SELECT m0.* FROM m0
+    WHERE NOT emergencia_menor AND importe < umbral
+      AND id NOT IN (SELECT id FROM d)
+"""
+
 # Cada indicador: (código, descripción, norma, artículo, peso, SQL que devuelve
-# contrato_id, valor, umbral). Los pesos reflejan la fuerza de la señal en la
-# literatura (single bidding y fraccionamiento son los más robustos).
+# contrato_id, valor, umbral). Los pesos reflejan la fuerza de la señal en la literatura y
+# en las revisiones manuales de muestras (docs/analisis/revision_*.md). Cada SQL aplica las
+# reglas de depuración «básicas» de su revisión (las que no quitan ninguna señal plausible
+# de la muestra); las «opcionales» no se aplican, pero algunas se convierten en
+# subindicadores con su propio peso.
 INDICADORES: list[tuple[str, str, str, str, float, str]] = [
     (
         "oferta_unica",
-        "Procedimiento competitivo adjudicado con una sola oferta",
+        "Procedimiento competitivo adjudicado con una sola oferta (sin contratos basados en "
+        "acuerdos marco, licitaciones al alza, prórrogas ni medicamentos)",
         LCSP,
         "Artículo 156",
         1.0,
-        """SELECT id, n_ofertas_max, 1 FROM contratos
-           WHERE feed = 'licitaciones' AND n_ofertas_max = 1
-             AND procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')""",
+        f"SELECT id, n_ofertas_max, 1 FROM _cx WHERE {_OU_BASE} AND NOT {_SDA}",
+    ),
+    (
+        "oferta_unica_sda",
+        "Contrato específico de un sistema dinámico de adquisición con una sola oferta",
+        LCSP,
+        "Artículo 226",
+        0.5,
+        f"SELECT id, n_ofertas_max, 1 FROM _cx WHERE {_OU_BASE} AND {_SDA}",
     ),
     (
         "adjudicacion_sobre_presupuesto",
@@ -65,7 +307,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         # Las ofertas que superan el presupuesto deben rechazarse (RGLCAP art. 84). Reglas
         # de la revisión manual de 100 casos (docs/analisis/revision_sobre_presupuesto.md):
         # ~95 % eran artefactos de datos o licitaciones al alza.
-        f"""SELECT id, importe_adjudicacion_sin_iva / presupuesto_sin_iva, 1 FROM contratos
+        f"""SELECT id, importe_adjudicacion_sin_iva / presupuesto_sin_iva, 1 FROM _cx
            WHERE feed = 'licitaciones' AND presupuesto_sin_iva > 0
              AND coalesce(n_lotes, 0) <= 1
              AND importe_adjudicacion_sin_iva > presupuesto_sin_iva * 1.01
@@ -79,7 +321,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
              AND NOT coalesce(coalesce(n_resultados, 1) > 1
                       AND max_importe_resultado_sin_iva <= presupuesto_sin_iva * 1.01, FALSE)
              -- R3: licitaciones al alza (el presupuesto es un canon o precio mínimo)
-             AND coalesce(tipo_contrato, '') NOT IN ({", ".join(f"'{t}'" for t in TIPOS_AL_ALZA)})
+             AND coalesce(tipo_contrato, '') NOT IN ({_AL_ALZA})
              AND NOT regexp_matches(coalesce(objeto, ''), '{RE_AL_ALZA_SQL}', 'i')
              -- R4: emergencias
              AND tramitacion_code IS DISTINCT FROM '3'
@@ -98,130 +340,362 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
     ),
     (
         "oferta_sin_baja",
-        "Licitación con varias ofertas adjudicada exactamente al presupuesto (sin rebaja)",
+        "Licitación con varias ofertas adjudicada exactamente al presupuesto (sin precio "
+        "fijado, acuerdo marco, ofertas más bajas registradas ni mejoras como criterio)",
         LCSP,
         "Artículo 132",
-        0.3,
+        0.2,
         # Con competencia real lo esperable es alguna rebaja. Que la oferta ganadora iguale
         # el presupuesto habiendo varias es una señal clásica de colusión (OCDE, 2009),
-        # aunque también ocurre con precios fijados por la Administración.
-        """SELECT id, n_ofertas_max, 2 FROM contratos
-           WHERE feed = 'licitaciones' AND n_ofertas_max >= 2
-             AND procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')
-             AND presupuesto_sin_iva > 0 AND coalesce(n_lotes, 0) <= 1
-             AND abs(importe_adjudicacion_sin_iva / presupuesto_sin_iva - 1) < 0.001""",
+        # aunque también ocurre con precios fijados por la Administración. Sin datos de las
+        # ofertas no se distingue una cosa de otra: peso bajo; los dos patrones concretos
+        # van en indicadores propios.
+        f"SELECT id, n_ofertas_max, 2 FROM ({_OSB_SQL})",
+    ),
+    (
+        "oferta_sin_baja_ofertas_encima",
+        "Adjudicada al presupuesto y las demás ofertas por encima (posibles ofertas de "
+        "acompañamiento)",
+        LCSP,
+        "Artículo 132",
+        0.6,
+        f"""SELECT id, mx, 1 FROM ({_OSB_SQL})
+            WHERE cerca1(mn, iva) AND mx > 1.001 AND NOT unica_en_presupuesto""",
+    ),
+    (
+        "oferta_sin_baja_unica_admitida",
+        "Única oferta admitida, por el importe del presupuesto",
+        LCSP,
+        "Artículo 132",
+        0.6,
+        f"SELECT id, n_ofertas_max, 1 FROM ({_OSB_SQL}) WHERE unica_en_presupuesto",
     ),
     (
         "negociado_sin_publicidad",
-        "Adjudicación por procedimiento negociado sin publicidad",
+        "Adjudicación por procedimiento negociado sin publicidad (sin emergencias, contratos "
+        "basados en acuerdos marco, exclusividades artísticas o técnicas ni negociados tras "
+        "una licitación desierta)",
         LCSP,
         "Artículo 168",
         0.7,
-        """SELECT id, NULL, NULL FROM contratos
-           WHERE procedimiento = 'Negociado sin publicidad'""",
+        f"""WITH n AS (
+              SELECT id, organo_id, fecha_ref, objeto, texto FROM _cx
+              WHERE procedimiento = 'Negociado sin publicidad'
+                -- NSP1: emergencias (ya las cuenta el indicador emergencia)
+                AND tramitacion_code IS DISTINCT FROM '3'
+                -- NSP2: basados en acuerdo marco (objeto o REGCON)
+                AND coalesce(sistema_contratacion_code, '') <> '3'
+                AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_BASADO_AM)})
+                AND NOT regcon_acuerdo_marco
+                -- NSP3: exclusividad artística (art. 168.a.2)
+                AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_ARTISTICO)})
+                AND NOT len(list_filter(coalesce(cpv, []), lambda x: x LIKE '92311%'
+                            OR x LIKE '92312%' OR x LIKE '9236%')) > 0
+                -- NSP4: exclusividad técnica, licencias y medicamentos
+                AND NOT regexp_matches(texto, {_re(R.RE_EXCLUSIVIDAD)})
+                AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_LICENCIA)})
+                AND len(list_filter(coalesce(cpv, []), lambda x: x LIKE '336%')) = 0
+                -- NSP5: tras una licitación desierta (texto)
+                AND NOT regexp_matches(texto, {_re(R.RE_DESIERTA)})),
+            p AS (
+              SELECT id, organo_id, coalesce(fecha_publicacion, fecha_ref) AS f,
+                     palabras(objeto) AS pal
+              FROM _cx
+              WHERE feed = 'licitaciones'
+                AND procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido',
+                                      'Negociado con publicidad', 'Licitación con negociación')
+                AND (coalesce(resultado_desierto, FALSE) OR importe_adjudicacion_sin_iva IS NULL)),
+            -- NSP5: licitación del mismo órgano en los 15 meses anteriores, desierta o sin
+            -- adjudicar, con objeto parecido (3 palabras en común que cubran el 60 % del
+            -- objeto más corto): art. 168.a.1
+            previa AS (
+              SELECT DISTINCT n.id
+              FROM (SELECT *, palabras(objeto) AS pal FROM n) n
+              JOIN p ON p.organo_id = n.organo_id AND p.id <> n.id
+               AND n.fecha_ref - p.f BETWEEN 0 AND 455
+              WHERE len(n.pal) >= 2
+                AND len(list_intersect(n.pal, p.pal)) >= 3
+                AND len(list_intersect(n.pal, p.pal))
+                    >= 0.6 * greatest(1, least(len(n.pal), len(p.pal))))
+            SELECT id, NULL, NULL FROM n WHERE id NOT IN (SELECT id FROM previa)""",
     ),
     (
         "emergencia",
-        "Tramitación de emergencia (sin expediente ni licitación)",
+        "Tramitación de emergencia (sin las de la DANA en sus primeros 6 meses, las de la "
+        "COVID-19 ni los menores que no mencionan ninguna emergencia)",
         LCSP,
         "Artículo 120",
         0.5,
-        "SELECT id, NULL, NULL FROM contratos WHERE tramitacion_code = '3'",
+        f"""SELECT id, NULL, NULL FROM _cx
+            WHERE tramitacion_code = '3'
+              -- EM1: DANA en los 180 días siguientes al 29-10-2024 (salvo uso impropio)
+              AND NOT coalesce(NOT {_EMERG_IMPROPIA} AND dana
+                       AND fecha_ref BETWEEN DATE '{INICIO_DANA}'
+                                         AND DATE '{INICIO_DANA}' + {DIAS_DANA}, FALSE)
+              -- EM2: COVID-19 (texto entre mar. 2020 y jun. 2022, o primer estado de alarma)
+              AND NOT coalesce(NOT {_EMERG_IMPROPIA}
+                       AND (fecha_ref BETWEEN DATE '{INICIO_ALARMA}' AND DATE '{FIN_ALARMA}'
+                            OR (fecha_ref BETWEEN DATE '{INICIO_COVID}' AND DATE '{FIN_COVID}'
+                                AND regexp_matches(texto, {_re(R.RE_COVID)}))), FALSE)
+              -- EM3: contrato menor sin ninguna mención de emergencia
+              AND NOT (feed = 'menores'
+                       AND NOT regexp_matches(texto, {_re(R.RE_MENCIONA_EMERGENCIA)}))""",
+    ),
+    (
+        "emergencia_impropia",
+        "Emergencia para dar continuidad a un servicio ordinario o previsible (mientras se "
+        "licita, reversiones, concesiones caducadas, transporte de viajeros, campañas)",
+        LCSP,
+        "Artículo 120",
+        1.0,
+        f"SELECT id, NULL, NULL FROM _cx WHERE tramitacion_code = '3' AND {_EMERG_IMPROPIA}",
+    ),
+    (
+        "emergencia_dana_tardia",
+        f"Emergencia de la DANA adjudicada más de {DIAS_DANA} días después del 29-10-2024",
+        LCSP,
+        "Artículo 120",
+        0.8,
+        f"""SELECT id, fecha_ref - DATE '{INICIO_DANA}', {DIAS_DANA} FROM _cx
+            WHERE tramitacion_code = '3' AND dana
+              AND fecha_ref > DATE '{INICIO_DANA}' + {DIAS_DANA}""",
     ),
     (
         "plazo_corto",
-        "Plazo de presentación de ofertas inferior al mínimo legal",
+        "Plazo de presentación de ofertas inferior al mínimo legal (desde el primer anuncio "
+        "de licitación)",
         LCSP,
-        "Artículo 159",
+        "Artículo 156 y 159",
         0.8,
-        # Conservador: abierto < 15 días naturales; simplificado ordinario < 15 (obras 20);
-        # simplificado sumario (obras < 80k, resto < 60k) < 10 días naturales
-        # (la ley exige 10 hábiles, ≈ 14 naturales).
-        """SELECT * FROM (
-           SELECT id, fecha_fin_ofertas - fecha_publicacion AS dias,
-                  CASE
-                    WHEN procedimiento = 'Abierto' THEN 15
-                    WHEN coalesce(valor_estimado, presupuesto_sin_iva)
-                         < CASE WHEN tipo_contrato = 'Obras' THEN 80000 ELSE 60000 END THEN 10
-                    WHEN tipo_contrato = 'Obras' THEN 20 ELSE 15
-                  END AS minimo
-           FROM contratos
-           WHERE procedimiento IN ('Abierto', 'Abierto simplificado')
-             AND tramitacion_code IS DISTINCT FROM '2'  -- la urgencia permite reducir plazos
-             AND fecha_fin_ofertas IS NOT NULL AND fecha_publicacion IS NOT NULL
-             AND fecha_fin_ofertas >= fecha_publicacion)
-           WHERE dias < minimo""",
+        f"SELECT id, plazo, minimo FROM ({_PLAZO_SQL}) WHERE plazo < minimo - 1",
+    ),
+    (
+        "plazo_corto_un_dia",
+        "Plazo de presentación de ofertas un día inferior al mínimo legal (probable cómputo "
+        "del día de publicación)",
+        LCSP,
+        "Artículo 156 y 159",
+        0.4,
+        f"SELECT id, plazo, minimo FROM ({_PLAZO_SQL}) WHERE plazo = minimo - 1",
     ),
     (
         "menor_cerca_umbral",
-        "Contrato menor con importe en el 10 % inmediatamente inferior al umbral legal",
+        "Contrato menor con importe en el 10 % inmediatamente inferior al umbral legal (sin "
+        "emergencias; umbral del TRLCSP y de la DA 54.ª cuando corresponde)",
         LCSP,
         "Artículo 118",
-        0.4,
-        f"""SELECT id, importe, umbral FROM (
-              SELECT id, coalesce(importe_adjudicacion_sin_iva, presupuesto_sin_iva) AS importe,
-                     CASE WHEN tipo_contrato = 'Obras' THEN {MENOR_OBRAS} ELSE {MENOR_OTROS} END
-                       AS umbral
-              FROM contratos WHERE feed = 'menores'
-                AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros'))
-            WHERE importe >= {CERCA_UMBRAL} * umbral AND importe < umbral""",
+        0.3,
+        # Un importe a 1 € del umbral es legal: peso bajo (revision_menores.md, C4).
+        f"""SELECT id, importe_ref, umbral_menor FROM _cx
+            WHERE feed = 'menores' AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
+              AND NOT emergencia_menor
+              AND importe_ref >= {CERCA_UMBRAL} * umbral_menor AND importe_ref < umbral_menor""",
     ),
     (
         "menor_supera_umbral",
-        "Contrato menor por importe igual o superior al umbral legal",
+        "Contrato menor por importe superior al umbral legal (sin emergencias, errores de "
+        "magnitud ni IVA incluido por error; umbral del TRLCSP y de la DA 54.ª)",
         LCSP,
         "Artículo 118",
         0.6,
-        f"""SELECT id, importe, umbral FROM (
-              SELECT id, coalesce(importe_adjudicacion_sin_iva, presupuesto_sin_iva) AS importe,
-                     CASE WHEN tipo_contrato = 'Obras' THEN {MENOR_OBRAS} ELSE {MENOR_OTROS} END
-                       AS umbral
-              FROM contratos WHERE feed = 'menores'
-                AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros'))
-            WHERE importe >= umbral""",
+        f"""SELECT id, importe_ref, umbral_menor FROM _cx
+            WHERE feed = 'menores' AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
+              AND importe_ref > umbral_menor + 0.005
+              AND NOT emergencia_menor                                     -- S1
+              AND importe_ref < 10 * umbral_menor                          -- S2 magnitud
+              AND NOT coalesce(importe_ref <= umbral_menor * 1.21 AND (    -- S3 IVA
+                    (presupuesto_sin_iva > 0 AND importe_ref > presupuesto_sin_iva * 1.05
+                     AND importe_ref <= presupuesto_con_iva * 1.005)
+                    OR (abs(importe_adjudicacion_con_iva - importe_ref) < 0.01
+                        AND presupuesto_con_iva / presupuesto_sin_iva > 1.05)), FALSE)
+              AND NOT (tipo_contrato <> 'Obras' AND importe_ref < {MENOR_OBRAS}  -- S4
+                       AND regexp_matches(coalesce(objeto, ''), {_re(R.RE_OBRA_INICIO)}))""",
+    ),
+    (
+        "menor_igual_umbral",
+        "Contrato menor por importe exactamente igual al umbral legal (infracción formal)",
+        LCSP,
+        "Artículo 118",
+        0.1,
+        """SELECT id, importe_ref, umbral_menor FROM _cx
+            WHERE feed = 'menores' AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
+              AND abs(importe_ref - umbral_menor) <= 0.005 AND NOT emergencia_menor""",
     ),
     (
         "fraccionamiento",
-        "Menores del mismo órgano al mismo adjudicatario y tipo que en 12 meses superan el umbral",
+        "Menores del mismo órgano al mismo adjudicatario y tipo que en 12 meses superan el "
+        "umbral (sin emergencias ni republicaciones; umbral del TRLCSP y de la DA 54.ª)",
         LCSP,
         "Artículo 99",
-        1.0,
-        f"""WITH m AS (
-              SELECT c.id, c.organo_id, a.adjudicatario_nif AS nif, c.tipo_contrato, c.fecha_ref,
-                     coalesce(c.importe_adjudicacion_sin_iva, c.presupuesto_sin_iva) AS importe,
-                     CASE WHEN c.tipo_contrato = 'Obras' THEN {MENOR_OBRAS}
-                          ELSE {MENOR_OTROS} END AS umbral
-              FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id
-              WHERE c.feed = 'menores' AND a.adjudicatario_nif IS NOT NULL
-                AND c.tipo_contrato IN ('Obras', 'Servicios', 'Suministros'))
-            SELECT id, acumulado, umbral FROM (
-              SELECT id, umbral,
-                     sum(importe) OVER w AS acumulado, count(*) OVER w AS n
-              FROM m
-              WINDOW w AS (PARTITION BY organo_id, nif, tipo_contrato ORDER BY fecha_ref
+        0.5,
+        # Patrón débil por sí solo: un tercio son objetos distintos y un 20 % necesidades
+        # recurrentes (revision_menores.md). La señal fuerte es fraccionamiento_concentrado.
+        f"""SELECT id, max(acumulado), max(umbral) FROM (
+              SELECT id, umbral, sum(importe) OVER w AS acumulado, count(*) OVER w AS n
+              FROM ({_FRAC_FILAS_SQL})
+              WINDOW w AS (PARTITION BY org, nif, tipo ORDER BY f
                            RANGE BETWEEN INTERVAL 365 DAYS PRECEDING AND CURRENT ROW))
-            WHERE n >= 2 AND acumulado >= umbral""",
+            WHERE n >= 2 AND acumulado >= umbral
+            GROUP BY id""",
     ),
     (
         "modificacion_excesiva",
-        f"Modificaciones que suman más del {MOD_LIMITE} % del precio inicial",
+        f"Modificaciones (sin prórrogas ni revisiones de precio) que suman más del "
+        f"{MOD_LIMITE} % del importe adjudicado",
         LCSP,
         "Artículo 205",
         0.8,
-        f"""SELECT contrato_id, pct, {MOD_LIMITE} FROM (
-              SELECT contrato_id,
-                     100 * sum(importe_modificacion_sin_iva)
-                       / nullif(max(importe_final_sin_iva) - sum(importe_modificacion_sin_iva), 0)
-                       AS pct
-              FROM modificaciones GROUP BY contrato_id)
-            WHERE pct > {MOD_LIMITE}""",
+        _MOD_SQL,
     ),
 ]
+
+# Subindicador que se calcula en Python (similitud de objetos): ver ``concentrado``.
+FRACCIONAMIENTO_CONCENTRADO = (
+    "fraccionamiento_concentrado",
+    "Fraccionamiento concentrado: menores al mismo adjudicatario que alcanzan el umbral en 30 "
+    "días, dos o más al 80 % del umbral en 12 meses, u objetos parecidos que lo alcanzan",
+    LCSP,
+    "Artículo 99",
+    0.5,
+)
 
 
 def _existe(con: duckdb.DuckDBPyConnection, tabla: str) -> bool:
     q = "SELECT count(*) FROM duckdb_tables() WHERE table_name = ?"
     return bool(con.execute(q, [tabla]).fetchone()[0])
+
+
+# Columnas que añadieron las revisiones: si faltan (tablas de prueba), se crean vacías.
+_COLUMNAS_OPCIONALES = {
+    "contratos": {
+        "sistema_contratacion_code": "VARCHAR", "motivo_resultado": "VARCHAR",
+        "oferta_minima": "DOUBLE", "fecha_anuncio_licitacion": "DATE",
+        "con_anuncio_previo": "BOOLEAN", "publicado_doue": "BOOLEAN",
+        "resultado_desierto": "BOOLEAN", "sujeto_regulacion_armonizada": "VARCHAR",
+        "cpv": "VARCHAR[]", "estado": "VARCHAR", "expediente": "VARCHAR",
+        "updated": "TIMESTAMPTZ", "organo_dir3": "VARCHAR",
+    },
+    "modificaciones": {"es_prorroga": "BOOLEAN", "es_revision_precios": "BOOLEAN"},
+}  # fmt: skip
+
+
+def _completar_columnas(con: duckdb.DuckDBPyConnection) -> None:
+    for tabla, cols in _COLUMNAS_OPCIONALES.items():
+        if not _existe(con, tabla):
+            continue
+        for col, tipo in cols.items():
+            con.execute(f"ALTER TABLE {tabla} ADD COLUMN IF NOT EXISTS {col} {tipo}")
+
+
+def _contexto(con: duckdb.DuckDBPyConnection) -> None:
+    """``_contexto``: marcas externas por contrato. REGCON (enlazado por la URL de PLACSP):
+    contrato de la DANA o basado en un acuerdo marco; municipio afectado por la DANA."""
+    partes = ["SELECT id, FALSE AS regcon_dana, FALSE AS regcon_acuerdo_marco, "
+              "FALSE AS municipio_dana FROM contratos WHERE FALSE"]  # fmt: skip
+    if _existe(con, "regcon"):
+        partes.append(
+            """SELECT c.id, bool_or(coalesce(r.dana, FALSE)),
+                      bool_or(regexp_matches(coalesce(r.procedimiento, ''),
+                                             '(?i)acuerdo marco|sistema din')), FALSE
+               FROM contratos c JOIN regcon r ON r.url_placsp = c.link
+               WHERE c.link IS NOT NULL GROUP BY c.id"""
+        )
+    if _existe(con, "municipios_dana"):
+        partes.append(
+            """SELECT id, FALSE, FALSE, TRUE FROM contratos
+               WHERE codigo_ine IN (SELECT codigo_ine FROM municipios_dana)"""
+        )
+    con.execute(
+        f"""CREATE OR REPLACE TEMP TABLE _contexto AS
+            SELECT id, bool_or(regcon_dana) AS regcon_dana,
+                   bool_or(regcon_acuerdo_marco) AS regcon_acuerdo_marco,
+                   bool_or(municipio_dana) AS municipio_dana
+            FROM ({" UNION ALL ".join(partes)}) GROUP BY id"""
+    )
+
+
+# Fraccionamiento concentrado (F7 de revision_menores, opcional: se calcula como
+# subindicador). Palabras vacías para comparar objetos.
+SIM_OBJETO = 0.5  # Jaccard de palabras significativas: objetos «parecidos»
+_STOP = set(
+    """de del la las el los y e o u a al en con para por sin sobre per i amb dels les els
+    d l un una uno unos unas contrato contracte menor menores contratacion contractacio
+    servicio servicios servei serveis suministro suministros subministrament subministraments
+    obra obras adquisicion adquisicio compra material materiales diverso diversos diversas
+    varios varias otros cm expediente exp num n no ayuntamiento ajuntament municipal""".split()
+)
+
+
+def _tokens(objeto) -> frozenset[str]:
+    import re
+    import unicodedata
+
+    if not isinstance(objeto, str):
+        return frozenset()
+    s = "".join(
+        c for c in unicodedata.normalize("NFKD", objeto) if not unicodedata.combining(c)
+    ).lower()
+    return frozenset(w for w in re.findall(r"[a-z]{3,}", s) if w not in _STOP)
+
+
+def _jaccard(a: frozenset[str], b: frozenset[str]) -> float:
+    return len(a & b) / len(a | b) if a and b else 0.0
+
+
+def concentrado(filas: pd.DataFrame) -> set[str]:
+    """Contratos que completan, en su ventana de órgano, adjudicatario y tipo: (a) dos o más
+    menores que en 30 días alcanzan el umbral, (b) dos o más menores de al menos el 80 % del
+    umbral en 12 meses, o (c) menores de objeto parecido (Jaccard ≥ ``SIM_OBJETO``) que en
+    12 meses alcanzan el umbral. Separa el reparto de un mismo proyecto de la relación
+    habitual con un proveedor (docs/analisis/revision_menores.md, F7)."""
+    df = filas.assign(importe=filas["importe"].fillna(0.0)).sort_values(
+        ["org", "nif", "tipo", "f", "id"]
+    )
+    out: set[str] = set()
+    d365, d30 = np.timedelta64(365, "D"), np.timedelta64(30, "D")
+    for _, g in df.groupby(["org", "nif", "tipo"], sort=False):
+        if len(g) < 2 or g["importe"].sum() < g["umbral"].min():
+            continue
+        f = g["f"].to_numpy().astype("datetime64[D]")
+        imp, um, ids = g["importe"].to_numpy(), g["umbral"].to_numpy(), g["id"].to_numpy()
+        toks = [_tokens(o) for o in g["objeto"]]
+        # Como RANGE en SQL, la ventana incluye los contratos de la misma fecha.
+        hi_de = np.searchsorted(f, f, side="right") - 1
+        lo = lo30 = 0
+        for i in range(len(g)):
+            hi = hi_de[i]
+            while f[lo] < f[i] - d365:
+                lo += 1
+            while f[lo30] < f[i] - d30:
+                lo30 += 1
+            if hi > lo30 and imp[lo30 : hi + 1].sum() >= um[i]:
+                out.add(ids[i])
+                continue
+            if (imp[lo : hi + 1] >= 0.8 * um[i]).sum() >= 2:
+                out.add(ids[i])
+                continue
+            if hi == lo or imp[lo : hi + 1].sum() < um[i]:
+                continue
+            acc = imp[i]
+            for j in range(lo, hi + 1):
+                if j != i and _jaccard(toks[i], toks[j]) >= SIM_OBJETO:
+                    acc += imp[j]
+                    if acc >= um[i]:
+                        out.add(ids[i])
+                        break
+    return out
+
+
+def _insertar(con, cod, desc, norma, art, peso, sql) -> None:
+    """Registra el indicador y sus alertas: una fila por contrato (si el SQL devuelve varias,
+    p. ej. una por adjudicatario, se conserva el valor máximo)."""
+    con.execute("DELETE FROM indicadores_def WHERE indicador = ?", [cod])
+    con.execute("INSERT INTO indicadores_def VALUES (?, ?, ?, ?, ?)", [cod, desc, norma, art, peso])
+    con.execute(
+        f"""INSERT INTO alertas_contratos
+            SELECT t.c0, '{cod}', max(t.c1::DOUBLE), max(t.c2::DOUBLE)
+            FROM ({sql}) AS t(c0, c1, c2) WHERE t.c0 IS NOT NULL GROUP BY t.c0"""
+    )
 
 
 def build(con: duckdb.DuckDBPyConnection) -> None:
@@ -235,6 +709,11 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
         """CREATE OR REPLACE TABLE alertas_contratos (
              contrato_id VARCHAR, indicador VARCHAR, valor DOUBLE, umbral DOUBLE)"""
     )
+    _completar_columnas(con)
+    _contexto(con)
+    for stmt in con.extract_statements(_MACROS_SQL):
+        con.execute(stmt)
+    con.execute(_CX_SQL)
     indicadores = list(INDICADORES)
     if _existe(con, "cruce_empresas"):
         from analysis.indicadores import empresas
@@ -244,22 +723,43 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             (
                 "empresa_reciente",
                 "Adjudicatario constituido menos de un año antes de la adjudicación "
-                "(cruce con el BORME por denominación: coincidencia a revisar)",
+                "(cruce con el BORME por denominación, con el NIF verificado; sin "
+                "compraventas, concesiones ni préstamos)",
                 LCSP,
                 "Artículo 65",
-                0.6,
+                0.3,
                 empresas.sql_contratos(),
             )
         )
+        indicadores.append(
+            (
+                "empresa_reciente_sin_concurrencia",
+                f"Empresa constituida menos de un año antes que obtiene sin concurrencia "
+                f"(negociado, una sola oferta o menores) {MATERIALIDAD:,} € o más del mismo "
+                "órgano en su primer año".replace(",", "."),
+                LCSP,
+                "Artículo 65",
+                0.5,
+                empresas.sql_contratos(sin_concurrencia=MATERIALIDAD),
+            )
+        )
     for cod, desc, norma, art, peso, sql in indicadores:
-        con.execute(
-            "INSERT INTO indicadores_def VALUES (?, ?, ?, ?, ?)", [cod, desc, norma, art, peso]
-        )
-        con.execute(
-            f"""INSERT INTO alertas_contratos
-                SELECT t.c0, '{cod}', t.c1::DOUBLE, t.c2::DOUBLE
-                FROM ({sql}) AS t(c0, c1, c2)"""
-        )
+        _insertar(con, cod, desc, norma, art, peso, sql)
+    # Subindicador de fraccionamiento concentrado (similitud de objetos en Python).
+    filas = con.sql(_FRAC_FILAS_SQL).df()
+    frac = {r[0] for r in con.execute(
+        "SELECT contrato_id FROM alertas_contratos WHERE indicador = 'fraccionamiento'"
+    ).fetchall()}  # fmt: skip
+    ids = sorted(concentrado(filas) & frac)
+    con.register("_conc", pd.DataFrame({"id": pd.Series(ids, dtype="string")}))
+    _insertar(
+        con,
+        *FRACCIONAMIENTO_CONCENTRADO,
+        """SELECT a.contrato_id, a.valor, a.umbral
+           FROM alertas_contratos a JOIN _conc c ON c.id = a.contrato_id
+           WHERE a.indicador = 'fraccionamiento'""",
+    )
+    con.unregister("_conc")
 
     # Puntuación por contrato: suma de pesos de sus indicadores (distintos).
     con.execute(
@@ -284,6 +784,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(
         """CREATE OR REPLACE TABLE alertas_organos AS
         WITH lic AS (
+            -- Sin los contratos basados en acuerdos marco o SDA: PLACSP los publica con el
+            -- procedimiento del acuerdo y una sola empresa posible (revision_procedimientos).
             SELECT r.organo_id, r.periodo,
                    count(*) FILTER (WHERE c.procedimiento IN
                        ('Abierto', 'Abierto simplificado', 'Restringido')
@@ -292,6 +794,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                        ('Abierto', 'Abierto simplificado', 'Restringido')
                        AND c.n_ofertas_max = 1) AS n_oferta_unica
             FROM riesgo_contratos r JOIN contratos c ON c.id = r.contrato_id
+            WHERE coalesce(c.sistema_contratacion_code, '') NOT IN ('3', '4')
             GROUP BY ALL),
         imp AS (
             SELECT r.organo_id, r.periodo, a.adjudicatario_nif AS nif,

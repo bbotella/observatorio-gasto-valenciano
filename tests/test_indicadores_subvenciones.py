@@ -123,7 +123,9 @@ def con():
     # B11111111 también es contratista del municipio 46001; B33333333 no.
     c.execute(
         """CREATE TABLE contratos AS SELECT 'c1' AS id, '46001' AS codigo_ine,
-           'local' AS ambito, '46001' AS administracion"""
+           'local' AS ambito, '46001' AS administracion, 'P4600100A' AS organo_nif,
+           'L01460010' AS organo_dir3, 'Alcaldía' AS organo_nombre,
+           20000.0 AS importe_adjudicacion_sin_iva"""
     )
     c.execute(
         """CREATE TABLE adjudicaciones AS SELECT 'c1' AS contrato_id,
@@ -157,3 +159,50 @@ def test_concedentes(con):
            FROM alertas_concedentes WHERE nivel3 = 'AYTO A' AND periodo = 'estudio'"""
     ).fetchone()
     assert r == (5, round(24000 / 24300, 3), 3)
+
+
+def test_reglas_de_depuracion():
+    """Reglas de docs/analisis/revision_subvenciones.md: entes públicos, nominativas, líneas
+    regladas, pagos de contratos, recurrencia por año natural y órgano sin nivel3."""
+    c = duckdb.connect()
+    c.execute(
+        """CREATE TABLE subvenciones (id BIGINT, fecha_concesion DATE, fecha_alta DATE,
+           beneficiario_nif VARCHAR, beneficiario_nombre VARCHAR, persona_fisica BOOLEAN,
+           importe DOUBLE, nivel2 VARCHAR, nivel3 VARCHAR, ambito VARCHAR,
+           codigo_ine VARCHAR, concesion_directa BOOLEAN, nominativa BOOLEAN,
+           programa_masivo BOOLEAN, beneficiario_publico BOOLEAN, prevista_en_ley BOOLEAN,
+           pago_contrato BOOLEAN, financiero BOOLEAN, n_beneficiarios_conv INTEGER,
+           nivel1 VARCHAR, convocatoria VARCHAR, tipo_convocatoria VARCHAR,
+           administracion VARCHAR)"""
+    )
+    filas = [
+        # id, concesión, alta, nif, directa, publico, nominativa, pago, n_conv, nivel3
+        (1, "2024-01-10", "2024-01-20", "B1", True, False, False, False, 1, "DG X"),
+        (2, "2024-01-10", "2024-01-20", "Q4618001D", True, True, False, False, 1, "DG X"),
+        (3, "2024-01-10", "2024-01-20", "G3", True, False, True, False, 1, "DG X"),
+        (4, "2024-01-10", "2024-01-20", "B4", True, False, False, False, 300, "DG X"),
+        (5, "2024-01-10", "2024-01-20", "U5", True, False, False, True, 1, "DG X"),
+        # Recurrente: tres en un año (universidad sin nivel3) frente a una por año
+        (6, "2024-02-01", "2024-02-02", "G6", True, False, False, False, 1, None),
+        (7, "2024-03-01", "2024-03-02", "G6", True, False, False, False, 1, None),
+        (8, "2024-04-01", "2024-04-02", "G6", True, False, False, False, 1, None),
+        (9, "2023-02-01", "2023-02-02", "G9", True, False, True, False, 1, "DG X"),
+        (10, "2024-02-01", "2024-02-02", "G9", True, False, True, False, 1, "DG X"),
+        (11, "2025-02-01", "2025-02-02", "G9", True, False, True, False, 1, "DG X"),
+        # Tardía: directa privada frente a concurrencia
+        (12, "2024-01-10", "2024-12-20", "B12", True, False, False, False, 1, "DG X"),
+        (13, "2024-01-10", "2024-12-20", "B13", False, False, False, False, 1, "DG X"),
+    ]
+    for i, f, a, nif, d, pub, nom, pago, n, n3 in filas:
+        c.execute(
+            "INSERT INTO subvenciones VALUES (?, ?, ?, ?, 'X', FALSE, 20000, 'UNIVERSIDAD', ?,"
+            " 'autonomica', NULL, ?, ?, FALSE, ?, FALSE, ?, FALSE, ?, 'AUTONOMICA', 'c', 't',"
+            " 'GVA')",
+            [i, f, a, nif, n3, d, nom, pub, pago, n],
+        )
+    isub.build(c)
+    assert flagged(c, "directa_no_nominativa") == {1, 6, 7, 8, 12}
+    assert flagged(c, "beneficiario_recurrente_directa") == {6, 7, 8}
+    assert flagged(c, "publicacion_tardia") == {12}
+    concedentes = {r[0] for r in c.execute("SELECT nivel3 FROM alertas_concedentes").fetchall()}
+    assert concedentes == {"DG X", "UNIVERSIDAD"}

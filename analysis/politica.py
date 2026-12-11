@@ -99,7 +99,9 @@ def panel_contratos(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
             FROM contratos c LEFT JOIN fr ON fr.contrato_id = c.id
             WHERE c.administracion = c.codigo_ine
               AND year(c.fecha_ref) BETWEEN 2021 AND 2026
-              AND c.procedimiento IS DISTINCT FROM 'Derivado de acuerdo marco'),
+              AND c.procedimiento IS DISTINCT FROM 'Derivado de acuerdo marco'
+              -- basados en acuerdos marco o SDA: una sola empresa posible
+              AND coalesce(c.sistema_contratacion_code, '') NOT IN ('3', '4')),
         a AS (
             SELECT codigo_ine, ejercicio,
                    count(*) FILTER (WHERE NOT menor) AS licitaciones,

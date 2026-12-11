@@ -36,6 +36,19 @@ def _pj(col: str) -> str:
     return f"regexp_matches(coalesce({col}, ''), '^[ABCDEFGHJNPQRSUVW][0-9]{{7}}[0-9A-J]$')"
 
 
+def _sin_dni(col: str) -> str:
+    """Expresión SQL: el texto sin DNI/NIE (algunos objetos de contrato los incluyen)."""
+    return (
+        f"regexp_replace({col}, '(^|[^A-Za-z0-9])([0-9]{{8}}[A-Za-z]|[XYZxyz][0-9]{{7}}[A-Za-z])"
+        f"([^A-Za-z0-9]|$)', '\\1[DNI]\\3', 'g')"
+    )
+
+
+# Pagos de contratos registrados en la BDNS como subvención (13 concesiones, 130 M€; ver
+# docs/analisis/revision_subvenciones.md): no se suman como subvenciones.
+_NO_PAGO = "NOT coalesce(pago_contrato, FALSE)"
+
+
 def _json(obj, nombre: str) -> None:
     dest = OUT / nombre
     dest.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":"), default=str))
@@ -279,18 +292,19 @@ def _exporta_subvenciones(con, t: set[str]) -> None:
     if "subvenciones" in t:
         _parquet(
             con,
-            """SELECT year(fecha_concesion) AS anio, ambito, concesion_directa, programa_masivo,
+            f"""SELECT year(fecha_concesion) AS anio, ambito, concesion_directa, programa_masivo,
                        dana, persona_fisica, count(*) AS n, sum(importe) AS importe
-                FROM subvenciones WHERE fecha_concesion IS NOT NULL GROUP BY ALL ORDER BY ALL""",
+                FROM subvenciones WHERE fecha_concesion IS NOT NULL AND {_NO_PAGO}
+                GROUP BY ALL ORDER BY ALL""",
             "subv_bdns_anual.parquet",
         )
         _parquet(
             con,
-            """SELECT ambito, nivel2, nivel3, count(*) AS n, sum(importe) AS importe,
+            f"""SELECT ambito, nivel2, nivel3, count(*) AS n, sum(importe) AS importe,
                       sum(importe) FILTER (WHERE concesion_directa) AS importe_directa,
                       count(DISTINCT num_convocatoria) AS convocatorias,
                       count(*) FILTER (WHERE persona_fisica) AS n_personas_fisicas
-               FROM subvenciones GROUP BY ambito, nivel2, nivel3
+               FROM subvenciones WHERE {_NO_PAGO} GROUP BY ambito, nivel2, nivel3
                QUALIFY row_number() OVER (ORDER BY sum(importe) DESC) <= 300""",
             "subv_concedentes.parquet",
         )
@@ -301,7 +315,8 @@ def _exporta_subvenciones(con, t: set[str]) -> None:
                        sum(importe) FILTER (WHERE concesion_directa) AS importe_directa,
                        count(DISTINCT nivel3) AS concedentes, mode(nivel3) AS concedente_principal,
                        min(year(fecha_concesion)) AS desde, max(year(fecha_concesion)) AS hasta
-                FROM subvenciones WHERE NOT persona_fisica AND {_pj("beneficiario_nif")}
+                FROM subvenciones
+                WHERE NOT persona_fisica AND {_pj("beneficiario_nif")} AND {_NO_PAGO}
                 GROUP BY beneficiario_nif
                 QUALIFY row_number() OVER (ORDER BY sum(importe) DESC) <= 500""",
             "subv_beneficiarios.parquet",
@@ -956,7 +971,7 @@ def main() -> None:
             _parquet(
                 con,
                 f"""SELECT r.contrato_id, r.feed, r.organo_nombre, r.ambito, r.provincia,
-                          r.objeto, r.tipo_contrato, r.procedimiento,
+                          {_sin_dni("r.objeto")} AS objeto, r.tipo_contrato, r.procedimiento,
                           r.importe_adjudicacion_sin_iva AS importe, r.fecha_ref AS fecha,
                           r.periodo, r.puntuacion, array_to_string(r.indicadores, ', ')
                             AS indicadores, r.link,

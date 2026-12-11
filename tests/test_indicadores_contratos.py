@@ -99,6 +99,8 @@ def con():
     )
     # Precio inicial 100.000: +60.000 (60 %) en "unica"; +5.000 (5 %) en "dos".
     c.execute("INSERT INTO modificaciones VALUES ('unica', 60000, 160000), ('dos', 5000, 105000)")
+    c.execute("ALTER TABLE contratos ADD COLUMN fecha_anuncio_licitacion DATE")
+    c.execute("UPDATE contratos SET fecha_anuncio_licitacion = fecha_publicacion")
     ic.build(c)
     return c
 
@@ -116,7 +118,7 @@ def flagged(con, indicador):
     "indicador,esperado",
     [
         ("oferta_unica", {"unica"}),
-        ("negociado_sin_publicidad", {"nsp", "emerg"}),
+        ("negociado_sin_publicidad", {"nsp"}),  # la emergencia ya la cuenta su indicador
         ("emergencia", {"emerg"}),
         ("plazo_corto", {"plazo7"}),
         ("menor_cerca_umbral", {"cerca"}),
@@ -222,3 +224,303 @@ def test_sobre_presupuesto_descarta_al_alza_y_resultados_repetidos():
         ).fetchall()
     }
     assert marcados == {"real"}
+
+
+# --------------------------------------------------------------------------------------
+# Reglas de depuración de las revisiones manuales (docs/analisis/revision_*.md)
+# --------------------------------------------------------------------------------------
+DEFECTO = {
+    "feed": "licitaciones", "link": None, "organo_id": "org1", "organo_nombre": "Órgano",
+    "ambito": "local", "provincia": "Valencia", "codigo_ine": None, "objeto": "Servicio",
+    "tipo_contrato": "Servicios", "procedimiento": "Abierto", "tramitacion_code": "1",
+    "presupuesto_sin_iva": 100000.0, "valor_estimado": 100000.0,
+    "importe_adjudicacion_sin_iva": 90000.0, "n_ofertas_max": 3, "fecha_publicacion": None,
+    "fecha_fin_ofertas": None, "fecha_ref": "2024-05-01", "n_lotes": None,
+    "presupuesto_con_iva": 121000.0, "importe_adjudicacion_con_iva": None,
+    "n_resultados": None, "max_importe_resultado_sin_iva": None, "oferta_maxima": None,
+    "oferta_minima": None, "sistema_contratacion_code": None, "motivo_resultado": None,
+    "fecha_anuncio_licitacion": None, "cpv": None, "expediente": None, "updated": None,
+    "sujeto_regulacion_armonizada": None, "con_anuncio_previo": None, "estado": None,
+    "resultado_desierto": None,
+}  # fmt: skip
+TIPOS = {
+    "presupuesto_sin_iva": "DOUBLE", "valor_estimado": "DOUBLE",
+    "importe_adjudicacion_sin_iva": "DOUBLE", "n_ofertas_max": "INT",
+    "fecha_publicacion": "DATE", "fecha_fin_ofertas": "DATE", "fecha_ref": "DATE",
+    "n_lotes": "INT", "presupuesto_con_iva": "DOUBLE", "importe_adjudicacion_con_iva": "DOUBLE",
+    "n_resultados": "INT", "max_importe_resultado_sin_iva": "DOUBLE", "oferta_maxima": "DOUBLE",
+    "oferta_minima": "DOUBLE", "fecha_anuncio_licitacion": "DATE", "cpv": "VARCHAR[]",
+    "updated": "TIMESTAMP", "con_anuncio_previo": "BOOLEAN", "resultado_desierto": "BOOLEAN",
+}  # fmt: skip
+
+
+def construir(filas, adjudicatarios=None, modificaciones=()):
+    """Almacén mínimo con los contratos ``filas`` (dicts sobre ``DEFECTO``)."""
+    c = duckdb.connect()
+    cols = ", ".join(f"{k} {TIPOS.get(k, 'VARCHAR')}" for k in ["id", *DEFECTO])
+    c.execute(f"CREATE TABLE contratos ({cols})")
+    for f in filas:
+        r = {**DEFECTO, **f}
+        c.execute(
+            f"INSERT INTO contratos VALUES ({', '.join('?' * (len(DEFECTO) + 1))})",
+            [r["id"], *(r[k] for k in DEFECTO)],
+        )
+    adj = adjudicatarios or {f["id"]: ["B00000000"] for f in filas}
+    c.execute(
+        """CREATE TABLE adjudicaciones (contrato_id VARCHAR, adjudicatario_nombre VARCHAR,
+           adjudicatario_nif_raw VARCHAR, adjudicatario_nif VARCHAR)"""
+    )
+    for cid, nifs in adj.items():
+        for n in nifs:
+            c.execute("INSERT INTO adjudicaciones VALUES (?, 'X', ?, ?)", [cid, n, n])
+    c.execute(
+        """CREATE TABLE modificaciones (contrato_id VARCHAR, importe_modificacion_sin_iva DOUBLE,
+           importe_final_sin_iva DOUBLE, es_prorroga BOOLEAN, es_revision_precios BOOLEAN)"""
+    )
+    for m in modificaciones:
+        c.execute("INSERT INTO modificaciones VALUES (?, ?, ?, ?, ?)", list(m))
+    ic.build(c)
+    return c
+
+
+def test_oferta_unica_sin_basados_ni_prorrogas_y_sda_aparte():
+    base = {"n_ofertas_max": 1}
+    c = construir(
+        [
+            {"id": "real", **base},
+            {"id": "basado", "sistema_contratacion_code": "3", **base},
+            {"id": "am_texto", "objeto": "Contrato basado en el acuerdo marco 3/2023", **base},
+            {"id": "sda", "sistema_contratacion_code": "4", "procedimiento": "Restringido", **base},
+            {"id": "prorroga", "objeto": "Prórroga del contrato de limpieza", **base},
+            {"id": "farmaco", "cpv": ["33600000"], **base},
+            {"id": "bar", "objeto": "Explotación del bar de la piscina", **base},
+        ]
+    )
+    assert flagged(c, "oferta_unica") == {"real"}
+    assert flagged(c, "oferta_unica_sda") == {"sda"}
+
+
+def test_negociado_sin_excepciones_legales():
+    nsp = {"procedimiento": "Negociado sin publicidad", "n_ofertas_max": 1}
+    c = construir(
+        [
+            {"id": "sin_causa", "objeto": "Pavimento de la pista de atletismo", **nsp},
+            {"id": "concierto", "objeto": "Actuación musical de la orquesta", **nsp},
+            {"id": "licencia", "objeto": "Mantenimiento de licencias del programa", **nsp},
+            {
+                "id": "exclusiva",
+                "objeto": "Repuestos",
+                "motivo_resultado": "Proveedor exclusivo",
+                **nsp,
+            },
+            # Tras una licitación desierta del mismo órgano con objeto parecido
+            {
+                "id": "previa",
+                "objeto": "Servicio de limpieza de los edificios municipales",
+                "procedimiento": "Abierto",
+                "fecha_publicacion": "2024-01-10",
+                "fecha_ref": "2024-01-10",
+                "importe_adjudicacion_sin_iva": None,
+                "resultado_desierto": True,
+            },
+            {
+                "id": "tras_desierta",
+                "objeto": "Servicio de limpieza de edificios municipales",
+                **nsp,
+            },
+        ]
+    )
+    assert flagged(c, "negociado_sin_publicidad") == {"sin_causa"}
+
+
+def test_emergencia_covid_dana_impropia_y_tardia():
+    em = {"procedimiento": "Negociado sin publicidad", "tramitacion_code": "3"}
+    c = construir(
+        [
+            {"id": "covid", "objeto": "Mascarillas FFP2", "fecha_ref": "2020-11-01", **em},
+            {"id": "alarma", "objeto": "Material", "fecha_ref": "2020-04-01", **em},
+            {"id": "dana", "objeto": "Limpieza tras la DANA", "fecha_ref": "2024-12-01", **em},
+            {"id": "tardia", "objeto": "Reparación DANA", "fecha_ref": "2026-01-15", **em},
+            {
+                "id": "impropia",
+                "objeto": "Limpieza de edificios",
+                "motivo_resultado": "Servicio esencial, en trámite la adjudicación del nuevo",
+                "fecha_ref": "2020-04-15",
+                **em,
+            },
+            {"id": "otra", "objeto": "Derrumbe del muro", "fecha_ref": "2023-02-01", **em},
+            {
+                "id": "menor_sin_motivo",
+                "feed": "menores",
+                "objeto": "Tóner",
+                "fecha_ref": "2023-02-01",
+                **em,
+            },
+        ]
+    )
+    assert flagged(c, "emergencia") == {"tardia", "impropia", "otra"}
+    assert flagged(c, "emergencia_impropia") == {"impropia"}
+    assert flagged(c, "emergencia_dana_tardia") == {"tardia"}
+
+
+def test_plazo_corto_minimos_legales_y_primer_anuncio():
+    def p(i, pub, fin, **kw):
+        return {
+            "id": i,
+            "fecha_anuncio_licitacion": pub,
+            "fecha_publicacion": pub,
+            "fecha_fin_ofertas": fin,
+            **kw,
+        }
+
+    simpl = {"procedimiento": "Abierto simplificado", "valor_estimado": 30000.0}
+    c = construir(
+        [
+            # abierto de obras: 26 días
+            p("obras20", "2024-02-01", "2024-02-21", tipo_contrato="Obras"),
+            # abierto de servicios: 15 días
+            p("serv20", "2024-02-01", "2024-02-21"),
+            # sumario de suministros: 5 días hábiles (jue 1 → jue 8: 5 hábiles)
+            p("sum_sumin", "2024-02-01", "2024-02-08", tipo_contrato="Suministros", **simpl),
+            # sumario de servicios: 10 días hábiles; 7 naturales son 5 hábiles
+            p("sum_serv", "2024-02-01", "2024-02-08", **simpl),
+            # 14 días frente a 15
+            p("un_dia", "2024-02-01", "2024-02-15"),
+            # armonizado: 30 días desde el envío al DOUE (25 desde la publicación en PLACSP)
+            p("sara", "2024-02-01", "2024-02-21", sujeto_regulacion_armonizada="true"),
+            p("sara28", "2024-02-01", "2024-02-29", sujeto_regulacion_armonizada="true"),
+            # sin anuncio de licitación: la fecha no es fiable
+            p("sin_cn", None, "2024-02-08", fecha_publicacion="2024-02-01"),
+            # basado en acuerdo marco: el plazo lo fija el órgano
+            p("basado", "2024-02-01", "2024-02-05", sistema_contratacion_code="3"),
+            # préstamo: fuera de la LCSP
+            p("prestamo", "2024-02-01", "2024-02-05", objeto="Concertación de préstamo"),
+        ]
+    )
+    assert flagged(c, "plazo_corto") == {"obras20", "sum_serv", "sara"}
+    assert flagged(c, "plazo_corto_un_dia") == {"un_dia"}
+
+
+def test_menores_umbral_legal_da54_y_emergencias():
+    m = {"feed": "menores", "procedimiento": "Contrato menor", "fecha_ref": "2024-05-01"}
+    hosp = {"organo_nombre": "Departamento de Salud de Alcoy", "objeto": "Reactivos"}
+    c = construir(
+        [
+            {"id": "supera", "importe_adjudicacion_sin_iva": 16000.0, **m},
+            {"id": "da54", "importe_adjudicacion_sin_iva": 16000.0, **hosp, **m},
+            {"id": "da54_cerca", "importe_adjudicacion_sin_iva": 48000.0, **hosp, **m},
+            {
+                "id": "da54_limpieza",
+                "importe_adjudicacion_sin_iva": 16000.0,
+                "organo_nombre": "Departamento de Salud de Alcoy",
+                "objeto": "Limpieza",
+                **m,
+            },
+            {
+                "id": "emerg",
+                "importe_adjudicacion_sin_iva": 160000.0,
+                "objeto": "Obras de emergencia",
+                **m,
+            },
+            {"id": "magnitud", "importe_adjudicacion_sin_iva": 1.6e6, **m},
+            {"id": "igual", "importe_adjudicacion_sin_iva": 15000.0, **m},
+            {
+                "id": "trlcsp",
+                "importe_adjudicacion_sin_iva": 17000.0,
+                **{**m, "fecha_ref": "2018-01-10"},
+            },
+        ],
+        adjudicatarios={},
+    )
+    assert flagged(c, "menor_supera_umbral") == {"supera", "da54_limpieza"}
+    assert flagged(c, "menor_igual_umbral") == {"igual"}
+    assert flagged(c, "menor_cerca_umbral") == {"da54_cerca", "trlcsp"}
+
+
+def test_fraccionamiento_una_fila_por_contrato_y_concentrado():
+    m = {"feed": "menores", "procedimiento": "Contrato menor"}
+    c = construir(
+        [
+            # Mismo proyecto en dos semanas: concentrado
+            {
+                "id": "a1",
+                "objeto": "Dirección de obra del centro cívico",
+                "fecha_ref": "2024-03-01",
+                "importe_adjudicacion_sin_iva": 8000.0,
+                **m,
+            },
+            {
+                "id": "a2",
+                "objeto": "Coordinación de seguridad del centro cívico",
+                "fecha_ref": "2024-03-10",
+                "importe_adjudicacion_sin_iva": 8000.0,
+                **m,
+            },
+            # Compras distintas a lo largo del año: solo fraccionamiento
+            {
+                "id": "b1",
+                "objeto": "Tóner",
+                "fecha_ref": "2024-01-01",
+                "importe_adjudicacion_sin_iva": 8000.0,
+                **m,
+            },
+            {
+                "id": "b2",
+                "objeto": "Mobiliario de oficina",
+                "fecha_ref": "2024-09-01",
+                "importe_adjudicacion_sin_iva": 8000.0,
+                **m,
+            },
+        ],  # fmt: skip
+        # UTE de dos empresas: dos ventanas, pero una sola alerta por contrato
+        adjudicatarios={"a1": ["B1", "B9"], "a2": ["B1", "B9"], "b1": ["B2"], "b2": ["B2"]},
+    )
+    filas = c.execute(
+        "SELECT count(*) FROM alertas_contratos WHERE indicador = 'fraccionamiento'"
+    ).fetchone()[0]
+    assert filas == 2
+    assert flagged(c, "fraccionamiento") == {"a2", "b2"}  # el que completa el umbral
+    assert flagged(c, "fraccionamiento_concentrado") == {"a2"}
+
+
+def test_modificacion_sin_prorrogas_sobre_adjudicado():
+    c = construir(
+        [{"id": "mod"}, {"id": "pro"}],
+        modificaciones=[
+            ("mod", 50000.0, 140000.0, False, False),  # 55,6 % de 90.000
+            ("pro", 90000.0, 180000.0, True, False),  # prórroga: no cuenta
+            ("pro", 10000.0, 190000.0, False, False),
+        ],
+    )
+    assert flagged(c, "modificacion_excesiva") == {"mod"}
+
+
+def test_oferta_sin_baja_precio_fijado_y_patrones():
+    o = {"importe_adjudicacion_sin_iva": 100000.0, "n_ofertas_max": 3}
+    c = construir(
+        [
+            {"id": "fijado", "oferta_minima": 100000.0, "oferta_maxima": 100000.0, **o},
+            {"id": "encima", "oferta_minima": 100000.0, "oferta_maxima": 112000.0, **o},
+            {"id": "mas_bajas", "oferta_minima": 80000.0, "oferta_maxima": 100000.0, **o},
+            {"id": "mejoras", "motivo_resultado": "Mejoras ofertadas", **o},
+            {"id": "sin_datos", **o},
+            {"id": "unica", "motivo_resultado": "Única oferta admitida", **o},
+        ]
+    )
+    assert flagged(c, "oferta_sin_baja") == {"encima", "sin_datos", "unica"}
+    assert flagged(c, "oferta_sin_baja_ofertas_encima") == {"encima"}
+    assert flagged(c, "oferta_sin_baja_unica_admitida") == {"unica"}
+
+
+def test_tasa_de_oferta_unica_sin_basados():
+    c = construir(
+        [
+            {"id": "u", "n_ofertas_max": 1},
+            {"id": "b", "n_ofertas_max": 1, "sistema_contratacion_code": "3"},
+            {"id": "d", "n_ofertas_max": 2},
+        ]
+    )
+    assert c.execute("SELECT n_competitivos, n_oferta_unica FROM alertas_organos").fetchone() == (
+        2,
+        1,
+    )
