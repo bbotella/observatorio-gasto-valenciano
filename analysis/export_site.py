@@ -818,6 +818,20 @@ def _exporta_entidades(con, t: set[str]) -> None:
         )
 
 
+def _exporta_anomalias(con, t: set[str]) -> None:
+    if "benford_organos" in t:
+        _parquet(con, "SELECT * FROM benford_organos ORDER BY mad DESC", "benford.parquet")
+    if "anomalias_contratos" in t:
+        _parquet(
+            con,
+            """SELECT tipo_contrato, organo_nombre, objeto, procedimiento, importe,
+                      presupuesto_sin_iva, rebaja, ofertas, plazo_dias, modificaciones,
+                      fecha_ref AS fecha, link, puntuacion, motivos
+               FROM anomalias_contratos ORDER BY puntuacion DESC""",
+            "anomalias_contratos.parquet",
+        )
+
+
 def _exporta_redes(con, t: set[str]) -> None:
     """Empresas vinculadas (administradores comunes): solo empresas, nunca las personas."""
     if "fraccionamiento_vinculadas" in t:
@@ -1000,6 +1014,7 @@ def main() -> None:
         _exporta_cruces(con, t)
         _exporta_dana(con, t)
         _exporta_redes(con, t)
+        _exporta_anomalias(con, t)
         _exporta_entidades(con, t)
         _exporta_gvaoberta_manual(con, t)
 

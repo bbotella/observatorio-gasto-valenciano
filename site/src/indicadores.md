@@ -19,6 +19,8 @@ const organos = FileAttachment("data/organos.parquet").parquet();
 const contratos = FileAttachment("data/contratos_alertas.parquet").parquet();
 const fracVinc = FileAttachment("data/fraccionamiento_vinculadas.parquet").parquet();
 const redesOrg = FileAttachment("data/redes_organos.parquet").parquet();
+const benford = FileAttachment("data/benford.parquet").parquet();
+const anomalias = FileAttachment("data/anomalias_contratos.parquet").parquet();
 ```
 
 ```js
@@ -31,6 +33,7 @@ const ETIQUETA = {
   oferta_unica: "Una sola oferta", menor_cerca_umbral: "Menor justo bajo el umbral",
   fraccionamiento: "Posible fraccionamiento", negociado_sin_publicidad: "Negociado sin publicidad",
   plazo_corto: "Plazo de ofertas corto", emergencia: "Emergencia",
+  adjudicacion_sobre_presupuesto: "Adjudicado sobre el presupuesto", oferta_sin_baja: "Varias ofertas, sin rebaja",
   menor_supera_umbral: "Menor por encima del umbral", modificacion_excesiva: "Modificados > 50 %",
   directa_no_nominativa: "Subvención directa no nominativa",
   beneficiario_recurrente_directa: "Beneficiario recurrente (directas)",
@@ -206,5 +209,48 @@ display(Inputs.table(busquedaRO, {
 ```
 
 <p class="muted">Solo se muestran empresas: por privacidad no se publican las personas que las vinculan. Los vínculos se deducen por coincidencia de nombre en el BORME (registros de la Comunitat desde 2019) y pueden incluir homónimos.</p>
+
+</div>
+
+<div class="card">
+
+## Anomalías estadísticas
+
+**Contratos atípicos.** Un modelo de detección de anomalías (bosque de aislamiento) compara cada licitación con las de su mismo tipo
+(obras, servicios, suministros) según el importe, la rebaja sobre el presupuesto, el número de ofertas, el plazo de presentación,
+las modificaciones, los lotes y el procedimiento. Se listan el 1 % más atípico de cada tipo que además tiene algún rasgo extremo
+en la dirección de riesgo. Que un contrato sea atípico no significa que sea irregular: grandes infraestructuras o suministros
+centralizados son atípicos por naturaleza.
+
+```js
+const an = Array.from(anomalias, (d) => ({...d}));
+const busquedaAn = view(Inputs.search(an, {format: (n) => `${n.toLocaleString("es-ES")} contratos`, placeholder: "Buscar por órgano u objeto…", columns: ["organo_nombre", "objeto", "motivos"]}));
+```
+
+```js
+display(Inputs.table(busquedaAn, {
+  columns: ["fecha", "tipo_contrato", "organo_nombre", "objeto", "importe", "rebaja", "ofertas", "modificaciones", "motivos", "link"],
+  header: {fecha: "Fecha", tipo_contrato: "Tipo", organo_nombre: "Órgano", objeto: "Objeto", importe: "Importe", rebaja: "Rebaja", ofertas: "Ofertas", modificaciones: "Modif.", motivos: "Rasgos de riesgo", link: "Ficha"},
+  format: {fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), importe: (d) => eur.format(d), rebaja: (d) => d == null ? "—" : pct.format(d), ofertas: (d) => d ?? "—",
+    link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"},
+  width: {fecha: 85, tipo_contrato: 80, organo_nombre: 200, objeto: 280, importe: 100, rebaja: 60, ofertas: 60, modificaciones: 60, motivos: 260, link: 75},
+  rows: 12, select: false
+}));
+```
+
+**Ley de Benford.** En muchos conjuntos de importes reales, las dos primeras cifras siguen una distribución conocida (ley de Benford).
+Para los órganos con al menos 300 licitaciones se mide cuánto se apartan de ella y si esa desviación sería muy improbable por azar
+(p < 0,001, por simulación). Es una señal **débil**: tarifas, precios unitarios o importes redondos también la rompen. Sirve para
+elegir qué mirar, no para concluir nada.
+
+```js
+display(Inputs.table(Array.from(benford, (d) => ({...d})), {
+  columns: ["organo_nombre", "contratos", "mad", "p_valor", "desviacion_significativa", "cifras_sobrerrepresentadas"],
+  header: {organo_nombre: "Órgano", contratos: "Licitaciones", mad: "Desviación (MAD)", p_valor: "p", desviacion_significativa: "Significativa", cifras_sobrerrepresentadas: "Cifras iniciales sobrerrepresentadas"},
+  format: {mad: (d) => d.toFixed(4).replace(".", ","), p_valor: (d) => d < 0.001 ? "< 0,001" : d.toFixed(3).replace(".", ","), desviacion_significativa: (d) => d ? "Sí" : "No"},
+  width: {organo_nombre: 300, contratos: 80, mad: 90, p_valor: 60, desviacion_significativa: 80, cifras_sobrerrepresentadas: 280},
+  sort: "mad", reverse: true, rows: 10, select: false
+}));
+```
 
 </div>

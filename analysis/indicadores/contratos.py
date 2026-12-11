@@ -40,6 +40,41 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
              AND procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')""",
     ),
     (
+        "adjudicacion_sobre_presupuesto",
+        "Adjudicado por encima del presupuesto base de licitación (sin explicarse por IVA, "
+        "lotes ni valor estimado)",
+        LCSP,
+        "Artículo 100",
+        0.8,
+        # Las ofertas que superan el presupuesto deben rechazarse (RGLCAP art. 84). Se
+        # descartan los casos explicables por errores de la fuente: IVA incluido (×1,21 o
+        # ×1,10), importe dentro del valor estimado (prórrogas), lotes y errores ×10.
+        """SELECT id, importe_adjudicacion_sin_iva / presupuesto_sin_iva, 1 FROM contratos
+           WHERE feed = 'licitaciones' AND presupuesto_sin_iva > 0
+             AND coalesce(n_lotes, 0) <= 1
+             AND importe_adjudicacion_sin_iva > presupuesto_sin_iva * 1.01
+             AND importe_adjudicacion_sin_iva < presupuesto_sin_iva * 10
+             AND NOT (importe_adjudicacion_sin_iva / presupuesto_sin_iva BETWEEN 1.205 AND 1.215)
+             AND NOT (importe_adjudicacion_sin_iva / presupuesto_sin_iva BETWEEN 1.095 AND 1.105)
+             AND NOT (valor_estimado > 0
+                      AND importe_adjudicacion_sin_iva <= valor_estimado * 1.01)""",
+    ),
+    (
+        "oferta_sin_baja",
+        "Licitación con varias ofertas adjudicada exactamente al presupuesto (sin rebaja)",
+        LCSP,
+        "Artículo 132",
+        0.3,
+        # Con competencia real lo esperable es alguna rebaja. Que la oferta ganadora iguale
+        # el presupuesto habiendo varias es una señal clásica de colusión (OCDE, 2009),
+        # aunque también ocurre con precios fijados por la Administración.
+        """SELECT id, n_ofertas_max, 2 FROM contratos
+           WHERE feed = 'licitaciones' AND n_ofertas_max >= 2
+             AND procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')
+             AND presupuesto_sin_iva > 0 AND coalesce(n_lotes, 0) <= 1
+             AND abs(importe_adjudicacion_sin_iva / presupuesto_sin_iva - 1) < 0.001""",
+    ),
+    (
         "negociado_sin_publicidad",
         "Adjudicación por procedimiento negociado sin publicidad",
         LCSP,

@@ -10,7 +10,7 @@ COLS = """id VARCHAR, feed VARCHAR, link VARCHAR, organo_id VARCHAR, organo_nomb
           tipo_contrato VARCHAR, procedimiento VARCHAR, tramitacion_code VARCHAR,
           presupuesto_sin_iva DOUBLE, valor_estimado DOUBLE,
           importe_adjudicacion_sin_iva DOUBLE, n_ofertas_max INT,
-          fecha_publicacion DATE, fecha_fin_ofertas DATE, fecha_ref DATE"""
+          fecha_publicacion DATE, fecha_fin_ofertas DATE, fecha_ref DATE, n_lotes INT"""
 
 # id, feed, tipo, procedimiento, tramitacion, importe, ofertas, publicación, fin ofertas, fecha_ref
 CASOS = [
@@ -83,8 +83,9 @@ def con():
     for i, f, tipo, proc, tram, imp, of, pub, fin, ref in CASOS:
         c.execute(
             "INSERT INTO contratos VALUES (?, ?, NULL, 'org1', 'Órgano', 'local', 'Valencia',"
-            " NULL, 'obj', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [i, f, tipo, proc, tram, imp, imp, imp, of, pub, fin, ref],
+            " NULL, 'obj', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+            # presupuesto un 10 % por encima de lo adjudicado (con rebaja)
+            [i, f, tipo, proc, tram, imp * 1.1, imp, imp, of, pub, fin, ref],
         )
     c.execute(
         """CREATE TABLE adjudicaciones AS SELECT id AS contrato_id, 'X' AS adjudicatario_nombre,
@@ -147,3 +148,38 @@ def test_alertas_organos(con):
     ).fetchone()
     assert row[0] == 4 and row[1] == 1  # unica, dos, plazo7, plazo20
     assert row[2] == pytest.approx(1.0)  # un único adjudicatario
+
+
+def test_adjudicacion_sobre_presupuesto_y_sin_baja():
+    c = duckdb.connect()
+    c.execute(f"CREATE TABLE contratos ({COLS})")
+    filas = [
+        # id, presupuesto, valor estimado, adjudicado, ofertas
+        ("sobre", 100000, 100000, 130000, 3),  # supera presupuesto y valor estimado
+        ("iva", 100000, 100000, 121000, 3),  # ×1,21: IVA incluido por error
+        ("prorroga", 100000, 200000, 130000, 3),  # dentro del valor estimado
+        ("sinbaja", 100000, 100000, 100000, 4),  # varias ofertas, sin rebaja
+        ("rebaja", 100000, 100000, 90000, 4),
+    ]
+    for i, pres, ve, adj, of in filas:
+        c.execute(
+            "INSERT INTO contratos VALUES (?, 'licitaciones', NULL, 'o', 'Ó', 'local', 'V', NULL,"
+            " 'obj', 'Servicios', 'Abierto', '1', ?, ?, ?, ?, NULL, NULL, '2024-01-01', NULL)",
+            [i, pres, ve, adj, of],
+        )
+    c.execute(
+        """CREATE TABLE adjudicaciones AS SELECT id AS contrato_id, 'X' AS adjudicatario_nombre,
+           'B1' AS adjudicatario_nif_raw, 'B1' AS adjudicatario_nif FROM contratos"""
+    )
+    c.execute(
+        """CREATE TABLE modificaciones (contrato_id VARCHAR, importe_modificacion_sin_iva DOUBLE,
+           importe_final_sin_iva DOUBLE)"""
+    )
+    ic.build(c)
+    al = {
+        (a, i)
+        for a, i in c.execute("SELECT contrato_id, indicador FROM alertas_contratos").fetchall()
+    }
+    assert ("sobre", "adjudicacion_sobre_presupuesto") in al
+    assert not {(x, "adjudicacion_sobre_presupuesto") for x in ("iva", "prorroga")} & al
+    assert ("sinbaja", "oferta_sin_baja") in al and ("rebaja", "oferta_sin_baja") not in al
