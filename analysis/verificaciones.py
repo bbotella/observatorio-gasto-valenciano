@@ -43,6 +43,7 @@ CAMPOS_TED = [
 ]
 PAUSA = 0.4
 UMBRAL_NOMBRE = 75
+UMBRAL_NOMBRE_OBJETO = 90
 UMBRAL_OBJETO = 80
 UMBRAL_OBJETO_EXP = 70  # si además coincide el expediente
 VACIAS = set(
@@ -81,8 +82,20 @@ def _en_cv(n: dict) -> bool:
     return "ES52" in codigos
 
 
-def aceptar(n: dict, organo: str) -> tuple[bool, str]:
+def aceptar(n: dict, organo: str, metodo: str = "expediente_exacto") -> tuple[bool, str]:
+    """Con el expediente basta con que el comprador se parezca o el anuncio sea de la CV.
+    Por palabras del objeto se exige un comprador muy parecido: si no, se aceptarían otros
+    contratos del mismo ámbito (p. ej. la licitación del año siguiente del mismo servicio)."""
     sim = fuzz.token_set_ratio(_norm(_texto(n.get("buyer-name"))), _norm(organo))
+    if metodo == "objeto":
+        return (
+            (True, f"comprador parecido ({sim:.0f})")
+            if sim >= UMBRAL_NOMBRE_OBJETO
+            else (
+                False,
+                "",
+            )
+        )
     if sim >= UMBRAL_NOMBRE:
         return True, f"comprador parecido ({sim:.0f})"
     if _en_cv(n):
@@ -103,8 +116,13 @@ def consultas(fila: dict) -> list[tuple[str, str]]:
         qs.append(("expediente_texto", f'FT~"{exp}" AND {ventana}'))
     ps = palabras_clave(fila["objeto"])
     if len(ps) >= 2:
+        # Ventana más corta: el anuncio de licitación precede o sigue de cerca a PLACSP.
+        corta = (
+            f"publication-date>={(f - dt.timedelta(days=60)).strftime('%Y%m%d')} AND "
+            f"publication-date<={(f + dt.timedelta(days=120)).strftime('%Y%m%d')}"
+        )
         q = " AND ".join(f'FT~"{p}"' for p in ps[:3])
-        qs.append(("objeto", f"{q} AND buyer-country=ESP AND {ventana}"))
+        qs.append(("objeto", f"{q} AND buyer-country=ESP AND {corta}"))
     return qs
 
 
@@ -122,7 +140,7 @@ def verificar_ted_uno(fila: dict, post=_post) -> dict:
             notices = []
             print(f"  {fila['id']}: {metodo}: {type(e).__name__}", flush=True)
         for n in notices:
-            ok, motivo = aceptar(n, fila["organo_nombre"])
+            ok, motivo = aceptar(n, fila["organo_nombre"], metodo)
             if ok:
                 return {
                     "id": fila["id"],
