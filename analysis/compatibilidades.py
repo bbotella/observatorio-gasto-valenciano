@@ -107,6 +107,14 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
 
 def main() -> None:
     with connect() as con:
+        hay = con.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'compatibilidades'"
+        ).fetchone()[0]
+        if not hay:
+            # datos de la descarga manual de GVA Oberta: no están en GitHub Actions; se
+            # conservan los resultados ya publicados
+            print("  (sin compatibilidades: descarga manual de GVA Oberta no disponible)")
+            return
         build(con)
         print(
             con.sql(
