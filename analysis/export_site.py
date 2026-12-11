@@ -647,6 +647,94 @@ def _exporta_dana(con, t: set[str]) -> None:
         )
 
 
+def _exporta_entidades(con, t: set[str]) -> None:
+    """Datos para las fichas por entidad (ayuntamientos y diputaciones), por código de
+    administración (INE del municipio o DIP03/DIP12/DIP46)."""
+    if "contratos" not in t:
+        return
+    _parquet(
+        con,
+        """SELECT c.administracion, year(c.fecha_ref) AS anio, c.feed, count(*) AS n,
+                  sum(coalesce(c.importe_adjudicacion_sin_iva, 0)) AS importe,
+                  count(*) FILTER (WHERE r.puntuacion > 0) AS n_con_alertas,
+                  count(*) FILTER (WHERE c.n_ofertas_max = 1) AS n_oferta_unica,
+                  count(*) FILTER (WHERE c.n_ofertas_max IS NOT NULL) AS n_con_ofertas
+           FROM contratos c LEFT JOIN riesgo_contratos r ON r.contrato_id = c.id
+           WHERE c.administracion IS NOT NULL AND year(c.fecha_ref) BETWEEN 2019 AND 2026
+             AND (c.administracion LIKE 'DIP%' OR regexp_matches(c.administracion, '^[0-9]{5}$'))
+           GROUP BY ALL ORDER BY ALL""",
+        "entidad_contratos_anual.parquet",
+    )
+    _parquet(
+        con,
+        """SELECT c.administracion, a.indicador, count(*) AS n
+           FROM alertas_contratos a JOIN contratos c ON c.id = a.contrato_id
+           WHERE c.administracion IS NOT NULL
+             AND (c.administracion LIKE 'DIP%' OR regexp_matches(c.administracion, '^[0-9]{5}$'))
+           GROUP BY ALL""",
+        "entidad_alertas.parquet",
+    )
+    _parquet(
+        con,
+        f"""SELECT * FROM (
+              SELECT c.administracion, any_value(a.adjudicatario_nombre) AS adjudicatario,
+                     a.adjudicatario_nif AS nif, count(*) AS contratos,
+                     sum(coalesce(c.importe_adjudicacion_sin_iva, 0)) AS importe,
+                     row_number() OVER (PARTITION BY c.administracion
+                                        ORDER BY sum(coalesce(c.importe_adjudicacion_sin_iva, 0))
+                                        DESC) AS rk
+              FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id
+              WHERE {_pj("a.adjudicatario_nif")} AND year(c.fecha_ref) >= 2019
+                AND (c.administracion LIKE 'DIP%'
+                     OR regexp_matches(c.administracion, '^[0-9]{{5}}$'))
+              GROUP BY c.administracion, a.adjudicatario_nif)
+            WHERE rk <= 15""",
+        "entidad_adjudicatarios.parquet",
+    )
+    _parquet(
+        con,
+        f"""SELECT * FROM (
+              SELECT c.administracion, c.fecha_ref AS fecha, c.objeto, c.procedimiento,
+                     c.importe_adjudicacion_sin_iva AS importe, r.puntuacion,
+                     array_to_string(r.indicadores, ', ') AS indicadores, c.link,
+                     (SELECT string_agg(DISTINCT a.adjudicatario_nombre, '; ')
+                        FROM adjudicaciones a WHERE a.contrato_id = c.id
+                          AND {_pj("a.adjudicatario_nif")}) AS adjudicatarios,
+                     row_number() OVER (PARTITION BY c.administracion
+                                        ORDER BY r.puntuacion DESC,
+                                                 c.importe_adjudicacion_sin_iva DESC NULLS LAST)
+                       AS rk
+              FROM contratos c JOIN riesgo_contratos r ON r.contrato_id = c.id
+              WHERE r.puntuacion > 0 AND year(c.fecha_ref) >= 2019
+                AND (c.administracion LIKE 'DIP%'
+                     OR regexp_matches(c.administracion, '^[0-9]{{5}}$')))
+            WHERE rk <= 30""",
+        "entidad_contratos_alerta.parquet",
+    )
+    if "subvenciones_gva" in t and "entidades" in t:
+        _parquet(
+            con,
+            """SELECT e.codigo_ine AS administracion, s.ejercicio AS anio, count(*) AS n,
+                      sum(s.importe) AS importe, sum(s.pagado) AS pagado
+               FROM subvenciones_gva s JOIN entidades e ON e.nif = s.beneficiario_nif
+               GROUP BY ALL ORDER BY ALL""",
+            "entidad_subv_gva.parquet",
+        )
+    if "fraccionamiento_vinculadas" in t:
+        _parquet(
+            con,
+            """SELECT c.administracion, f.organo_nombre, f.tipo_contrato,
+                      string_agg(DISTINCT f.empresa, ' · ') AS empresas, count(*) AS contratos,
+                      max(f.acumulado_grupo) AS max_acumulado_12m, min(f.fecha) AS desde,
+                      max(f.fecha) AS hasta
+               FROM fraccionamiento_vinculadas f
+               JOIN contratos c ON c.id = f.contrato_id
+               WHERE f.fuente = 'placsp' AND c.administracion IS NOT NULL
+               GROUP BY c.administracion, f.organo_nombre, f.tipo_contrato, f.grupo_id""",
+            "entidad_fracc_vinculadas.parquet",
+        )
+
+
 def _exporta_redes(con, t: set[str]) -> None:
     """Empresas vinculadas (administradores comunes): solo empresas, nunca las personas."""
     if "fraccionamiento_vinculadas" in t:
@@ -825,6 +913,7 @@ def main() -> None:
         _exporta_cruces(con, t)
         _exporta_dana(con, t)
         _exporta_redes(con, t)
+        _exporta_entidades(con, t)
 
 
 if __name__ == "__main__":

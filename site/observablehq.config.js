@@ -3,6 +3,7 @@ export default {
   lang: "es",
   root: "src",
   pages: [
+    {name: "Ficha por entidad", path: "/entidad"},
     {name: "Presupuestos y gastos", path: "/presupuestos"},
     {name: "Contratos", path: "/contratos"},
     {name: "Subvenciones", path: "/subvenciones"},
