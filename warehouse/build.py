@@ -732,7 +732,11 @@ UPDATE subvenciones SET
         OR (beneficiario_nif LIKE 'Q%' AND NOT regexp_matches(
                 lower(strip_accents(coalesce(beneficiario_nombre, ''))), '{RE_SUBV_CORPORACION}'))
         OR regexp_matches(lower(strip_accents(coalesce(beneficiario_nombre, ''))),
-                          '{RE_SUBV_PUBLICA}'));
+                          '{RE_SUBV_PUBLICA}')
+        -- fundaciones de investigación sanitaria del sector público de la Generalitat
+        -- (ISSLAFE, INCLIVA, FISABIO, FIHGUV, ISABIAL, Hospital Provincial de Castellón)
+        OR beneficiario_nif IN ('G97067557', 'G96886080', 'G98073760', 'G96792221',
+                                'G42641308', 'G12633228'));
 """
 
 
