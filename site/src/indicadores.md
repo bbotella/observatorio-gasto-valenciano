@@ -17,6 +17,8 @@ const defs = FileAttachment("data/indicadores.parquet").parquet();
 const resumen = FileAttachment("data/alertas_resumen.parquet").parquet();
 const organos = FileAttachment("data/organos.parquet").parquet();
 const contratos = FileAttachment("data/contratos_alertas.parquet").parquet();
+const fracVinc = FileAttachment("data/fraccionamiento_vinculadas.parquet").parquet();
+const redesOrg = FileAttachment("data/redes_organos.parquet").parquet();
 ```
 
 ```js
@@ -144,6 +146,35 @@ display(Inputs.table(busquedaC, {
     link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"
   },
   rows: 20, width: {fecha: 85, organo_nombre: 210, objeto: 300, adjudicatarios: 180, importe: 75, indicadores: 210, link: 75}
+}));
+```
+
+</div>
+
+<div class="card">
+
+## Empresas vinculadas
+
+Dos empresas están **vinculadas** si comparten administrador, consejero o socio fundador en el BORME (registros de la Comunitat, desde 2019).
+Repartir contratos menores entre empresas de un mismo grupo puede servir para no superar el límite del contrato menor (15.000 € en servicios
+y suministros, 40.000 € en obras; art. 118 LCSP), algo que el indicador de fraccionamiento por adjudicatario no detecta.
+Aquí se listan los órganos que, en 12 meses, adjudicaron contratos menores del mismo tipo a empresas de un mismo grupo que **juntas**
+superan el límite aunque **ninguna por separado** lo haga. Puede tener explicación (filiales especializadas, proveedores habituales de una zona):
+es una señal para revisar. Por privacidad no se muestran las personas que vinculan a las empresas.
+
+```js
+const fv = Array.from(fracVinc, (d) => ({...d}));
+const busquedaFV = view(Inputs.search(fv, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar por órgano o empresa…", columns: ["organo_nombre", "empresas"]}));
+```
+
+```js
+display(Inputs.table(busquedaFV, {
+  columns: ["organo_nombre", "tipo_contrato", "empresas", "contratos", "importe", "max_acumulado_12m", "umbral", "desde", "hasta"],
+  header: {organo_nombre: "Órgano", tipo_contrato: "Tipo", empresas: "Empresas del grupo", contratos: "Contratos menores", importe: "Importe", max_acumulado_12m: "Máximo en 12 meses", umbral: "Límite", desde: "Desde", hasta: "Hasta"},
+  format: {importe: (d) => eur.format(d), max_acumulado_12m: (d) => eur.format(d), umbral: (d) => eur.format(d),
+    desde: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), hasta: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES")},
+  width: {organo_nombre: 230, tipo_contrato: 80, empresas: 320, contratos: 80, importe: 85, max_acumulado_12m: 95, umbral: 70, desde: 85, hasta: 85},
+  sort: "max_acumulado_12m", reverse: true, rows: 15, select: false
 }));
 ```
 

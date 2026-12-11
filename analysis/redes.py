@@ -1,0 +1,199 @@
+"""Redes de empresas vinculadas y contratación.
+
+Dos empresas están **vinculadas** si comparten un administrador, consejero, apoderado o
+socio fundador inscrito en el BORME (registros de la CV, desde 2019), sea persona física o
+jurídica. Con esos vínculos se forman grupos (componentes conexas del grafo) entre las
+empresas que son adjudicatarias en PLACSP o en el REGCON.
+
+Tablas:
+
+- ``redes_grupos``: grupo de empresas vinculadas (``grupo_id``), con sus empresas.
+- ``redes_organos``: órganos de contratación que adjudican a **dos o más empresas del mismo
+  grupo**: nº de empresas, contratos e importe. Puede ser normal (filiales de un grupo que
+  se especializan) o indicar competencia aparente entre empresas que en realidad son una.
+- ``fraccionamiento_vinculadas``: contratos menores del mismo órgano y tipo adjudicados en
+  12 meses a empresas del mismo grupo que **juntas** superan el umbral del contrato menor
+  (LCSP art. 118) aunque ninguna por separado lo haga. Es la forma de fraccionamiento que
+  el indicador por adjudicatario no ve.
+
+Solo cuentan cargos de control (administradores, consejeros, presidentes, socios
+fundadores): los apoderados encadenan empresas sin relación. Se descartan las personas que
+figuran en más de ``MAX_EMPRESAS_PERSONA`` sociedades (administradores profesionales) y los
+grupos de más de ``MAX_TAMANO_GRUPO`` empresas, que son cadenas poco significativas. Los
+nombres de las personas que unen las empresas **no se exportan**: el portal solo muestra
+empresas.
+
+Uso:  uv run python -m analysis.redes
+"""
+
+from __future__ import annotations
+
+import duckdb
+import networkx as nx
+import pandas as pd
+
+from analysis.indicadores import empresas
+from warehouse.build import connect
+
+MAX_EMPRESAS_PERSONA = 8
+MAX_TAMANO_GRUPO = 30  # grupos mayores: cadenas de vínculos poco significativas
+MENOR_OBRAS = 40_000
+MENOR_OTROS = 15_000
+# Solo cargos de control: administradores, consejeros, presidentes y socios fundadores. Los
+# apoderados (abogados, gestores, representantes de bancos) encadenan empresas sin relación.
+CARGOS_CONTROL = "^(Adm|Cons|Con\\.|Presidente|Vicepresid|S\\.Fundador|Socio)"
+
+
+def _tabla(con: duckdb.DuckDBPyConnection, nombre: str) -> bool:
+    return bool(
+        con.execute(
+            """SELECT count(*) FROM (SELECT table_name FROM duckdb_tables()
+                                     UNION ALL SELECT view_name FROM duckdb_views())
+               WHERE table_name = ?""",
+            [nombre],
+        ).fetchall()[0][0]
+    )
+
+
+def adjudicatarios(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Contratos (PLACSP y REGCON) con la hoja registral del adjudicatario."""
+    empresas.registrar_udf(con)
+    partes = [
+        """SELECT 'placsp' AS fuente, c.id AS contrato_id, c.organo_id,
+                  c.organo_nombre, c.feed, c.tipo_contrato,
+                  coalesce(c.importe_adjudicacion_sin_iva, c.presupuesto_sin_iva) AS importe,
+                  c.fecha_ref AS fecha, a.adjudicatario_nombre AS nombre
+           FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id"""
+    ]
+    if _tabla(con, "regcon"):
+        partes.append(
+            """SELECT 'regcon', r.id, r.organo_id, r.organo_nombre, r.feed, r.tipo_contrato,
+                      r.importe_adjudicacion_sin_iva, r.fecha_ref, a.adjudicatario_nombre
+               FROM contratos_regcon r JOIN adjudicaciones_regcon a ON a.contrato_id = r.id"""
+        )
+    con.execute(
+        f"""CREATE OR REPLACE TEMP TABLE _adj AS
+            SELECT * FROM ({" UNION ALL ".join(partes)}) WHERE nombre IS NOT NULL"""
+    )
+    con.execute(
+        """CREATE OR REPLACE TEMP TABLE _adj_claves AS
+           SELECT nombre, clave_empresa(nombre) AS clave
+           FROM (SELECT DISTINCT nombre FROM _adj)"""
+    )
+    return con.execute(
+        """SELECT a.*, x.hoja, x.denominacion
+           FROM _adj a JOIN _adj_claves k USING (nombre)
+           JOIN cruce_empresas x ON x.clave = k.clave"""
+    ).df()
+
+
+def vinculos(con: duckdb.DuckDBPyConnection, hojas: set[str]) -> pd.DataFrame:
+    """Aristas empresa–empresa (hojas) que comparten persona con cargo de control."""
+    con.register("_hojas", pd.DataFrame({"hoja": sorted(hojas)}))
+    df = con.execute(
+        f"""
+        WITH p AS (
+            SELECT DISTINCT hoja,
+                   regexp_replace(upper(strip_accents(nombre)), '[^A-Z0-9 ]', '', 'g') AS persona
+            FROM borme_cargos
+            WHERE tipo = 'nombramientos' AND regexp_matches(cargo, '{CARGOS_CONTROL}')
+              AND nombre IS NOT NULL),
+        f AS (SELECT persona FROM p GROUP BY 1
+              HAVING count(DISTINCT hoja) BETWEEN 2 AND {MAX_EMPRESAS_PERSONA}),
+        q AS (SELECT p.* FROM p JOIN f USING (persona) JOIN _hojas USING (hoja))
+        SELECT a.hoja AS hoja_a, b.hoja AS hoja_b, count(DISTINCT a.persona) AS personas
+        FROM q a JOIN q b ON a.persona = b.persona AND a.hoja < b.hoja
+        GROUP BY 1, 2
+        """
+    ).df()
+    con.unregister("_hojas")
+    return df
+
+
+def grupos(aristas: pd.DataFrame) -> pd.DataFrame:
+    g = nx.Graph()
+    g.add_edges_from(zip(aristas["hoja_a"], aristas["hoja_b"], strict=True))
+    filas = []
+    for i, comp in enumerate(sorted(nx.connected_components(g), key=len, reverse=True), 1):
+        for hoja in comp:
+            filas.append({"grupo_id": i, "hoja": hoja, "tamano_grupo": len(comp)})
+    return pd.DataFrame(filas, columns=["grupo_id", "hoja", "tamano_grupo"])
+
+
+def build(con: duckdb.DuckDBPyConnection) -> None:
+    if not (_tabla(con, "borme_cargos") and _tabla(con, "cruce_empresas")):
+        print("  (sin BORME)")
+        return
+    adj = adjudicatarios(con)
+    ar = vinculos(con, set(adj["hoja"]))
+    gr = grupos(ar)
+    con.register("_gr", gr)
+    con.register("_adjh", adj)
+    con.execute(
+        """CREATE OR REPLACE TABLE redes_grupos AS
+           SELECT g.grupo_id, g.tamano_grupo, g.hoja,
+                  any_value(a.denominacion) AS empresa,
+                  count(DISTINCT a.contrato_id) AS contratos, sum(a.importe) AS importe
+           FROM _gr g JOIN _adjh a USING (hoja)
+           GROUP BY ALL"""
+    )
+    con.execute(
+        f"""CREATE OR REPLACE TABLE redes_organos AS
+           SELECT a.fuente, a.organo_id, any_value(a.organo_nombre) AS organo_nombre,
+                  g.grupo_id, count(DISTINCT a.hoja) AS empresas_del_grupo,
+                  string_agg(DISTINCT a.denominacion, ' · ') AS empresas,
+                  count(DISTINCT a.contrato_id) AS contratos, sum(a.importe) AS importe,
+                  min(a.fecha) AS desde, max(a.fecha) AS hasta
+           FROM _adjh a JOIN _gr g USING (hoja)
+           WHERE g.tamano_grupo <= {MAX_TAMANO_GRUPO}
+           GROUP BY a.fuente, a.organo_id, g.grupo_id
+           HAVING count(DISTINCT a.hoja) >= 2
+           ORDER BY importe DESC"""
+    )
+    con.execute(
+        f"""CREATE OR REPLACE TABLE fraccionamiento_vinculadas AS
+        WITH m AS (
+            SELECT a.fuente, a.contrato_id, a.organo_id, a.organo_nombre, a.tipo_contrato,
+                   a.fecha, a.importe, a.hoja, a.denominacion, g.grupo_id,
+                   CASE WHEN a.tipo_contrato = 'Obras' THEN {MENOR_OBRAS}
+                        ELSE {MENOR_OTROS} END AS umbral
+            FROM _adjh a JOIN _gr g USING (hoja)
+            WHERE a.feed = 'menores' AND a.importe > 0 AND a.fecha IS NOT NULL
+              AND a.tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
+              AND g.tamano_grupo <= {MAX_TAMANO_GRUPO}),
+        w AS (
+            SELECT *,
+                   sum(importe) OVER v AS acumulado_grupo,
+                   len(list_distinct(list(hoja) OVER v)) AS empresas
+            FROM m
+            -- solo menores de verdad: por debajo del umbral cada uno
+            WHERE importe < umbral
+            WINDOW v AS (PARTITION BY fuente, organo_id, grupo_id, tipo_contrato
+                         ORDER BY fecha RANGE BETWEEN INTERVAL 365 DAYS PRECEDING
+                                                  AND CURRENT ROW)),
+        -- acumulado de cada empresa por separado en la misma ventana
+        e AS (
+            SELECT *, sum(importe) OVER (PARTITION BY fuente, organo_id, hoja, tipo_contrato
+                                         ORDER BY fecha RANGE BETWEEN INTERVAL 365 DAYS
+                                         PRECEDING AND CURRENT ROW) AS acumulado_empresa
+            FROM w)
+        SELECT fuente, contrato_id, organo_id, organo_nombre, tipo_contrato, fecha, importe,
+               denominacion AS empresa, grupo_id, empresas AS empresas_en_ventana,
+               acumulado_grupo, acumulado_empresa, umbral
+        FROM e
+        WHERE empresas >= 2 AND acumulado_grupo >= umbral AND acumulado_empresa < umbral"""
+    )
+    for t in ("_gr", "_adjh"):
+        con.unregister(t)
+
+
+def main() -> None:
+    with connect() as con:
+        build(con)
+        for t in ("redes_grupos", "redes_organos", "fraccionamiento_vinculadas"):
+            if _tabla(con, t):
+                print(t, con.execute(f"SELECT count(*) FROM {t}").fetchall()[0][0])
+
+
+if __name__ == "__main__":
+    main()

@@ -647,6 +647,31 @@ def _exporta_dana(con, t: set[str]) -> None:
         )
 
 
+def _exporta_redes(con, t: set[str]) -> None:
+    """Empresas vinculadas (administradores comunes): solo empresas, nunca las personas."""
+    if "fraccionamiento_vinculadas" in t:
+        _parquet(
+            con,
+            """SELECT fuente, organo_nombre, tipo_contrato, grupo_id,
+                      string_agg(DISTINCT empresa, ' · ') AS empresas,
+                      count(*) AS contratos, sum(importe) AS importe,
+                      max(acumulado_grupo) AS max_acumulado_12m, any_value(umbral) AS umbral,
+                      min(fecha) AS desde, max(fecha) AS hasta
+               FROM fraccionamiento_vinculadas
+               GROUP BY fuente, organo_id, organo_nombre, tipo_contrato, grupo_id
+               ORDER BY max_acumulado_12m DESC""",
+            "fraccionamiento_vinculadas.parquet",
+        )
+    if "redes_organos" in t:
+        _parquet(
+            con,
+            """SELECT fuente, organo_nombre, grupo_id, empresas_del_grupo, empresas, contratos,
+                      importe, desde, hasta
+               FROM redes_organos ORDER BY importe DESC LIMIT 500""",
+            "redes_organos.parquet",
+        )
+
+
 def _exporta_cruces(con, t: set[str]) -> None:
     """Cruces PLACSP × TED, REGCON × PLACSP y estudio de cambio de gobierno."""
     if "placsp_sara_ted" in t:
@@ -799,6 +824,7 @@ def main() -> None:
         _exporta_resumen(con, t)
         _exporta_cruces(con, t)
         _exporta_dana(con, t)
+        _exporta_redes(con, t)
 
 
 if __name__ == "__main__":
