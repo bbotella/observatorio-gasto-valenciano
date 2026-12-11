@@ -30,6 +30,16 @@ ENTIDAD = (
 SANIDAD = "(?i)sanidad|sanitat|salud|hospital"
 
 
+def _sin_prefijo(col: str) -> str:
+    """Nombre del órgano sin «Conselleria de», «Institut Valencià de»…: si no, cualquier
+    pareja de consellerias se parece (Sanitat ~ Hacienda)."""
+    return (
+        f"regexp_replace(lower(strip_accents(coalesce({col}, ''))), "
+        "'^(vicepresidencia [a-z]+ y )?(conselleria|conseller[ií]a|institut[o]?|agencia|"
+        "servei|servicio)( valencian?[oa]?)?( d[e'']? ?(la |l'')?)?', '')"
+    )
+
+
 def build(con: duckdb.DuckDBPyConnection) -> None:
     empresas.registrar_udf(con)
     con.execute(
@@ -65,9 +75,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                    g.fecha, g.importe,
                    CASE WHEN c.ambito = 'sanidad'
                         THEN regexp_matches(coalesce(g.organo, ''), '{SANIDAD}')
-                        ELSE jaro_winkler_similarity(
-                               lower(strip_accents(coalesce(c.organismo, ''))),
-                               lower(strip_accents(coalesce(g.organo, '')))) > 0.85
+                        ELSE jaro_winkler_similarity({_sin_prefijo("c.organismo")},
+                                                     {_sin_prefijo("g.organo")}) > 0.85
                    END AS misma_conselleria
             FROM _comp c
             JOIN _gk k ON k.clave = c.clave AND c.clave IS NOT NULL
