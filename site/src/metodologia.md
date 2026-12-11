@@ -71,7 +71,7 @@ peso.
 | Modificaciones | Se excluyen las prórrogas y las revisiones de precios, se quitan los registros repetidos y el porcentaje se calcula sobre el importe adjudicado. | Tres de cada cuatro alertas eran prórrogas (art. 29), no modificados (art. 205). |
 | Empresa reciente | NIF que ya contrataba antes, de otra época por su numeración o que no casa con la forma jurídica; compraventas y concesiones. Peso 0,3; las adjudicaciones sin concurrencia de 15.000 € o más tienen indicador propio (0,5). | El 70 % eran menores de pocos cientos de euros. |
 | Oferta sin baja | Precio fijado, basados, ofertas más bajas registradas y adjudicación por mejoras. Peso 0,2; los patrones «demás ofertas por encima» y «única oferta admitida» tienen indicador propio (0,6). | El precio lo fijaba la Administración en la mayoría de los casos. |
-| Subvenciones | Personas físicas, entes públicos (ayuntamientos, universidades), nominativas (también las que lo dicen en las bases o tienen la ley de presupuestos como bases), previstas en una ley, préstamos y garantías, líneas regladas (50 o más beneficiarios) y pagos de contratos registrados como subvención. La recurrencia se cuenta por año natural. | Casi ninguna alerta era por sí sola un indicio: dos tercios eran personas físicas o entes públicos. |
+| Subvenciones | Personas físicas, entes públicos (ayuntamientos, universidades), nominativas (también las que lo dicen en las bases o tienen la ley de presupuestos como bases), previstas en una ley, préstamos y garantías, líneas regladas (50 o más beneficiarios) y pagos de contratos registrados como subvención. La recurrencia se cuenta por año natural. El cruce con los contratos exige el mismo organismo de la Generalitat (el cruce entre organismos distintos, con importes de 500.000 € o más, pesa 0,2). | Casi ninguna alerta era por sí sola un indicio: dos tercios eran personas físicas o entes públicos. |
 
 **Correcciones del almacén** que afectan a todo el portal (diciembre de 2026):
 
@@ -172,8 +172,13 @@ ayuntamientos del mismo tramo de población.
   y algunos importes adjudicados son el presupuesto y no la oferta. Las reglas de texto de las revisiones
   fallan cuando el objeto no nombra la causa (una DANA sin la palabra «DANA»).
 - **Subvenciones.** La BDNS no distingue explícitamente las subvenciones nominativas; se detectan por el
-  texto (tipo, título, descripción y bases reguladoras). En la Generalitat, «misma administración» agrupa
-  consellerias y organismos; solo las universidades se separan. 13 concesiones (130 M€) que son pagos de
+  texto (tipo, título, descripción y bases reguladoras). En la Generalitat, «beneficiario también
+  contratista» exige que la subvención y el contrato sean del **mismo organismo**: la misma entidad (FGV,
+  IVACE, Labora, Turisme…) o la misma área de gobierno (educación, sanidad, agricultura…), emparejando por
+  nombre los concedentes de la BDNS con los órganos de contratación. Como las consellerias cambian de nombre
+  en cada legislatura, dos consellerias que comparten un área cuentan como el mismo organismo. El cruce entre
+  organismos distintos solo se señala con importes grandes (500.000 € o más en la subvención y en los
+  contratos) y con peso 0,2. 13 concesiones (130 M€) que son pagos de
   contratos registrados como subvención no se suman como subvenciones. Desde finales de 2024 hay programas masivos con decenas de miles de concesiones (ayudas por la
   DANA de octubre de 2024, ayudas agrarias anuales, Bono Viaje, Bono Alquiler Joven…). Las
   convocatorias con 1.000 o más concesiones se marcan como **programa masivo** y se excluyen de los

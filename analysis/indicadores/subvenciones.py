@@ -32,6 +32,8 @@ PUBLICACION_TARDIA_DIAS = 180
 LINEA_REGLADA_MIN = 50
 CONTRATOS_MIN = 5_000  # € de contratos por debajo de los cuales la relación es anecdótica
 CARGA_BLOQUE_MIN = 50  # altas del mismo órgano el mismo día: regularización en bloque
+# Cruce entre organismos distintos de la Generalitat: solo importes grandes en los dos lados.
+OTRO_ORGANISMO_MIN = 500_000
 
 # Filtros comunes (revision_subvenciones.md): personas físicas, beneficiarios públicos,
 # instrumentos financieros, líneas regladas, programas masivos y pagos de contratos
@@ -91,37 +93,100 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
               AND NOT coalesce(nominativa, FALSE) AND NOT coalesce(prevista_en_ley, FALSE)
               AND NOT (lote_n >= {CARGA_BLOQUE_MIN} AND lote_meses >= 2)""",
     ),
-    (
-        "beneficiario_tambien_contratista",
-        "Entidad privada beneficiaria de concesión directa que también es adjudicataria de "
-        f"contratos (≥ {CONTRATOS_MIN:,} €) de la misma administración".replace(",", "."),
-        LGS,
-        "Artículo 22",
-        0.4,
-        # Misma administración: mismo municipio, misma diputación o la Generalitat (sin las
-        # universidades, que contratan por su cuenta). Semi-join sobre pares (NIF,
-        # administración): un JOIN directo multiplica filas.
-        f"""WITH contratistas AS (
-               SELECT a.adjudicatario_nif AS nif,
-                      CASE WHEN c.administracion = 'GVA'
-                                AND (coalesce(c.organo_dir3, '') LIKE 'U%'
-                                     OR regexp_matches(coalesce(c.organo_nombre, ''),
-                                                       '(?i)universi'))
-                           THEN 'UNIV' ELSE c.administracion END AS administracion
-               FROM adjudicaciones a JOIN contratos c ON c.id = a.contrato_id
-               WHERE a.adjudicatario_nif IS NOT NULL
-                 -- el propio órgano como adjudicatario: error de registro
-                 AND a.adjudicatario_nif IS DISTINCT FROM c.organo_nif
-               GROUP BY ALL
-               HAVING sum(coalesce(c.importe_adjudicacion_sin_iva, 0)) >= {CONTRATOS_MIN})
-           SELECT s.id, NULL, NULL
-           FROM subvenciones s
-           SEMI JOIN contratistas k
-             ON k.nif = s.beneficiario_nif AND k.administracion = s.administracion
-           WHERE s.concesion_directa AND {_PRIVADA.replace("persona_fisica", "s.persona_fisica")}
-             AND {_SIN_LINEA}""",
-    ),
 ]
+
+
+# Contratos por adjudicatario, administración y organismo (``analysis.organismos_gva``). En la
+# Generalitat la clave es el organismo; en el resto, la propia administración. Las universidades
+# contratan por su cuenta (``UNIV``). Se descartan los contratos cuyo adjudicatario es el propio
+# órgano (error de registro). PLACSP y REGCON se agregan por separado y se toma el mayor de los
+# dos importes para no contar dos veces el mismo contrato.
+_CONTRATISTAS = """
+contratos_org AS (
+    SELECT 'placsp' AS fuente, c.id AS contrato_id, a.adjudicatario_nif AS nif,
+           CASE WHEN c.administracion = 'GVA'
+                     AND (coalesce(c.organo_dir3, '') LIKE 'U%'
+                          OR regexp_matches(coalesce(c.organo_nombre, ''), '(?i)universi'))
+                THEN 'UNIV' ELSE c.administracion END AS administracion,
+           c.organo_nombre, c.organo_nif, coalesce(c.importe_adjudicacion_sin_iva, 0) AS importe
+    FROM adjudicaciones a JOIN contratos c ON c.id = a.contrato_id
+    WHERE a.adjudicatario_nif IS NOT NULL
+      AND a.adjudicatario_nif IS DISTINCT FROM c.organo_nif
+    {regcon}),
+contratos_clave AS (
+    SELECT k.*, CASE WHEN k.administracion = 'GVA' THEN coalesce(o.clave, 'GVA:sin_area')
+                     ELSE k.administracion END AS clave
+    FROM contratos_org k
+    LEFT JOIN organismos_gva o
+      ON k.administracion = 'GVA' AND o.fuente = k.fuente AND o.nombre = k.organo_nombre
+         AND o.nif IS NOT DISTINCT FROM k.organo_nif),
+contratistas AS (
+    SELECT nif, administracion, clave, max(importe) AS importe
+    FROM (SELECT fuente, nif, administracion, clave, sum(importe) AS importe
+          FROM contratos_clave GROUP BY ALL)
+    GROUP BY ALL),
+concedentes AS (
+    SELECT s.id, CASE WHEN s.administracion = 'GVA' THEN coalesce(o.clave, 'GVA:sin_area')
+                      ELSE s.administracion END AS clave
+    FROM subvenciones s
+    LEFT JOIN organismos_gva o
+      ON s.administracion = 'GVA' AND o.fuente = 'bdns'
+         AND o.nombre = coalesce(s.nivel3, s.nivel2))"""
+
+_REGCON = """
+    UNION ALL
+    SELECT 'regcon', r.id, a.adjudicatario_nif, r.administracion, r.organo_nombre, NULL,
+           coalesce(r.importe_adjudicacion_sin_iva, 0)
+    FROM adjudicaciones_regcon a JOIN contratos_regcon r ON r.id = a.contrato_id
+    WHERE a.adjudicatario_nif IS NOT NULL AND r.administracion = 'GVA'"""
+
+_DIRECTA_PRIVADA = (
+    f"s.concesion_directa AND {_PRIVADA.replace('persona_fisica', 's.persona_fisica')}"
+    f" AND {_SIN_LINEA}"
+)
+
+
+def sql_contratista(con_regcon: bool) -> str:
+    """Beneficiario de una concesión directa que es adjudicatario del mismo organismo: la
+    misma administración local o, en la Generalitat, el mismo organismo o área de gobierno."""
+    return f"""WITH {_CONTRATISTAS.format(regcon=_REGCON if con_regcon else "")}
+        SELECT s.id, NULL, NULL
+        FROM subvenciones s
+        WHERE {_DIRECTA_PRIVADA}
+          AND EXISTS (SELECT 1 FROM concedentes g JOIN contratistas k ON k.clave = g.clave
+                      WHERE g.id = s.id AND k.nif = s.beneficiario_nif
+                        AND k.administracion = s.administracion
+                        AND k.importe >= {CONTRATOS_MIN})"""
+
+
+def sql_otro_organismo(con_regcon: bool) -> str:
+    """Concesión directa grande de la Generalitat a un adjudicatario de contratos grandes de
+    otros organismos de la Generalitat (y no del concedente)."""
+    return f"""WITH {_CONTRATISTAS.format(regcon=_REGCON if con_regcon else "")},
+        mismo AS (
+            SELECT DISTINCT s.id FROM subvenciones s JOIN concedentes g ON g.id = s.id
+            JOIN contratistas k ON k.nif = s.beneficiario_nif
+                               AND k.administracion = s.administracion AND k.clave = g.clave
+            WHERE k.importe >= {CONTRATOS_MIN}),
+        -- Contratos de la Generalitat sin ninguna clave del concedente, una vez por contrato
+        -- (un órgano puede tener varias claves); el mayor de PLACSP y REGCON.
+        por_contrato AS (
+            SELECT fuente, contrato_id, nif, any_value(importe) AS importe, list(clave) AS claves
+            FROM contratos_clave WHERE administracion = 'GVA' GROUP BY ALL),
+        claves_concedente AS (SELECT id, list(clave) AS claves FROM concedentes GROUP BY id),
+        otros AS (
+            SELECT id, max(importe) AS importe FROM (
+                SELECT s.id, k.fuente, sum(k.importe) AS importe
+                FROM subvenciones s JOIN claves_concedente g ON g.id = s.id
+                JOIN por_contrato k ON k.nif = s.beneficiario_nif
+                WHERE s.administracion = 'GVA' AND NOT list_has_any(k.claves, g.claves)
+                GROUP BY ALL)
+            GROUP BY id)
+        SELECT s.id, o.importe, {OTRO_ORGANISMO_MIN}
+        FROM subvenciones s JOIN otros o ON o.id = s.id
+        WHERE {_DIRECTA_PRIVADA} AND s.importe >= {OTRO_ORGANISMO_MIN}
+          AND o.importe >= {OTRO_ORGANISMO_MIN}
+          AND s.id NOT IN (SELECT id FROM mismo)"""
 
 
 # Marcas que calcula el almacén (warehouse.build); si faltan (tablas de prueba), vacías.
@@ -151,6 +216,35 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     for col, tipo in _COLUMNAS_OPCIONALES.items():
         con.execute(f"ALTER TABLE subvenciones ADD COLUMN IF NOT EXISTS {col} {tipo}")
     indicadores = list(INDICADORES)
+    if tiene_contratos:
+        from analysis import organismos_gva
+
+        organismos_gva.build(con)
+        con_regcon = organismos_gva._tiene(con, "contratos_regcon")
+        indicadores += [
+            (
+                "beneficiario_tambien_contratista",
+                "Entidad privada beneficiaria de concesión directa que también es adjudicataria "
+                f"de contratos (≥ {CONTRATOS_MIN:,} €) del mismo organismo: la misma "
+                "administración local o, en la Generalitat, el mismo organismo o área de "
+                "gobierno".replace(",", "."),
+                LGS,
+                "Artículo 22",
+                0.4,
+                sql_contratista(con_regcon),
+            ),
+            (
+                "beneficiario_contratista_otro_organismo",
+                f"Concesión directa de la Generalitat de al menos {OTRO_ORGANISMO_MIN:,} € a una "
+                "entidad privada que es adjudicataria de al menos "
+                f"{OTRO_ORGANISMO_MIN:,} € en contratos de otros organismos de la "
+                "Generalitat".replace(",", "."),
+                LGS,
+                "Artículo 22",
+                0.2,
+                sql_otro_organismo(con_regcon),
+            ),
+        ]
     if con.execute(
         "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'cruce_empresas'"
     ).fetchone()[0]:
@@ -188,8 +282,6 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             )
         )
     for cod, desc, norma, art, peso, sql in indicadores:
-        if cod == "beneficiario_tambien_contratista" and not tiene_contratos:
-            continue
         con.execute("DELETE FROM indicadores_def WHERE indicador = ?", [cod])
         con.execute(
             "INSERT INTO indicadores_def VALUES (?, ?, ?, ?, ?)", [cod, desc, norma, art, peso]

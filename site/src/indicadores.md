@@ -39,6 +39,7 @@ const ETIQUETA = {
   beneficiario_recurrente_directa: "Beneficiario recurrente (directas)",
   publicacion_tardia: "Comunicación tardía a BDNS",
   beneficiario_tambien_contratista: "Beneficiario también contratista",
+  beneficiario_contratista_otro_organismo: "Beneficiario contratista de otro organismo (≥ 500.000 €)",
   oferta_unica_sda: "Una sola oferta en un sistema dinámico",
   oferta_sin_baja_ofertas_encima: "Sin rebaja y las demás ofertas por encima",
   oferta_sin_baja_unica_admitida: "Única oferta admitida, al presupuesto",

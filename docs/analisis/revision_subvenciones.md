@@ -435,3 +435,26 @@ AND (concesion_directa AND importe >= 15000 OR importe >= 50000)  -- entidad
 | `entidad_reciente_subvencion` | 329 | **188** | 18 M€ | 7 M€ | 188 (sin S2–S3) |
 
 Las alertas de subvenciones bajan de 147.331 a 15.231. Las diferencias con lo previsto se deben sobre todo a la línea reglada estricta.
+
+### Contratista del mismo organismo (diciembre de 2026)
+
+`beneficiario_tambien_contratista` ya no trata a la Generalitat como una sola administración. `analysis/organismos_gva.py` asigna a cada concedente de la BDNS (`coalesce(nivel3, nivel2)`) y a cada órgano de contratación de PLACSP (nombre y NIF) y de REGCON (nombre, sin la unidad) un conjunto de claves de organismo, y la tabla `organismos_gva` (fuente, nombre, nif, clave) del almacén guarda la correspondencia:
+
+- **Entidades con personalidad propia** (FGV, IVACE, Labora, Turisme, IVF, AVFGA, AVI, IVC, IVAJ, AVSRE, ATMV, IVAM, EVHA, EPSAR, IVIA, IVASS, INVASSAT, ICV, CVC, CACV, ATV, À Punt, IVCR+I, Consorci de l'Horta): clave propia, por el NIF del órgano en PLACSP o por el nombre en castellano o valenciano. La «Dirección General de Empleo y Formación» y la de «Planificación y Servicios» de la BDNS son de Labora (su NIF en PLACSP es el de Labora). Las demás entidades con NIF propio (fundaciones, sociedades, consorcios) tienen la clave `NIF:<nif>` y en REGCON `NOM:<nombre>`: nunca coinciden con una consellería.
+- **Administración de la Generalitat** (NIF S4611001A): claves por área de gobierno según las palabras del nombre (presidencia, hacienda, economía, administración pública, justicia, interior, educación, universidades, cultura, deporte, sanidad, servicios sociales, vivienda, territorio, medio ambiente, agricultura, industria, innovación, turismo, empleo, participación, juventud). Un nombre compuesto («Conselleria de Educación, Cultura y Deporte») tiene varias claves y basta con compartir una. Así se absorben los cambios de denominación entre legislaturas, a costa de tratar como un mismo organismo dos consellerias de legislaturas distintas con un área en común. «Vicepresidencia segunda y Conselleria de…» no cuenta como Presidencia, y «eficiencia» no es «ciencia».
+- Todos los concedentes de la BDNS de la Generalitat tienen al menos una clave; en PLACSP quedan sin área 221 contratos (direcciones territoriales sin materia, fondos europeos…) y en REGCON 18.
+
+La condición es ahora: mismo NIF, misma administración y, en la Generalitat, alguna clave común, con al menos 5.000 € de contratos de ese organismo (PLACSP y REGCON se suman por separado y se toma el mayor, para no contar dos veces un contrato). Los contratos de REGCON se añaden porque cubren órganos de la Generalitat que publican poco en PLACSP.
+
+El cruce entre organismos distintos de la Generalitat pasa al subindicador **`beneficiario_contratista_otro_organismo`** (peso 0,2): concesión directa a una entidad privada de al menos 500.000 €, cuyo beneficiario tiene al menos 500.000 € en contratos de otros organismos de la Generalitat y ninguno del concedente. Es el caso de Stadler Rail Valencia (45,1 M€ por el Decreto 113/2024 de Presidencia y 4 M€ de Industria; 127 M€ en contratos de FGV y VAERSA), Ford España (Industria; 2,8 M€ en vehículos para la Sociedad Valenciana de Gestión Integral de Servicios de Emergencia y otros organismos), BP Energía, Cruz Roja y FEMEVAL. El importe de los contratos de otros organismos cuenta cada contrato una vez y toma el mayor de PLACSP y REGCON.
+
+| Indicador | Antes | Después | Importe antes | Importe después |
+|---|---:|---:|---:|---:|
+| `beneficiario_tambien_contratista` | 1.859 | **1.504** | 368 M€ | 235 M€ |
+| — de ellas, Generalitat | 599 | **244** | | |
+| `beneficiario_contratista_otro_organismo` (nuevo, 0,2) | — | 12 | — | 86 M€ |
+
+Las 1.260 alertas de entidades locales no cambian. Entre las de la Generalitat, el IVACE concentra el importe (45 concesiones, 150 M€ a empresas que también le venden).
+
+**Dato a revisar:** la fundación ISSLAFE (investigación del Hospital La Fe) aparece como beneficiaria privada de una directa de 800.000 € de la Secretaría Autonómica de Universidades; `beneficiario_publico` no reconoce por el nombre las fundaciones del sector público sanitario.
+
