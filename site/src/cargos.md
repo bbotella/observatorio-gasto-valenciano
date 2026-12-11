@@ -31,6 +31,7 @@ const regiaCargos = filas(await FileAttachment("data/regia_cargos.parquet").parq
 const lobby = filas(await FileAttachment("data/lobby_resumen.parquet").parquet());
 const resumen = await FileAttachment("data/resumen.json").json();
 const efecto = filas(await FileAttachment("data/efecto_cambio_gobierno.parquet").parquet());
+const retrib = filas(await FileAttachment("data/retribuciones_puestos.parquet").parquet());
 const agendaEmp = filas(await FileAttachment("data/agenda_empresas.parquet").parquet());
 const agendaNC = filas(await FileAttachment("data/agenda_no_competitivos.parquet").parquet());
 const seguimiento = filas(await FileAttachment("data/seguimiento_cambio_gobierno.parquet").parquet());
@@ -271,6 +272,61 @@ display(Inputs.table(busquedaLobby, {
 }));
 ```
 
+</div>
+
+## Retribuciones
+
+Retribución anual por puesto según las tablas y resoluciones publicadas en GVA Oberta (12 mensualidades y 2 pagas extra): altos cargos
+de la Generalitat, personal directivo de las instituciones sanitarias y personal eventual (de confianza). No incluye trienios ni
+complementos personales. Para el personal directivo de fondos europeos solo consta el máximo (el de director general).
+
+```js
+const TIPO_R = {alto_cargo: "Altos cargos", directivo_sanidad: "Directivos de sanidad", eventual: "Personal eventual", fondos_europeus: "Directivos de fondos europeos"};
+const tipoR = view(Inputs.select(new Map(Object.entries(TIPO_R).map(([k, v]) => [v, k])), {label: "Colectivo"}));
+```
+
+```js
+const ac = retrib.filter((d) => d.tipo === "alto_cargo");
+```
+
+<div class="grid grid-cols-2">
+<div class="card viz-root">
+
+### Altos cargos: retribución anual por categoría
+
+```js
+display(resize((width) => Plot.plot({
+  width, height: 260, marginLeft: 60, marginRight: 150,
+  x: {label: null, tickFormat: "d"},
+  y: {label: "€ al año", grid: true, tickFormat: (d) => nf.format(d)},
+  color: {legend: false},
+  marks: [
+    Plot.lineY(ac, {x: "anio", y: "retribucion_anual", z: "puesto", stroke: "var(--series-1)", strokeOpacity: (d) => d.puesto.startsWith("President") ? 1 : 0.55, strokeWidth: 2}),
+    Plot.text(ac.filter((d) => /^President|^Director/.test(d.puesto)), Plot.selectLast({x: "anio", y: "retribucion_anual", z: "puesto", text: "puesto", dx: 6, textAnchor: "start", fontSize: 10, fill: "currentColor"})),
+    Plot.tip(ac, Plot.pointer({x: "anio", y: "retribucion_anual", title: (d) => `${d.puesto} · ${d.anio}\n${nf.format(Math.round(d.retribucion_anual))} € al año`}))
+  ]
+})));
+```
+
+Entre la Presidencia y las direcciones generales, casi superpuestas: vicepresidencias y consellerias, secretarías autonómicas y subsecretarías.
+2025 no tiene tabla propia (la ley de presupuestos congeló las retribuciones).
+
+</div>
+<div class="card">
+
+### Detalle por puesto
+
+```js
+display(Inputs.table(retrib.filter((d) => d.tipo === tipoR), {
+  columns: ["anio", "organismo", "puesto", "grupo_nivel", "retribucion_anual", "retribucion_tipo"],
+  header: {anio: "Año", organismo: "Organismo", puesto: "Puesto", grupo_nivel: "Grupo/nivel", retribucion_anual: "€ al año", retribucion_tipo: "Tipo"},
+  format: {anio: String, retribucion_anual: (d) => d == null ? "—" : nf.format(Math.round(d)), grupo_nivel: (d) => d ?? "—", retribucion_tipo: (d) => d === "tope" ? "Máximo" : "Tabla"},
+  width: {anio: 50, organismo: 150, puesto: 260, grupo_nivel: 70, retribucion_anual: 80, retribucion_tipo: 60},
+  sort: "anio", reverse: true, rows: 10, select: false
+}));
+```
+
+</div>
 </div>
 
 ## Agenda de los altos cargos y empresas

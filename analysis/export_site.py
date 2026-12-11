@@ -692,6 +692,24 @@ def _exporta_gvaoberta_manual(con, t: set[str]) -> None:
                WHERE rk = 1 ORDER BY importe DESC NULLS LAST""",
             "agenda_no_competitivos.parquet",
         )
+    if "encargos_medios_propios" in t:
+        _parquet(
+            con,
+            """SELECT codigo, anio, fecha_resolucion, organo_encargante, medio_propio, objeto,
+                      coalesce(importe_sin_iva, importe, importe_total) AS importe, importe_nota,
+                      plazo, tipo, es_emergencia, dogv_ref
+               FROM encargos_medios_propios ORDER BY anio, codigo""",
+            "encargos.parquet",
+        )
+    if "retribuciones_puestos" in t:
+        # Retribución por puesto (sin nombres de personas).
+        _parquet(
+            con,
+            """SELECT anio, tipo, organismo, puesto, grupo_nivel, retribucion_anual,
+                      retribucion_tipo
+               FROM retribuciones_puestos ORDER BY tipo, anio, retribucion_anual DESC""",
+            "retribuciones_puestos.parquet",
+        )
     if "convenios_gva" in t:
         _parquet(
             con,

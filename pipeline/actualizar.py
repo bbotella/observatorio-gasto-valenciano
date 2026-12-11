@@ -226,6 +226,8 @@ def construir() -> list[str]:
         "analysis.pagos",  # convocatorias con más pagado que concedido
         "analysis.conflictos",  # cargos públicos ↔ BORME ↔ contratos (no se publica)
         "analysis.redes",  # empresas vinculadas por administradores comunes
+        "analysis.agenda",  # agenda de altos cargos ↔ empresas (descarga manual, local)
+        "analysis.compatibilidades",  # compatibilidades ↔ contratistas (interno)
     ):
         try:
             _py(estudio)

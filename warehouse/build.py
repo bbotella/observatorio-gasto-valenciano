@@ -732,13 +732,19 @@ def build_declaraciones(con: duckdb.DuckDBPyConnection) -> None:
 
 
 def build_gvaoberta_manual(con: duckdb.DuckDBPyConnection) -> None:
-    """Agenda de altos cargos y registro de convenios de GVA Oberta (descarga manual,
-    procesada por ``ingest.gvaoberta_manual``). Solo en local."""
+    """Datos de GVA Oberta descargados a mano (``docs/fuentes/gvaoberta_manual.md``): agenda
+    de altos cargos, convenios, compatibilidades, encargos a medios propios y retribuciones,
+    procesados por ``ingest.gvaoberta_manual``, ``ingest.compatibilidades``,
+    ``ingest.encargos`` e ``ingest.retribuciones``. Solo en local."""
     d = RAW / "gvaoberta_proc"
     for fichero, tabla in (
         ("agenda", "agenda_altos_cargos"),
         ("convenios", "convenios_gva"),
         ("convenios_partes", "convenios_gva_partes"),
+        ("compatibilidades", "compatibilidades"),
+        ("encargos", "encargos_medios_propios"),
+        ("retribuciones_puestos", "retribuciones_puestos"),
+        ("retribuciones_nombramientos", "retribuciones_nombramientos"),
     ):
         path = d / f"{fichero}.parquet"
         if path.exists():

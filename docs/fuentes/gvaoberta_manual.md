@@ -23,8 +23,8 @@ La extensión se deduce del contenido cuando falta. `ingest/gvaoberta_manual.py`
 |---|---|---|
 | Agenda de altos cargos (`agenda/agenda.jsonl`) | 107.537 actos de 281 titulares, de jul. 2023 a dic. 2026: fecha, titular, cargo, conselleria, título y lugar | `agenda_altos_cargos`; cruce con empresas en `analysis/agenda.py` |
 | Registro de convenios (`convenios/detalle.jsonl` y anexos) | 10.198 convenios (2014–2026), 4.225 M€; ficha en texto con fechas, objeto, importe, materias y entidades firmantes | `convenios_gva` y `convenios_gva_partes` |
-| Compatibilidades (`declaraciones/`) | 43 listados trimestrales (RTF, XLS, DOCX, ODT y PDF) | Pendiente |
-| Retribuciones (`retribuciones/`) | 299 documentos (alta dirección de sanidad y otros) | Pendiente |
+| Compatibilidades (`compatibilidades/`) | 43 listados trimestrales (RTF, XLS, DOCX, ODT y PDF) | `ingest/compatibilidades.py` → `compatibilidades` (1.397 autorizaciones); cruce interno con contratistas en `analysis/compatibilidades.py` (no se publica: identificaría a empleados) |
+| Retribuciones (`retribuciones/`) | 299 documentos (alta dirección de sanidad y otros) | `ingest/retribuciones.py` → `retribuciones_puestos` y `retribuciones_nombramientos`; en el portal: Contexto político → Retribuciones (sin nombres) |
 | Encargos a medios propios (`encargos/`) | 26 PDF de 2019–2023 | `data/raw/gvaoberta_proc/encargos.parquet` (`ingest/encargos.py`); ver `encargos.md` |
 
 **No descargado:** pagos de la Generalitat, organigrama, publicidad institucional, obsequios y viajes, contratos-programa. Hay 2.572 convenios sin número de registro en la ficha y unos cientos de anexos que daban error 404 (`convenios/fallidos.txt`).

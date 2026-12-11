@@ -28,6 +28,7 @@ const saraResumen = filas(await FileAttachment("data/sara_ted_resumen.parquet").
 const saraSinTed = filas(await FileAttachment("data/sara_sin_ted.parquet").parquet());
 const regconResumen = filas(await FileAttachment("data/regcon_placsp_resumen.parquet").parquet());
 const regconSin = filas(await FileAttachment("data/regcon_sin_placsp.parquet").parquet());
+const encargos = filas(await FileAttachment("data/encargos.parquet").parquet());
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const AMBITO = {autonomica: "Generalitat y sector público autonómico", local: "Entidades locales", estatal_en_cv: "Órganos estatales en la CV"};
 const PROCS = ["Abierto", "Abierto simplificado", "Restringido", "Negociado sin publicidad", "Derivado de acuerdo marco", "Contrato menor", "Otros", "Sin informar"];
@@ -359,5 +360,21 @@ display(Inputs.table(busquedaR, {
 <p class="muted">De los contratos sin el mismo expediente en PLACSP, ${num(nVerifR.get("encontrado") ?? 0)} aparecen al buscarlos en todo PLACSP (expediente con sufijos u otro órgano, o mismo objeto, importe y fecha); ${num(nVerifR.get("no_encontrado") ?? 0)} no aparecen. Solo se muestra el nombre del adjudicatario cuando es una persona jurídica.</p>
 
 </div>
+
+## Encargos a medios propios
+
+Los encargos a medios propios (TRAGSA, VAERSA, ISTEC…) y las encomiendas de gestión son adjudicaciones **directas, sin licitación**,
+a entidades del sector público (LCSP, arts. 32 y 33). No figuran como contratos en el Registro de la Generalitat ni, salvo excepciones, en PLACSP,
+así que su única fuente son los documentos de GVA Oberta (descargados a mano). Cobertura parcial: ${num(encargos.length)} encargos, sobre todo de 2018–2019.
+
+```js
+display(Inputs.table(encargos, {
+  columns: ["anio", "codigo", "organo_encargante", "medio_propio", "objeto", "importe", "es_emergencia", "tipo"],
+  header: {anio: "Año", codigo: "Código", organo_encargante: "Órgano que encarga", medio_propio: "Medio propio", objeto: "Objeto", importe: "Importe", es_emergencia: "Emergencia", tipo: "Tipo"},
+  format: {anio: String, importe: meur, codigo: (d) => d ?? "—", es_emergencia: (d) => d ? "Sí" : ""},
+  width: {anio: 50, codigo: 75, organo_encargante: 200, medio_propio: 140, objeto: 400, importe: 85, es_emergencia: 80, tipo: 90},
+  sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
 
 Ver también: [Indicadores de riesgo](./indicadores) (alertas por contrato y por órgano) · [Antes y después de julio de 2023](./comparacion).
