@@ -25,7 +25,7 @@ La extensión se deduce del contenido cuando falta. `ingest/gvaoberta_manual.py`
 | Registro de convenios (`convenios/detalle.jsonl` y anexos) | 10.198 convenios (2014–2026), 4.225 M€; ficha en texto con fechas, objeto, importe, materias y entidades firmantes | `convenios_gva` y `convenios_gva_partes` |
 | Compatibilidades (`declaraciones/`) | 43 listados trimestrales (RTF, XLS, DOCX, ODT y PDF) | Pendiente |
 | Retribuciones (`retribuciones/`) | 299 documentos (alta dirección de sanidad y otros) | Pendiente |
-| Encargos a medios propios (`encargos/`) | 26 PDF de 2019–2023 | Pendiente |
+| Encargos a medios propios (`encargos/`) | 26 PDF de 2019–2023 | `data/raw/gvaoberta_proc/encargos.parquet` (`ingest/encargos.py`); ver `encargos.md` |
 
 **No descargado:** pagos de la Generalitat, organigrama, publicidad institucional, obsequios y viajes, contratos-programa. Hay 2.572 convenios sin número de registro en la ficha y unos cientos de anexos que daban error 404 (`convenios/fallidos.txt`).
 
