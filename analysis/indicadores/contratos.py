@@ -131,7 +131,12 @@ _SDA = f"""(coalesce(sistema_contratacion_code, '') = '4'
 
 # Emergencia «impropia»: para dar continuidad a un servicio ordinario mientras se licita,
 # reversiones, concesiones caducadas, transporte de viajeros, socorrismo, campañas...
-_EMERG_IMPROPIA = f"""(regexp_matches(texto, {_re(R.RE_EMERGENCIA_CONTINUIDAD)})
+_EMERG_IMPROPIA = f"""((regexp_matches(texto, {_re(R.RE_EMERGENCIA_CONTINUIDAD)})
+      -- la COVID (2020-2022) o una avería explican la emergencia aunque el texto hable de
+      -- «servicio esencial» o de la empresa que «actualmente presta» el servicio
+      AND NOT regexp_matches(texto, {_re(R.RE_AVERIA)})
+      AND NOT (fecha_ref BETWEEN DATE '{INICIO_COVID}' AND DATE '{FIN_COVID}'
+               AND regexp_matches(texto, {_re(R.RE_COVID)})))
     OR regexp_matches(coalesce(objeto, ''), {_re(R.RE_SERVICIO_RECURRENTE)})
     OR coalesce(tipo_contrato, '') IN ('Concesión de Servicios',
                                        'Gestión de Servicios Públicos'))"""
@@ -153,7 +158,8 @@ _OSB_SQL = f"""
                regexp_matches(coalesce(motivo_resultado, ''), {_re(R.RE_MOTIVO_BAJA)})
                  OR regexp_matches(coalesce(motivo_resultado, ''), {_re(R.RE_MOTIVO_MEJORAS)})
                  AS motivo_precio,
-               {_EXCLUIDO_LCSP} AS excluido
+               {_EXCLUIDO_LCSP} AS excluido, tramitacion_code AS tram,
+               regexp_matches(coalesce(objeto, ''), {_re(R.RE_PRECIOS_UNITARIOS)}) AS unitarios
         FROM _cx
         WHERE feed = 'licitaciones' AND n_ofertas_max >= 2
           AND procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')
@@ -167,6 +173,7 @@ _OSB_SQL = f"""
       AND NOT (coalesce(mn < 0.999, FALSE) AND NOT unica_en_presupuesto)  -- O3 ofertas más bajas
       AND NOT excluido                                            -- O4 fuera de la LCSP
       AND NOT (motivo_precio AND NOT unica_en_presupuesto)        -- O7 el motivo lo explica
+      AND NOT coalesce(mx > 3 OR mx < 0.01, FALSE)                -- O10 otras unidades
 """
 
 # Plazo de presentación de ofertas (P1–P5 de revision_ejecucion): desde el primer anuncio de
@@ -207,7 +214,11 @@ _PLAZO_SQL = f"""
           AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_FINANCIERO)})
           AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_INMUEBLE)})
           AND NOT (coalesce(tipo_contrato, '') IN ('', 'Privado')
-                   AND regexp_matches(coalesce(objeto, ''), '{RE_AL_ALZA_SQL}', 'i'))),
+                   AND regexp_matches(coalesce(objeto, ''), '{RE_AL_ALZA_SQL}', 'i'))
+          -- P10: Correos, Aena y puertos por debajo del umbral de los sectores especiales
+          -- (instrucciones propias: art. 318 y RDL 3/2020)
+          AND NOT (regexp_matches(coalesce(organo_nombre, ''), {_re(R.RE_SECTORES_ESPECIALES)})
+                   AND coalesce(nullif(valor_estimado, 0), presupuesto_sin_iva, 0) < 431000)),
     m AS (
         SELECT *,
                procedimiento <> 'Abierto'
@@ -277,8 +288,9 @@ _MOD_SQL = f"""
           -- erróneo que el almacén no ha podido corregir)
           AND m.contrato_id NOT IN (SELECT contrato_id FROM modificaciones
                                     WHERE importe_final_sin_iva < importe_modificacion_sin_iva))
+    -- M6: el 50 % exacto cumple el límite (50,0000006 % por redondeo)
     SELECT contrato_id, pct, {MOD_LIMITE} FROM r
-    WHERE pct > {MOD_LIMITE} AND NOT incoherente
+    WHERE pct > {MOD_LIMITE} + 0.01 AND NOT incoherente
 """
 
 # Fraccionamiento (F1–F6 de revision_menores): ventanas de 12 meses por órgano (``organo_id``
@@ -372,7 +384,12 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
                               FALSE)
              -- R7: dentro del valor estimado con IVA
              AND NOT coalesce(valor_estimado > presupuesto_sin_iva * 1.01
-                      AND importe_adjudicacion_sin_iva <= valor_estimado * 1.21 * 1.005, FALSE)""",
+                      AND importe_adjudicacion_sin_iva <= valor_estimado * 1.21 * 1.005, FALSE)
+             -- R10: basados en un acuerdo marco o un SDA
+             AND coalesce(sistema_contratacion_code, '') NOT IN ('3', '4')
+             -- R11: prórrogas y cánones de bares y restauración
+             AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_PRORROGA)})
+             AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_RESTAURACION)})""",
     ),
     (
         "oferta_sin_baja",
@@ -396,7 +413,9 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "Artículo 132",
         0.6,
         f"""SELECT id, mx, 1 FROM ({_OSB_SQL})
-            WHERE cerca1(mn, iva) AND mx > 1.001 AND NOT unica_en_presupuesto""",
+            WHERE cerca1(mn, iva) AND mx > 1.001 AND NOT unica_en_presupuesto
+              -- O9: emergencia (el presupuesto se fija con la oferta elegida)
+              AND tram IS DISTINCT FROM '3'""",
     ),
     (
         "oferta_sin_baja_unica_admitida",
@@ -404,7 +423,9 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         LCSP,
         "Artículo 132",
         0.6,
-        f"SELECT id, n_ofertas_max, 1 FROM ({_OSB_SQL}) WHERE unica_en_presupuesto",
+        # O8: precios unitarios (el importe es un techo de consumo)
+        f"""SELECT id, n_ofertas_max, 1 FROM ({_OSB_SQL})
+            WHERE unica_en_presupuesto AND NOT unitarios""",
     ),
     (
         "negociado_sin_publicidad",
@@ -432,7 +453,14 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
                 AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_LICENCIA)})
                 AND len(list_filter(coalesce(cpv, []), lambda x: x LIKE '336%')) = 0
                 -- NSP5: tras una licitación desierta (texto)
-                AND NOT regexp_matches(texto, {_re(R.RE_DESIERTA)})),
+                AND NOT regexp_matches(texto, {_re(R.RE_DESIERTA)})
+                -- NSP10: servicios artísticos (CPV 92310) y emergencias con tramitación
+                -- urgente (la emergencia está en el motivo)
+                AND coalesce(cpv_principal, '') NOT LIKE '92310%'
+                AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_ARTISTICO_EXTRA)})
+                AND NOT regexp_matches(coalesce(motivo_resultado, ''), '(?i)emergen')
+                -- NSP8b: prórrogas publicadas como contrato (objeto o motivo)
+                AND NOT regexp_matches(texto, {_re(R.RE_PRORROGA)})),
             p AS (
               SELECT id, organo_id, coalesce(fecha_publicacion, fecha_ref) AS f,
                      palabras(objeto) AS pal
@@ -475,7 +503,14 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
                                 AND regexp_matches(texto, {_re(R.RE_COVID)}))), FALSE)
               -- EM3: contrato menor sin ninguna mención de emergencia
               AND NOT (feed = 'menores'
-                       AND NOT regexp_matches(texto, {_re(R.RE_MENCIONA_EMERGENCIA)}))""",
+                       AND NOT regexp_matches(texto, {_re(R.RE_MENCIONA_EMERGENCIA)}))
+              -- EM5: DANA de órganos estatales (daños o reconstrucción en los 180 días
+              -- siguientes, aunque no nombren la DANA ni el municipio)
+              AND NOT (ambito = 'estatal_en_cv'
+                       AND fecha_ref BETWEEN DATE '{INICIO_DANA}'
+                                         AND DATE '{INICIO_DANA}' + {DIAS_DANA}
+                       AND regexp_matches(coalesce(objeto, ''),
+                                          '(?i)da[ñn]os|reconstrucci|reparaci|reposici'))""",
     ),
     (
         "emergencia_impropia",
@@ -498,7 +533,10 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
               AND dana_texto
               AND fecha_ref > DATE '{INICIO_DANA}' + {DIAS_DANA}
               -- EM7: otra DANA posterior («DANA Adam»): los días no cuentan desde el 29-10-2024
-              AND NOT regexp_matches(texto, {_re(R.RE_OTRA_DANA)})""",
+              AND NOT regexp_matches(texto, {_re(R.RE_OTRA_DANA)})
+              -- EM4: licitación abierta o restringida con 3 o más ofertas: no es una emergencia
+              AND NOT (procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')
+                       AND coalesce(n_ofertas_max, 0) >= 3)""",
     ),
     (
         "plazo_corto",
@@ -549,7 +587,16 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
                     OR (abs(importe_adjudicacion_con_iva - importe_ref) < 0.01
                         AND presupuesto_con_iva / presupuesto_sin_iva > 1.05)), FALSE)
               AND NOT (tipo_contrato <> 'Obras' AND importe_ref < {MENOR_OBRAS}  -- S4
-                       AND regexp_matches(coalesce(objeto, ''), {_re(R.RE_OBRA_INICIO)}))""",
+                       AND regexp_matches(coalesce(objeto, ''), {_re(R.RE_OBRA_INICIO)}))
+              -- S8: adjudicado ≈ 10 o 100 veces el presupuesto (decimales o un cero de más)
+              AND NOT coalesce(presupuesto_sin_iva > 0
+                       AND (importe_ref / presupuesto_sin_iva BETWEEN 9.5 AND 10.5
+                            OR importe_ref / presupuesto_sin_iva BETWEEN 95 AND 105), FALSE)
+              -- S9: varios resultados sumados (ofertas o contratos agrupados)
+              AND NOT coalesce(n_resultados > 1 AND presupuesto_sin_iva > 0
+                               AND importe_ref > 1.5 * presupuesto_sin_iva, FALSE)
+              -- S10: prórroga publicada como menor
+              AND NOT regexp_matches(coalesce(objeto, ''), {_re(R.RE_PRORROGA)})""",
     ),
     (
         "menor_igual_umbral",
@@ -576,6 +623,9 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
               WINDOW w AS (PARTITION BY org, nif, tipo ORDER BY f
                            RANGE BETWEEN INTERVAL 365 DAYS PRECEDING AND CURRENT ROW))
             WHERE n >= 2 AND acumulado >= umbral
+              -- F8: billetes, alojamientos y desplazamientos (objetos distintos)
+              AND id NOT IN (SELECT id FROM _cx
+                             WHERE regexp_matches(coalesce(objeto, ''), {_re(R.RE_VIAJES)}))
             GROUP BY id""",
     ),
     (
@@ -720,7 +770,26 @@ _MATICES = [
                   AND NOT regexp_matches(coalesce(nota, ''), '(?i)no previst'))"""),
     ("modificacion_excesiva", "M5", "Contrato de emergencia o de la DANA",
      "coalesce(tramitacion_code = '3', FALSE) OR dana"),
+    # Umbrales de gravedad de la reevaluación (docs/analisis/reevaluacion_contratos.md): no
+    # quitan la alerta, la matizan.
+    ("negociado_sin_publicidad", "NSP9",
+     "Importe de contrato menor: podía adjudicarse directamente sin negociar",
+     "importe_ref < CASE WHEN tipo_contrato = 'Obras' THEN 40000 ELSE 15000 END"),
+    ("plazo_corto", "P9",
+     "Valor estimado de contrato menor: podía adjudicarse sin licitación",
+     """coalesce(nullif(valor_estimado, 0), presupuesto_sin_iva, 0)
+        < CASE WHEN tipo_contrato = 'Obras' THEN 40000 ELSE 15000 END"""),
+    ("plazo_corto_un_dia", "P9",
+     "Valor estimado de contrato menor: podía adjudicarse sin licitación",
+     """coalesce(nullif(valor_estimado, 0), presupuesto_sin_iva, 0)
+        < CASE WHEN tipo_contrato = 'Obras' THEN 40000 ELSE 15000 END"""),
+    ("empresa_reciente_sin_concurrencia", "E6",
+     "Contrato menor con tres o más ofertas registradas: hubo cierta concurrencia",
+     "feed = 'menores' AND coalesce(n_ofertas_max, 0) >= 3"),
 ]  # fmt: skip
+
+
+MATIZ_INFORMATIVO = "Indicador informativo: no suma a la puntuación"
 
 
 def build_matices(con: duckdb.DuckDBPyConnection) -> None:
@@ -732,6 +801,13 @@ def build_matices(con: duckdb.DuckDBPyConnection) -> None:
             WHERE {cond}"""
         for ind, regla, texto, cond in _MATICES
     ]
+    # Indicadores con peso 0: la alerta se muestra, pero no suma a la puntuación.
+    partes.append(
+        f"""SELECT a.contrato_id, a.indicador, 'INF',
+                   {R.sql(MATIZ_INFORMATIVO)} || ' (' || a.indicador || ')'
+            FROM alertas_contratos a JOIN indicadores_def d USING (indicador)
+            WHERE d.peso = 0"""
+    )
     con.execute("CREATE OR REPLACE TABLE matices_contratos AS " + " UNION ALL ".join(partes))
 
 

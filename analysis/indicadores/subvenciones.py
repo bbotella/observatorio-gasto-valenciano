@@ -35,6 +35,7 @@ CONTRATOS_MIN = 5_000  # € de contratos por debajo de los cuales la relación 
 # acuerdo marco de 2019 para subvenciones de 2023-2025 (institutos tecnológicos del IVACE).
 VENTANA_CONTRATOS_ANIOS = 3
 CARGA_BLOQUE_MIN = 50  # altas del mismo órgano el mismo día: regularización en bloque
+CANONICA_MIN = 10  # beneficiarios de una directa canónica que la hacen convocatoria (N5)
 # Cruce entre organismos distintos de la Generalitat: solo importes grandes en los dos lados.
 OTRO_ORGANISMO_MIN = 500_000
 
@@ -45,6 +46,14 @@ _PRIVADA = """NOT persona_fisica AND NOT coalesce(beneficiario_publico, FALSE)
     AND NOT coalesce(programa_masivo, FALSE) AND NOT coalesce(pago_contrato, FALSE)"""
 _SIN_LINEA = f"""NOT coalesce(financiero, FALSE)
     AND coalesce(n_beneficiarios_conv, 0) < {LINEA_REGLADA_MIN}"""
+# Reglas de la reevaluación (docs/analisis/reevaluacion_subvenciones.md):
+# - N5: directa «canónica» (con bases propias) con 10 o más beneficiarios: es una
+#   convocatoria pública registrada como directa;
+# - N6: la entidad es intermediaria de una ayuda individual (copago farmacéutico de colectivos
+#   vulnerables, becas de comedor, emergencia social).
+_NO_CONVOCATORIA = f"""NOT (coalesce(tipo_convocatoria, '') ILIKE '%canónica%'
+         AND coalesce(n_beneficiarios_conv, 0) >= {CANONICA_MIN})"""
+_NO_INTERMEDIARIO = "NOT coalesce(intermediario, FALSE)"
 
 INDICADORES: list[tuple[str, str, str, str, float, str]] = [
     (
@@ -56,7 +65,8 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         0.5,
         f"""SELECT id, importe, NULL FROM subvenciones
            WHERE concesion_directa AND {_PRIVADA} AND {_SIN_LINEA}
-             AND NOT coalesce(nominativa, FALSE) AND NOT coalesce(prevista_en_ley, FALSE)""",
+             AND NOT coalesce(nominativa, FALSE) AND NOT coalesce(prevista_en_ley, FALSE)
+             AND {_NO_CONVOCATORIA} AND {_NO_INTERMEDIARIO}""",
     ),
     (
         "beneficiario_recurrente_directa",
@@ -68,13 +78,18 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         # Por año natural: en el periodo de estudio (41 meses) una nominativa anual repetida
         # tres años bastaba para saltar. El órgano es nivel3 o, si falta (universidades y
         # Cámara de Comercio, nivel «OTROS»), nivel2.
+        # N4: si todas las concesiones del grupo en el año son nominativas, son las del
+        # presupuesto pagadas por partes o por objetos distintos, no un fraccionamiento.
         f"""SELECT id, n, {RECURRENTE_MIN} FROM (
-              SELECT id, count(*) OVER (PARTITION BY coalesce(nivel3, nivel2), beneficiario_nif,
-                                                     year(fecha_concesion)) AS n
+              SELECT id, count(*) OVER g AS n,
+                     bool_and(coalesce(nominativa, FALSE)) OVER g AS todas_nominativas
               FROM subvenciones
               WHERE concesion_directa AND beneficiario_nif IS NOT NULL AND {_PRIVADA}
-                AND {_SIN_LINEA} AND NOT coalesce(prevista_en_ley, FALSE))
-            WHERE n >= {RECURRENTE_MIN}""",
+                AND {_SIN_LINEA} AND NOT coalesce(prevista_en_ley, FALSE)
+                AND {_NO_INTERMEDIARIO}
+              WINDOW g AS (PARTITION BY coalesce(nivel3, nivel2), beneficiario_nif,
+                                        year(fecha_concesion)))
+            WHERE n >= {RECURRENTE_MIN} AND NOT todas_nominativas""",
     ),
     (
         "publicacion_tardia",
@@ -94,6 +109,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
             WHERE fecha_alta - fecha_concesion > {PUBLICACION_TARDIA_DIAS}
               AND concesion_directa AND {_PRIVADA} AND {_SIN_LINEA}
               AND NOT coalesce(nominativa, FALSE) AND NOT coalesce(prevista_en_ley, FALSE)
+              AND {_NO_CONVOCATORIA} AND {_NO_INTERMEDIARIO}
               AND NOT (lote_n >= {CARGA_BLOQUE_MIN} AND lote_meses >= 2)""",
     ),
 ]
@@ -112,7 +128,7 @@ contratos_org AS (
                           OR regexp_matches(coalesce(c.organo_nombre, ''), '(?i)universi'))
                 THEN 'UNIV' ELSE c.administracion END AS administracion,
            c.organo_nombre, c.organo_nif, coalesce(c.importe_adjudicacion_sin_iva, 0) AS importe,
-           c.fecha_ref AS fecha
+           c.fecha_ref AS fecha, c.objeto
     FROM adjudicaciones a JOIN contratos c ON c.id = a.contrato_id
     WHERE a.adjudicatario_nif IS NOT NULL
       AND a.adjudicatario_nif IS DISTINCT FROM c.organo_nif
@@ -140,7 +156,7 @@ concedentes AS (
 _REGCON = """
     UNION ALL
     SELECT 'regcon', r.id, a.adjudicatario_nif, r.administracion, r.organo_nombre, NULL,
-           coalesce(r.importe_adjudicacion_sin_iva, 0), r.fecha_ref
+           coalesce(r.importe_adjudicacion_sin_iva, 0), r.fecha_ref, r.objeto
     FROM adjudicaciones_regcon a JOIN contratos_regcon r ON r.id = a.contrato_id
     WHERE a.adjudicatario_nif IS NOT NULL AND r.administracion = 'GVA'"""
 
@@ -180,9 +196,15 @@ def sql_otro_organismo(con_regcon: bool) -> str:
             WHERE k.importe >= {CONTRATOS_MIN}),
         -- Contratos de la Generalitat sin ninguna clave del concedente, una vez por contrato
         -- (un órgano puede tener varias claves); el mayor de PLACSP y REGCON.
+        -- N7: sin contratos genéricos (basados en acuerdos marco, concesiones en las que el
+        -- contratista paga canon y vehículos de serie), que no dicen nada de la relación.
         por_contrato AS (
             SELECT fuente, contrato_id, nif, any_value(importe) AS importe, list(clave) AS claves
-            FROM contratos_clave WHERE administracion = 'GVA' GROUP BY ALL),
+            FROM contratos_clave
+            WHERE administracion = 'GVA'
+              AND NOT regexp_matches(coalesce(objeto, ''),
+                                     '(?i)acuerdo marco|concesi[oó]n|veh[ií]culos?')
+            GROUP BY fuente, contrato_id, nif),
         claves_concedente AS (SELECT id, list(clave) AS claves FROM concedentes GROUP BY id),
         otros AS (
             SELECT id, max(importe) AS importe FROM (
@@ -203,7 +225,8 @@ def sql_otro_organismo(con_regcon: bool) -> str:
 _COLUMNAS_OPCIONALES = {
     "beneficiario_publico": "BOOLEAN", "prevista_en_ley": "BOOLEAN", "pago_contrato": "BOOLEAN",
     "financiero": "BOOLEAN", "n_beneficiarios_conv": "INTEGER", "emprende": "BOOLEAN",
-    "programa_masivo": "BOOLEAN", "nivel2": "VARCHAR",
+    "programa_masivo": "BOOLEAN", "nivel2": "VARCHAR", "intermediario": "BOOLEAN",
+    "tipo_convocatoria": "VARCHAR",
 }  # fmt: skip
 
 

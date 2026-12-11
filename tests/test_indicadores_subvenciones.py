@@ -125,11 +125,11 @@ def con():
     c.execute(
         """CREATE TABLE contratos AS SELECT * FROM (VALUES
              ('c1', '46001', 'local', '46001', 'P4600100A', 'L01460010', 'Alcaldía', 20000.0,
-              DATE '2023-05-01'),
+              DATE '2023-05-01', 'Limpieza'),
              ('c2', NULL, 'autonomica', 'GVA', 'S4611001A', 'A10000000', 'Conselleria',
-              20000.0, DATE '2015-05-01'))
+              20000.0, DATE '2015-05-01', 'Limpieza'))
            t(id, codigo_ine, ambito, administracion, organo_nif, organo_dir3, organo_nombre,
-             importe_adjudicacion_sin_iva, fecha_ref)"""
+             importe_adjudicacion_sin_iva, fecha_ref, objeto)"""
     )
     c.execute(
         """CREATE TABLE adjudicaciones AS SELECT * FROM (VALUES
@@ -210,3 +210,39 @@ def test_reglas_de_depuracion():
     assert flagged(c, "publicacion_tardia") == {12}
     concedentes = {r[0] for r in c.execute("SELECT nivel3 FROM alertas_concedentes").fetchall()}
     assert concedentes == {"DG X", "UNIVERSIDAD"}
+
+
+def test_reglas_reevaluacion():
+    """Reglas N4-N6 de docs/analisis/reevaluacion_subvenciones.md."""
+    c = duckdb.connect()
+    c.execute(
+        """CREATE TABLE subvenciones (id BIGINT, fecha_concesion DATE, fecha_alta DATE,
+           beneficiario_nif VARCHAR, persona_fisica BOOLEAN, importe DOUBLE, nivel2 VARCHAR,
+           nivel3 VARCHAR, ambito VARCHAR, codigo_ine VARCHAR, concesion_directa BOOLEAN,
+           nominativa BOOLEAN, n_beneficiarios_conv INTEGER, tipo_convocatoria VARCHAR,
+           intermediario BOOLEAN, nivel1 VARCHAR, beneficiario_nombre VARCHAR,
+           convocatoria VARCHAR, administracion VARCHAR)"""
+    )
+    filas = [
+        # N4: tres nominativas del mismo ayuntamiento a la misma entidad en el año
+        (1, "2024-01-10", "G1", True, 1, "Concesión directa - instrumental", False),
+        (2, "2024-03-10", "G1", True, 1, "Concesión directa - instrumental", False),
+        (3, "2024-05-10", "G1", True, 1, "Concesión directa - instrumental", False),
+        # tres directas no nominativas: recurrente
+        (4, "2024-01-10", "G4", False, 1, "Concesión directa - instrumental", False),
+        (5, "2024-03-10", "G4", False, 1, "Concesión directa - instrumental", False),
+        (6, "2024-05-10", "G4", False, 1, "Concesión directa - instrumental", False),
+        # N5: directa canónica con 12 beneficiarios: convocatoria pública
+        (7, "2024-01-10", "G7", False, 12, "Concesión directa - canónica", False),
+        # N6: intermediario de una ayuda individual
+        (8, "2024-01-10", "G8", False, 1, "Concesión directa - instrumental", True),
+    ]
+    for i, f, nif, nom, n, tipo, inter in filas:
+        c.execute(
+            "INSERT INTO subvenciones VALUES (?, ?, ?, ?, FALSE, 20000, 'AYTO', 'AYTO',"
+            " 'local', '46001', TRUE, ?, ?, ?, ?, 'LOCAL', 'X', 'c', '46001')",
+            [i, f, f, nif, nom, n, tipo, inter],
+        )
+    isub.build(c)
+    assert flagged(c, "beneficiario_recurrente_directa") == {4, 5, 6}
+    assert flagged(c, "directa_no_nominativa") == {4, 5, 6}

@@ -785,6 +785,13 @@ RE_SUBV_CORPORACION = (
     r"|consell valencia de col"
 )
 
+# La entidad es intermediaria de una ayuda individual: copago farmacéutico de colectivos
+# vulnerables, becas de comedor pagadas al proveedor, ayudas de emergencia social (regla N6).
+RE_SUBV_INTERMEDIARIO = (
+    r"colectivos de personas|becas? de comedor|emergencia social|necesidades basicas"
+    r"|ayudas? de urgencia"
+)
+
 _SUBVENCIONES_MARCAS_SQL = f"""
 CREATE OR REPLACE TEMP TABLE _conv_texto AS
 SELECT s.num_convocatoria,
@@ -805,6 +812,7 @@ ALTER TABLE subvenciones ADD COLUMN pago_contrato BOOLEAN;
 ALTER TABLE subvenciones ADD COLUMN financiero BOOLEAN;
 ALTER TABLE subvenciones ADD COLUMN n_beneficiarios_conv INTEGER;
 ALTER TABLE subvenciones ADD COLUMN emprende BOOLEAN;
+ALTER TABLE subvenciones ADD COLUMN intermediario BOOLEAN;
 UPDATE subvenciones s SET
     nominativa = coalesce(s.concesion_directa, FALSE) AND (
         coalesce(s.nominativa, FALSE)
@@ -818,6 +826,7 @@ UPDATE subvenciones s SET
                 '{RE_SUBV_LEY_BENEFICIARIO}')),
     pago_contrato = NOT s.persona_fisica AND regexp_matches(t.titulo, '{RE_SUBV_CONTRATO}'),
     emprende = regexp_matches(t.texto, '{RE_SUBV_EMPRENDE}'),
+    intermediario = regexp_matches(t.texto, '{RE_SUBV_INTERMEDIARIO}'),
     n_beneficiarios_conv = t.n_beneficiarios
 FROM _conv_texto t WHERE t.num_convocatoria IS NOT DISTINCT FROM s.num_convocatoria;
 

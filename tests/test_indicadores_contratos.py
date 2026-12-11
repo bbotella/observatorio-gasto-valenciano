@@ -582,18 +582,135 @@ def test_matices_reglas_opcionales():
     c = duckdb.connect()
     c.execute(
         """CREATE TEMP TABLE _cx AS SELECT * FROM (VALUES
-           ('em', 'Servicio', NULL, 'Abierto', 4, NULL, '3', FALSE, 'Servicios'),
+           ('em', 'Servicio', NULL, 'Abierto', 4, NULL, '3', FALSE, 'Servicios', 'licitaciones',
+            90000.0, 90000.0, 90000.0),
            ('nsp', 'Prórroga del contrato de limpieza', 'exclusividad técnica',
-            'Negociado sin publicidad', 1, 10.0, '1', FALSE, 'Servicios'))
+            'Negociado sin publicidad', 1, 10.0, '1', FALSE, 'Servicios', 'licitaciones',
+            9000.0, 9000.0, 9000.0),
+           ('pc', 'Servicio', NULL, 'Abierto', 2, NULL, '1', FALSE, 'Servicios', 'licitaciones',
+            12000.0, 12000.0, 12000.0),
+           ('er', 'Material', NULL, 'Contrato menor', 3, NULL, '1', FALSE, 'Suministros',
+            'menores', 14000.0, 14000.0, 14000.0))
            AS t(id, objeto, motivo_resultado, procedimiento, n_ofertas_max, oferta_minima,
-                tramitacion_code, dana, tipo_contrato)"""
+                tramitacion_code, dana, tipo_contrato, feed, importe_ref, valor_estimado,
+                presupuesto_sin_iva)"""
     )
     c.execute(
         """CREATE TABLE alertas_contratos AS SELECT * FROM (VALUES
-           ('em', 'emergencia'), ('nsp', 'negociado_sin_publicidad'))
+           ('em', 'emergencia'), ('nsp', 'negociado_sin_publicidad'), ('pc', 'plazo_corto'),
+           ('er', 'empresa_reciente'), ('er', 'empresa_reciente_sin_concurrencia'))
            AS t(contrato_id, indicador)"""
+    )
+    c.execute(
+        """CREATE TABLE indicadores_def AS SELECT * FROM (VALUES
+           ('emergencia', 0.2), ('negociado_sin_publicidad', 0.25), ('plazo_corto', 0.8),
+           ('empresa_reciente', 0.0), ('empresa_reciente_sin_concurrencia', 0.6))
+           AS t(indicador, peso)"""
     )
     c.execute("CREATE TABLE modificaciones (contrato_id VARCHAR, nota VARCHAR)")
     ic.build_matices(c)
     reglas = set(c.execute("SELECT contrato_id, regla FROM matices_contratos").fetchall())
-    assert reglas == {("em", "EM4"), ("nsp", "NSP7"), ("nsp", "NSP8")}
+    assert reglas == {
+        ("em", "EM4"),
+        ("nsp", "NSP7"),
+        ("nsp", "NSP8"),
+        ("nsp", "NSP9"),  # importe de menor: matiz, no exclusión
+        ("pc", "P9"),
+        ("er", "E6"),  # menor con tres ofertas
+        ("er", "INF"),  # empresa_reciente pesa 0: informativa
+    }
+
+
+# --------------------------------------------------------------------------------------
+# Reglas adicionales de la reevaluación (docs/analisis/reevaluacion_contratos.md)
+# --------------------------------------------------------------------------------------
+def test_reglas_reevaluacion_procedimientos():
+    nsp = {"procedimiento": "Negociado sin publicidad", "n_ofertas_max": 1}
+    em = {"procedimiento": "Negociado sin publicidad", "tramitacion_code": "3"}
+    c = construir(
+        [
+            {"id": "nsp", "objeto": "Pavimento", **nsp},
+            {"id": "nsp_artistico", "objeto": "Servicios artísticos de las fiestas", **nsp},
+            {"id": "nsp_cpv", "objeto": "Gala", "cpv_principal": "92310000", **nsp},
+            {"id": "nsp_motivo", "objeto": "Taxi", "motivo_resultado": "Resolución de prórroga",
+             **nsp},
+            # EM5: DANA de un órgano estatal sin la palabra
+            {"id": "em_estatal", "ambito": "estatal_en_cv", "objeto": "Reparación de daños en la "
+             "N-332", "fecha_ref": "2024-12-10", **em},
+            # Emergencia real con «servicio esencial»: avería, no uso impropio
+            {"id": "averia", "objeto": "Reparación de la impulsión de agua",
+             "motivo_resultado": "Servicio esencial", "fecha_ref": "2023-02-01", **em},
+            # DANA tardía con licitación abierta y 10 ofertas: no es una emergencia (EM4)
+            {"id": "dana_abierto", "objeto": "Reconstrucción tras la DANA",
+             "fecha_ref": "2026-01-15", "tramitacion_code": "3", "procedimiento": "Abierto",
+             "n_ofertas_max": 10},
+        ]
+    )  # fmt: skip
+    assert flagged(c, "negociado_sin_publicidad") == {"nsp"}
+    assert "em_estatal" not in flagged(c, "emergencia")
+    assert flagged(c, "emergencia_impropia") == set()
+    assert flagged(c, "emergencia_dana_tardia") == set()
+
+
+def test_reglas_reevaluacion_plazos_y_menores():
+    def p(i, **kw):
+        f = {"fecha_anuncio_licitacion": "2024-02-01", "fecha_publicacion": "2024-02-01"}
+        return {"id": i, "fecha_fin_ofertas": "2024-02-10", **f, **kw}
+
+    m = {"feed": "menores", "procedimiento": "Contrato menor", "fecha_ref": "2024-05-01"}
+    c = construir(
+        [
+            p("plazo"),
+            p("correos", organo_nombre="Sociedad Estatal Correos y Telégrafos"),
+            {"id": "supera", "importe_adjudicacion_sin_iva": 16000.0, **m},
+            {"id": "x10", "importe_adjudicacion_sin_iva": 16000.0, "presupuesto_sin_iva": 1600.0,
+             **m},
+            {"id": "varios", "importe_adjudicacion_sin_iva": 33000.0, "n_resultados": 3,
+             "presupuesto_sin_iva": 12000.0, **m},
+            {"id": "prorroga", "objeto": "Prórroga del mantenimiento",
+             "importe_adjudicacion_sin_iva": 16000.0, **m},
+        ],
+        adjudicatarios={},
+    )  # fmt: skip
+    assert flagged(c, "plazo_corto") == {"plazo"}
+    assert flagged(c, "menor_supera_umbral") == {"supera"}
+
+
+def test_reglas_reevaluacion_fraccionamiento_y_ejecucion():
+    m = {
+        "feed": "menores",
+        "procedimiento": "Contrato menor",
+        "importe_adjudicacion_sin_iva": 9000.0,
+    }
+    o = {"importe_adjudicacion_sin_iva": 100000.0, "n_ofertas_max": 3, "oferta_minima": 100000.0}
+    c = construir(
+        [
+            {"id": "v1", "objeto": "Billetes de avión", "fecha_ref": "2024-01-10", **m},
+            {"id": "v2", "objeto": "Billetes de tren", "fecha_ref": "2024-02-10", **m},
+            {"id": "mod50", "importe_adjudicacion_sin_iva": 872727.27,
+             "presupuesto_sin_iva": 900000.0, "presupuesto_con_iva": 1089000.0},
+            {"id": "mod_red", "importe_adjudicacion_sin_iva": 100000.0},
+            {"id": "encima", "oferta_maxima": 112000.0, **o},
+            {"id": "encima_em", "oferta_maxima": 112000.0, "tramitacion_code": "3", **o},
+            {"id": "unidades", "oferta_maxima": 8_700_000.0, **o},
+            {"id": "unica_unit", "objeto": "Suministro de combustible", "oferta_minima": None,
+             "importe_adjudicacion_sin_iva": 100000.0, "n_ofertas_max": 3,
+             "motivo_resultado": "Única oferta admitida"},
+            {"id": "sobre", "importe_adjudicacion_sin_iva": 130000.0},
+            {"id": "sobre_am", "importe_adjudicacion_sin_iva": 130000.0,
+             "sistema_contratacion_code": "4"},
+            {"id": "sobre_bar", "objeto": "Servicio de cafetería del centro",
+             "importe_adjudicacion_sin_iva": 130000.0},
+        ],
+        adjudicatarios={"v1": ["B1"], "v2": ["B1"]},
+        modificaciones=[
+            ("mod50", 436363.64, 1309090.91, False, False),  # 50,0000006 %
+            ("mod_red", 60000.0, 40000.0, False, False),  # final menor que la modificación
+        ],
+    )  # fmt: skip
+    assert flagged(c, "fraccionamiento") == set()
+    assert flagged(c, "modificacion_excesiva") == set()
+    assert flagged(c, "oferta_sin_baja_ofertas_encima") == {"encima"}
+    assert "unidades" not in flagged(c, "oferta_sin_baja")
+    assert flagged(c, "oferta_sin_baja_unica_admitida") == set()
+    assert flagged(c, "adjudicacion_sobre_presupuesto") == {"sobre"}

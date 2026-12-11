@@ -82,6 +82,21 @@ RE_SERVICIO_RECURRENTE = (
     r"institucional|divulgativa|\d{4})|publicidad|difusi[oó]n|desratizaci"
 )
 
+# Reglas adicionales de la reevaluación (docs/analisis/reevaluacion_contratos.md).
+# NSP10: servicios artísticos con otras palabras (la CPV 92310 se mira aparte).
+RE_ARTISTICO_EXTRA = r"(?i)servicios? art[ií]stic|servei art[ií]stic|servicis art[ií]stic"
+# NSP8b, S10, R11: prórroga en el objeto o el motivo.
+RE_PRORROGA = r"(?i)pr[oòó]rrog"
+# Emergencia impropia: una avería o la COVID explican la emergencia aunque el texto hable de
+# «servicio esencial» o de «la empresa que actualmente presta» el servicio.
+RE_AVERIA = r"(?i)aver[ií]a|rotura|impulsi[oó]n|reventón|fuga de agua|colapso"
+# P10: sectores especiales y entidades del art. 318 con instrucciones propias.
+RE_SECTORES_ESPECIALES = r"(?i)correos|aena|autoridad portuaria|puertos del estado"
+# F8: billetes, alojamientos y desplazamientos (objetos distintos por naturaleza).
+RE_VIAJES = r"(?i)billete|alojamiento|allotjament|hotel|bitllet|desplazamiento|viaje"
+# R11: canon de bares y restauración.
+RE_RESTAURACION = r"(?i)\bbar\b|cafeter|restauraci[oó]n|quiosc|kiosco|chiringuito"
+
 # ---------------------------------------------------------------------------
 # Contratos menores (docs/analisis/revision_menores.md)
 # ---------------------------------------------------------------------------
@@ -90,7 +105,8 @@ RE_SERVICIO_RECURRENTE = (
 RE_AGENTE_CIENCIA = (
     r"(?i)universi|fundaci[oó]n[^|]*investigaci|investigaciones agrarias|fisabio|incliva|"
     r"\bIVIA\b|biom[eé]dic|departamento de salud|departament de salut|hospital|"
-    r"centro de transfusi|CSIC|instituto de investigaci|institut d.investigaci"
+    r"centro de transfusi|CSIC|instituto de investigaci|institut d.investigaci|isabial|"
+    r"consorci[oa]? espacial valenci"
 )
 # Servicios generales o de infraestructura (excluidos de la DA 54.ª).
 RE_SERV_GENERALES = (

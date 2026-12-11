@@ -38,6 +38,7 @@ from analysis.indicadores import reglas as R
 from warehouse.build import connect
 
 MAX_EMPRESAS_PERSONA = 8
+V1_DIAS = 60  # gemelas PLACSP-REGCON: días de diferencia entre sus fechas
 MAX_TAMANO_GRUPO = 30  # grupos mayores: cadenas de vínculos poco significativas
 MENOR_OBRAS = 40_000
 MENOR_OTROS = 15_000
@@ -207,12 +208,15 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                    acumulado_grupo, acumulado_empresa, umbral
             FROM e
             WHERE empresas >= 2 AND acumulado_grupo >= umbral AND acumulado_empresa < umbral)
-        -- V1: la alerta de REGCON que repite una de PLACSP (mismo grupo, tipo, fecha e
-        -- importe redondeado) es el mismo contrato en las dos fuentes
+        -- V1: la alerta de REGCON que repite una de PLACSP (mismo grupo, tipo e importe
+        -- redondeado) es el mismo contrato en las dos fuentes. Las fechas pueden diferir: la
+        -- de REGCON y la de PLACSP de la misma obra se separan hasta un mes (V1b,
+        -- docs/analisis/reevaluacion_contratos.md)
         SELECT * FROM f
         WHERE NOT (fuente = 'regcon' AND EXISTS (
             SELECT 1 FROM f p WHERE p.fuente = 'placsp' AND p.grupo_id = f.grupo_id
-              AND p.tipo_contrato = f.tipo_contrato AND p.fecha = f.fecha
+              AND p.tipo_contrato = f.tipo_contrato
+              AND abs(date_diff('day', p.fecha, f.fecha)) <= {V1_DIAS}
               AND round(p.importe) = round(f.importe)))"""
     )
     for t in ("_gr", "_adjh"):
