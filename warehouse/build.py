@@ -581,6 +581,43 @@ def build_ted(con: duckdb.DuckDBPyConnection) -> None:
             filas.extend(ted.normalizar(json.loads(linea)) for linea in fh if linea.strip())
     df = pl.DataFrame(filas, infer_schema_length=None)  # noqa: F841
     con.execute("CREATE OR REPLACE TABLE ted AS SELECT * FROM df")
+    ejecutar_script(con, _TED_IMPORTES_SQL)
+
+
+# El importe de los anuncios de adjudicación de TED no se puede sumar tal cual:
+# - en los acuerdos marco es el techo teórico del acuerdo (hasta decenas de miles de millones
+#   en los nacionales de TRAGSA, INGESA o la central de compras del Estado), no un gasto;
+# - hay errores de unidades en origen (p. ej. 12.000 M€ con un valor estimado de 12 M€);
+# - el total declarado a veces no cuadra con la suma de las ofertas ganadoras;
+# - un mismo procedimiento se republica a veces con el mismo importe (correcciones).
+# ``importe_limpio`` deja NULL esos casos y ``duplicado`` marca las republicaciones.
+_TED_IMPORTES_SQL = """
+ALTER TABLE ted ADD COLUMN IF NOT EXISTS marco BOOLEAN;
+UPDATE ted SET marco = coalesce(acuerdo_marco, FALSE)
+    OR regexp_matches(coalesce(titulo, ''),
+                      '(?i)acuerdo[s]? marco|acord[s]? marc|framework agreement');
+ALTER TABLE ted ADD COLUMN IF NOT EXISTS duplicado BOOLEAN;
+UPDATE ted SET duplicado = FALSE;
+UPDATE ted SET duplicado = TRUE
+FROM (SELECT publicacion FROM (
+        SELECT publicacion, row_number() OVER (
+                 PARTITION BY id_procedimiento, importe_adjudicado
+                 ORDER BY fecha_publicacion DESC, publicacion DESC) AS rn
+        FROM ted
+        WHERE tipo_formulario = 'result' AND id_procedimiento IS NOT NULL
+          AND importe_adjudicado IS NOT NULL)
+      WHERE rn > 1) d
+WHERE ted.publicacion = d.publicacion;
+ALTER TABLE ted ADD COLUMN IF NOT EXISTS importe_limpio DOUBLE;
+UPDATE ted SET importe_limpio = CASE
+    WHEN tipo_formulario <> 'result' OR marco OR duplicado THEN NULL
+    WHEN valor_estimado > 0 AND importe_adjudicado > 10 * valor_estimado THEN NULL
+    -- Importe muy superior a la suma de las ofertas ganadoras (p. ej. 58.723 M€ frente a
+    -- 113 M€ en un suministro de medicamentos): el total declarado no es fiable.
+    WHEN importe_ofertas_ganadoras IS NOT NULL
+         AND importe_adjudicado > 10 * importe_ofertas_ganadoras THEN NULL
+    ELSE importe_adjudicado END;
+"""
 
 
 def build_control_interno(con: duckdb.DuckDBPyConnection) -> None:

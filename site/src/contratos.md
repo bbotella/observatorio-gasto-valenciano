@@ -93,7 +93,7 @@ display(resize((width) => Plot.plot({
 })));
 ```
 
-${fuente === "placsp" ? htl.html`<p class="muted">Histórico de PLACSP aún en descarga: los años anteriores a 2026 están muy incompletos.</p>` : htl.html`<p class="muted">El importe de un contrato se imputa al año de adjudicación (los plurianuales cuentan entero ese año). ${new Date().getFullYear()} está incompleto.</p>`}
+<p class="muted">El importe de un contrato se imputa al año de adjudicación (los plurianuales cuentan entero ese año). ${new Date().getFullYear()} está incompleto.${fuente === "placsp" ? " En PLACSP, el aumento de 2019 a 2021 se debe en parte a que más entidades locales empezaron a publicar allí sus contratos menores." : ""}</p>
 
 </div>
 
@@ -236,6 +236,33 @@ display(resize((width) => Plot.plot({
 Una sola oferta en un procedimiento abierto es un indicador clásico de baja competencia (Comisión Europea, *Single Market Scoreboard*). No implica irregularidad.
 
 </div>
+</div>
+
+```js
+const tedImporte = d3.rollups(ted.filter((d) => d.tipo === "Adjudicación"), (v) => ({importe: d3.sum(v, (d) => d.importe ?? 0), descartados: d3.sum(v, (d) => d.n_importe_descartado ?? 0)}), (d) => d.anio)
+  .map(([anio, v]) => ({anio, ...v})).sort((a, b) => a.anio - b.anio);
+```
+
+<div class="card viz-root">
+
+### Importe adjudicado en anuncios de adjudicación de TED
+
+```js
+display(resize((width) => Plot.plot({
+  width, height: 240, marginLeft: 60,
+  x: {label: null, tickFormat: "d", type: "band"},
+  y: {label: "Millones de euros", grid: true, tickFormat: (d) => nf.format(d / 1e6)},
+  marks: [
+    Plot.barY(tedImporte, {x: "anio", y: "importe", fill: "var(--series-1)", rx2: 4, insetLeft: 18, insetRight: 18}),
+    Plot.ruleY([0]),
+    Plot.tip(tedImporte, Plot.pointerX({x: "anio", y: "importe", title: (d) => `${d.anio}\n${meur(d.importe)}\n${nf.format(d.descartados)} anuncios con importe descartado`}))
+  ]
+})));
+```
+
+No se suman los **acuerdos marco** (su importe es el techo del acuerdo, no un gasto), las republicaciones de un mismo procedimiento
+ni los importes incoherentes con el valor estimado o con la suma de las ofertas ganadoras (errores de unidades en origen). Sin esa limpieza, 2025 sumaría más de 25.000 M€.
+
 </div>
 
 ## Cruces entre fuentes

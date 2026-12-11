@@ -263,7 +263,10 @@ def _exporta_contratos(con, t: set[str]) -> None:
                       count(*) AS n,
                       count(*) FILTER (WHERE ofertas_min IS NOT NULL) AS n_con_ofertas,
                       count(*) FILTER (WHERE lotes_un_licitador > 0) AS n_algun_lote_unico,
-                      count(*) FILTER (WHERE ofertas_max = 1) AS n_oferta_unica
+                      count(*) FILTER (WHERE ofertas_max = 1) AS n_oferta_unica,
+                      sum(importe_limpio) AS importe,
+                      count(*) FILTER (WHERE importe_adjudicado IS NOT NULL
+                                         AND importe_limpio IS NULL) AS n_importe_descartado
                FROM ted
                WHERE esquema = 'antiguo' OR comprador_nuts LIKE 'ES52%'
                GROUP BY ALL ORDER BY ALL""",

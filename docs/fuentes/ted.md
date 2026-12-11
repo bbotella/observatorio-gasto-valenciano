@@ -188,3 +188,13 @@ DOUE pero no el nº de anuncio TED. El `RN` del CAN antiguo enlaza con su CN.
 - adjudicaciones SARA con un único licitador (`lotes_un_licitador > 0`);
 - plazos de presentación (`fecha_limite_ofertas - fecha_envio`) inferiores a los mínimos de la
   Directiva.
+
+## Importes: limpieza antes de sumar
+
+El importe de los anuncios de adjudicación no se puede sumar tal cual: sin limpiar, 2025 sumaría 25.338 M€ y 2026 74.009 M€ para compradores de la CV. `warehouse/build.py` añade a la tabla `ted` tres columnas:
+
+- `marco`: acuerdo marco, por la marca de eForms o por el título («acuerdo marco», «acord marc», «framework agreement»). Su importe es el techo del acuerdo, no un gasto. Los acuerdos nacionales de TRAGSA, INGESA o la central de compras del Estado llegan a 47.000 M€ y aparecen porque declaran la CV como lugar de ejecución.
+- `duplicado`: republicación de un procedimiento eForms con el mismo importe; se conserva la más reciente.
+- `importe_limpio`: el importe adjudicado, salvo que el anuncio sea un acuerdo marco, un duplicado o un importe incoherente. Incoherente significa más de 10 veces el valor estimado, o más de 10 veces la suma de las ofertas ganadoras (p. ej. 58.723 M€ frente a 113 M€ en un suministro de medicamentos de Sanidad, en 2026).
+
+Con la limpieza, el importe de los compradores de la CV queda entre 1.600 y 5.900 M€ al año. Un 7–15 % de los anuncios con importe queda fuera de la suma.
