@@ -32,6 +32,28 @@ def connect(path: Path = DB_PATH, read_only: bool = False) -> duckdb.DuckDBPyCon
     return duckdb.connect(str(path), read_only=read_only)
 
 
+# Fechas con errores de tecleo en origen (PLACSP, REGCON, REGIA): "0024-06-11" por 2024,
+# "0205-02-13" por 2025... Los años de dos cifras se corrigen (+2000) si el resultado cae
+# entre 2010 y el año siguiente ("0001-01-03" no: es basura). El resto de fechas fuera de
+# 2000 – año siguiente se anulan y la fecha de referencia pasa a la siguiente disponible.
+_MACROS_SQL = """
+CREATE OR REPLACE MACRO fecha_ok(x) AS (
+    CASE
+        WHEN TRY_CAST(x AS DATE) IS NULL THEN NULL
+        WHEN year(TRY_CAST(x AS DATE)) BETWEEN 2000 AND year(current_date) + 1
+            THEN TRY_CAST(x AS DATE)
+        WHEN year(TRY_CAST(x AS DATE)) < 100
+         AND year(TRY_CAST(x AS DATE)) + 2000 BETWEEN 2010 AND year(current_date) + 1
+            THEN (TRY_CAST(x AS DATE) + to_years(2000))::DATE
+        ELSE NULL
+    END);
+"""
+
+
+def crear_macros(con: duckdb.DuckDBPyConnection) -> None:
+    ejecutar_script(con, _MACROS_SQL)
+
+
 # ---------------------------------------------------------------------------
 # Entidades
 # ---------------------------------------------------------------------------
@@ -139,8 +161,8 @@ SELECT
     imp_adjud_sin_iva AS importe_adjudicacion_sin_iva,
     imp_total_adjud AS importe_adjudicacion_con_iva,
     imp_total_final_contrato AS importe_final_con_iva,
-    TRY_CAST(fecha_adjudicacion AS DATE) AS fecha_adjudicacion,
-    coalesce(TRY_CAST(fecha_adjudicacion AS DATE), TRY_CAST(fecha_formalizacion AS DATE),
+    fecha_ok(fecha_adjudicacion) AS fecha_adjudicacion,
+    coalesce(fecha_ok(fecha_adjudicacion), fecha_ok(fecha_formalizacion),
              make_date(anio::INT, 1, 1)) AS fecha_ref,
     finan_con_fondos_europeos = 'Sí' AS fondos_europeos,
     causa_de_resolucion,
@@ -205,10 +227,10 @@ SELECT
     presupuesto_sin_iva, presupuesto_con_iva, valor_estimado,
     importe_adjudicacion_sin_iva,
     n_ofertas_min, n_ofertas_max,
-    TRY_CAST(fecha_publicacion AS DATE)        AS fecha_publicacion,
-    TRY_CAST(fecha_fin_ofertas AS DATE)        AS fecha_fin_ofertas,
-    TRY_CAST(fecha_adjudicacion AS DATE)       AS fecha_adjudicacion,
-    TRY_CAST(fecha_formalizacion AS DATE)      AS fecha_formalizacion,
+    fecha_ok(fecha_publicacion)                AS fecha_publicacion,
+    fecha_ok(fecha_fin_ofertas)                AS fecha_fin_ofertas,
+    fecha_ok(fecha_adjudicacion)               AS fecha_adjudicacion,
+    fecha_ok(fecha_formalizacion)              AS fecha_formalizacion,
     len(adjudicatarios) AS n_adjudicatarios,
     len(lotes)          AS n_lotes,
     len(modificaciones) AS n_modificaciones,
@@ -294,8 +316,8 @@ SELECT * EXCLUDE (rn) FROM (
 CREATE OR REPLACE TABLE subvenciones AS
 SELECT DISTINCT ON (s.id)
     s.id, s.cod_concesion,
-    TRY_CAST(s.fecha_concesion AS DATE) AS fecha_concesion,
-    TRY_CAST(s.fecha_alta AS DATE)      AS fecha_alta,
+    fecha_ok(s.fecha_concesion)         AS fecha_concesion,
+    fecha_ok(s.fecha_alta)              AS fecha_alta,
     s.beneficiario_nif, s.beneficiario_nombre,
     -- NIF enmascarado (desde 2025) o con forma de DNI/NIE: persona física.
     coalesce(s.persona_fisica, FALSE)
@@ -508,7 +530,7 @@ def build_regia(con: duckdb.DuckDBPyConnection) -> None:
         CREATE OR REPLACE TEMP TABLE _regia AS
         SELECT * FROM read_json('{path}', format='newline_delimited', sample_size=-1);
         CREATE OR REPLACE TABLE regia_reuniones AS
-        SELECT DISTINCT ON (id_reunion) id_reunion, TRY_CAST(fecha AS DATE) AS fecha, tipo,
+        SELECT DISTINCT ON (id_reunion) id_reunion, fecha_ok(fecha) AS fecha, tipo,
                asuntos, huella_normativa, array_to_string(cargos, '; ') AS cargos
         FROM _regia ORDER BY id_reunion;
         CREATE OR REPLACE TABLE regia_grupos AS
@@ -671,6 +693,7 @@ def main() -> None:
     ap.add_argument("--solo", nargs="+", choices=list(ETAPAS))
     a = ap.parse_args()
     with connect() as con:
+        crear_macros(con)
         for nombre in a.solo or ETAPAS:
             print(f"- {nombre}", flush=True)
             ETAPAS[nombre](con)
