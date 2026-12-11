@@ -31,6 +31,7 @@ import datetime as dt
 import json
 import re
 import sys
+import unicodedata
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
@@ -187,6 +188,21 @@ def normaliza_concesion(c: dict) -> dict:
     }
 
 
+def _sin_tildes(s: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)
+    ).lower()
+
+
+def es_nominativa(*textos: str | None) -> bool:
+    """Heurística de subvención nominativa sobre el tipo, la descripción y las bases
+    reguladoras, sin tildes («NÓMINATIVA») y con variantes («nominal», «nominada»). El almacén
+    la completa con las bases que son la ley de presupuestos o las bases de ejecución del
+    presupuesto local (``warehouse.build``, docs/analisis/revision_subvenciones.md)."""
+    t = _sin_tildes(" ".join(x for x in textos if x))
+    return bool(re.search(r"nominativ|nominal|nominad", t))
+
+
 def normaliza_convocatoria_detalle(d: dict) -> dict:
     tipo = d.get("tipoConvocatoria") or ""
     t = tipo.lower()
@@ -204,7 +220,9 @@ def normaliza_convocatoria_detalle(d: dict) -> dict:
         # explícitamente la nominativa: se marca por heurística sobre el título.
         "concesion_directa": "directa" in t,
         "instrumental": "instrumental" in t,
-        "nominativa": "nominativ" in (tipo + " " + (d.get("descripcion") or "")).lower(),
+        "nominativa": es_nominativa(
+            tipo, d.get("descripcion"), d.get("descripcionBasesReguladoras")
+        ),
         "presupuesto_total": d.get("presupuestoTotal"),
         "instrumentos": [i.get("descripcion", "").strip() for i in d.get("instrumentos") or []],
         "finalidad": d.get("descripcionFinalidad"),

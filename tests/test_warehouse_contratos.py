@@ -1,0 +1,264 @@
+"""Correcciones del almacén sobre PLACSP y BDNS (revisiones manuales de indicadores)."""
+
+import gzip
+import json
+
+import duckdb
+
+from warehouse.build import (
+    _CONTRATOS_SQL,
+    _MODIFICACIONES_SQL,
+    _ORGANO_SQL,
+    _SUBVENCIONES_MARCAS_SQL,
+    RE_ORGANO_LOCAL,
+    _nombre_clave,
+    crear_macros,
+    ejecutar_script,
+)
+
+
+def _org(nombre, id_plataforma=None, dir3=None, nif=None, jerarquia=None, cp="46001"):
+    return {
+        "nombre": nombre,
+        "id_plataforma": id_plataforma,
+        "dir3": dir3,
+        "nif": nif,
+        "jerarquia": jerarquia or [],
+        "codigo_postal": cp,
+        "municipio": None,
+    }
+
+
+def _res(lote, importe, nif, nombre="X", code="8", oferta_min=None, motivo=None):
+    return {
+        "lote": lote,
+        "resultado_code": code,
+        "importe_sin_iva": importe,
+        "importe_con_iva": importe * 1.21,
+        "oferta_minima": oferta_min,
+        "oferta_maxima": None,
+        "motivo": motivo,
+        "adjudicatarios": [{"nombre": nombre, "nif": nif, "nif_norm": nif}],
+    }
+
+
+def _entrada(id_, updated, organo, resultados=(), avisos=(), cv_motivo="jerarquia", **kw):
+    base = {
+        "id": id_,
+        "link": None,
+        "updated": updated,
+        "expediente": id_,
+        "estado_code": "ADJ",
+        "estado": "Adjudicada",
+        "organo": organo,
+        "objeto": "objeto",
+        "tipo_contrato_code": "2",
+        "tipo_contrato": "Servicios",
+        "subtipo_code": None,
+        "procedimiento_code": "1",
+        "procedimiento": "Abierto",
+        "tramitacion_code": "1",
+        "tramitacion": "Ordinaria",
+        "sistema_contratacion_code": "0",
+        "sujeto_regulacion_armonizada": "false",
+        "cpv": ["79000000"],
+        "presupuesto_sin_iva": 1000.0,
+        "presupuesto_con_iva": 1210.0,
+        "valor_estimado": 1000.0,
+        "importe_adjudicacion_sin_iva": sum(r["importe_sin_iva"] for r in resultados) or None,
+        "n_ofertas_min": 1,
+        "n_ofertas_max": 1,
+        "fecha_publicacion": "2024-03-10",
+        "fecha_fin_ofertas": "2024-03-30",
+        "fecha_adjudicacion": "2024-05-01",
+        "fecha_formalizacion": None,
+        "adjudicatarios": [a for r in resultados for a in r["adjudicatarios"]],
+        "lotes": [{"id": "1", "objeto": "x"}],
+        "resultados": list(resultados),
+        "modificaciones": [
+            {
+                "id": "1",
+                "nota": "x",
+                "importe_modificacion_sin_iva": 1.0,
+                "duracion_modificacion": None,
+                "importe_final_sin_iva": 2.0,
+                "contrato_id": None,
+                "duracion_final": None,
+                "duracion_unidad": None,
+            }
+        ],
+        "avisos": list(avisos),
+        "cv_motivo": cv_motivo,
+    }
+    base.update(kw)
+    return base
+
+
+def _construye(tmp_path, entradas):
+    d = tmp_path / "licitaciones"
+    d.mkdir()
+    with gzip.open(d / "202401.jsonl.gz", "wt", encoding="utf-8") as f:
+        for e in entradas:
+            f.write(json.dumps(e) + "\n")
+    con = duckdb.connect()
+    crear_macros(con)
+    con.execute(
+        """CREATE TABLE entidades AS SELECT * FROM (VALUES
+             ('P4601700J', '46017', 'Alzira', 'Ayuntamiento de Alzira'))
+           t(nif, codigo_ine, nombre, nombre_dir3)"""
+    )
+    _nombre_clave(con)
+    files = [str(d / "202401.jsonl.gz")]
+    ejecutar_script(con, _CONTRATOS_SQL.format(files=files, re_local=RE_ORGANO_LOCAL))
+    ejecutar_script(con, _ORGANO_SQL)
+    ejecutar_script(con, _MODIFICACIONES_SQL)
+    return con
+
+
+def test_contratos_organo_ambito_importes_y_fechas(tmp_path):
+    alzira = _org(
+        "Alcaldía del Ayuntamiento de Alzira",
+        "111",
+        "L01460174",
+        "P4601700J",
+        jerarquia=["Ayuntamiento de Alzira", "ENTIDADES LOCALES"],
+    )
+    entradas = [
+        # Órgano con id de plataforma
+        _entrada("a", "2024-05-02T00:00:00", alzira, [_res(None, 500.0, "B1")]),
+        # El mismo órgano sin id (CODICE antiguo) y con otra grafía: se rellena por DIR3+nombre
+        _entrada(
+            "b",
+            "2020-01-01T00:00:00",
+            _org("Alcaldia del Ayuntamiento de Alzira", None, "L01460174", "P4601700J"),
+            [_res(None, 100.0, "B1"), _res(None, 100.0, "B1")],  # adjudicado y formalizado
+            cv_motivo="cp",
+        ),
+        # Órgano desconocido sin id: clave sintética, no NULL
+        _entrada(
+            "c",
+            "2020-01-01T00:00:00",
+            _org("Concejalía de Fiestas", None, "L0XXX"),
+            [_res(None, 300.0, "B2"), _res(None, 200.0, "B3")],
+            cv_motivo="cp",
+        ),
+        # Órgano estatal en la CV
+        _entrada(
+            "d",
+            "2024-01-01T00:00:00",
+            _org("Autoridad Portuaria", "222", "EA0001321", "Q4667047G"),
+            cv_motivo="cp",
+        ),
+        # UTE: el resultado de la UTE es la suma de las cuotas de sus empresas
+        _entrada(
+            "e",
+            "2024-01-01T00:00:00",
+            alzira,
+            [_res(None, 1000.0, "U1"), _res(None, 600.0, "B4"), _res(None, 400.0, "B5")],
+        ),
+        # Dos versiones: el primer anuncio de licitación está en la primera
+        _entrada(
+            "f",
+            "2024-03-01T00:00:00",
+            alzira,
+            avisos=[{"tipo": "DOC_CN", "medio": None, "fechas": ["2024-02-01"]}],
+        ),
+        _entrada(
+            "f",
+            "2024-04-01T00:00:00",
+            alzira,
+            [_res(None, 50.0, "B1", oferta_min=40.0, motivo="Mejoras")],
+            avisos=[
+                {"tipo": "DOC_CN", "medio": None, "fechas": ["2024-03-15"]},
+                {"tipo": "DOC_PIN", "medio": None, "fechas": ["2024-01-01"]},
+            ],
+        ),
+    ]
+    con = _construye(tmp_path, entradas)
+    r = {
+        x[0]: x[1:]
+        for x in con.execute(
+            """SELECT id, organo_id, ambito, importe_adjudicacion_sin_iva, codigo_ine,
+                      fecha_anuncio_licitacion::VARCHAR, oferta_minima, motivo_resultado
+               FROM contratos"""
+        ).fetchall()
+    }
+    assert r["a"][0] == "111" and r["b"][0] == "111"
+    assert r["b"][1] == "local" and r["b"][3] == "46017"  # antes 'estatal_en_cv'
+    assert r["b"][2] == 100.0  # resultado repetido: no se suma dos veces
+    assert r["c"][0] == "dir3:L0XXX|concejalia de fiestas"
+    assert r["c"][1] == "local"  # nombre de órgano local
+    assert r["c"][2] == 500.0  # resultados sin lote a adjudicatarios distintos: se suman
+    assert r["d"][1] == "estatal_en_cv"
+    assert r["e"][2] == 1000.0  # la UTE y sus cuotas no se suman
+    assert r["f"][4] == "2024-02-01"  # primer DOC_CN de todas las versiones
+    assert r["f"][5] == 40.0 and r["f"][6] == "Mejoras"
+
+
+def test_adjudicatario_repetido_y_modificaciones_duplicadas():
+    con = duckdb.connect()
+    con.execute(
+        """CREATE TABLE modificaciones AS SELECT * FROM (VALUES
+             ('c1', '1', 'Modificación del contrato', NULL, 100.0, 1100.0),
+             ('c1', '2', 'Modificación del contrato', NULL, 100.0, 1100.0),
+             ('c1', '3', 'PRÓRROGA del contrato', '12', 1000.0, 2100.0),
+             ('c1', '4', NULL, '6', 500.0, 2600.0),
+             ('c1', '5', 'Revisión de precios (IPC)', NULL, 10.0, 2610.0),
+             ('c2', '1', 'Ampliación', NULL, NULL, NULL),
+             ('c2', '2', 'Otra nota', NULL, NULL, NULL)
+           ) t(contrato_id, id, nota, duracion_modificacion, importe_modificacion_sin_iva,
+               importe_final_sin_iva)"""
+    )
+    ejecutar_script(con, _MODIFICACIONES_SQL)
+    filas = con.execute(
+        """SELECT contrato_id, id, es_prorroga, es_revision_precios FROM modificaciones
+           ORDER BY ALL"""
+    ).fetchall()
+    assert filas == [
+        ("c1", "1", False, False),
+        ("c1", "3", True, False),
+        ("c1", "4", True, False),  # sin nota de modificación y amplía la duración
+        ("c1", "5", False, True),
+        ("c2", "1", False, False),
+        ("c2", "2", False, False),  # sin importes: distintos por la nota
+    ]
+
+
+def test_marcas_de_subvenciones():
+    con = duckdb.connect()
+    con.execute(
+        """CREATE TABLE convocatorias AS SELECT * FROM (VALUES
+             ('1', 'Concesión directa - instrumental', 'Convenio con la falla',
+              'Bases de ejecución del presupuesto 2025'),
+             ('2', 'Concesión directa - instrumental', 'SUBVENCIÓN NÓMINATIVA', NULL),
+             ('3', 'Concesión directa - instrumental', 'Ayuda singular', NULL),
+             ('4', 'Concesión directa - instrumental',
+              'Subvención de explotación del contrato de servicio público de transporte', NULL)
+           ) t(num_convocatoria, tipo_convocatoria, descripcion, bases_reguladoras)"""
+    )
+    con.execute(
+        """CREATE TABLE subvenciones AS SELECT * FROM (VALUES
+             (1, '1', 'C1', 'G11111111', 'FALLA X', FALSE, TRUE, FALSE, 'SUBVENCIÓN'),
+             (2, '2', 'C2', 'G22222222', 'ASOCIACION Y', FALSE, TRUE, FALSE, 'SUBVENCIÓN'),
+             (3, '3', 'C3', 'P4601700J', 'AYUNTAMIENTO DE ALZIRA', FALSE, TRUE, FALSE,
+              'SUBVENCIÓN'),
+             (4, '3', 'C3', 'Q4618001D', 'UNIVERSITAT DE VALÈNCIA', FALSE, TRUE, FALSE,
+              'SUBVENCIÓN'),
+             (5, '3', 'C3', 'Q4600000A', 'COLEGIO OFICIAL DE MEDICOS', FALSE, TRUE, FALSE,
+              'PRÉSTAMO'),
+             (6, '4', 'C4', 'U12345678', 'UTE AUTOBUSES', FALSE, TRUE, FALSE, 'SUBVENCIÓN')
+           ) t(id, num_convocatoria, convocatoria, beneficiario_nif, beneficiario_nombre,
+               persona_fisica, concesion_directa, nominativa, instrumento)"""
+    )
+    ejecutar_script(con, _SUBVENCIONES_MARCAS_SQL)
+    r = {
+        x[0]: x[1:]
+        for x in con.execute(
+            """SELECT id, nominativa, beneficiario_publico, pago_contrato, financiero
+               FROM subvenciones"""
+        ).fetchall()
+    }
+    assert r[1][0] and r[2][0] and not r[3][0]  # bases de ejecución; «NÓMINATIVA»
+    assert r[3][1] and r[4][1] and not r[5][1]  # el colegio profesional no es público
+    assert r[6][2] and not r[1][2]
+    assert r[5][3]

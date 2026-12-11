@@ -208,13 +208,25 @@ SELECT
     organo.nombre        AS organo_nombre,
     organo.nif           AS organo_nif,
     organo.dir3          AS organo_dir3,
+    -- ``organo_id`` se completa más abajo (_ORGANO_SQL) cuando falta el id de plataforma.
     organo.id_plataforma AS organo_id,
+    organo.id_plataforma AS organo_id_plataforma,
     organo.municipio     AS organo_municipio,
     organo.codigo_postal AS organo_cp,
     organo.jerarquia     AS organo_jerarquia,
+    -- Ámbito del órgano. Las entradas sin jerarquía que se atribuyen a la CV por el código
+    -- postal (cv_motivo = 'cp') no son necesariamente estatales: 82.817 eran de ayuntamientos
+    -- (NIF P, DIR3 L o nombre de entidad local) y otras de universidades valencianas
+    -- (docs/analisis/revision_menores.md, error 2).
     CASE
-        WHEN list_contains(organo.jerarquia, 'ENTIDADES LOCALES') THEN 'local'
-        WHEN cv_motivo = 'cp' THEN 'estatal_en_cv'
+        WHEN list_contains(organo.jerarquia, 'ENTIDADES LOCALES')
+          OR organo.nif LIKE 'P%' OR organo.dir3 LIKE 'L%'
+          OR (cv_motivo = 'cp' AND regexp_matches(coalesce(organo.nombre, ''),
+                '{re_local}'))
+          THEN 'local'
+        WHEN cv_motivo = 'cp' AND NOT (coalesce(organo.dir3, '') LIKE 'U%'
+                OR regexp_matches(coalesce(organo.nombre, ''), '(?i)universi'))
+          THEN 'estatal_en_cv'
         ELSE 'autonomica'
     END AS ambito,
     CASE substr(organo.codigo_postal, 1, 2)
@@ -222,6 +234,8 @@ SELECT
     END AS provincia,
     objeto, tipo_contrato_code, tipo_contrato, subtipo_code,
     procedimiento_code, procedimiento, tramitacion_code, tramitacion,
+    -- 1 establece acuerdo marco, 2 establece SDA, 3 basado en acuerdo marco, 4 basado en SDA
+    sistema_contratacion_code,
     sujeto_regulacion_armonizada,
     cpv, cpv[1] AS cpv_principal, substr(cpv[1], 1, 2) AS cpv_division,
     presupuesto_sin_iva, presupuesto_con_iva, valor_estimado,
@@ -237,37 +251,89 @@ SELECT
     cv_motivo
 FROM dedup WHERE rn = 1;
 
+-- Fecha del anuncio de licitación: el primer DOC_CN de *todas* las versiones. El parser toma
+-- el primer DOC_CN, DOC_PIN o DOC_CD de la última versión (o, si no hay, cualquier aviso):
+-- la última versión a veces ya no lista el DOC_CN original, el anuncio previo y los pliegos
+-- adelantan la fecha y, sin anuncio de licitación, la fecha es la de la adjudicación
+-- (docs/analisis/revision_ejecucion.md, error 2). ``fecha_publicacion`` pasa a ser el primer
+-- DOC_CN cuando existe; ``fecha_anuncio_licitacion`` queda nula si no hay DOC_CN.
+CREATE OR REPLACE TEMP TABLE _anuncio AS
+SELECT id, fecha_ok(min(f)) AS f
+FROM (SELECT id, unnest(a.fechas) AS f
+      FROM (SELECT id, unnest(avisos) AS a FROM contratos_raw WHERE len(avisos) > 0)
+      WHERE a.tipo = 'DOC_CN')
+GROUP BY id;
+ALTER TABLE contratos ADD COLUMN fecha_anuncio_licitacion DATE;
+UPDATE contratos c SET fecha_anuncio_licitacion = a.f,
+       fecha_publicacion = coalesce(a.f, c.fecha_publicacion)
+FROM _anuncio a WHERE a.id = c.id;
+
 -- Importe adjudicado sin duplicados: el parser suma todos los resultados de la entrada,
 -- pero un mismo lote puede aparecer varias veces (adjudicado y después formalizado; la UTE
 -- y cada una de sus empresas). Se toma el máximo por lote y se suman los lotes; no
 -- cuentan los resultados desiertos, desistidos o renunciados. Inflaba unos 1.000 M€.
+-- Resultados sin lote con adjudicatarios e importes distintos: suelen ser contratos
+-- distintos agrupados en una entrada (menores de una campaña, actuaciones de emergencia):
+-- se suma el máximo de cada adjudicatario, salvo en los acuerdos marco o SDA (el importe
+-- es el techo de cada proveedor) o si el mayor es la suma de los demás (UTE y sus cuotas)
+-- (docs/analisis/revision_ejecucion.md, error 4).
 CREATE OR REPLACE TEMP TABLE _resultados AS
 WITH d AS (
-    SELECT id, resultados,
+    SELECT id, resultados, sistema_contratacion_code AS sis,
            row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
     FROM contratos_raw),
-u AS (SELECT id, unnest(resultados) AS r FROM d WHERE rn = 1 AND len(resultados) > 0),
+u AS (SELECT id, sis, unnest(resultados) AS r FROM d WHERE rn = 1 AND len(resultados) > 0),
+v AS (
+    SELECT id, sis, r.lote, r.resultado_code, r.importe_sin_iva, r.importe_con_iva,
+           r.oferta_minima, r.oferta_maxima, r.motivo,
+           coalesce(r.adjudicatarios[1].nif_norm, r.adjudicatarios[1].nombre, '') AS adj,
+           coalesce(r.resultado_code, '') NOT IN ('3', '4', '5', '6', '7') AS valido
+    FROM u),
+-- Máximo por lote y, en los resultados sin lote, por adjudicatario.
+la AS (
+    SELECT id, any_value(sis) AS sis, coalesce(lote, '_') AS lote, adj, count(*) AS n,
+           max(importe_sin_iva) FILTER (WHERE valido) AS imp,
+           max(importe_con_iva) FILTER (WHERE valido) AS imp_iva,
+           max(oferta_maxima) AS oferta_maxima,
+           min(oferta_minima) FILTER (WHERE oferta_minima > 0) AS oferta_minima
+    FROM v GROUP BY id, coalesce(lote, '_'), adj),
 l AS (
-    SELECT id, coalesce(r.lote, '_') AS lote, count(*) AS n,
-           max(r.importe_sin_iva) FILTER (WHERE coalesce(r.resultado_code, '')
-                                          NOT IN ('3', '4', '5', '6', '7')) AS imp,
-           max(r.importe_con_iva) FILTER (WHERE coalesce(r.resultado_code, '')
-                                          NOT IN ('3', '4', '5', '6', '7')) AS imp_iva,
-           max(r.oferta_maxima) AS oferta_maxima
-    FROM u GROUP BY 1, 2)
-SELECT id, sum(n) AS n_resultados, sum(imp) AS imp, sum(imp_iva) AS imp_iva,
-       max(imp) AS max_imp_resultado, max(oferta_maxima) AS oferta_maxima
-FROM l GROUP BY id;
+    SELECT id, lote, sum(n) AS n,
+           CASE WHEN lote = '_' AND count(imp) > 1
+                     AND coalesce(any_value(sis), '') NOT IN ('1', '2')
+                     AND count(DISTINCT imp) > 1
+                     AND NOT abs(max(imp) - (sum(imp) - max(imp))) <= 0.01 * max(imp)
+                THEN sum(imp) ELSE max(imp) END AS imp,
+           CASE WHEN lote = '_' AND count(imp_iva) > 1
+                     AND coalesce(any_value(sis), '') NOT IN ('1', '2')
+                     AND count(DISTINCT imp_iva) > 1
+                     AND NOT abs(max(imp_iva) - (sum(imp_iva) - max(imp_iva)))
+                             <= 0.01 * max(imp_iva)
+                THEN sum(imp_iva) ELSE max(imp_iva) END AS imp_iva,
+           max(oferta_maxima) AS oferta_maxima, min(oferta_minima) AS oferta_minima
+    FROM la GROUP BY id, lote),
+m AS (
+    SELECT id, string_agg(DISTINCT motivo, ' | ') AS motivo
+    FROM v WHERE motivo IS NOT NULL AND trim(motivo) <> '' GROUP BY id)
+SELECT l.id, sum(n) AS n_resultados, sum(imp) AS imp, sum(imp_iva) AS imp_iva,
+       max(imp) AS max_imp_resultado, max(oferta_maxima) AS oferta_maxima,
+       min(oferta_minima) AS oferta_minima, any_value(m.motivo) AS motivo
+FROM l LEFT JOIN m USING (id) GROUP BY l.id;
 
 ALTER TABLE contratos ADD COLUMN importe_adjudicacion_sumado DOUBLE;
 ALTER TABLE contratos ADD COLUMN importe_adjudicacion_con_iva DOUBLE;
 ALTER TABLE contratos ADD COLUMN n_resultados INTEGER;
 ALTER TABLE contratos ADD COLUMN max_importe_resultado_sin_iva DOUBLE;
 ALTER TABLE contratos ADD COLUMN oferta_maxima DOUBLE;
+ALTER TABLE contratos ADD COLUMN oferta_minima DOUBLE;
+-- Motivo de adjudicación (TenderResult/Description de los resultados, concatenado): explica
+-- exclusividades, emergencias o el criterio de adjudicación.
+ALTER TABLE contratos ADD COLUMN motivo_resultado VARCHAR;
 UPDATE contratos c SET importe_adjudicacion_sumado = c.importe_adjudicacion_sin_iva,
        importe_adjudicacion_sin_iva = r.imp, importe_adjudicacion_con_iva = r.imp_iva,
        n_resultados = r.n_resultados, max_importe_resultado_sin_iva = r.max_imp_resultado,
-       oferta_maxima = r.oferta_maxima
+       oferta_maxima = r.oferta_maxima, oferta_minima = r.oferta_minima,
+       motivo_resultado = left(r.motivo, 2000)
 FROM _resultados r WHERE r.id = c.id;
 
 -- Fecha de referencia del contrato para asignarlo a un periodo.
@@ -275,15 +341,27 @@ ALTER TABLE contratos ADD COLUMN fecha_ref DATE;
 UPDATE contratos SET fecha_ref = coalesce(fecha_adjudicacion, fecha_formalizacion,
                                           fecha_publicacion, updated::DATE);
 
+-- Un adjudicatario por contrato y NIF (el parser deduplica por NIF y nombre: el mismo NIF
+-- con dos grafías del nombre aparecía dos veces y su importe se sumaba dos veces en las
+-- ventanas de fraccionamiento).
 CREATE OR REPLACE TABLE adjudicaciones AS
 WITH dedup AS (
     SELECT id, adjudicatarios, row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
     FROM contratos_raw
-)
-SELECT id AS contrato_id, a.nombre AS adjudicatario_nombre, a.nif AS adjudicatario_nif_raw,
-       a.nif_norm AS adjudicatario_nif
-FROM dedup, unnest(adjudicatarios) AS t(a)
-WHERE rn = 1;
+),
+u AS (
+    SELECT id, unnest(adjudicatarios) AS a,
+           unnest(generate_series(1, len(adjudicatarios))) AS orden
+    FROM dedup WHERE rn = 1 AND len(adjudicatarios) > 0),
+a AS (
+    SELECT id AS contrato_id, a.nombre AS adjudicatario_nombre,
+           a.nif AS adjudicatario_nif_raw, a.nif_norm AS adjudicatario_nif, orden
+    FROM u)
+SELECT contrato_id, adjudicatario_nombre, adjudicatario_nif_raw, adjudicatario_nif
+FROM a
+QUALIFY row_number() OVER (
+    PARTITION BY contrato_id, coalesce(adjudicatario_nif, upper(trim(adjudicatario_nombre)))
+    ORDER BY orden) = 1;
 
 CREATE OR REPLACE TABLE modificaciones AS
 WITH dedup AS (
@@ -326,13 +404,97 @@ UPDATE contratos SET administracion = CASE
 END;
 """
 
+# Nombre de órgano de entidad local (para las entradas atribuidas a la CV por código postal).
+RE_ORGANO_LOCAL = (
+    r"(?i)ayuntamiento|ajuntament|alcald|concejal|regidor|mancomun|diputaci|"
+    r"patronato municipal|patronat municipal|junta de gobierno local|pleno del|ple de l"
+)
+
+# Clave de órgano cuando falta el id de plataforma (todos los menores publicados hasta
+# octubre de 2021 y otras 28.000 licitaciones: el CODICE antiguo no trae ID_PLATAFORMA). Si
+# no se rellena, todos esos contratos forman un único «órgano» NULL en el fraccionamiento,
+# en ``alertas_organos`` y en la comparación línea base / estudio
+# (docs/analisis/revision_menores.md, error 1). Se rellena con el id de plataforma del mismo
+# órgano en otras entradas: por DIR3 y nombre normalizado; si no hay DIR3, por nombre; si el
+# DIR3 corresponde a un solo órgano, por DIR3. En otro caso, una clave sintética con el DIR3
+# y el nombre normalizado («Alcaldía» y «Alcaldia» son el mismo órgano).
+_ORGANO_SQL = """
+CREATE OR REPLACE MACRO organo_nom(s) AS
+    nullif(regexp_replace(lower(strip_accents(trim(s))), '\\s+', ' ', 'g'), '');
+CREATE OR REPLACE TEMP TABLE _org_conocidos AS
+SELECT DISTINCT organo_id_plataforma AS id, organo_dir3 AS dir3, organo_nom(organo_nombre) AS nom
+FROM contratos WHERE organo_id_plataforma IS NOT NULL;
+CREATE OR REPLACE TEMP TABLE _org_clave AS
+WITH p AS (
+    SELECT DISTINCT organo_dir3 AS dir3, organo_nom(organo_nombre) AS nom
+    FROM contratos WHERE organo_id_plataforma IS NULL),
+por_dir3_nom AS (
+    SELECT dir3, nom, any_value(id) AS id FROM _org_conocidos
+    WHERE dir3 IS NOT NULL AND nom IS NOT NULL GROUP BY ALL HAVING count(DISTINCT id) = 1),
+por_nom AS (
+    SELECT nom, any_value(id) AS id FROM _org_conocidos
+    WHERE nom IS NOT NULL GROUP BY ALL HAVING count(DISTINCT id) = 1),
+por_dir3 AS (
+    SELECT dir3, any_value(id) AS id FROM _org_conocidos
+    WHERE dir3 IS NOT NULL GROUP BY ALL HAVING count(DISTINCT id) = 1)
+SELECT p.dir3, p.nom,
+       coalesce(a.id, CASE WHEN p.dir3 IS NULL THEN b.id END, c.id,
+                CASE WHEN p.dir3 IS NOT NULL THEN 'dir3:' || p.dir3 || '|' || coalesce(p.nom, '')
+                     ELSE 'nom:' || p.nom END) AS clave
+FROM p
+LEFT JOIN por_dir3_nom a ON a.dir3 = p.dir3 AND a.nom = p.nom
+LEFT JOIN por_nom b ON b.nom = p.nom
+LEFT JOIN por_dir3 c ON c.dir3 = p.dir3;
+UPDATE contratos c SET organo_id = k.clave
+FROM _org_clave k
+WHERE c.organo_id_plataforma IS NULL
+  AND k.dir3 IS NOT DISTINCT FROM c.organo_dir3
+  AND k.nom IS NOT DISTINCT FROM organo_nom(c.organo_nombre);
+"""
+
+# Modificaciones: PLACSP republica el mismo registro en versiones posteriores o una vez por
+# lote o empresa (el 13 % de los registros estaban repetidos) y mezcla las prórrogas (art. 29)
+# y las revisiones de precios (art. 103) con los modificados del art. 205
+# (docs/analisis/revision_ejecucion.md, error 1). Se conserva un registro por contrato,
+# importe de modificación e importe final, y se marcan las prórrogas y revisiones.
+RE_MOD_PRORROGA = (
+    r"(?i)pr[oòó]rr?[oò]?g|continuidad|continu[iï]tat|ampliaci[oó]n (del )?plazo|art\.? ?29\b"
+)
+RE_MOD_MODIFICADO = (
+    r"(?i)modific|ampliar|ampliaci[oó]n de(l)? (alcance|objeto|presupuesto)|incremento|"
+    r"nuevas necesidades|no previst|adicional"
+)
+RE_MOD_REVISION = (
+    r"(?i)revisi[oó]n? de(l)? preu|revisi[oó]n de precio|actualizaci[oó]n de precio|\bIPC\b|"
+    r"convenios? colectivos?"
+)
+_MODIFICACIONES_SQL = f"""
+CREATE OR REPLACE TABLE modificaciones AS
+SELECT * EXCLUDE (rn),
+       regexp_matches(coalesce(nota, ''), '{RE_MOD_PRORROGA}')
+         OR (NOT regexp_matches(coalesce(nota, ''), '{RE_MOD_MODIFICADO}')
+             AND coalesce(TRY_CAST(duracion_modificacion AS DOUBLE), 0) > 0) AS es_prorroga,
+       regexp_matches(coalesce(nota, ''), '{RE_MOD_REVISION}') AS es_revision_precios
+FROM (SELECT *, row_number() OVER (
+          PARTITION BY contrato_id, importe_modificacion_sin_iva, importe_final_sin_iva,
+                       -- sin importes, solo si también coinciden la nota y la duración
+                       CASE WHEN importe_modificacion_sin_iva IS NULL
+                            THEN coalesce(nota, '') || '|' || coalesce(duracion_modificacion, '')
+                       END
+          ORDER BY id) AS rn
+      FROM modificaciones)
+WHERE rn = 1;
+"""
+
 
 def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "placsp" / "cv" / "*" / "*.jsonl.gz")))
     if not files:
         print("  (sin extractos PLACSP)")
         return
-    ejecutar_script(con, _CONTRATOS_SQL.format(files=files))
+    ejecutar_script(con, _CONTRATOS_SQL.format(files=files, re_local=RE_ORGANO_LOCAL))
+    ejecutar_script(con, _ORGANO_SQL)
+    ejecutar_script(con, _MODIFICACIONES_SQL)
 
 
 # ---------------------------------------------------------------------------
@@ -422,6 +584,103 @@ def _nombre_clave(con: duckdb.DuckDBPyConnection) -> None:
 
 PROGRAMA_MASIVO_MIN = 1000  # concesiones por convocatoria
 
+# Patrones de texto de la revisión de subvenciones (docs/analisis/revision_subvenciones.md,
+# ``analysis/revision_subvenciones.py``), sobre texto en minúsculas y sin tildes.
+# Nominativa: la marca de ``ingest/bdns.py`` solo busca «nominativ» en el tipo y la
+# descripción, sin quitar tildes («NÓMINATIVA») ni leer las bases reguladoras (ley de
+# presupuestos de la Generalitat, bases de ejecución del presupuesto municipal).
+RE_SUBV_NOMINATIVA = r"nominativ|nominal|nominad|subvencions? nominatives"
+RE_SUBV_PRESUPUESTO = (
+    r"ley\s*\d+/\d{4}.{0,80}presupuest|llei\s*\d+/\d{4}.{0,80}pressupost"
+    r"|presupuestos? (general|municipal|de la generalitat|del ayuntamiento|de la diputacion)"
+    r"|pressupost(os)? (general|municipal|de la generalitat)"
+    r"|bases? de (la )?ejecucion|bases? d.execucio|anexo de subvenciones|estado de gastos"
+    r"|^presupuesto|aprobacion definitiva.{0,30}presupuesto|presupuesto \d{4}"
+)
+# Prevista en una ley (art. 22.2.b LGS): Fondo de Cooperación Municipal, grupos políticos,
+# justicia gratuita.
+RE_SUBV_LEY = (
+    r"fondo de cooperacion municipal|fons de cooperacio|grupos? (politic|municipal)"
+    r"|grups? (politic|municipal)|asignacion(es)? (a los )?grupos|asistencia juridica gratuita"
+    r"|justicia gratuita|turno de oficio|torn d.ofici|73\.3|22\.?\s*2\.?\s*b\b"
+    r"|fondo (autonomico|de financiacion) |fons (autonomic|de financament)"
+)
+RE_SUBV_LEY_BENEFICIARIO = (
+    r"^grup(o)?s? (municipal|politic|polit)|grupo pol|grup pol|grupo municipal"
+    r"|colegios de (la )?(abogac|abogad|procurad)|col.legis d.(advoca|procura)"
+)
+# Pagos de un contrato (compensación a la concesionaria, liquidaciones, prórrogas).
+RE_SUBV_CONTRATO = (
+    r"contrato (de|del) (servicio|gestion|concesion|transporte)|explotacion del (servicio|contrato)"
+    r"|liquidacion.{0,60}contrato|prorroga.{0,40}contrato|subvencion de explotacion"
+    r"|deficit de explotacion|compensacion.{0,40}(servicio publico|obligacion)"
+)
+# Beneficiarios públicos: administraciones, sus organismos, universidades y empresas públicas.
+RE_SUBV_PUBLICA = (
+    r"^(excmo\.? |excm\.? |il\.?lm\.? )?(ayuntamiento|ajuntament|diputacio|universi|consorci"
+    r"|mancomun|generalitat|conselleria|entidad local|entitat local|patronat|organismo aut)"
+    r"|universi(dad|tat)|institut valencia|instituto valenciano|agencia valenciana"
+    r"|fundacio(n)? de la (comunitat|comunidad) valencia|palau de les arts|emtre"
+    r"|entidad metropolitana|^consorcio|^mancomunidad|ministerio|csic|vaersa"
+    r"|valenciana d.estrategies i recursos|empresa municipal|sociedad municipal"
+    r"|promociones e iniciativas municipales|uned|^ceip|^ies |^cp |^colegio publico"
+    r"|circuito del motor|circuit (del motor|de la comunitat)"
+    r"|ciudad de las artes|ciutat de les arts"
+    r"|ferrocarrils de la generalitat|mitjans de comunicacio|entidad publica|entitat publica"
+    r"|gestion integral de servicios de emergencia"
+)
+# Corporaciones de derecho público (NIF Q que no son administración).
+RE_SUBV_CORPORACION = (
+    r"colegio oficial|colegio de (la )?(abogac|abogad|procurad|farmac|medic|arquitect|ingenier"
+    r"|economist|psicolog|enfermer|graduad|gestor|notari|veterin|odonto|fisioter|trabajo social)"
+    r"|col\.? ?of\b|col.legi oficial|camara (oficial|de comercio)|cambra (oficial|de comer)"
+    r"|cruz roja|creu roja|cofradia|regantes|consejo valenciano de colegios"
+    r"|consell valencia de col"
+)
+
+_SUBVENCIONES_MARCAS_SQL = f"""
+CREATE OR REPLACE TEMP TABLE _conv_texto AS
+SELECT s.num_convocatoria,
+       lower(strip_accents(coalesce(any_value(c.tipo_convocatoria), '') || ' | '
+             || coalesce(any_value(s.convocatoria), '') || ' | '
+             || coalesce(any_value(c.descripcion), '') || ' | '
+             || coalesce(any_value(c.bases_reguladoras), ''))) AS texto,
+       lower(strip_accents(coalesce(any_value(c.bases_reguladoras), ''))) AS bases,
+       lower(strip_accents(coalesce(any_value(s.convocatoria), '') || ' | '
+             || coalesce(any_value(c.descripcion), ''))) AS titulo,
+       count(DISTINCT coalesce(s.beneficiario_nif, s.beneficiario_nombre)) AS n_beneficiarios
+FROM subvenciones s LEFT JOIN convocatorias c ON c.num_convocatoria = s.num_convocatoria
+GROUP BY s.num_convocatoria;
+
+ALTER TABLE subvenciones ADD COLUMN prevista_en_ley BOOLEAN;
+ALTER TABLE subvenciones ADD COLUMN beneficiario_publico BOOLEAN;
+ALTER TABLE subvenciones ADD COLUMN pago_contrato BOOLEAN;
+ALTER TABLE subvenciones ADD COLUMN financiero BOOLEAN;
+ALTER TABLE subvenciones ADD COLUMN n_beneficiarios_conv INTEGER;
+UPDATE subvenciones s SET
+    nominativa = coalesce(s.concesion_directa, FALSE) AND (
+        coalesce(s.nominativa, FALSE)
+        OR regexp_matches(t.texto, '{RE_SUBV_NOMINATIVA}')
+        OR regexp_matches(t.bases, '{RE_SUBV_PRESUPUESTO}')
+        OR regexp_matches(t.texto, 'ley\\s*\\d+/\\d{{4}}.{{0,80}}presupuest')),
+    prevista_en_ley = regexp_matches(t.texto, '{RE_SUBV_LEY}')
+        OR (NOT s.persona_fisica AND regexp_matches(
+                lower(strip_accents(coalesce(s.beneficiario_nombre, ''))),
+                '{RE_SUBV_LEY_BENEFICIARIO}')),
+    pago_contrato = NOT s.persona_fisica AND regexp_matches(t.titulo, '{RE_SUBV_CONTRATO}'),
+    n_beneficiarios_conv = t.n_beneficiarios
+FROM _conv_texto t WHERE t.num_convocatoria IS NOT DISTINCT FROM s.num_convocatoria;
+
+UPDATE subvenciones SET
+    financiero = regexp_matches(coalesce(instrumento, ''), 'PRÉSTAMO|GARANTÍA|PRESTAMO|GARANTIA'),
+    beneficiario_publico = NOT persona_fisica AND (
+        substr(coalesce(beneficiario_nif, ''), 1, 1) IN ('P', 'S')
+        OR (beneficiario_nif LIKE 'Q%' AND NOT regexp_matches(
+                lower(strip_accents(coalesce(beneficiario_nombre, ''))), '{RE_SUBV_CORPORACION}'))
+        OR regexp_matches(lower(strip_accents(coalesce(beneficiario_nombre, ''))),
+                          '{RE_SUBV_PUBLICA}'));
+"""
+
 
 def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "bdns" / "concesiones_*.jsonl")))
@@ -433,6 +692,7 @@ def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
     ejecutar_script(
         con, _SUBVENCIONES_SQL.format(files=files, detalles=detalles, masivo=PROGRAMA_MASIVO_MIN)
     )
+    ejecutar_script(con, _SUBVENCIONES_MARCAS_SQL)
 
 
 # ---------------------------------------------------------------------------
