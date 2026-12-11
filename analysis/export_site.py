@@ -25,8 +25,32 @@ def _tablas(con) -> set[str]:
     }
 
 
+# Columnas de texto libre (objetos, títulos…) que pueden nombrar a personas físicas: se les
+# quitan DNI/NIE y nombres precedidos de tratamiento («D. Nombre Apellido», «Doña …»).
+TEXTO_LIBRE = {"objeto", "titulo", "descripcion", "convocatoria", "motivos", "asunto"}
+_RE_TRATAMIENTO = (
+    r"(^|[^A-Za-zÁÉÍÓÚáéíóúÑñ])(D\.|D[ªñÑ]a\.?|Don|Doña|DON|DOÑA|Sr\.|Sra\.)"
+    r"(\s+[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚáéíóúÑñ.-]*){1,4}"
+)
+
+_RE_TRATAMIENTO_MIN = r"(^|[^a-záéíóúñ])(don|doña|dña\.?)(\s+[a-záéíóúñ]{3,}){2,4}"
+
+
+def _sin_personas(col: str) -> str:
+    """Expresión SQL: texto sin DNI/NIE ni nombres de personas con tratamiento."""
+    con_mayus = f"regexp_replace({_sin_dni(col)}, '{_RE_TRATAMIENTO}', '\\1[persona]', 'g')"
+    # también en minúsculas («don antonio linares ortiz»): dos a cuatro palabras tras el
+    # tratamiento
+    return f"regexp_replace({con_mayus}, '{_RE_TRATAMIENTO_MIN}', '\\1[persona]', 'gi')"
+
+
 def _parquet(con, sql: str, nombre: str) -> None:
     dest = OUT / nombre
+    tipos = con.execute(f"DESCRIBE SELECT * FROM ({sql})").fetchall()
+    texto = [c for c, t, *_ in tipos if c in TEXTO_LIBRE and t == "VARCHAR"]
+    if texto:
+        reemplazos = ", ".join(f"{_sin_personas(c)} AS {c}" for c in texto)
+        sql = f"SELECT * REPLACE ({reemplazos}) FROM ({sql})"
     con.execute(f"COPY ({sql}) TO '{dest}' (FORMAT parquet, COMPRESSION zstd)")
     print(f"  {nombre}: {dest.stat().st_size / 1e3:.0f} kB")
 
