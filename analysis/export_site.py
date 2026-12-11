@@ -991,6 +991,14 @@ def main() -> None:
         _parquet(con, "SELECT * FROM indicadores_def ORDER BY peso DESC", "indicadores.parquet")
 
         if "alertas_contratos" in t:
+            # Reglas opcionales de las revisiones que cumple la alerta (texto fijo, sin datos
+            # personales): no la excluyen, la matizan.
+            matiz = (
+                """(SELECT string_agg(DISTINCT m.matiz, ' · ' ORDER BY m.matiz)
+                    FROM matices_contratos m WHERE m.contrato_id = r.contrato_id)"""
+                if "matices_contratos" in t
+                else "NULL::VARCHAR"
+            )
             _parquet(
                 con,
                 """SELECT a.indicador, r.periodo, r.ambito, count(*) AS n
@@ -1017,7 +1025,8 @@ def main() -> None:
                             AS indicadores, r.link,
                           (SELECT string_agg(DISTINCT adjudicatario_nombre, '; ')
                              FROM adjudicaciones a WHERE a.contrato_id = r.contrato_id
-                               AND {_pj("a.adjudicatario_nif")}) AS adjudicatarios
+                               AND {_pj("a.adjudicatario_nif")}) AS adjudicatarios,
+                          {matiz} AS matiz
                    FROM riesgo_contratos r WHERE r.puntuacion > 0
                    ORDER BY r.puntuacion DESC, r.importe_adjudicacion_sin_iva DESC NULLS LAST""",
                 "contratos_alertas.parquet",

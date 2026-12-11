@@ -662,6 +662,51 @@ def build_calidad(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(_CALIDAD_SQL)
 
 
+# Matices: reglas opcionales de las revisiones que no excluyen la alerta pero la explican
+# (docs/analisis/revision_*.md). Una fila por contrato, indicador y regla cumplida. C4
+# (menor aislado) y V4 (vinculadas concentradas) exigen comparar objetos en Python y no se
+# calculan.
+_MATICES = [
+    ("negociado_sin_publicidad", "NSP6",
+     "Patrimonial, arrendamiento o licitación al alza: fuera de la LCSP",
+     f"""tipo_contrato = 'Patrimonial' OR regexp_matches(coalesce(objeto, ''), {_re(R.RE_INMUEBLE)})
+         OR regexp_matches(coalesce(objeto, ''), '{RE_AL_ALZA_SQL}', 'i')"""),
+    ("negociado_sin_publicidad", "NSP7",
+     "El motivo de adjudicación alega razones técnicas o exclusividad",
+     f"regexp_matches(coalesce(motivo_resultado, ''), {_re(R.RE_MOTIVO_TECNICO)})"),
+    ("negociado_sin_publicidad", "NSP8", "El objeto parece una prórroga de un contrato anterior",
+     f"regexp_matches(coalesce(objeto, ''), {_re(R.RE_PRORROGA_OBJETO)})"),
+    ("emergencia", "EM4",
+     "Hubo licitación con 3 o más ofertas: la emergencia puede estar mal codificada",
+     """procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')
+        AND coalesce(n_ofertas_max, 0) >= 3"""),
+    ("oferta_sin_baja", "O5",
+     "Suministro por precios unitarios o de consumo: el importe adjudicado es un techo",
+     f"regexp_matches(coalesce(objeto, ''), {_re(R.RE_PRECIOS_UNITARIOS)})"),
+    ("oferta_sin_baja", "O6",
+     "Sin oferta mínima registrada: no se distingue un precio fijado de la falta de competencia",
+     "oferta_minima IS NULL"),
+    ("modificacion_excesiva", "M4", "Alguna modificación dice estar prevista en el pliego",
+     f"""id IN (SELECT contrato_id FROM modificaciones
+                WHERE regexp_matches(coalesce(nota, ''), {_re(R.RE_MOD_PREVISTA)})
+                  AND NOT regexp_matches(coalesce(nota, ''), '(?i)no previst'))"""),
+    ("modificacion_excesiva", "M5", "Contrato de emergencia o de la DANA",
+     "coalesce(tramitacion_code = '3', FALSE) OR dana"),
+]  # fmt: skip
+
+
+def build_matices(con: duckdb.DuckDBPyConnection) -> None:
+    """Tabla ``matices_contratos`` (contrato_id, indicador, regla, matiz)."""
+    partes = [
+        f"""SELECT c.id AS contrato_id, '{ind}' AS indicador, '{regla}' AS regla,
+                   {R.sql(texto)} AS matiz
+            FROM _cx c JOIN alertas_contratos a ON a.contrato_id = c.id AND a.indicador = '{ind}'
+            WHERE {cond}"""
+        for ind, regla, texto, cond in _MATICES
+    ]
+    con.execute("CREATE OR REPLACE TABLE matices_contratos AS " + " UNION ALL ".join(partes))
+
+
 def _contexto(con: duckdb.DuckDBPyConnection) -> None:
     """``_contexto``: marcas externas por contrato. REGCON (enlazado por la URL de PLACSP):
     contrato de la DANA o basado en un acuerdo marco; municipio afectado por la DANA."""
@@ -840,6 +885,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     con.unregister("_conc")
 
     build_calidad(con)
+    build_matices(con)
 
     # Puntuación por contrato: suma de pesos de sus indicadores (distintos).
     con.execute(

@@ -141,3 +141,25 @@ RE_MOTIVO_UNICA = (
     r"(?i)[uú]nic[ao] (?:oferta |licitador |empresa )?(?:admitid|clasificad|v[aá]lid|present)|"
     r"(?:resto|dem[aá]s) (?:de )?(?:ofertas|licitadores) (?:han sido )?exclu"
 )
+
+# ---------------------------------------------------------------------------
+# Reglas opcionales (no excluyen: se muestran como matiz de la alerta)
+# ---------------------------------------------------------------------------
+# NSP7: el motivo de adjudicación alega razones técnicas o exclusividad.
+RE_MOTIVO_TECNICO = (
+    r"(?i)propiedad tecnol|especificidad t[eé]cnica|raz[oó]n(?:es)? t[eé]cnicas|"
+    r"compatib|servicio t[eé]cnico oficial|exclusiv"
+)
+# O5: suministros por precios unitarios, energía, combustible, reactivos...
+RE_PRECIOS_UNITARIOS = (
+    r"(?i)precios? unitari|preus unitaris|a demanda|seg[uú]n necesidades|por consumo|sucesiv|"
+    r"energ[ií]a el[eé]ctrica|combustible|carburante|gas natural|propano|acuerdo marco|"
+    r"acord marc|suministro de (?:material|productos|reactivos|medicamentos|vacunas|"
+    r"alimentos|vestuario|repuestos|consumibles)|reactivos|medicamentos|vacunas"
+)
+# M4: la nota de la modificación dice que estaba prevista en el pliego (art. 204).
+RE_MOD_PREVISTA = (
+    r"(?i)modificaci[oó]n(?:es)? previstas?|previst[ao] en (?:el|los) (?:PCAP|pliego|contrato)|"
+    r"seg[uú]n (?:el )?PCA|(?:contemplad|estipulad)[ao]s? en (?:el|los) (?:pliegos?|PCAP)|"
+    r"art(?:[ií]culo|\.)? ?204"
+)

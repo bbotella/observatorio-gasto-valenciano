@@ -539,3 +539,24 @@ def test_calidad_datos_errores_de_magnitud_y_fechas():
     tipos = {r for r in c.execute("SELECT contrato_id, tipo FROM calidad_datos").fetchall()}
     assert {t[0] for t in tipos} == {"menor_x10", "x10", "fechas"}
     assert ("fechas", "Fin de ofertas antes del anuncio") in tipos
+
+
+def test_matices_reglas_opcionales():
+    c = duckdb.connect()
+    c.execute(
+        """CREATE TEMP TABLE _cx AS SELECT * FROM (VALUES
+           ('em', 'Servicio', NULL, 'Abierto', 4, NULL, '3', FALSE, 'Servicios'),
+           ('nsp', 'Prórroga del contrato de limpieza', 'exclusividad técnica',
+            'Negociado sin publicidad', 1, 10.0, '1', FALSE, 'Servicios'))
+           AS t(id, objeto, motivo_resultado, procedimiento, n_ofertas_max, oferta_minima,
+                tramitacion_code, dana, tipo_contrato)"""
+    )
+    c.execute(
+        """CREATE TABLE alertas_contratos AS SELECT * FROM (VALUES
+           ('em', 'emergencia'), ('nsp', 'negociado_sin_publicidad'))
+           AS t(contrato_id, indicador)"""
+    )
+    c.execute("CREATE TABLE modificaciones (contrato_id VARCHAR, nota VARCHAR)")
+    ic.build_matices(c)
+    reglas = set(c.execute("SELECT contrato_id, regla FROM matices_contratos").fetchall())
+    assert reglas == {("em", "EM4"), ("nsp", "NSP7"), ("nsp", "NSP8")}

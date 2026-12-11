@@ -59,7 +59,9 @@ Cada indicador de contratos y subvenciones se ha revisado sobre una **muestra es
 `docs/analisis/revision_*.md` del repositorio). De cada revisión se aplican solo las **reglas básicas**:
 las que quitan artefactos de datos y casos legítimos sin perder ninguna señal plausible de la muestra.
 Las reglas opcionales no excluyen alertas; algunas se han convertido en **subindicadores** con su propio
-peso.
+peso y otras aparecen como **matiz** («A tener en cuenta») junto a la alerta: modificación prevista en el pliego,
+emergencia, precios unitarios, falta de datos de ofertas, exclusividad técnica alegada, prórroga o licitación con
+varias ofertas tramitada como emergencia.
 
 | Indicador | Qué se depura | Por qué |
 |---|---|---|

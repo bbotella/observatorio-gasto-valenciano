@@ -342,3 +342,7 @@ Nuevos indicadores sugeridos:
 | `emergencia_dana_tardia` (nuevo, 0,8) | — | 108 | — | 102 M€ |
 
 Las cifras cuadran con las de la revisión: oferta única con y sin SDA suma 20.853 frente a 21.814 previstas (la diferencia es la prórroga con tilde y los CPV secundarios), negociado 2.640 frente a 2.717, emergencia 1.356 frente a 1.360 y emergencia impropia 248 frente a 248. La DANA tardía sube de 77 a 108 porque más contratos tienen ahora municipio (ver el ámbito corregido en `revision_menores.md`).
+
+### Matices (diciembre de 2026)
+
+NSP6–NSP8 y EM4 no excluyen alertas, pero el portal las muestra como matiz («A tener en cuenta») en el listado de contratos con alertas (tabla `matices_contratos`): NSP6 patrimonial, arrendamiento o al alza (306), NSP7 motivo técnico o exclusividad (18), NSP8 objeto que parece una prórroga (28) y EM4 emergencia con licitación de 3 o más ofertas (32).

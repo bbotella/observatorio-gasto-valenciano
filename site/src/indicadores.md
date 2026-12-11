@@ -153,16 +153,17 @@ const busquedaC = view(Inputs.search(cs, {format: (n) => `${n.toLocaleString("es
 
 ```js
 display(Inputs.table(busquedaC, {
-  columns: ["fecha", "organo_nombre", "objeto", "adjudicatarios", "importe", "indicadores", "link"],
-  header: {fecha: "Fecha", organo_nombre: "Órgano", objeto: "Objeto", adjudicatarios: "Adjudicatario(s)", importe: "Importe", procedimiento: "Procedimiento", indicadores: "Indicadores", puntuacion: "Puntuación", link: "Ficha"},
+  columns: ["fecha", "organo_nombre", "objeto", "adjudicatarios", "importe", "indicadores", "matiz", "link"],
+  header: {fecha: "Fecha", organo_nombre: "Órgano", objeto: "Objeto", adjudicatarios: "Adjudicatario(s)", importe: "Importe", procedimiento: "Procedimiento", indicadores: "Indicadores", matiz: "A tener en cuenta", puntuacion: "Puntuación", link: "Ficha"},
   format: {
     importe: meur,
     fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"),
     indicadores: (d) => d?.split(", ").map(etiqueta).join(" · "),
+    matiz: (d) => d ?? "",
     puntuacion: (d) => d.toFixed(1),
     link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"
   },
-  rows: 20, width: {fecha: 85, organo_nombre: 210, objeto: 300, adjudicatarios: 180, importe: 75, indicadores: 210, link: 75}
+  rows: 20, width: {fecha: 85, organo_nombre: 210, objeto: 300, adjudicatarios: 180, importe: 75, indicadores: 210, matiz: 220, link: 75}
 }));
 ```
 

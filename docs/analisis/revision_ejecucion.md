@@ -391,6 +391,8 @@ El ContractID solo identifica el lote en una parte de los casos: de 12.615 contr
 
 **Pendiente:** las prórrogas que PLACSP registra sin duración ni importe no se pueden medir; la prórroga tácita o no prevista en el pliego (art. 29.2) exigiría leer el pliego.
 
-### Festivos (diciembre de 2026)
+### Festivos y matices (diciembre de 2026)
 
 **Días hábiles del sumario.** El cómputo usa ahora `config/festivos_cv.yaml` (generada por `analysis/indicadores/festivos.py`): festivos nacionales fijos, Viernes Santo y Lunes de Pascua (Pascua calculada) y los autonómicos 19/3, 24/6 y 9/10, de 2018 a 2027. No se han podido contrastar uno a uno con los calendarios oficiales: el 19/3 y el 24/6 no fueron festivos todos los años y no están los traslados de festivos en domingo ni los locales. Efecto: `plazo_corto` pasa de 2.518 a **2.557** alertas y `plazo_corto_un_dia` de 848 a **1.155**. Unas 160 de las de un día corto tienen en su plazo un 19/3 o un 24/6 laborable: si ese año no fue festivo, la alerta sobra. Contrastar la tabla con los decretos del Consell es el siguiente paso.
+
+**Matices.** Las reglas opcionales siguen sin excluir alertas. La tabla `matices_contratos` (`analysis/indicadores/contratos.py`, `_MATICES`) guarda las que cumple cada alerta y el portal las muestra en la columna «A tener en cuenta» del listado de contratos con alertas: M4 (alguna modificación dice estar prevista en el pliego: 11), M5 (emergencia o DANA: 31), O5 (precios unitarios: 211) y O6 (sin oferta mínima registrada: 2.205).

@@ -322,3 +322,7 @@ Son para revisión humana: se nombran empresas, nunca personas físicas.
 | `fraccionamiento_vinculadas` | 911 filas | **727** | | |
 
 El fraccionamiento queda por encima de las 55.463 alertas previstas porque F1 no crea un «órgano» por cada DIR3 o nombre, sino que reúne los contratos antiguos con los recientes del mismo órgano: sus ventanas de 12 meses se llenan más. El SQL de la revisión, ejecutado sobre el almacén corregido, da exactamente las mismas 59.760 alertas. El concentrado (16.716 frente a 15.872) sube por la misma razón.
+
+### Matices (diciembre de 2026)
+
+C4 (menor aislado) y V4 (vinculadas concentradas) no se muestran como matiz en el portal: exigen comparar objetos con la función `concentrado` y el listado de alertas no tiene hoy esa información por contrato. Quedan pendientes.
