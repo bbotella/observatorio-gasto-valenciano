@@ -182,7 +182,7 @@ Las dos medidas responden a preguntas distintas: la precisión dice si la alerta
 de la Sindicatura incluye cualquier defecto del expediente, en una muestra elegida por riesgo e importe. Las pruebas
 por tipo de incidencia, más específicas, no cambian. Por esa evidencia externa, la oferta sin baja conserva su peso de 0,2 en lugar del 0 que
 proponía la reevaluación (en su muestra, tres de cada cuatro casos eran indeterminados por falta de datos de las
-ofertas): con ello el AUC vuelve a 0,542, prácticamente el de partida.
+ofertas): con ello el AUC queda en 0,540, prácticamente el de partida (0,544).
 
 ### Calidad de los datos
 

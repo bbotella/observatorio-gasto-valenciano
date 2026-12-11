@@ -403,7 +403,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "Artículo 132",
         # 0,2 y no 0: en la muestra interna el 74 % fue indeterminado, pero en los contratos
         # fiscalizados por la Sindicatura el 82 % (14 de 17) tienen incidencia, y con 0 el
-        # AUC de la puntuación baja de 0,542 a 0,533 (docs/analisis/reevaluacion_contratos.md).
+        # AUC de la puntuación baja de 0,540 a 0,533 (docs/analisis/reevaluacion_contratos.md).
         0.2,
         # Con competencia real lo esperable es alguna rebaja. Que la oferta ganadora iguale
         # el presupuesto habiendo varias es una señal clásica de colusión (OCDE, 2009),
