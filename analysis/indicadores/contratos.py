@@ -322,11 +322,15 @@ _FRAC_FILAS_SQL = """
 """
 
 # Cada indicador: (código, descripción, norma, artículo, peso, SQL que devuelve
-# contrato_id, valor, umbral). Los pesos reflejan la fuerza de la señal en la literatura y
-# en las revisiones manuales de muestras (docs/analisis/revision_*.md). Cada SQL aplica las
-# reglas de depuración «básicas» de su revisión (las que no quitan ninguna señal plausible
-# de la muestra); las «opcionales» no se aplican, pero algunas se convierten en
-# subindicadores con su propio peso.
+# contrato_id, valor, umbral). Cada SQL aplica las reglas de depuración «básicas» de su
+# revisión (las que no quitan ninguna señal plausible de la muestra); las «opcionales» no se
+# aplican, pero algunas se convierten en subindicadores o matices.
+#
+# Pesos (docs/analisis/reevaluacion_contratos.md, «Pesos propuestos»): log-odds de la
+# precisión medida en la reevaluación, ponderada por gravedad y encogida hacia 0,5, escalada
+# para que un 10 % valga 0 y un 90 % valga 1, con 0,10 más si el indicador coincide con las
+# incidencias de la Sindicatura. Los subindicadores llevan el incremento sobre su padre (una
+# emergencia impropia suma 0,2 + 0,4). Con peso 0, la alerta se muestra como informativa.
 INDICADORES: list[tuple[str, str, str, str, float, str]] = [
     (
         "oferta_unica",
@@ -351,7 +355,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "licitaciones al alza y emergencias)",
         LCSP,
         "Artículo 100",
-        0.8,
+        0.3,
         # Las ofertas que superan el presupuesto deben rechazarse (RGLCAP art. 84). Reglas
         # de la revisión manual de 100 casos (docs/analisis/revision_sobre_presupuesto.md):
         # ~95 % eran artefactos de datos o licitaciones al alza.
@@ -397,7 +401,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "fijado, acuerdo marco, ofertas más bajas registradas ni mejoras como criterio)",
         LCSP,
         "Artículo 132",
-        0.2,
+        0.0,
         # Con competencia real lo esperable es alguna rebaja. Que la oferta ganadora iguale
         # el presupuesto habiendo varias es una señal clásica de colusión (OCDE, 2009),
         # aunque también ocurre con precios fijados por la Administración. Sin datos de las
@@ -411,7 +415,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "acompañamiento)",
         LCSP,
         "Artículo 132",
-        0.6,
+        0.7,
         f"""SELECT id, mx, 1 FROM ({_OSB_SQL})
             WHERE cerca1(mn, iva) AND mx > 1.001 AND NOT unica_en_presupuesto
               -- O9: emergencia (el presupuesto se fija con la oferta elegida)
@@ -422,7 +426,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "Única oferta admitida, por el importe del presupuesto",
         LCSP,
         "Artículo 132",
-        0.6,
+        0.7,
         # O8: precios unitarios (el importe es un techo de consumo)
         f"""SELECT id, n_ofertas_max, 1 FROM ({_OSB_SQL})
             WHERE unica_en_presupuesto AND NOT unitarios""",
@@ -434,7 +438,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "una licitación desierta)",
         LCSP,
         "Artículo 168",
-        0.7,
+        0.25,
         f"""WITH n AS (
               SELECT id, organo_id, fecha_ref, objeto, texto FROM _cx
               WHERE procedimiento = 'Negociado sin publicidad'
@@ -489,7 +493,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "COVID-19 ni los menores que no mencionan ninguna emergencia)",
         LCSP,
         "Artículo 120",
-        0.5,
+        0.2,
         f"""SELECT id, NULL, NULL FROM _cx
             WHERE tramitacion_code = '3'
               -- EM1: DANA en los 180 días siguientes al 29-10-2024 (salvo uso impropio)
@@ -518,7 +522,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "licita, reversiones, concesiones caducadas, transporte de viajeros, campañas)",
         LCSP,
         "Artículo 120",
-        1.0,
+        0.4,
         f"SELECT id, NULL, NULL FROM _cx WHERE tramitacion_code = '3' AND {_EMERG_IMPROPIA}",
     ),
     (
@@ -526,7 +530,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         f"Emergencia de la DANA adjudicada más de {DIAS_DANA} días después del 29-10-2024",
         LCSP,
         "Artículo 120",
-        0.8,
+        0.35,
         f"""SELECT id, fecha_ref - DATE '{INICIO_DANA}', {DIAS_DANA} FROM _cx
             WHERE tramitacion_code = '3'
               -- EM6: el objeto, el motivo o REGCON nombran la DANA (no basta el municipio)
@@ -553,7 +557,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "del día de publicación)",
         LCSP,
         "Artículo 156 y 159",
-        0.4,
+        0.5,
         f"SELECT id, plazo, minimo FROM ({_PLAZO_SQL}) WHERE plazo = minimo - 1",
     ),
     (
@@ -562,7 +566,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "emergencias; umbral del TRLCSP y de la DA 54.ª cuando corresponde)",
         LCSP,
         "Artículo 118",
-        0.3,
+        0.55,
         # Un importe a 1 € del umbral es legal: peso bajo (revision_menores.md, C4).
         f"""SELECT id, importe_ref, umbral_menor FROM _cx
             WHERE feed = 'menores' AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
@@ -575,7 +579,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "magnitud ni IVA incluido por error; umbral del TRLCSP y de la DA 54.ª)",
         LCSP,
         "Artículo 118",
-        0.6,
+        0.65,
         f"""SELECT id, importe_ref, umbral_menor FROM _cx
             WHERE feed = 'menores' AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
               AND importe_ref > umbral_menor + 0.005
@@ -603,7 +607,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "Contrato menor por importe exactamente igual al umbral legal (infracción formal)",
         LCSP,
         "Artículo 118",
-        0.1,
+        0.05,
         """SELECT id, importe_ref, umbral_menor FROM _cx
             WHERE feed = 'menores' AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
               AND abs(importe_ref - umbral_menor) <= 0.005 AND NOT emergencia_menor""",
@@ -614,7 +618,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "umbral (sin emergencias ni republicaciones; umbral del TRLCSP y de la DA 54.ª)",
         LCSP,
         "Artículo 99",
-        0.5,
+        0.6,
         # Patrón débil por sí solo: un tercio son objetos distintos y un 20 % necesidades
         # recurrentes (revision_menores.md). La señal fuerte es fraccionamiento_concentrado.
         f"""SELECT id, max(acumulado), max(umbral) FROM (
@@ -634,7 +638,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         f"{MOD_LIMITE} % del importe adjudicado del contrato o del lote",
         LCSP,
         "Artículo 205",
-        0.8,
+        0.2,
         _MOD_SQL,
     ),
     (
@@ -656,7 +660,7 @@ FRACCIONAMIENTO_CONCENTRADO = (
     "días, dos o más al 80 % del umbral en 12 meses, u objetos parecidos que lo alcanzan",
     LCSP,
     "Artículo 99",
-    0.5,
+    0.0,
 )
 
 
@@ -789,7 +793,13 @@ _MATICES = [
 ]  # fmt: skip
 
 
-MATIZ_INFORMATIVO = "Indicador informativo: no suma a la puntuación"
+MATIZ_INFORMATIVO = "indicador informativo, no suma a la puntuación"
+# Nombre corto de los indicadores que pueden quedar con peso 0 (para el matiz).
+ETIQUETAS = {
+    "empresa_reciente": "Empresa de menos de un año",
+    "oferta_sin_baja": "Varias ofertas, sin rebaja",
+    "fraccionamiento_concentrado": "Fraccionamiento concentrado",
+}
 
 
 def build_matices(con: duckdb.DuckDBPyConnection) -> None:
@@ -802,9 +812,11 @@ def build_matices(con: duckdb.DuckDBPyConnection) -> None:
         for ind, regla, texto, cond in _MATICES
     ]
     # Indicadores con peso 0: la alerta se muestra, pero no suma a la puntuación.
+    etiqueta = " ".join(f"WHEN '{k}' THEN {R.sql(v)}" for k, v in ETIQUETAS.items())
     partes.append(
         f"""SELECT a.contrato_id, a.indicador, 'INF',
-                   {R.sql(MATIZ_INFORMATIVO)} || ' (' || a.indicador || ')'
+                   CASE a.indicador {etiqueta} ELSE a.indicador END
+                     || ': ' || {R.sql(MATIZ_INFORMATIVO)}
             FROM alertas_contratos a JOIN indicadores_def d USING (indicador)
             WHERE d.peso = 0"""
     )
@@ -923,7 +935,6 @@ def _insertar(con, cod, desc, norma, art, peso, sql) -> None:
 
 
 def build(con: duckdb.DuckDBPyConnection) -> None:
-    estudio = P["estudio"]["inicio"]
     con.execute(
         """CREATE OR REPLACE TABLE indicadores_def (
              indicador VARCHAR PRIMARY KEY, descripcion VARCHAR, norma VARCHAR,
@@ -954,7 +965,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 "compraventas, concesiones ni préstamos)",
                 LCSP,
                 "Artículo 65",
-                0.3,
+                0.0,
                 empresas.sql_contratos(),
             )
         )
@@ -966,7 +977,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 "órgano en su primer año".replace(",", "."),
                 LCSP,
                 "Artículo 65",
-                0.5,
+                0.6,
                 empresas.sql_contratos(sin_concurrencia=MATERIALIDAD),
             )
         )
@@ -988,9 +999,43 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     )
     con.unregister("_conc")
 
+    # Fraccionamiento entre empresas vinculadas (``analysis.redes``): si la tabla ya existe,
+    # sus alertas de PLACSP entran en la puntuación; redes las actualiza al recalcularla.
+    if _existe(con, "fraccionamiento_vinculadas"):
+        _insertar(con, *FRACCIONAMIENTO_VINCULADAS, _VINCULADAS_SQL)
+
     build_calidad(con)
     build_matices(con)
+    build_puntuacion(con)
 
+
+# Fraccionamiento entre empresas del mismo grupo (tabla de ``analysis.redes``): reevaluación,
+# 58 % de precisión (peso 0,55).
+FRACCIONAMIENTO_VINCULADAS = (
+    "fraccionamiento_vinculadas",
+    "Menores del mismo órgano y tipo a empresas del mismo grupo (cargos de control comunes en "
+    "el BORME) que juntas superan el umbral en 12 meses aunque ninguna por separado lo haga",
+    LCSP,
+    "Artículo 99",
+    0.55,
+)
+_VINCULADAS_SQL = """SELECT contrato_id, acumulado_grupo, umbral FROM fraccionamiento_vinculadas
+                     WHERE fuente = 'placsp'"""
+
+
+def actualizar_vinculadas(con: duckdb.DuckDBPyConnection) -> None:
+    """Recalcula las alertas de ``fraccionamiento_vinculadas`` y la puntuación (tras
+    ``analysis.redes``)."""
+    con.execute(
+        "DELETE FROM alertas_contratos WHERE indicador = ?", [FRACCIONAMIENTO_VINCULADAS[0]]
+    )
+    _insertar(con, *FRACCIONAMIENTO_VINCULADAS, _VINCULADAS_SQL)
+    build_puntuacion(con)
+
+
+def build_puntuacion(con: duckdb.DuckDBPyConnection) -> None:
+    """``riesgo_contratos`` (suma de pesos por contrato) y ``alertas_organos``."""
+    estudio = P["estudio"]["inicio"]
     # Puntuación por contrato: suma de pesos de sus indicadores (distintos).
     con.execute(
         f"""CREATE OR REPLACE TABLE riesgo_contratos AS

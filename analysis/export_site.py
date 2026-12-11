@@ -1039,7 +1039,8 @@ def main() -> None:
                              FROM adjudicaciones a WHERE a.contrato_id = r.contrato_id
                                AND {_pj("a.adjudicatario_nif")}) AS adjudicatarios,
                           {matiz} AS matiz
-                   FROM riesgo_contratos r WHERE r.puntuacion > 0
+                   -- también las que solo tienen alertas informativas (peso 0)
+                   FROM riesgo_contratos r WHERE len(r.indicadores) > 0
                    ORDER BY r.puntuacion DESC, r.importe_adjudicacion_sin_iva DESC NULLS LAST""",
                 "contratos_alertas.parquet",
             )

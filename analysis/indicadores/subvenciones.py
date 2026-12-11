@@ -58,6 +58,11 @@ _NO_CONVOCATORIA = f"""NOT (coalesce(tipo_convocatoria, '') ILIKE '%canónica%'
          AND coalesce(n_beneficiarios_conv, 0) >= {CANONICA_MIN})"""
 _NO_INTERMEDIARIO = "NOT coalesce(intermediario, FALSE)"
 
+# Pesos (docs/analisis/reevaluacion_subvenciones.md, «Pesos propuestos»): log-odds de la
+# precisión medida en la reevaluación (prior Beta(1,1)), escalado para que un 5 % valga 0 y un
+# 75 % valga 1, con suelo 0,1. Los indicadores anidados en la directa (publicación tardía,
+# contratista de otro organismo) llevan solo el incremento. El contratista usa la cota
+# prudente (0,8: límite inferior del intervalo de su precisión).
 INDICADORES: list[tuple[str, str, str, str, float, str]] = [
     (
         "directa_no_nominativa",
@@ -77,7 +82,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "en un mismo año natural",
         RLGS,
         "Artículo 67",
-        0.6,
+        0.4,
         # Por año natural: en el periodo de estudio (41 meses) una nominativa anual repetida
         # tres años bastaba para saltar. El órgano es nivel3 o, si falta (universidades y
         # Cámara de Comercio, nivel «OTROS»), nivel2.
@@ -100,7 +105,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         f"{PUBLICACION_TARDIA_DIAS} días después de concederse",
         LGS,
         "Artículo 20",
-        0.2,
+        0.1,
         # En concurrencia la resolución se publica en el diario oficial; las nominativas,
         # las previstas en ley, las líneas y las cargas en bloque son regularizaciones.
         f"""SELECT id, fecha_alta - fecha_concesion, {PUBLICACION_TARDIA_DIAS} FROM (
@@ -434,7 +439,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 "o, en la Generalitat, el mismo organismo o área de gobierno".replace(",", "."),
                 LGS,
                 "Artículo 22",
-                0.4,
+                0.8,
                 sql_contratista(con_regcon),
             ),
             (
@@ -445,7 +450,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 "Generalitat".replace(",", "."),
                 LGS,
                 "Artículo 22",
-                0.2,
+                0.1,
                 sql_otro_organismo(con_regcon),
             ),
         ]
@@ -463,7 +468,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 "a la creación de empresas o al empleo)",
                 LGS,
                 "Artículo 13",
-                0.3,
+                0.1,
                 empresas.sql_subvenciones(tiene_contratos),
             )
         )

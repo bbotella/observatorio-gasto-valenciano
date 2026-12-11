@@ -147,7 +147,9 @@ display(Inputs.table(busquedaOrg, {
 
 ## Contratos con alertas
 
-Ordenados por puntuación (suma de pesos de sus indicadores) e importe.
+Ordenados por puntuación (suma de pesos de sus indicadores) e importe. Los indicadores con peso 0 (empresa de menos de un año,
+varias ofertas sin rebaja, fraccionamiento concentrado) se muestran como **informativos**: la reevaluación no encontró en ellos más
+señal que en el indicador del que dependen, así que no suman a la puntuación ([metodología](./metodologia#pesos-de-los-indicadores)).
 
 ```js
 const busquedaC = view(Inputs.search(cs, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar por objeto, órgano o adjudicatario…"}));
@@ -162,7 +164,7 @@ display(Inputs.table(busquedaC, {
     fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"),
     indicadores: (d) => d?.split(", ").map(etiqueta).join(" · "),
     matiz: (d) => d ?? "",
-    puntuacion: (d) => d.toFixed(1),
+    puntuacion: (d) => d.toLocaleString("es-ES", {minimumFractionDigits: 2, maximumFractionDigits: 2}),
     link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"
   },
   rows: 20, width: {fecha: 85, organo_nombre: 210, objeto: 300, adjudicatarios: 180, importe: 75, indicadores: 210, matiz: 220, link: 75}

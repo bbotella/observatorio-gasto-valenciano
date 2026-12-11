@@ -221,6 +221,9 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     )
     for t in ("_gr", "_adjh"):
         con.unregister(t)
+    # Las alertas de PLACSP entran en la puntuación de los contratos (peso 0,55).
+    if _tabla(con, "alertas_contratos") and _tabla(con, "indicadores_def"):
+        ic.actualizar_vinculadas(con)
 
 
 def main() -> None:

@@ -12,7 +12,8 @@ Transparency Institute). Sirven para **priorizar qué revisar**, no para afirmar
 irregularidad: muchas alertas tienen una explicación legítima que solo se conoce leyendo el expediente.
 
 - Cada alerta enlaza al registro oficial (PLACSP o BDNS) y cita la norma en que se basa.
-- Las puntuaciones suman pesos fijos por indicador; no son probabilidades.
+- Las puntuaciones suman pesos fijos por indicador, calibrados con la precisión medida en revisiones
+  manuales de muestras ([Pesos de los indicadores](#pesos-de-los-indicadores)); no son probabilidades.
 - Las tasas por órgano solo se muestran con al menos 10 contratos.
 - Los cruces con el Registro Mercantil (BORME) son **por denominación**, porque el BORME no publica
   el NIF: son coincidencias a revisar y se descartan los nombres que corresponden a más de una empresa.
@@ -45,7 +46,7 @@ display(Inputs.table(defs, {
   header: {descripcion: "Indicador", norma: "Norma", articulo: "Artículo", peso: "Peso"},
   format: {
     norma: (d) => htl.html`<a href="https://www.boe.es/buscar/act.php?id=${d}" target=_blank rel=noopener>${NORMAS[d] ?? d}</a>`,
-    peso: (d) => d.toFixed(1)
+    peso: (d) => d.toLocaleString("es-ES", {minimumFractionDigits: 2, maximumFractionDigits: 2})
   },
   width: {descripcion: 480, norma: 300, articulo: 100, peso: 60},
   rows: 30, select: false
@@ -65,15 +66,15 @@ varias ofertas tramitada como emergencia.
 
 | Indicador | Qué se depura | Por qué |
 |---|---|---|
-| Una sola oferta | Contratos basados en acuerdos marco, licitaciones al alza (bares, cánones, patrimoniales), prórrogas publicadas como licitación nueva y medicamentos por principio activo. La oferta única en un sistema dinámico de adquisición va aparte, con peso 0,5. | En un contrato basado o en una prórroga solo puede ofertar una empresa. |
+| Una sola oferta | Contratos basados en acuerdos marco, licitaciones al alza (bares, cánones, patrimoniales), prórrogas publicadas como licitación nueva y medicamentos por principio activo. La oferta única en un sistema dinámico de adquisición va aparte. | En un contrato basado o en una prórroga solo puede ofertar una empresa. |
 | Negociado sin publicidad | Emergencias (ya tienen su indicador), basados en acuerdos marco, exclusividad artística o técnica, licencias y medicamentos, y negociados tras una licitación desierta del mismo órgano (art. 168.a). | El 92 % de las alertas eran excepciones legales. |
-| Emergencia | Las de la DANA en sus primeros 6 meses, las de la COVID-19 y los contratos menores que no mencionan ninguna emergencia. Se añaden **emergencia impropia** (servicios ordinarios por emergencia mientras se licita, concesiones caducadas, transporte, campañas; peso 1,0) y **DANA tardía** (más de 180 días después; peso 0,8). | La tramitación de emergencia casi siempre es real; la señal está en el uso impropio. |
-| Plazo corto | Se mide desde el **primer anuncio de licitación** de todas las versiones, con los mínimos de la LCSP por tipo (26 días en obras y concesiones, 30 en armonizados, 5 o 10 días hábiles en el sumario —sin sábados, domingos ni festivos de la Comunitat Valenciana—, la mitad si es urgente o con fondos PRTR). Se excluyen basados, préstamos, inmuebles y patrimoniales. Faltar un solo día pesa 0,4. | La fecha de la última versión ocultaba y fabricaba alertas, y el mínimo de 10 días era demasiado estricto para suministros y demasiado laxo para obras. |
+| Emergencia | Las de la DANA en sus primeros 6 meses, las de la COVID-19 y los contratos menores que no mencionan ninguna emergencia. Se añaden **emergencia impropia** (servicios ordinarios por emergencia mientras se licita, concesiones caducadas, transporte, campañas; sin las averías ni la COVID) y **DANA tardía** (más de 180 días después, cuando el texto o el REGCON nombran la DANA: no basta con que el municipio esté afectado, ni cuenta otra DANA posterior). | La tramitación de emergencia casi siempre es real; la señal está en el uso impropio. |
+| Plazo corto | Se mide desde el **primer anuncio de licitación** de todas las versiones, con los mínimos de la LCSP por tipo (26 días en obras y concesiones, 30 en armonizados, 5 o 10 días hábiles en el sumario —sin sábados, domingos ni festivos de la Comunitat Valenciana—, la mitad si es urgente o con fondos PRTR). Se excluyen basados, préstamos, inmuebles, patrimoniales y Correos, Aena y los puertos por debajo de los umbrales de los sectores especiales. Se usa el fin de ofertas más tardío de todas las versiones y, si la marca de armonizado no casa con el valor estimado, el mínimo no armonizado. Faltar un solo día es un indicador aparte. | La fecha de la última versión ocultaba y fabricaba alertas, y el mínimo de 10 días era demasiado estricto para suministros y demasiado laxo para obras. |
 | Menores (cerca, supera, fraccionamiento) | Umbral del TRLCSP antes del 9-3-2018 y de **50.000 € para universidades, centros de investigación y del Sistema Nacional de Salud** desde el 9-2-2019 (DA 54.ª LCSP), sin emergencias, errores de magnitud (×10 el umbral) ni IVA incluido por error. El fraccionamiento tiene una fila por contrato, sin republicaciones, y un subindicador **concentrado** (el umbral se alcanza en 30 días, con dos contratos al 80 % del umbral o con objetos parecidos). | Una cuarta parte del fraccionamiento y la mitad de los «supera» eran DA 54.ª; un tercio, objetos distintos al mismo proveedor. |
-| Modificaciones | Se excluyen las prórrogas y las revisiones de precios, se quitan los registros repetidos y el porcentaje se calcula sobre el importe adjudicado; en los contratos con varios lotes, sobre el **lote** más modificado (cada registro se asigna a su lote por el número de contrato o encadenando importes). Las prórrogas tienen indicador propio: **prórroga excesiva** (peso 0,4), servicios y suministros que con las prórrogas superan los 5 años y 9 meses del art. 29.4, según al menos dos de tres estimaciones de la duración (las duraciones de PLACSP traen muchos errores de unidad). | Tres de cada cuatro alertas eran prórrogas (art. 29), no modificados (art. 205). |
-| Empresa reciente | NIF que ya contrataba antes, de otra época por su numeración o que no casa con la forma jurídica; compraventas y concesiones. Peso 0,3; las adjudicaciones sin concurrencia de 15.000 € o más tienen indicador propio (0,5). | El 70 % eran menores de pocos cientos de euros. |
-| Oferta sin baja | Precio fijado, basados, ofertas más bajas registradas y adjudicación por mejoras. Peso 0,2; los patrones «demás ofertas por encima» y «única oferta admitida» tienen indicador propio (0,6). | El precio lo fijaba la Administración en la mayoría de los casos. |
-| Subvenciones | Personas físicas, entes públicos (ayuntamientos, universidades), nominativas (también las que lo dicen en las bases o tienen la ley de presupuestos como bases), previstas en una ley, préstamos y garantías, líneas regladas (50 o más beneficiarios) y pagos de contratos registrados como subvención. La recurrencia se cuenta por año natural. El cruce con los contratos exige el mismo organismo de la Generalitat (el cruce entre organismos distintos, con importes de 500.000 € o más, pesa 0,2). | Casi ninguna alerta era por sí sola un indicio: dos tercios eran personas físicas o entes públicos. |
+| Modificaciones | Se excluyen las prórrogas y las revisiones de precios, se quitan los registros repetidos y el porcentaje se calcula sobre el importe adjudicado; en los contratos con varios lotes, sobre el **lote** más modificado (cada registro se asigna a su lote por el número de contrato o encadenando importes). Las prórrogas tienen indicador propio: **prórroga excesiva**, servicios y suministros que con las prórrogas superan los 5 años y 9 meses del art. 29.4, según al menos dos de tres estimaciones de la duración (las duraciones de PLACSP traen muchos errores de unidad; las prórrogas se cuentan por lote, y no se evalúan los servicios ligados a una obra). | Tres de cada cuatro alertas eran prórrogas (art. 29), no modificados (art. 205). |
+| Empresa reciente | NIF que ya contrataba antes, de otra época por su numeración o que no casa con la forma jurídica; compraventas y concesiones. Es informativo (peso 0); las adjudicaciones sin concurrencia de 15.000 € o más tienen indicador propio. | El 70 % eran menores de pocos cientos de euros. |
+| Oferta sin baja | Precio fijado, basados, ofertas más bajas registradas, adjudicación por mejoras y ofertas en otras unidades (porcentajes, céntimos). Es informativo (peso 0); los patrones «demás ofertas por encima» (sin emergencias) y «única oferta admitida» (sin precios unitarios) tienen indicador propio. | El precio lo fijaba la Administración en la mayoría de los casos. |
+| Subvenciones | Personas físicas, entes públicos (ayuntamientos, universidades), nominativas (también las que lo dicen en las bases o tienen la ley de presupuestos como bases), previstas en una ley, préstamos y garantías, líneas regladas (50 o más beneficiarios) y pagos de contratos registrados como subvención. La recurrencia se cuenta por año natural. El cruce con los contratos exige el mismo organismo de la Generalitat y contratos en los 3 años anteriores o posteriores a la concesión (el cruce entre organismos distintos exige 500.000 € o más en la subvención y en contratos que no sean basados en acuerdos marco, concesiones ni vehículos). Desde diciembre de 2026, también se excluyen los beneficiarios que son órganos de contratación en PLACSP (sector público con forma privada), las nominativas abreviadas, las directas «canónicas» con 10 o más beneficiarios (convocatorias públicas), los intermediarios de ayudas individuales (copago farmacéutico, becas de comedor) y, en la recurrencia, los grupos formados solo por nominativas. | Casi ninguna alerta era por sí sola un indicio: dos tercios eran personas físicas o entes públicos. |
 
 **Correcciones del almacén** que afectan a todo el portal (diciembre de 2026):
 
@@ -87,6 +88,99 @@ varias ofertas tramitada como emergencia.
   por órgano y las comparaciones entre periodos excluyen los contratos basados.
 - Las modificaciones sin registros repetidos (el 13 %), con las prórrogas marcadas; un adjudicatario por
   contrato y NIF; y el importe de las entradas que agrupan contratos distintos sin lotes se suma.
+- Segunda revisión (reevaluación de diciembre de 2026): en los menores, las ofertas pedidas registradas como
+  resultados ya no se suman como adjudicación; el plazo de ofertas usa el fin de ofertas más tardío de todas
+  las versiones; las reducciones anotadas con signo positivo y los registros cuyo «importe de la modificación»
+  es el total anterior se corrigen, y los registros que añaden duración por la parte proporcional del importe
+  cuentan como prórrogas.
+
+### Reevaluación y reglas adicionales (diciembre de 2026)
+
+Tras aplicar las reglas básicas se volvió a medir la precisión de cada indicador sobre una nueva muestra
+(564 contratos y 192 subvenciones; `docs/analisis/reevaluacion_*.md`). De ahí salen otras reglas que **no quitan
+ninguna señal plausible de las muestras** y que ahora se aplican: prórrogas y servicios artísticos en el negociado,
+DANA de órganos estatales, errores de magnitud y prórrogas en los menores, viajes en el fraccionamiento,
+modificaciones del 50 % exacto o con registros incoherentes, basados y cánones en el adjudicado sobre el presupuesto,
+emergencias y precios unitarios en la oferta sin baja… Dos umbrales de gravedad no quitan la alerta, la **matizan**:
+un negociado o un plazo corto por importe de contrato menor (se podía adjudicar sin licitar) y la empresa nueva
+con tres o más ofertas en un menor.
+
+Dos indicadores nuevos de subvenciones salen de los informes de la Sindicatura:
+
+- **Línea de concesión directa repetida** (peso 0,2): un decreto de bases de concesión directa que repite una línea
+  de un ejercicio anterior. La Sindicatura y la Intervención General piden convocar en concurrencia la línea de
+  centros especiales de empleo de LABORA, que se concedía cada año por decreto.
+- **Ayuntamientos sin concesiones en la BDNS** (tabla por entidad en la página de subvenciones): ayuntamientos que
+  contratan y no registran ninguna concesión en algún año completo.
+
+## Pesos de los indicadores
+
+El peso de cada indicador mide cuánto aumenta una alerta la probabilidad de que haya una irregularidad, según la
+**precisión** medida en la reevaluación (proporción de alertas de la muestra que son una señal plausible):
+
+- **Contratos:** log-odds de la precisión, ponderada por gravedad (la señal débil —compras recurrentes, un día de
+  falta, oferta única en un SDA— cuenta la mitad) y encogida hacia el 50 % con medio caso de cada clase
+  (p\* = (k + 0,5) / (n + 1)), reescalada para que un 10 % valga 0, un 50 % valga 0,5 y un 90 % valga 1:
+  peso = (logit p\* − logit 0,10) / (logit 0,90 − logit 0,10), entre 0 y 1 y redondeado a 0,05. Suman 0,10 los que
+  coinciden con las incidencias del mismo tipo de la Sindicatura (menor cerca del umbral, fraccionamiento,
+  emergencia, plazos y oferta única).
+- **Subvenciones:** la misma idea con un prior Beta(1,1) (p̃ = (k + 1) / (n + 2)) y una escala en la que el 5 % vale 0
+  y el 75 % vale 1, con un suelo de 0,1.
+- **Subindicadores:** sus alertas suman los dos pesos; el subindicador lleva solo el incremento sobre su padre (una
+  emergencia impropia pesa 0,2 + 0,4 = 0,6). Cuando un subindicador no añade precisión al padre, o el resto del
+  padre no tiene señal en la muestra, pesa 0: la alerta se sigue mostrando como **informativa**.
+
+Algunos pesos se corrigen sobre la fórmula: la empresa nueva sin concurrencia queda en 0,6 (su precisión del 100 %
+es circular: el indicador se definió con el criterio de la revisión) y el contratista de subvenciones en 0,8 (el
+límite inferior del intervalo de su precisión, más prudente que el 1,0 de la fórmula).
+
+| Indicador | Alertas antes → ahora | Precisión antes → ahora | Peso antes → ahora |
+|---|---:|---|---|
+| Una sola oferta | 18.533 → 18.533 | 80 % → 100 % | 1,0 → 1,0 |
+| Una sola oferta en un SDA | 2.319 → 2.319 | 5 de 5 → 99 % | 0,5 → 0,5 |
+| Negociado sin publicidad | 2.640 → 2.379 | 6 % → 23 % | 0,7 → 0,25 |
+| Emergencia | 1.353 → 1.290 | 20 % → 34 % | 0,5 → 0,2 |
+| Emergencia impropia (sobre emergencia) | 248 → 203 | 6 de 7 → 63 % | 1,0 → 0,4 |
+| Emergencia DANA tardía (sobre emergencia) | 112 → 71 | 1 de 1 → 58 % | 0,8 → 0,35 |
+| Plazo corto | 2.557 → 2.287 | 47 % → 69 % | 0,8 → 0,8 |
+| Plazo corto por un día | 1.155 → 1.084 | — → 72 % | 0,4 → 0,5 |
+| Menor cerca del umbral | 21.429 → 21.422 | 65 % → 46 % | 0,3 → 0,55 |
+| Menor por encima del umbral | 505 → 455 | 36 % → 71 % | 0,6 → 0,65 |
+| Menor igual al umbral | 287 → 287 | 5 de 5 → 100 % (señal mínima) | 0,1 → 0,05 |
+| Fraccionamiento | 59.760 → 58.393 | 32 % → 67 % | 0,5 → 0,6 |
+| Fraccionamiento concentrado (sobre fraccionamiento) | 16.716 → 16.517 | 55 % (previsto) → 55 % | 0,5 → 0 (informativo) |
+| Fraccionamiento entre empresas vinculadas | — → 485 | 40 % → 58 % | — → 0,55 |
+| Modificación excesiva | 111 → 97 | 6 % → 22 % | 0,8 → 0,2 |
+| Prórroga excesiva | 5 → 2 | — → 2 de 5 | 0,4 → 0,4 |
+| Empresa reciente | 3.855 → 3.855 | 13 % → 14 % | 0,3 → 0 (informativo) |
+| Empresa reciente sin concurrencia | 905 → 905 | — → 100 % (circular) | 0,5 → 0,6 |
+| Oferta sin baja | 2.308 → 1.858 | 5 % → 5 % | 0,2 → 0 (informativo) |
+| Sin baja, demás ofertas por encima | 29 → 21 | — → 69 % | 0,6 → 0,7 |
+| Sin baja, única oferta admitida | 58 → 50 | 2 de 2 → 72 % | 0,6 → 0,7 |
+| Adjudicado sobre el presupuesto | 58 → 37 | 3 % → 31 % | 0,8 → 0,3 |
+| Subvención directa no nominativa | 10.003 → 8.491 | 6 % → 25 % | 0,5 → 0,5 |
+| Beneficiario recurrente (directas) | 1.496 → 997 | 0 de 45 → 22 % | 0,6 → 0,4 |
+| Comunicación tardía a la BDNS (sobre la directa) | 1.423 → 1.231 | 0 de 45 → 33 % | 0,2 → 0,1 |
+| Beneficiario también contratista | 1.536 → 1.270 | 24 % → 73 % | 0,4 → 0,8 |
+| Contratista de otro organismo (sobre la directa) | 12 → 6 | — → 4 de 12 | 0,2 → 0,1 |
+| Empresa beneficiaria de menos de un año | 216 → 216 | 0,1 % → 5 % | 0,3 → 0,1 |
+| Entidad beneficiaria recién inscrita | 188 → 188 | 8 % → 14 % | 0,3 → 0,3 |
+| Línea de concesión directa repetida | — → 734 | sin medir | — → 0,2 |
+
+«Antes» son las alertas y los pesos previos a la reevaluación, y la precisión de la primera revisión manual; «ahora»,
+las alertas con las reglas adicionales y la precisión de la reevaluación, medida **antes** de aplicarlas: como no
+quitan señales de la muestra, la precisión actual debería ser igual o mayor. La excepción es el contratista de
+subvenciones: la ventana de 3 años quita 4 de sus 24 señales de la muestra (tres institutos tecnológicos del IVACE,
+contratistas por un acuerdo marco de 2019, y una federación cultural con contratos de 2021) y 3 de sus 6 casos
+indeterminados; en las alertas que quedan, la precisión de la muestra sube del 73 % al 84 %.
+
+**¿Mejoran los pesos la coincidencia con la Sindicatura?** No. Con los 340 contratos fiscalizados emparejados, el AUC
+de la puntuación frente a «el contrato tiene alguna incidencia» pasa de 0,544 a 0,533. Las reglas adicionales no lo
+empeoran (0,548 con los pesos anteriores); lo empeoran los pesos nuevos (−0,013, IC 95 % por *bootstrap* de −0,025 a
+−0,001), sobre todo porque la oferta sin baja pasa a 0 y en sus 17 contratos fiscalizados hay incidencias en el 82 %.
+Las dos medidas responden a preguntas distintas: la precisión dice si la alerta señala lo que pretende; la incidencia
+de la Sindicatura incluye cualquier defecto del expediente, en una muestra elegida por riesgo e importe. Las pruebas
+por tipo de incidencia, más específicas, no cambian.
 
 ### Calidad de los datos
 
@@ -221,7 +315,7 @@ ayuntamientos del mismo tramo de población.
   nombre los concedentes de la BDNS con los órganos de contratación. Como las consellerias cambian de nombre
   en cada legislatura, dos consellerias que comparten un área cuentan como el mismo organismo. El cruce entre
   organismos distintos solo se señala con importes grandes (500.000 € o más en la subvención y en los
-  contratos) y con peso 0,2. 13 concesiones (130 M€) que son pagos de
+  contratos). 13 concesiones (130 M€) que son pagos de
   contratos registrados como subvención no se suman como subvenciones. Desde finales de 2024 hay programas masivos con decenas de miles de concesiones (ayudas por la
   DANA de octubre de 2024, ayudas agrarias anuales, Bono Viaje, Bono Alquiler Joven…). Las
   convocatorias con 1.000 o más concesiones se marcan como **programa masivo** y se excluyen de los

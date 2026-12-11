@@ -714,3 +714,32 @@ def test_reglas_reevaluacion_fraccionamiento_y_ejecucion():
     assert "unidades" not in flagged(c, "oferta_sin_baja")
     assert flagged(c, "oferta_sin_baja_unica_admitida") == set()
     assert flagged(c, "adjudicacion_sobre_presupuesto") == {"sobre"}
+
+
+def test_vinculadas_puntuan_y_peso_cero_informativo():
+    c = construir(
+        [
+            {"id": "v", "feed": "menores", "importe_adjudicacion_sin_iva": 9000.0},
+            {"id": "sinbaja", "importe_adjudicacion_sin_iva": 100000.0, "n_ofertas_max": 3},
+        ],
+        antes=[
+            """CREATE TABLE fraccionamiento_vinculadas AS SELECT 'placsp' AS fuente,
+                 'v' AS contrato_id, 20000.0 AS acumulado_grupo, 15000.0 AS umbral"""
+        ],
+    )
+    p = dict(c.execute("SELECT contrato_id, puntuacion FROM riesgo_contratos").fetchall())
+    assert p["v"] == pytest.approx(0.55)
+    # oferta sin baja: peso 0, la alerta queda como informativa
+    assert flagged(c, "oferta_sin_baja") == {"sinbaja"} and p["sinbaja"] == 0
+    assert (
+        c.execute(
+            "SELECT matiz FROM matices_contratos WHERE contrato_id = 'sinbaja' AND regla = 'INF'"
+        )
+        .fetchone()[0]
+        .startswith("Varias ofertas, sin rebaja: indicador informativo")
+    )
+    # analysis.redes recalcula la tabla: las alertas y la puntuación se actualizan
+    c.execute("UPDATE fraccionamiento_vinculadas SET contrato_id = 'sinbaja'")
+    ic.actualizar_vinculadas(c)
+    p = dict(c.execute("SELECT contrato_id, puntuacion FROM riesgo_contratos").fetchall())
+    assert p["v"] == 0 and p["sinbaja"] == pytest.approx(0.55)
