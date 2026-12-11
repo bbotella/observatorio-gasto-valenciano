@@ -231,3 +231,9 @@ Si se integran las reglas básicas, el indicador pasaría de 814 a unas **44 ale
 - **Los intervalos de las causas raras son anchos.** Hay estratos con 1 o 2 contratos y n efectivo de 79.
 - **La línea entre `error de registro` y `posible_infraccion` es difusa.** Un importe adjudicado por encima del presupuesto con una sola oferta puede ser un error al teclear. Por eso los candidatos se presentan para revisión, no como infracciones.
 - **Las alertas se reconstruyen desde el almacén actual.** Si se reconstruye el almacén o cambian los datos, la muestra cambia (se ordena por `id`) y `preparar()` fallará si algún contrato de la muestra no tiene clasificación.
+
+
+## Integración (11-12-2026)
+
+- **Error de origen corregido.** `warehouse/build.py` calcula ahora el importe adjudicado tomando el máximo de cada lote y sumando los lotes; los resultados desiertos no cuentan. Se conserva el valor anterior en `importe_adjudicacion_sumado`. Afecta a 1.411 contratos: el total adjudicado de PLACSP en la CV baja de 39.570 a 37.172 M€.
+- **Reglas en el indicador.** R1–R7 están en `analysis/indicadores/contratos.py`, con las columnas nuevas `n_resultados`, `max_importe_resultado_sin_iva`, `importe_adjudicacion_con_iva` y `oferta_maxima`. Las reglas opcionales R8 y R9 no se aplican. Con todas ellas el indicador baja de 814 a **56** contratos.

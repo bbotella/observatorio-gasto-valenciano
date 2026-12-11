@@ -10,7 +10,9 @@ COLS = """id VARCHAR, feed VARCHAR, link VARCHAR, organo_id VARCHAR, organo_nomb
           tipo_contrato VARCHAR, procedimiento VARCHAR, tramitacion_code VARCHAR,
           presupuesto_sin_iva DOUBLE, valor_estimado DOUBLE,
           importe_adjudicacion_sin_iva DOUBLE, n_ofertas_max INT,
-          fecha_publicacion DATE, fecha_fin_ofertas DATE, fecha_ref DATE, n_lotes INT"""
+          fecha_publicacion DATE, fecha_fin_ofertas DATE, fecha_ref DATE, n_lotes INT,
+          presupuesto_con_iva DOUBLE, importe_adjudicacion_con_iva DOUBLE, n_resultados INT,
+          max_importe_resultado_sin_iva DOUBLE, oferta_maxima DOUBLE"""
 
 # id, feed, tipo, procedimiento, tramitacion, importe, ofertas, publicación, fin ofertas, fecha_ref
 CASOS = [
@@ -83,7 +85,7 @@ def con():
     for i, f, tipo, proc, tram, imp, of, pub, fin, ref in CASOS:
         c.execute(
             "INSERT INTO contratos VALUES (?, ?, NULL, 'org1', 'Órgano', 'local', 'Valencia',"
-            " NULL, 'obj', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+            " NULL, 'obj', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL, NULL)",
             # presupuesto un 10 % por encima de lo adjudicado (con rebaja)
             [i, f, tipo, proc, tram, imp * 1.1, imp, imp, of, pub, fin, ref],
         )
@@ -164,7 +166,8 @@ def test_adjudicacion_sobre_presupuesto_y_sin_baja():
     for i, pres, ve, adj, of in filas:
         c.execute(
             "INSERT INTO contratos VALUES (?, 'licitaciones', NULL, 'o', 'Ó', 'local', 'V', NULL,"
-            " 'obj', 'Servicios', 'Abierto', '1', ?, ?, ?, ?, NULL, NULL, '2024-01-01', NULL)",
+            " 'obj', 'Servicios', 'Abierto', '1', ?, ?, ?, ?, NULL, NULL, '2024-01-01', NULL,"
+            " NULL, NULL, NULL, NULL, NULL)",
             [i, pres, ve, adj, of],
         )
     c.execute(
@@ -183,3 +186,39 @@ def test_adjudicacion_sobre_presupuesto_y_sin_baja():
     assert ("sobre", "adjudicacion_sobre_presupuesto") in al
     assert not {(x, "adjudicacion_sobre_presupuesto") for x in ("iva", "prorroga")} & al
     assert ("sinbaja", "oferta_sin_baja") in al and ("rebaja", "oferta_sin_baja") not in al
+
+
+def test_sobre_presupuesto_descarta_al_alza_y_resultados_repetidos():
+    c = duckdb.connect()
+    c.execute(f"CREATE TABLE contratos ({COLS})")
+    # id, tipo, objeto, adjudicado, n_resultados, máximo por resultado
+    filas = [
+        ("real", "Servicios", "Limpieza de colegios", 130000, 1, 130000),
+        ("bar", "Servicios", "Explotación del bar de la piscina municipal", 130000, 1, 130000),
+        ("patrim", "Patrimonial", "Arrendamiento de local", 130000, 1, 130000),
+        ("dup", "Servicios", "Mantenimiento", 130000, 2, 65000),
+    ]
+    for i, tipo, obj, adj, nres, maxr in filas:
+        c.execute(
+            "INSERT INTO contratos VALUES (?, 'licitaciones', NULL, 'o', 'Ó', 'local', 'V', NULL,"
+            " ?, ?, 'Abierto', '1', 100000, 100000, ?, 3, NULL, NULL, '2024-01-01', NULL,"
+            " NULL, NULL, ?, ?, NULL)",
+            [i, obj, tipo, adj, nres, maxr],
+        )
+    c.execute(
+        """CREATE TABLE adjudicaciones AS SELECT id AS contrato_id, 'X' AS adjudicatario_nombre,
+           'B1' AS adjudicatario_nif_raw, 'B1' AS adjudicatario_nif FROM contratos"""
+    )
+    c.execute(
+        """CREATE TABLE modificaciones (contrato_id VARCHAR, importe_modificacion_sin_iva DOUBLE,
+           importe_final_sin_iva DOUBLE)"""
+    )
+    ic.build(c)
+    marcados = {
+        r[0]
+        for r in c.execute(
+            "SELECT contrato_id FROM alertas_contratos "
+            "WHERE indicador = 'adjudicacion_sobre_presupuesto'"
+        ).fetchall()
+    }
+    assert marcados == {"real"}

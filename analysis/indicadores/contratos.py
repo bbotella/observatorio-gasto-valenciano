@@ -24,6 +24,22 @@ MENOR_OBRAS = U["contrato_menor"]["valor_estimado_max"]["obras"]
 MENOR_OTROS = U["contrato_menor"]["valor_estimado_max"]["servicios"]
 CERCA_UMBRAL = 0.90  # importes en el 10 % inmediatamente inferior al umbral
 MOD_LIMITE = U["modificaciones"]["limite_total_pct"]
+# Licitaciones «al alza» (el presupuesto es un canon o precio mínimo): ver la revisión manual
+# en docs/analisis/revision_sobre_presupuesto.md.
+TIPOS_AL_ALZA = (
+    "Patrimonial", "Concesión de Servicios", "Gestión de Servicios Públicos",
+    "Administrativo especial",
+)  # fmt: skip
+RE_AL_ALZA_SQL = (
+    r"\b(canon|enajenaci|alienaci|subasta|subhasta|venta de|chatarra|aprovechamiento|"
+    r"aprofitament|(?:explotaci[oó]n?|gesti[oó]n)\b(?:\W+\w+){0,6}?\W+(?:bar|barras?|"
+    r"cafeter[ií]a|quiosco|kiosco|kiosko|m[aáà]quinas|cantina|restaurante|chiringuito|"
+    r"feria|puntos de venta)\b|barras? de bar|barras? (?:en|durante)|"
+    r"autorizaci[oó]n(?:es)? (?:demanial|de uso|administrativa|para la ocupaci)|"
+    r"concesi[oó]n (?:demanial|administrativa)|uso (?:com[uú]n )?especial|uso privativo|"
+    r"dominio p[uú]blico|licencia de uso|publicidad (?:exterior|en)|"
+    r"descontaminaci[oó]n|veh[ií]culos abandonados)"
+)
 
 # Cada indicador: (código, descripción, norma, artículo, peso, SQL que devuelve
 # contrato_id, valor, umbral). Los pesos reflejan la fuerza de la señal en la
@@ -41,24 +57,44 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
     ),
     (
         "adjudicacion_sobre_presupuesto",
-        "Adjudicado por encima del presupuesto base de licitación (sin explicarse por IVA, "
-        "lotes ni valor estimado)",
+        "Adjudicado por encima del presupuesto base de licitación (depurado de IVA, lotes, "
+        "licitaciones al alza y emergencias)",
         LCSP,
         "Artículo 100",
         0.8,
-        # Las ofertas que superan el presupuesto deben rechazarse (RGLCAP art. 84). Se
-        # descartan los casos explicables por errores de la fuente: IVA incluido (×1,21 o
-        # ×1,10), importe dentro del valor estimado (prórrogas), lotes y errores ×10.
-        """SELECT id, importe_adjudicacion_sin_iva / presupuesto_sin_iva, 1 FROM contratos
+        # Las ofertas que superan el presupuesto deben rechazarse (RGLCAP art. 84). Reglas
+        # de la revisión manual de 100 casos (docs/analisis/revision_sobre_presupuesto.md):
+        # ~95 % eran artefactos de datos o licitaciones al alza.
+        f"""SELECT id, importe_adjudicacion_sin_iva / presupuesto_sin_iva, 1 FROM contratos
            WHERE feed = 'licitaciones' AND presupuesto_sin_iva > 0
              AND coalesce(n_lotes, 0) <= 1
              AND importe_adjudicacion_sin_iva > presupuesto_sin_iva * 1.01
-             -- ×10 o más: casi siempre un cero de más en la fuente
+             -- ×9,5 o más: casi siempre un cero de más en la fuente
              AND importe_adjudicacion_sin_iva < presupuesto_sin_iva * 9.5
              AND NOT (importe_adjudicacion_sin_iva / presupuesto_sin_iva BETWEEN 1.205 AND 1.215)
              AND NOT (importe_adjudicacion_sin_iva / presupuesto_sin_iva BETWEEN 1.095 AND 1.105)
-             AND NOT (valor_estimado > 0
-                      AND importe_adjudicacion_sin_iva <= valor_estimado * 1.01)""",
+             AND NOT coalesce(valor_estimado > 0
+                      AND importe_adjudicacion_sin_iva <= valor_estimado * 1.01, FALSE)
+             -- R1/R2: varios resultados y ninguno por encima del presupuesto
+             AND NOT coalesce(coalesce(n_resultados, 1) > 1
+                      AND max_importe_resultado_sin_iva <= presupuesto_sin_iva * 1.01, FALSE)
+             -- R3: licitaciones al alza (el presupuesto es un canon o precio mínimo)
+             AND coalesce(tipo_contrato, '') NOT IN ({", ".join(f"'{t}'" for t in TIPOS_AL_ALZA)})
+             AND NOT regexp_matches(coalesce(objeto, ''), '{RE_AL_ALZA_SQL}', 'i')
+             -- R4: emergencias
+             AND tramitacion_code IS DISTINCT FROM '3'
+             -- R5: IVA mal registrado
+             AND NOT coalesce(presupuesto_con_iva > 0 AND (
+                      importe_adjudicacion_sin_iva <= presupuesto_con_iva / 1.21 * 1.005
+                      OR abs(importe_adjudicacion_sin_iva / presupuesto_con_iva - 1) < 0.001
+                      OR coalesce(importe_adjudicacion_con_iva <= presupuesto_con_iva * 1.005,
+                                  FALSE)), FALSE)
+             -- R6: la oferta más alta registrada cabe en el presupuesto
+             AND NOT coalesce(oferta_maxima > 0 AND oferta_maxima <= presupuesto_sin_iva * 1.01,
+                              FALSE)
+             -- R7: dentro del valor estimado con IVA
+             AND NOT coalesce(valor_estimado > presupuesto_sin_iva * 1.01
+                      AND importe_adjudicacion_sin_iva <= valor_estimado * 1.21 * 1.005, FALSE)""",
     ),
     (
         "oferta_sin_baja",

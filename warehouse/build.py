@@ -237,6 +237,39 @@ SELECT
     cv_motivo
 FROM dedup WHERE rn = 1;
 
+-- Importe adjudicado sin duplicados: el parser suma todos los resultados de la entrada,
+-- pero un mismo lote puede aparecer varias veces (adjudicado y después formalizado; la UTE
+-- y cada una de sus empresas). Se toma el máximo por lote y se suman los lotes; no
+-- cuentan los resultados desiertos, desistidos o renunciados. Inflaba unos 1.000 M€.
+CREATE OR REPLACE TEMP TABLE _resultados AS
+WITH d AS (
+    SELECT id, resultados,
+           row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
+    FROM contratos_raw),
+u AS (SELECT id, unnest(resultados) AS r FROM d WHERE rn = 1 AND len(resultados) > 0),
+l AS (
+    SELECT id, coalesce(r.lote, '_') AS lote, count(*) AS n,
+           max(r.importe_sin_iva) FILTER (WHERE coalesce(r.resultado_code, '')
+                                          NOT IN ('3', '4', '5', '6', '7')) AS imp,
+           max(r.importe_con_iva) FILTER (WHERE coalesce(r.resultado_code, '')
+                                          NOT IN ('3', '4', '5', '6', '7')) AS imp_iva,
+           max(r.oferta_maxima) AS oferta_maxima
+    FROM u GROUP BY 1, 2)
+SELECT id, sum(n) AS n_resultados, sum(imp) AS imp, sum(imp_iva) AS imp_iva,
+       max(imp) AS max_imp_resultado, max(oferta_maxima) AS oferta_maxima
+FROM l GROUP BY id;
+
+ALTER TABLE contratos ADD COLUMN importe_adjudicacion_sumado DOUBLE;
+ALTER TABLE contratos ADD COLUMN importe_adjudicacion_con_iva DOUBLE;
+ALTER TABLE contratos ADD COLUMN n_resultados INTEGER;
+ALTER TABLE contratos ADD COLUMN max_importe_resultado_sin_iva DOUBLE;
+ALTER TABLE contratos ADD COLUMN oferta_maxima DOUBLE;
+UPDATE contratos c SET importe_adjudicacion_sumado = c.importe_adjudicacion_sin_iva,
+       importe_adjudicacion_sin_iva = r.imp, importe_adjudicacion_con_iva = r.imp_iva,
+       n_resultados = r.n_resultados, max_importe_resultado_sin_iva = r.max_imp_resultado,
+       oferta_maxima = r.oferta_maxima
+FROM _resultados r WHERE r.id = c.id;
+
 -- Fecha de referencia del contrato para asignarlo a un periodo.
 ALTER TABLE contratos ADD COLUMN fecha_ref DATE;
 UPDATE contratos SET fecha_ref = coalesce(fecha_adjudicacion, fecha_formalizacion,

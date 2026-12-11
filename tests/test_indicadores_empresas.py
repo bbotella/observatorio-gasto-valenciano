@@ -14,7 +14,7 @@ def test_empresa_reciente():
         c.execute(
             "INSERT INTO contratos VALUES (?, 'menores', NULL, 'o', 'O', 'local', 'Valencia',"
             " NULL, 'x', 'Servicios', 'Contrato menor', '1', 1000, 1000, 1000, 1,"
-            " NULL, NULL, ?, NULL)",
+            " NULL, NULL, ?, NULL, NULL, NULL, NULL, NULL, NULL)",
             [cid, ref],
         )
     c.execute(
