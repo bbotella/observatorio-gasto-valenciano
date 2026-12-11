@@ -31,6 +31,7 @@ const regiaCargos = filas(await FileAttachment("data/regia_cargos.parquet").parq
 const lobby = filas(await FileAttachment("data/lobby_resumen.parquet").parquet());
 const resumen = await FileAttachment("data/resumen.json").json();
 const efecto = filas(await FileAttachment("data/efecto_cambio_gobierno.parquet").parquet());
+const seguimiento = filas(await FileAttachment("data/seguimiento_cambio_gobierno.parquet").parquet());
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const FAMILIAS = ["PP", "PSOE/PSPV", "Compromís", "EUPV/Podem", "Cs", "Vox", "Otros/locales"];
 ```
@@ -200,6 +201,7 @@ display(resize((width) => Plot.plot({
 - **Reparos** (Sindicatura de Comptes, 2019–2024): si el ayuntamiento comunicó acuerdos contrarios a reparos u omisiones de fiscalización ese año.
 - **Contratación** (PLACSP, 2021–2026): proporciones calculadas con los contratos del propio ayuntamiento.
 - **Resultado:** ningún efecto significativo para los ayuntamientos que pasan a gobernar el PP. La única diferencia significativa (menos peso de los menores en «otro cambio») ya se veía antes de 2023 y, con 12 comparaciones, una así es esperable por azar.
+- **Vigilancia automática:** en cada actualización se comprueba si algún efecto es significativo dos años seguidos con el mismo signo (un año suelto es esperable por azar). ${(() => { const p = seguimiento.filter((d) => d.persistente); return p.length ? htl.html`<strong>Efectos persistentes:</strong> ${p.map((d) => `${RES[d.resultado] ?? d.resultado} (${d.grupo}: ${d.anios_significativos})`).join("; ")}.` : "Ahora mismo no hay ninguno."; })()}
 - El partido es el del inicio de la legislatura, así que no se recogen las mociones de censura. Detalle en <code>docs/analisis/cambio_gobierno.md</code>.
 
 ## Grupos de interés (REGIA)

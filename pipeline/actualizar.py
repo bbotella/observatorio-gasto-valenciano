@@ -224,6 +224,7 @@ def construir() -> list[str]:
         "analysis.validacion_contratos",  # contratos revisados por la Sindicatura
         "analysis.verificaciones",  # TED y PLACSP: comprueba las listas de cruces
         "analysis.pagos",  # convocatorias con más pagado que concedido
+        "analysis.conflictos",  # cargos públicos ↔ BORME ↔ contratos (no se publica)
     ):
         try:
             _py(estudio)

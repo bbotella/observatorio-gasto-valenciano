@@ -293,14 +293,23 @@ display(Inputs.table(saraTabla, {
   format: {sara: num, sin: num, cuota: (d) => pct.format(d), valor: meur},
   select: false, rows: 8
 }));
-const busquedaS = view(Inputs.search(saraSinTed, {placeholder: "Buscar por órgano, objeto o expediente…", columns: ["organo_nombre", "objeto", "expediente"]}));
+const VERIF = {no_encontrado: "No está en TED (búsqueda sin filtro)", encontrado: "Sí está en TED (fuera de la descarga)"};
+const nVerif = d3.rollup(saraSinTed, (v) => v.length, (d) => d.verificacion);
+const verifSel = view(Inputs.radio(new Map([["Sin anuncio tras verificar", "no_encontrado"], ["Todos", null]]), {label: "Mostrar", value: "no_encontrado"}));
+```
+
+Cada contrato se ha buscado además en la API de TED **sin filtro territorial** (por expediente y por palabras del objeto):
+${num(nVerif.get("encontrado") ?? 0)} sí tenían anuncio (con otra región o expediente) y ${num(nVerif.get("no_encontrado") ?? 0)} siguen sin aparecer.
+
+```js
+const busquedaS = view(Inputs.search(saraSinTed.filter((d) => !verifSel || d.verificacion === verifSel), {placeholder: "Buscar por órgano, objeto o expediente…", columns: ["organo_nombre", "objeto", "expediente"]}));
 ```
 
 ```js
 display(Inputs.table(busquedaS, {
-  columns: ["fecha_publicacion", "organo_nombre", "expediente", "objeto", "procedimiento", "valor_estimado", "link"],
-  header: {fecha_publicacion: "Publicación", organo_nombre: "Órgano", expediente: "Expediente", objeto: "Objeto", procedimiento: "Procedimiento", valor_estimado: "Valor estimado", link: "Ficha"},
-  format: {fecha_publicacion: fecha, valor_estimado: meur, link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"},
+  columns: ["fecha_publicacion", "organo_nombre", "expediente", "objeto", "procedimiento", "valor_estimado", "verificacion", "link"],
+  header: {fecha_publicacion: "Publicación", organo_nombre: "Órgano", expediente: "Expediente", objeto: "Objeto", procedimiento: "Procedimiento", valor_estimado: "Valor estimado", verificacion: "Verificación", link: "Ficha"},
+  format: {fecha_publicacion: fecha, valor_estimado: meur, verificacion: (d) => VERIF[d] ?? "—", link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"},
   width: {fecha_publicacion: 90, organo_nombre: 220, expediente: 150, objeto: 320, procedimiento: 110, valor_estimado: 90, link: 80},
   sort: "valor_estimado", reverse: true, rows: 12, select: false
 }));
@@ -322,11 +331,12 @@ display(Inputs.table(regconAnual, {
   format: {anio: (d) => String(d), n: num, sin: num, cuota: (d) => pct.format(d), importe: meur},
   select: false, rows: 10
 }));
-const soloSin = view(Inputs.toggle({label: "Solo los que no aparecen en PLACSP", value: true}));
+const soloSin = view(Inputs.toggle({label: "Solo los que no aparecen en PLACSP ni tras buscarlos en todo PLACSP", value: true}));
+const nVerifR = d3.rollup(regconSin.filter((d) => !d.en_placsp), (v) => v.length, (d) => d.verificacion);
 ```
 
 ```js
-const busquedaR = view(Inputs.search(regconSin.filter((d) => !soloSin || !d.en_placsp), {placeholder: "Buscar por órgano, objeto o adjudicatario…", columns: ["organo", "unidad", "objeto", "adjudicatario", "expediente"]}));
+const busquedaR = view(Inputs.search(regconSin.filter((d) => !soloSin || (!d.en_placsp && d.verificacion !== "encontrado")), {placeholder: "Buscar por órgano, objeto o adjudicatario…", columns: ["organo", "unidad", "objeto", "adjudicatario", "expediente"]}));
 ```
 
 ```js
@@ -339,7 +349,7 @@ display(Inputs.table(busquedaR, {
 }));
 ```
 
-<p class="muted">Solo se muestra el nombre del adjudicatario cuando es una persona jurídica.</p>
+<p class="muted">De los contratos sin el mismo expediente en PLACSP, ${num(nVerifR.get("encontrado") ?? 0)} aparecen al buscarlos en todo PLACSP (expediente con sufijos u otro órgano, o mismo objeto, importe y fecha); ${num(nVerifR.get("no_encontrado") ?? 0)} no aparecen. Solo se muestra el nombre del adjudicatario cuando es una persona jurídica.</p>
 
 </div>
 

@@ -681,6 +681,56 @@ def build_control_interno(con: duckdb.DuckDBPyConnection) -> None:
     )
 
 
+def build_altos_cargos(con: duckdb.DuckDBPyConnection) -> None:
+    """Altos cargos de la Generalitat (DOGV/BOE, ``ingest.altos_cargos``): nombramientos y
+    ceses, periodos en el cargo y retribuciones por categoría (leyes de presupuestos). Se
+    leen de data/raw o, si faltan, de la copia versionada en data/semillas/altos_cargos."""
+    for nombre, tabla in (
+        ("periodos", "altos_cargos_periodos"),
+        ("nombramientos", "altos_cargos_actos"),
+        ("retribuciones", "altos_cargos_retribuciones"),
+    ):
+        path = RAW / "altos_cargos" / f"{nombre}.jsonl"
+        if not path.exists():
+            path = ROOT / "data" / "semillas" / "altos_cargos" / f"{nombre}.jsonl"
+        if not path.exists():
+            print(f"  (sin {nombre} de altos cargos)")
+            continue
+        con.execute(
+            f"""CREATE OR REPLACE TABLE {tabla} AS
+                SELECT * FROM read_json('{path}', format='newline_delimited',
+                                        union_by_name=true, sample_size=-1)"""
+        )
+
+
+def build_declaraciones(con: duckdb.DuckDBPyConnection) -> None:
+    """Declaraciones de actividades y bienes de diputados de Les Corts (BOCV,
+    ``ingest.declaraciones_bienes``). Solo en local: no se versionan. Tablas planas de
+    actividades y participaciones societarias declaradas."""
+    path = RAW / "declaraciones" / "declaraciones.jsonl"
+    if not path.exists():
+        print("  (sin declaraciones)")
+        return
+    con.execute(
+        f"""CREATE OR REPLACE TABLE declaraciones AS
+            SELECT row_number() OVER () AS declaracion_id, *
+            FROM read_json('{path}', format='newline_delimited', union_by_name=true,
+                           sample_size=-1)"""
+    )
+    con.execute(
+        """CREATE OR REPLACE TABLE declaraciones_participaciones AS
+           SELECT declaracion_id, persona, cargo, tipo, fecha_declaracion,
+                  p.sociedad, p.nif, p.porcentaje
+           FROM declaraciones, unnest(participaciones) AS t(p)"""
+    )
+    con.execute(
+        """CREATE OR REPLACE TABLE declaraciones_actividades AS
+           SELECT declaracion_id, persona, cargo, tipo, fecha_declaracion,
+                  a.categoria, a.cargo AS cargo_actividad, a.entidad
+           FROM declaraciones, unnest(actividades) AS t(a)"""
+    )
+
+
 def build_legal(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "legal" / "*.jsonl")))
     if not files:
@@ -708,6 +758,8 @@ ETAPAS = {
     "ted": build_ted,
     "control_interno": build_control_interno,
     "legal": build_legal,
+    "altos_cargos": build_altos_cargos,
+    "declaraciones": build_declaraciones,
 }
 
 

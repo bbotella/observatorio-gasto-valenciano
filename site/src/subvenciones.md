@@ -25,6 +25,7 @@ const concedentes = filas(await FileAttachment("data/subv_concedentes.parquet").
 const beneficiarios = filas(await FileAttachment("data/subv_beneficiarios.parquet").parquet()).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
 const programas = filas(await FileAttachment("data/subv_programas.parquet").parquet());
 const dana = filas(await FileAttachment("data/subv_dana.parquet").parquet());
+const pagoSuperior = filas(await FileAttachment("data/pago_superior.parquet").parquet());
 const danaBenef = filas(await FileAttachment("data/dana_beneficiarios.parquet").parquet());
 const danaContratistas = filas(await FileAttachment("data/dana_contratistas.parquet").parquet());
 const danaContratos = filas(await FileAttachment("data/dana_contratos_resumen.parquet").parquet())[0];
@@ -219,6 +220,25 @@ display(Inputs.table(dana.filter((d) => d.anio >= 2024), {
   format: {anio: String, n: num, importe: meur, pagado: meur, cuota_personas_fisicas: (d) => pct.format(d)},
   width: {anio: 50, convocatoria: 400, concedente: 240, n: 90, importe: 85, pagado: 85, cuota_personas_fisicas: 110},
   sort: "importe", reverse: true, rows: 10, select: false
+}));
+```
+
+### Convocatorias con más pagado que concedido
+
+En GVA Oberta, algunas convocatorias registran pagos muy superiores a lo concedido. Se diagnostican automáticamente:
+si el exceso es un múltiplo exacto (el doble, el triple…) y si el pagado supera la **dotación total** que fija el decreto en el DOGV,
+lo que indica un error en los datos publicados más que un pago real (p. ej. Decreto 130/2025, Plan Endavant: ayuda de 3.000 €,
+dotación de 55,2 M€, pero constan 91,2 M€ pagados a razón de 6.000 € por beneficiario; LABORA pagó en todo 2025 69,7 M€
+por todas sus ayudas DANA a empresas y autónomos, según la ejecución presupuestaria).
+
+```js
+const DIAG = {error_probable_datos: "Error probable en los datos", revisar: "A revisar"};
+display(Inputs.table(pagoSuperior, {
+  columns: ["convocatoria", "concesiones", "con_exceso", "importe", "pagado", "patron", "dotacion_decreto", "diagnostico"],
+  header: {convocatoria: "Convocatoria", concesiones: "Concesiones", con_exceso: "Con exceso", importe: "Concedido", pagado: "Pagado", patron: "Patrón", dotacion_decreto: "Dotación del decreto", diagnostico: "Diagnóstico"},
+  format: {concesiones: num, con_exceso: num, importe: meur, pagado: meur, dotacion_decreto: meur, patron: (d) => d === "multiplo_exacto" ? "Múltiplo exacto" : "Variable", diagnostico: (d) => DIAG[d] ?? d},
+  width: {convocatoria: 380, concesiones: 90, con_exceso: 80, importe: 80, pagado: 80, patron: 100, dotacion_decreto: 110, diagnostico: 150},
+  rows: 8, select: false
 }));
 ```
 

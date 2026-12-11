@@ -62,11 +62,35 @@ y ampliaciones, publicado por el Institut Cartogràfic Valencià): 103 municipio
 
 ## ¿Funcionan los indicadores? Validación con la Sindicatura
 
-Se ha comprobado si los ayuntamientos con más alertas en sus contratos son los que su Intervención señala
-ante la Sindicatura de Comptes (omisión de la fiscalización previa o acuerdos contrarios a reparos), con
-datos de 2021 a 2024. **No lo son, una vez se tiene en cuenta el tamaño:** entrenando con 2021–2022 y
-evaluando en 2023–2024, un modelo que solo conoce la población y el nº de contratos acierta igual o mejor
-que uno que además conoce las alertas.
+Se han hecho dos comprobaciones con los datos de la Sindicatura de Comptes.
+
+**1. Contrato a contrato** (informes de fiscalización de 2020 a 2026: 340 contratos revisados por la Sindicatura y emparejados con PLACSP).
+Las alertas concretas del observatorio coinciden con las irregularidades del mismo tipo que encontró la Sindicatura:
+
+```js
+const valCat = FileAttachment("data/validacion_contratos_categorias.parquet").parquet();
+```
+
+```js
+{
+  const NOM = {fraccionamiento: "Fraccionamiento", menor_cerca_umbral: "Menor cerca del umbral", menor_supera_umbral: "Menor que supera el umbral", negociado_sin_publicidad: "Negociado sin publicidad", emergencia: "Emergencia", oferta_unica: "Oferta única", modificacion_excesiva: "Modificación excesiva", plazo_corto: "Plazo corto",
+    procedimiento_inadecuado: "Procedimiento inadecuado", emergencia_injustificada: "Emergencia injustificada", concurrencia: "Falta de concurrencia", modificaciones_prorrogas: "Modificados y prórrogas", plazos: "Plazos", criterios_adjudicacion: "Criterios de adjudicación"};
+  const filas = Array.from(valCat, (d) => ({...d, alerta: NOM[d.alerta] ?? d.alerta, categoria: NOM[d.categoria_sindicatura] ?? d.categoria_sindicatura}));
+  display(Inputs.table(filas, {
+    columns: ["alerta", "categoria", "n_categoria", "n_ambas", "odds_ratio", "p_fisher"],
+    header: {alerta: "Alerta del observatorio", categoria: "Incidencia de la Sindicatura", n_categoria: "Contratos con esa incidencia", n_ambas: "…que también tienen la alerta", odds_ratio: "Odds ratio", p_fisher: "p"},
+    format: {odds_ratio: (d) => Number.isFinite(d) ? d.toFixed(1).replace(".", ",") : "—", p_fisher: (d) => d < 0.001 ? "< 0,001" : d.toFixed(3).replace(".", ",")},
+    sort: "p_fisher", select: false, rows: 12
+  }));
+}
+```
+
+Destacan el fraccionamiento (la alerta de menor cerca del umbral multiplica por 6,8 las probabilidades de que la Sindicatura vea fraccionamiento),
+las emergencias injustificadas (5 de 6 tenían la alerta de emergencia), los plazos y la oferta única (78 % de contratos con incidencias frente a 57 %).
+La muestra de la Sindicatura no es aleatoria y los números son pequeños: son indicios de que las alertas apuntan bien, no una medida de su precisión.
+
+**2. Ayuntamiento a ayuntamiento** (informes de control interno, 2021–2024). Las alertas **no** predicen qué ayuntamientos comunican omisiones
+de fiscalización o acuerdos contra reparos mejor que el tamaño del ayuntamiento:
 
 ```js
 const val = FileAttachment("data/validacion_prediccion.parquet").parquet();
@@ -86,13 +110,9 @@ const val = FileAttachment("data/validacion_prediccion.parquet").parquet();
 }
 ```
 
-AUC de 0,5 = azar; 1 = acierto perfecto. Que haya alguna incidencia en el año depende sobre todo del volumen
-de gestión del ayuntamiento y de cada Intervención, y las omisiones de fiscalización suelen ser gasto
-sin contrato, que no aparece en PLACSP. Por eso las alertas del observatorio deben leerse como
-**señales para revisar contratos concretos**, no como una nota de la gestión de un ayuntamiento, y
-las comparaciones se hacen siempre entre ayuntamientos del mismo tramo de población. Validarlas mejor
-exige etiquetas a nivel de contrato (contratos concretos señalados en informes de fiscalización), en
-preparación.
+AUC de 0,5 = azar; 1 = acierto perfecto. **Conclusión:** las alertas son útiles como **señales para revisar contratos concretos**,
+no como una nota de la gestión de un ayuntamiento; por eso el portal las muestra contrato a contrato y compara siempre entre
+ayuntamientos del mismo tramo de población.
 
 ## Fuentes
 
