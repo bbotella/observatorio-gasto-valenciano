@@ -294,7 +294,16 @@ def test_omision_bdns():
              ('46002', 'B', '46', 2000), ('46003', 'C', '46', 3000))
            t(codigo_ine, nombre, provincia, poblacion)"""
     )
+    # C registra convocatorias (con nombre bilingüe) pero ninguna concesión
+    c.execute(
+        """CREATE TABLE convocatorias AS SELECT * FROM (VALUES
+             (DATE '2023-03-01', 'C/CE', 'AYUNTAMIENTO DE C'),
+             (DATE '2023-04-01', 'C/CE', 'AYUNTAMIENTO DE C'))
+           t(fecha_recepcion, nivel2, nivel3)"""
+    )
     isub.build_omision_bdns(c)
-    r = c.execute("SELECT codigo_ine, anios FROM omision_bdns ORDER BY 1").fetchall()
+    r = c.execute(
+        "SELECT codigo_ine, anios, convocatorias_total FROM omision_bdns ORDER BY 1"
+    ).fetchall()
     # 2024 no es un año completo; 46002 contrata en 2023 sin concesiones ese año
-    assert r == [("46002", [2023]), ("46003", [2023])]
+    assert r == [("46002", [2023], 0), ("46003", [2023], 2)]

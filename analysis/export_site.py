@@ -364,12 +364,14 @@ def _exporta_subvenciones(con, t: set[str]) -> None:
                 """SELECT codigo_ine, municipio, provincia, poblacion, anios_completos,
                           anios_sin_concesiones, array_to_string(anios, ', ') AS anios,
                           contratos, importe_contratos, transferencias_cap4_7,
-                          concesiones_otros_anios
+                          concesiones_otros_anios, convocatorias_anios_sin_concesiones,
+                          convocatorias_total
                    FROM omision_bdns
-                   -- solo ayuntamientos que sí aparecen como concedentes otros años: si no
-                   -- aparecen nunca, puede ser un hueco de la ingesta (árbol de órganos de la
-                   -- BDNS) y no una omisión; se revisan aparte antes de publicarlos
-                   WHERE concesiones_otros_anios > 0
+                   -- solo ayuntamientos que usan la BDNS (concesiones otros años o
+                   -- convocatorias registradas): así la ausencia no es un hueco de la descarga.
+                   -- Comprobado contra la API de la BDNS el 11-12-2026 (Santa Pola, Petrer,
+                   -- Alboraia, Xirivella… registran convocatorias pero ninguna concesión).
+                   WHERE concesiones_otros_anios > 0 OR convocatorias_total > 0
                    ORDER BY anios_sin_concesiones DESC, poblacion DESC""",
                 "omision_bdns.parquet",
             )

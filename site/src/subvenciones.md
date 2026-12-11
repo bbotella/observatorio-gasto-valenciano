@@ -117,11 +117,13 @@ display(Inputs.table(busquedaConc, {
 
 Ayuntamientos que adjudican contratos en PLACSP pero no tienen **ninguna concesión** registrada en la BDNS en uno o más años completos
 (los años de la serie de la BDNS con datos de enero a diciembre). La Ley General de Subvenciones obliga a comunicar todas las
-concesiones, también las nominativas; la Sindicatura de Comptes, por ejemplo, confirmó que un ayuntamiento no comunicó las de 2022. No es una prueba de
+concesiones, también las nominativas; la Sindicatura de Comptes confirmó en su informe de fiscalización que Xirivella no comunicó las de 2022. No es una prueba de
 omisión: un ayuntamiento puede no conceder subvenciones, o figurar en la BDNS con otro nombre. Las transferencias (capítulos 4 y 7 del
 presupuesto liquidado) incluyen las que se hacen a otras administraciones, que no se registran como concesiones.
-Solo se listan ayuntamientos que **sí aparecen como concedentes en otros años**: los que no aparecen nunca (p. ej. por figurar
-en la BDNS bajo otro órgano) pueden ser un hueco de nuestra descarga y se revisan aparte antes de publicarse.
+Solo se listan ayuntamientos que **usan la BDNS**: tienen concesiones otros años o registran **convocatorias** en ella. Así la
+ausencia de concesiones no es un hueco de nuestra descarga. Varios ayuntamientos grandes (Santa Pola, Petrer, Alboraia, Requena,
+La Nucia…) registran decenas de convocatorias pero **ninguna concesión** en todo el periodo (comprobado directamente en la API
+de la BDNS el 11‑12‑2026): la Ley General de Subvenciones (art. 20) obliga a comunicar ambas.
 
 ```js
 const busquedaOm = view(Inputs.search(omision.filter((d) => d.poblacion >= 5000), {format: (n) => `${n.toLocaleString("es-ES")} ayuntamientos de 5.000 habitantes o más`, placeholder: "Buscar municipio…", columns: ["municipio"]}));
@@ -129,10 +131,10 @@ const busquedaOm = view(Inputs.search(omision.filter((d) => d.poblacion >= 5000)
 
 ```js
 display(Inputs.table(busquedaOm, {
-  columns: ["municipio", "poblacion", "anios", "contratos", "importe_contratos", "transferencias_cap4_7"],
-  header: {municipio: "Ayuntamiento", poblacion: "Habitantes", anios: "Años sin concesiones", contratos: "Contratos esos años", importe_contratos: "Importe contratado", transferencias_cap4_7: "Transferencias (cap. 4 y 7)"},
-  format: {poblacion: num, contratos: num, importe_contratos: meur, transferencias_cap4_7: meur},
-  width: {municipio: 220, poblacion: 90, anios: 180, contratos: 110, importe_contratos: 120, transferencias_cap4_7: 140},
+  columns: ["municipio", "poblacion", "anios", "convocatorias_anios_sin_concesiones", "concesiones_otros_anios", "contratos", "transferencias_cap4_7"],
+  header: {municipio: "Ayuntamiento", poblacion: "Habitantes", anios: "Años sin concesiones", convocatorias_anios_sin_concesiones: "Convocatorias registradas esos años", concesiones_otros_anios: "Concesiones otros años", contratos: "Contratos esos años", transferencias_cap4_7: "Transferencias (cap. 4 y 7)"},
+  format: {poblacion: num, convocatorias_anios_sin_concesiones: num, concesiones_otros_anios: num, contratos: num, transferencias_cap4_7: meur},
+  width: {municipio: 200, poblacion: 90, anios: 170, convocatorias_anios_sin_concesiones: 120, concesiones_otros_anios: 110, contratos: 100, transferencias_cap4_7: 130},
   sort: "poblacion", reverse: true, rows: 12, select: false
 }));
 ```

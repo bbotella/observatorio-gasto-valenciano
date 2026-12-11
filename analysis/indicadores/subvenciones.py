@@ -346,7 +346,7 @@ def build_omision_bdns(con: duckdb.DuckDBPyConnection) -> None:
     transferencias corrientes y de capital reconocidas (capítulos 4 y 7, que incluyen las
     transferencias a otras administraciones). No es una alerta por concesión: es una omisión
     a comprobar en el registro del propio ayuntamiento."""
-    if not (_tiene(con, "contratos") and _tiene(con, "entidades")):
+    if not all(_tiene(con, t) for t in ("contratos", "entidades", "convocatorias")):
         return
     transf = "NULL::DOUBLE"
     if _tiene(con, "presupuestos_eell"):
@@ -377,7 +377,22 @@ def build_omision_bdns(con: duckdb.DuckDBPyConnection) -> None:
                    coalesce(s.concesiones, 0) AS concesiones
             FROM ctr c JOIN cobertura USING (anio)
             LEFT JOIN sub s USING (codigo_ine, anio)),
-        b AS (SELECT a.*, {transf} AS transferencias FROM a)
+        -- convocatorias que el ayuntamiento sí registra en la BDNS (prueba de que usa el
+        -- registro: las concesiones que faltan no son un hueco de la descarga). Nombres
+        -- bilingües («SAGUNTO/SAGUNT»): basta con que coincida una de las dos formas.
+        conv AS (
+            SELECT e.codigo_ine, year(c.fecha_recepcion) AS anio, count(*) AS convocatorias
+            FROM convocatorias c
+            JOIN entidades e ON e.codigo_ine IS NOT NULL AND list_has_any(
+                 list_transform(string_split(lower(strip_accents(e.nombre)), '/'),
+                                lambda x: trim(x)),
+                 list_transform(string_split(lower(strip_accents(c.nivel2)), '/'),
+                                lambda x: trim(x)))
+            WHERE c.nivel3 ILIKE 'AYUNTAMIENTO%'
+            GROUP BY ALL),
+        b AS (SELECT a.*, {transf} AS transferencias, coalesce(v.convocatorias, 0)
+                     AS convocatorias
+              FROM a LEFT JOIN conv v USING (codigo_ine, anio))
         SELECT b.codigo_ine, any_value(e.nombre) AS municipio, any_value(e.provincia) AS provincia,
                any_value(e.poblacion) AS poblacion,
                count(*) AS anios_completos,
@@ -386,7 +401,10 @@ def build_omision_bdns(con: duckdb.DuckDBPyConnection) -> None:
                sum(contratos) FILTER (WHERE concesiones = 0) AS contratos,
                sum(importe_contratos) FILTER (WHERE concesiones = 0) AS importe_contratos,
                sum(transferencias) FILTER (WHERE concesiones = 0) AS transferencias_cap4_7,
-               sum(concesiones) AS concesiones_otros_anios
+               sum(concesiones) AS concesiones_otros_anios,
+               sum(convocatorias) FILTER (WHERE concesiones = 0)
+                 AS convocatorias_anios_sin_concesiones,
+               sum(convocatorias) AS convocatorias_total
         FROM b JOIN entidades e USING (codigo_ine)
         GROUP BY b.codigo_ine
         HAVING count(*) FILTER (WHERE concesiones = 0) > 0

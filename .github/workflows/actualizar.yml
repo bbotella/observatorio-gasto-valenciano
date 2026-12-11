@@ -39,15 +39,15 @@ jobs:
     outputs:
       cambios: ${{ steps.commit.outputs.cambios }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Dependencias del sistema (lectura de Access de Hacienda)
         run: sudo apt-get update -q && sudo apt-get install -yq mdbtools
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10
       - run: uv sync --locked
 
       - name: Recuperar datos brutos
         id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           key: raw-${{ github.run_id }}
           restore-keys: raw-
@@ -70,7 +70,7 @@ jobs:
 
       - name: Guardar datos brutos
         if: always() && steps.cache.outputs.cache-matched-key != ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           key: raw-${{ github.run_id }}
           path: |
