@@ -483,3 +483,88 @@ El matiz E4 (concurrencia competitiva por menos de 500.000 €) aparecía en 195
 ### Otras entidades locales (12-12-2026)
 
 Las subvenciones de mancomunidades, consorcios, entidades metropolitanas y entidades locales menores tienen `administracion = 'EL:<NIF>'`. Se asignan cuando el nombre del concedente en la BDNS coincide con el de la entidad en PLACSP (tabla `entidades_supramunicipales`): 1.407 concesiones. Así, `beneficiario_tambien_contratista` también cruza sus contratos.
+
+## Revisión de la línea directa recurrente (12-12-2026)
+
+`linea_directa_recurrente` pesaba 0,1 de forma provisional, sin medir. Esta revisión mide su precisión con el criterio del propio indicador: la Sindicatura y la IGG consideran irregular repetir cada año una línea de concesión directa en lugar de convocarla en concurrencia, salvo que haya justificación (razones humanitarias, beneficiario único por naturaleza, catástrofes) o que la agrupación por títulos junte objetos distintos.
+
+- **Script:** `analysis/revision_pesos/13_revision_linea_recurrente.py`, con los modos `lineas`, `muestra`, `contexto` y `csv`. Acepta `REV_DB` para trabajar sobre una copia del almacén.
+- **Clasificación:** `data/raw/revisiones/revision_linea_recurrente.csv`.
+
+### Universo
+
+El universo es mucho menor de lo previsto, así que **no se pudo sacar una muestra de 30 convocatorias distintas**:
+- 41 decretos autonómicos de concesión directa son candidatos;
+- `lineas_recurrentes` marca 9 como repetición de una línea anterior;
+- solo **4 convocatorias** generan alertas: **727 alertas (95,8 M€)**.
+
+Las 4 convocatorias son de **una sola línea**: LABORA (D. G. de Empleo y Formación), subvenciones a centros especiales de empleo (CEE), la S0456 que señala la Sindicatura. Tiene dos ejes en cada decreto:
+- el principal, de coste salarial (mediana de unos 75.000 € por concesión);
+- uno complementario de 15.000 € como máximo (mediana de unos 2.800 €).
+
+| Ejercicio | Norma | Procedimiento | Concesiones | Importe | Alertas |
+|---|---|---|---:|---:|---:|
+| 2022 | Decreto 44/2022 | directa | 361 | 43,9 M€ | 0 (primer año) |
+| 2023 | Decreto 227/2022 | directa | 392 | 49,1 M€ | 376 |
+| 2024 | Decreto 54/2024 | directa | 366 | 49,4 M€ | 351 |
+| 2025 | Resolución de 7-5-2025 | **concurrencia** | 416 | 54,1 M€ | — |
+| 2026 | Resolución de 8-5-2026 | **concurrencia** | 240 | 57,0 M€ | — |
+
+Desde 2025 la línea se convoca en concurrencia y la reciben los mismos CEE. Las otras 5 repeticiones detectadas son de la Secretaría Autonómica de Salud Pública: compensaciones a familias monoparentales y a otros colectivos. Sus beneficiarios son personas físicas, así que no generan alertas.
+
+### Método
+
+- **Muestra:** 30 alertas con semilla 2026, estratificadas por convocatoria con asignación proporcional: 10, 6, 4 y 10. El órgano es único, así que no se pudo estratificar por órgano.
+- **Contexto de cada caso:**
+  - la línea completa de 2022 a 2026, con el procedimiento, el número de beneficiarios y los importes;
+  - el historial del beneficiario en la línea;
+  - si la concesión es nominativa o está prevista en una ley (ninguna lo es);
+  - si el beneficiario es del sector público o intermediario (ninguno lo es).
+- **Unidad de análisis:** las 727 alertas salen de dos decisiones, los Decretos 227/2022 y 54/2024. Por eso la precisión se calcula a tres niveles: por alerta, por convocatoria y por decreto.
+
+### Resultado
+
+| Clase | Subcausa | Casos |
+|---|---|---:|
+| señal plausible | `cee_coste_salarial_anual`: eje principal repetido por decreto | 20 |
+| señal plausible | `cee_eje_complementario_anual`: eje de 15.000 € como máximo repetido por decreto | 10 |
+| legítimo explicable | — | 0 |
+
+**Los 30 casos son señales plausibles con el criterio del indicador:**
+- se repite cada año por decreto una línea reglada, y la Sindicatura (LABORA 2024) y la IGG piden convocarla en concurrencia;
+- el propio órgano la convoca así desde 2025, lo que demuestra que la concurrencia era viable;
+- no hay razones humanitarias, beneficiario único ni catástrofe;
+- la agrupación de los tres decretos es correcta: es el mismo objeto.
+
+Es una **irregularidad de procedimiento del concedente, no un indicio sobre el beneficiario**. Todos los CEE de la muestra (sociedades limitadas y anónimas, cooperativas, una asociación y una federación deportiva) siguen recibiendo la ayuda en concurrencia en 2025 y 2026.
+
+| Nivel | Precisión | Wilson 95 % | Jeffreys 95 % | Peso (`peso_de`) | Cota prudente (límite inferior) |
+|---|---:|---|---|---:|---:|
+| Alertas (n = 30; ponderada por estrato, igual) | 100 % | 88,6–100 % | 92,0–100 % | 1,0 | 0,95 |
+| Convocatorias (n = 4) | 100 % | 51,0–100 % | 55,5–100 % | 1,0 | 0,5–0,55 |
+| Decretos (n = 2) | 100 % | 34,2–100 % | 33,3–100 % | 0,85 | **0,35** |
+
+La escala es la de contratos (10 % → 0, 90 % → 1), con la precisión encogida con medio caso de cada clase (`peso_de` de `reevaluacion_contratos.py`). La cota prudente es el peso del límite inferior del intervalo, como en el contratista (0,55).
+
+### Peso propuesto: 0,35
+
+Es la cota prudente al nivel de decreto (Jeffreys y Wilson coinciden en 0,35). No se toma el peso por alerta (1,0), por tres razones:
+- **No hay independencia.** Las 30 alertas, igual que las 727, dependen de dos decretos de una misma línea. La n efectiva es 2, no 30.
+- **Hay circularidad.** El indicador se diseñó a partir de este mismo caso de la Sindicatura. Que acierte en él no dice cuánto acertará en otras líneas.
+- **La gravedad es de procedimiento.** No hay selección discrecional del beneficiario: la reciben todos los CEE que cumplen los requisitos, y la siguen recibiendo en concurrencia. Una alerta así no debe pesar como la del contratista, que sí apunta al beneficiario.
+
+Hasta que aparezcan otras líneas repetidas con beneficiarios privados, no hay forma de medir mejor el peso. Si aparecen, habría que revisarlas por línea, no por alerta.
+
+### Agrupación por títulos
+
+- **No hay falsos positivos que afecten a las alertas.** El único error de agrupación es inocuo:
+  - Salud Pública une en una línea las compensaciones a «familias monoparentales» (Decretos 220/2022, 224/2023 y 188/2024) con las de «diferentes colectivos» (221/2022, 225/2023, 189/2024 y 206/2025). La similitud es justo 0,50, porque comparten las palabras de trámite «directas», «convocatoria», «compensar», «gastos», «protección» y «salud»;
+  - cada una se repite cada año por sí sola, así que el resultado no cambia;
+  - además son personas físicas y no generan alertas.
+- **Las dos líneas están en el límite del umbral.** El par de CEE 2022–2024 también da 0,50 (y se une por el decreto de 2023, con 0,55). Además, los títulos están cortados a unos 250 caracteres y dejan fragmentos («emple», «labor») que cuentan como palabras.
+- **Propuesta para `lineas_recurrentes`**, preventiva, sin efecto en los datos actuales:
+  1. Añadir a `_STOP_LINEA` las palabras de trámite «directas», «directos», «directes», «convocatoria», «convocatories», «convocan», «establecen», «durante», «durant» y «ejercicio».
+  2. Descartar la última palabra del título cuando mida 250 caracteres o más (corte de la BDNS).
+  3. **Exigir enlace directo con un ejercicio anterior**, en vez de la clausura transitiva de la unión de conjuntos. Una convocatoria cuenta como repetición solo si alguna convocatoria de un año anterior del mismo órgano cumple el umbral con ella directamente. Así se evita el encadenamiento A~B~C entre objetos distintos.
+
+  Con estas tres reglas, las 4 convocatorias con alerta se mantienen: 2023 enlaza con 2022 a 0,89 y 2024 con 2023 a 0,55.

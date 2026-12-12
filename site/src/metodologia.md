@@ -64,9 +64,10 @@ peso y otras aparecen como **matiz** («A tener en cuenta») junto a la alerta: 
 emergencia, precios unitarios, falta de datos de ofertas, exclusividad técnica alegada, prórroga o licitación con
 varias ofertas tramitada como emergencia. Desde diciembre de 2026 hay dos matices más en contratos:
 
-- **menor aislado** (en 9.886 de los 21.422 menores cerca del umbral): el adjudicatario no suma el umbral con
-  otros menores del mismo órgano en ±12 meses, ningún objeto parecido lo suma y el objeto no es un tramo de un
-  servicio continuo. Un importe junto al umbral es legal; lo que sugiere fraccionamiento es la compañía;
+- **menor aislado** (en 6.309 de los 21.422 menores cerca del umbral): el adjudicatario no suma el umbral con
+  otros menores del mismo órgano en ±12 meses, ningún objeto parecido lo suma, el objeto no es un tramo de un
+  servicio continuo y no hay menores parecidos de otras empresas que sumen su importe (reparto). Un importe junto
+  al umbral es legal; lo que sugiere fraccionamiento es la compañía;
 - **vinculadas no concentradas** (303 de 485): las compras al grupo de empresas no se concentran (ni en 30 días, ni
   dos cerca del umbral, ni objetos parecidos) y pueden ser objetos distintos o necesidades recurrentes.
 
@@ -127,9 +128,12 @@ con tres o más ofertas en un menor.
 
 Dos indicadores nuevos de subvenciones salen de los informes de la Sindicatura:
 
-- **Línea de concesión directa repetida** (peso 0,2): un decreto de bases de concesión directa que repite una línea
+- **Línea de concesión directa repetida** (peso 0,35): un decreto de bases de concesión directa que repite una línea
   de un ejercicio anterior. La Sindicatura y la Intervención General piden convocar en concurrencia la línea de
-  centros especiales de empleo de LABORA, que se concedía cada año por decreto.
+  centros especiales de empleo de LABORA, que se concedía cada año por decreto. Una convocatoria cuenta como
+  repetición solo si se parece directamente a un decreto de un año anterior del mismo órgano (sin cadenas entre
+  objetos distintos). Revisadas 30 alertas, las 30 son señal, pero salen de 2 decretos de una sola línea y el
+  indicador se diseñó con ese caso: pesa 0,35, la cota prudente contando decretos y no alertas.
 - **Ayuntamientos sin concesiones en la BDNS** (tabla por entidad en la página de subvenciones): ayuntamientos que
   contratan y no registran ninguna concesión en algún año completo.
 
@@ -151,7 +155,7 @@ El peso de cada indicador mide cuánto aumenta una alerta la probabilidad de que
   entidad nueva de 0,3 a 0,1.
 - **Subindicadores:** sus alertas suman los dos pesos; el subindicador lleva solo el incremento sobre su padre (una
   emergencia impropia pesa 0,1 + 0,5 = 0,6).
-- **Familia de los menores** (cerca del umbral, acompañado, fraccionamiento y concentrado): sus pesos se suman con un
+- **Familia de los menores** (cerca del umbral, acompañado, reparto, fraccionamiento y concentrado): sus pesos se suman con un
   tope de 0,85. Un menor cerca del umbral que además tiene alerta de fraccionamiento tiene una precisión del 83 % (20
   de 24 en las muestras): por la fórmula, 0,82, no el 1,3 que daría la suma. Cuando un subindicador no añade precisión al padre, o el resto del
   padre no tiene señal en la muestra, pesa 0: la alerta se sigue mostrando como **informativa**.
@@ -172,6 +176,7 @@ límite inferior del intervalo de su precisión).
 | Plazo corto por un día | 1.155 → 1.084 | — → 72 % | 0,4 → 0,4 |
 | Menor cerca del umbral (aislado) | 21.429 → 21.422 | 65 % → 37 % (aislados, 13 de 30 revisados a fondo) | 0,3 → 0,4 |
 | Menor cerca del umbral acompañado (sobre el anterior) | — → 11.073 | — → 96 % (14 de 15) | — → 0,35 |
+| Menor cerca del umbral aislado con reparto entre empresas (sobre el anterior) | — → 3.577 | — → 65 % (11 de 17), no confirmado por la Sindicatura | — → 0 (informativo) |
 | Menor por encima del umbral | 505 → 455 | 36 % → 71 % | 0,6 → 0,65 |
 | Menor igual al umbral | 287 → 287 | 5 de 5 → 100 % (señal mínima) | 0,1 → 0,05 |
 | Fraccionamiento | 59.760 → 58.393 | 32 % → 67 % | 0,5 → 0,55 |
@@ -192,7 +197,7 @@ límite inferior del intervalo de su precisión).
 | Contratista de otro organismo (sobre la directa) | 12 → 6 | — → 4 de 12 | 0,2 → 0,1 |
 | Empresa beneficiaria de menos de un año | 216 → 21 | 0,1 % → 49 % | 0,3 → 0,5 |
 | Entidad beneficiaria recién inscrita | 188 → 188 | 8 % → 14 % | 0,3 → 0,1 |
-| Línea de concesión directa repetida | — → 727 | sin medir | — → 0,1 (provisional) |
+| Línea de concesión directa repetida | — → 727 | sin medir → 30 de 30 (2 decretos) | — → 0,35 |
 
 «Antes» son las alertas y los pesos previos a la reevaluación, y la precisión de la primera revisión manual; «ahora»,
 las alertas con las reglas adicionales y la precisión de la reevaluación, medida **antes** de aplicarlas: como no
@@ -237,8 +242,13 @@ salen cuatro cambios:
   para los aislados (1 señal de 15), pero 14 de esos 15 se habían clasificado por una regla por defecto. Al revisar a
   fondo 30 aislados nuevos, 13 resultaron ser señal: troceos entre empresas distintas del mismo encargo, encadenamientos
   año a año, servicios continuos troceados. La precisión ponderada es del 37 % (IC 27–61 % sin ponderar). Ampliar la
-  regla C4 a toda la administración y a 24 meses no los separa mejor (4 de 9 frente a 9 de 21), así que la diferencia es
-  semántica y no se puede automatizar con una ventana;
+  regla C4 a toda la administración y a 24 meses no los separa mejor (4 de 9 frente a 9 de 21). Lo que sí los separa es
+  comparar el objeto por **fragmentos de caracteres** (n-gramas TF-IDF, que toleran plurales, flexiones y castellano o
+  valenciano) con los menores de **otras empresas** en la misma administración y tipo en ±12 meses: si los parecidos
+  suman al menos su importe, es un posible reparto (11 de 17 son señal; sin reparto, 2 de 13). Pero el umbral se eligió
+  con esa misma muestra, y en los contratos de la Sindicatura va al revés: 0 de 7 aislados con reparto tienen una
+  incidencia objetivo, frente a 4 de 4 sin él. Por eso el reparto se muestra como subindicador **informativo** y no
+  cambia los pesos;
 - la familia de los menores lleva un tope de 0,85;
 - la oferta sin baja pasa a 0: su subida a 0,2 se apoyaba en una diferencia de AUC que es ruido, y además hacía que
   sus subindicadores sumaran 0,9 en vez de 0,7;

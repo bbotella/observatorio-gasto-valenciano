@@ -30,7 +30,7 @@ const pct = new Intl.NumberFormat("es-ES", {style: "percent", maximumFractionDig
 const def = new Map(Array.from(defs, (d) => [d.indicador, d]));
 const nombre = (cod) => def.get(cod)?.descripcion ?? cod;
 const ETIQUETA = {
-  oferta_unica: "Una sola oferta", menor_cerca_umbral: "Menor justo bajo el umbral", menor_cerca_umbral_acompanado: "Menor bajo el umbral, acompañado",
+  oferta_unica: "Una sola oferta", menor_cerca_umbral: "Menor justo bajo el umbral", menor_cerca_umbral_acompanado: "Menor bajo el umbral, acompañado", menor_cerca_umbral_reparto: "Menor bajo el umbral, reparto entre empresas",
   fraccionamiento: "Posible fraccionamiento", negociado_sin_publicidad: "Negociado sin publicidad",
   plazo_corto: "Plazo de ofertas corto", emergencia: "Emergencia",
   adjudicacion_sobre_presupuesto: "Adjudicado sobre el presupuesto", oferta_sin_baja: "Varias ofertas, sin rebaja",

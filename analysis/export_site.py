@@ -12,6 +12,7 @@ from warehouse.build import connect
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "site" / "src" / "data"
+MIN_PARES = 5  # entidades mínimas en un grupo de pares para dar percentiles
 MIN_CONTRATOS_ORGANO = 10  # por debajo, las tasas no son significativas
 
 
@@ -1073,7 +1074,8 @@ def main() -> None:
             # Mancomunidades, consorcios, áreas metropolitanas y entidades locales menores.
             _parquet(
                 con,
-                f"""SELECT e.nombre, e.tipo, e.provincia, e.en_inventario,
+                f"""WITH b AS (
+                    SELECT e.nombre, e.tipo, e.provincia, e.en_inventario,
                            count(*) AS contratos,
                            count(*) FILTER (WHERE r.periodo = 'estudio') AS contratos_estudio,
                            sum(r.importe_adjudicacion_sin_iva) AS importe,
@@ -1081,12 +1083,38 @@ def main() -> None:
                              FILTER (WHERE r.periodo = 'estudio') AS importe_estudio,
                            count(*) FILTER (WHERE r.feed = 'menores') / count(*) AS cuota_menores,
                            count(*) FILTER (WHERE r.puntuacion > 0) / count(*) AS tasa_alertas,
-                           avg(r.puntuacion) AS puntuacion_media
+                           avg(r.puntuacion) AS puntuacion_media,
+                           count(*) FILTER (WHERE r.puntuacion >= 1) / count(*) AS tasa_alta
                     FROM entidades_supramunicipales e
                     JOIN contratos c ON c.administracion = e.administracion
                     JOIN riesgo_contratos r ON r.contrato_id = c.id
-                    GROUP BY ALL HAVING count(*) >= {MIN_CONTRATOS_ORGANO}
-                    ORDER BY importe DESC NULLS LAST""",
+                    GROUP BY ALL HAVING count(*) >= {MIN_CONTRATOS_ORGANO}),
+                -- Pares: mismo tipo de entidad (los tipos con menos de {MIN_PARES} entidades se
+                -- juntan) y mismo tramo de volumen, porque la proporción de menores y de
+                -- alertas depende mucho del número de contratos.
+                g AS (
+                    SELECT *, CASE WHEN count(*) OVER (PARTITION BY tipo) >= {MIN_PARES}
+                                   THEN tipo ELSE 'otras' END AS grupo_tipo,
+                           CASE WHEN contratos < 50 THEN 'menos de 50'
+                                WHEN contratos < 200 THEN '50 a 199'
+                                ELSE '200 o más' END AS tramo_contratos
+                    FROM b),
+                p AS (
+                    SELECT *, count(*) OVER w AS n_pares,
+                           median(tasa_alertas) OVER w AS tasa_alertas_pares,
+                           median(cuota_menores) OVER w AS cuota_menores_pares,
+                           median(puntuacion_media) OVER w AS puntuacion_media_pares,
+                           percent_rank() OVER (w ORDER BY tasa_alertas) AS pct_tasa_alertas,
+                           percent_rank() OVER (w ORDER BY puntuacion_media) AS pct_puntuacion,
+                           percent_rank() OVER (w ORDER BY tasa_alta) AS pct_tasa_alta
+                    FROM g
+                    WINDOW w AS (PARTITION BY grupo_tipo, tramo_contratos))
+                SELECT * EXCLUDE (pct_tasa_alertas, pct_puntuacion, pct_tasa_alta),
+                       CASE WHEN n_pares >= {MIN_PARES} THEN pct_tasa_alertas END
+                         AS pct_tasa_alertas,
+                       CASE WHEN n_pares >= {MIN_PARES} THEN pct_puntuacion END AS pct_puntuacion,
+                       CASE WHEN n_pares >= {MIN_PARES} THEN pct_tasa_alta END AS pct_tasa_alta
+                FROM p ORDER BY importe DESC NULLS LAST""",
                 "otras_entidades_locales.parquet",
             )
         if "riesgo_subvenciones" in t:

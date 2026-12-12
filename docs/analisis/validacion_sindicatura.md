@@ -101,4 +101,11 @@ Lo que no funciona:
 
 **Conclusión.** Combinada con la validación por ayuntamiento, la lectura es coherente: **las alertas funcionan como señales de contratos concretos**. El menor cerca del umbral acompañado y el fraccionamiento coinciden con el fraccionamiento que encuentra la Sindicatura, y la oferta única con más incidencias. No sirven para puntuar la gestión global de una administración, y por eso el portal las presenta contrato a contrato.
 
+**Otras etiquetas (diciembre de 2026).** Se buscaron otras etiquetas a nivel de contrato (`docs/fuentes/etiquetas_externas.md`):
+- **Agència Antifrau:** 121 casos de contratación, de los que solo 14 casan con PLACSP por expediente.
+- **CENDOJ:** su aviso legal prohíbe crear bases de datos.
+- **TACRC:** su buscador tiene captcha.
+
+Ninguna fuente llega a una muestra de validación. Con los 14 casos de Antifrau solo cabe una comprobación cualitativa: 4 de 10 casos con irregularidades tienen alertas, frente al 16 % de todos los contratos.
+
 Los informes de la Sindicatura no se pueden descargar desde GitHub Actions. Las incidencias se guardan en `data/semillas/sindicatura/incidencias_contratacion.jsonl` y se refrescan al ejecutar `ingest.sindicatura_contratacion` en local.

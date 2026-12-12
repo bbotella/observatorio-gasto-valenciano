@@ -165,6 +165,13 @@ de aguas…), las entidades metropolitanas de València y las entidades locales 
 de Hacienda. Los consorcios aparecen bajo la entidad de la que dependen según el inventario; si dependen de una
 diputación, cuentan como diputación. Solo se muestran las entidades con al menos ${MIN_CONTRATOS} contratos (PLACSP, desde 2019).
 
+**Comparación con sus pares.** Cada entidad se compara con las del mismo tipo y el mismo tramo de volumen
+(menos de 50 contratos, de 50 a 199, 200 o más), porque la proporción de menores y de alertas depende mucho del
+número de contratos. Los tipos con menos de 5 entidades se agrupan. El *percentil* indica qué parte de sus pares tiene
+una proporción menor de contratos con alertas (o con puntuación de 1 o más): 90 quiere decir que está por encima del
+90 % de sus pares. Sin percentil, el grupo tiene menos de 5 entidades. Un percentil alto es un motivo para mirar
+sus contratos, no una conclusión sobre su gestión.
+
 ```js
 const MIN_CONTRATOS = d3.min(otrasEL, (d) => d.contratos);
 const TIPO_EL = {mancomunidad: "Mancomunidad", consorcio: "Consorcio", area_metropolitana: "Entidad metropolitana", entidad_local_menor: "Entidad local menor", agrupacion: "Agrupación de municipios", comarca: "Comarca", otra: "Otra"};
@@ -174,11 +181,12 @@ const tipoEL = view(Inputs.select(new Map([["Todos los tipos", null], ...[...new
 
 ```js
 const otrasF = otrasEL.filter((d) => !tipoEL || d.tipo === tipoEL);
+const percentil = (d) => d == null ? "—" : `${Math.round(d * 100)}`;
 display(Inputs.table(otrasF, {
-  columns: ["nombre", "tipo", "provincia", "contratos", "importe", "importe_estudio", "cuota_menores", "tasa_alertas"],
-  header: {nombre: "Entidad", tipo: "Tipo", provincia: "Provincia", contratos: "Contratos", importe: "Importe", importe_estudio: "Desde jul. 2023", cuota_menores: "% menores", tasa_alertas: "% con alertas"},
-  format: {tipo: (d) => TIPO_EL[d] ?? d, provincia: (d) => PROV[d] ?? "—", contratos: num, importe: meur, importe_estudio: meur, cuota_menores: (d) => pct.format(d), tasa_alertas: (d) => pct.format(d)},
-  width: {nombre: 340, tipo: 130, provincia: 80, contratos: 80, importe: 90, importe_estudio: 100, cuota_menores: 80, tasa_alertas: 90},
+  columns: ["nombre", "tipo", "provincia", "contratos", "importe", "importe_estudio", "cuota_menores", "tasa_alertas", "tasa_alertas_pares", "pct_tasa_alertas", "pct_tasa_alta"],
+  header: {nombre: "Entidad", tipo: "Tipo", provincia: "Provincia", contratos: "Contratos", importe: "Importe", importe_estudio: "Desde jul. 2023", cuota_menores: "% menores", tasa_alertas: "% con alertas", tasa_alertas_pares: "Mediana de pares", pct_tasa_alertas: "Percentil alertas", pct_tasa_alta: "Percentil puntuación ≥ 1"},
+  format: {tipo: (d) => TIPO_EL[d] ?? d, provincia: (d) => PROV[d] ?? "—", contratos: num, importe: meur, importe_estudio: meur, cuota_menores: (d) => pct.format(d), tasa_alertas: (d) => pct.format(d), tasa_alertas_pares: (d) => pct.format(d), pct_tasa_alertas: percentil, pct_tasa_alta: percentil},
+  width: {nombre: 300, tipo: 120, provincia: 80, contratos: 80, importe: 90, importe_estudio: 100, cuota_menores: 80, tasa_alertas: 90, tasa_alertas_pares: 90, pct_tasa_alertas: 80, pct_tasa_alta: 90},
   sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```

@@ -313,3 +313,18 @@ def test_matices_subvenciones(con):
     m = con.execute("SELECT subvencion_id, regla FROM matices_subvenciones ORDER BY ALL").fetchall()
     # las tres concesiones recurrentes de B11111111 no tienen tres convocatorias distintas
     assert {(i, r) for i, r in m if r == "N4b"} == {(1, "N4b"), (2, "N4b"), (3, "N4b")}
+
+
+def test_lineas_recurrentes_sin_cadenas_transitivas():
+    # A (2022) ~ B (2023) ~ C (2024), pero A y C no se parecen: C repite un ejercicio (B),
+    # no dos como daría la cadena transitiva.
+    conv = isub.pd.DataFrame(
+        [
+            ("A", "DG", 2022, "alfa beta gamma delta cinco seis"),
+            ("B", "DG", 2023, "alfa beta gamma delta siete ocho"),
+            ("C", "DG", 2024, "siete ocho gamma delta nueve diez"),
+        ],
+        columns=["num_convocatoria", "organo", "anio", "titulo"],
+    )
+    r = isub.lineas_recurrentes(conv)
+    assert sorted(r.values.tolist()) == [["B", 1], ["C", 1]]

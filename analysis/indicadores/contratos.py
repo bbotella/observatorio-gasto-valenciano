@@ -301,7 +301,7 @@ _FRAC_FILAS_SQL = """
     WITH m0 AS (
         SELECT c.id, c.organo_id AS org, a.adjudicatario_nif AS nif, c.tipo_contrato AS tipo,
                c.fecha_ref AS f, c.objeto, c.expediente, c.updated, c.umbral_menor AS umbral,
-               c.importe_ref AS importe, c.emergencia_menor
+               c.importe_ref AS importe, c.emergencia_menor, c.administracion AS adm
         FROM _cx c
         JOIN (SELECT DISTINCT contrato_id, adjudicatario_nif FROM adjudicaciones) a
           ON a.contrato_id = c.id
@@ -578,6 +578,8 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         # se habían clasificado por defecto; revisados a fondo 30 nuevos, 13 son señal (9
         # claras y 4 moderadas: precisión ponderada 37 %; docs/analisis/revision_pesos_fable.md).
         # El acompañado suma el subindicador menor_cerca_umbral_acompanado (+0,35; total 0,75).
+        # El reparto entre empresas (C4b) separa la muestra, pero la Sindicatura no lo confirma:
+        # se muestra como informativo (revision_menores.md, C4b).
         0.4,
         # Un importe a 1 € del umbral es legal: peso bajo (revision_menores.md, C4).
         f"""SELECT id, importe_ref, umbral_menor FROM _cx
@@ -687,12 +689,27 @@ MENOR_CERCA_ACOMPANADO = (
     "Artículo 118",
     0.35,
 )
+# Subindicador del menor aislado con reparto entre empresas (C4b, ``reparto``).
+MENOR_CERCA_REPARTO = (
+    "menor_cerca_umbral_reparto",
+    "Menor cerca del umbral sin compañía del mismo adjudicatario, pero con menores de otras "
+    "empresas de objeto parecido en la misma administración (±12 meses) que suman al menos "
+    "su importe: posible reparto de una misma necesidad",
+    LCSP,
+    "Artículo 118",
+    # En la muestra de 30 aislados, 11 señales de 17 con reparto y 2 de 13 sin él (con el
+    # umbral elegido sobre esa muestra). En los contratos de la Sindicatura va al revés: 0
+    # incidencias objetivo de 7 con reparto y 4 de 4 sin él. Informativo hasta tener más
+    # etiquetas (revision_menores.md, C4b).
+    0.0,
+)
 # Familia de los menores (cerca del umbral y fraccionamiento): sus pesos no se suman sin
 # límite. Cerca del umbral + fraccionamiento tiene una precisión del 83 % (0,82 por
 # fórmula), no la de 1,3 que daría la suma (revision_pesos_fable.md).
 FAMILIA_MENORES = (
     "menor_cerca_umbral",
     "menor_cerca_umbral_acompanado",
+    "menor_cerca_umbral_reparto",
     "fraccionamiento",
     "fraccionamiento_concentrado",
 )
@@ -716,6 +733,7 @@ _COLUMNAS_OPCIONALES = {
         "fechas_corregidas": "VARCHAR[]", "fecha_adjudicacion": "DATE",
         "fecha_formalizacion": "DATE", "tramitacion_code": "VARCHAR",
         "cpv_principal": "VARCHAR", "fecha_fin_ofertas_max": "DATE",
+        "administracion": "VARCHAR",
     },
     "modificaciones": {
         "es_prorroga": "BOOLEAN", "es_revision_precios": "BOOLEAN", "id": "VARCHAR",
@@ -1030,6 +1048,58 @@ def aislados(filas: pd.DataFrame, ids: set[str]) -> set[str]:
     return out
 
 
+# C4b (revision_pesos/12, 30 aislados revisados a fondo): la mayoría de las señales entre los
+# aislados eran repartos de una misma necesidad entre varias empresas o encadenamientos que
+# C4 no ve, porque solo mira al mismo adjudicatario y al mismo órgano con palabras idénticas.
+# Un aislado «con reparto» tiene, en la misma administración y tipo y en ±12 meses, menores de
+# OTRAS empresas con objeto parecido (coseno TF-IDF de n-gramas de 4-5 caracteres ≥
+# ``SIM_REPARTO``: tolera plurales, flexiones y castellano/valenciano) que suman al menos su
+# propio importe. En la muestra: 11 señales de 17 con reparto y 2 de 13 sin él.
+SIM_REPARTO = 0.3
+
+
+def _normaliza_objeto(s) -> str:
+    import unicodedata
+
+    if not isinstance(s, str):
+        return ""
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)
+    ).lower()
+
+
+def reparto(filas: pd.DataFrame, ids: set[str]) -> set[str]:
+    """Contratos de ``ids`` (menores aislados) con menores parecidos de otras empresas en la
+    misma administración y tipo (±12 meses) que suman al menos su importe (C4b)."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    if not ids or filas.empty:
+        return set()
+    df = filas.assign(importe=filas["importe"].fillna(0.0)).reset_index(drop=True)
+    df["f"] = pd.to_datetime(df["f"])
+    df["adm"] = df["adm"].fillna(df["org"].astype(str))
+    grupos = set(map(tuple, df.loc[df["id"].isin(ids), ["adm", "tipo"]].to_numpy()))
+    df = df[[(a, t) in grupos for a, t in zip(df["adm"], df["tipo"], strict=True)]]
+    df = df.reset_index(drop=True)
+    vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(4, 5), sublinear_tf=True,
+                          preprocessor=_normaliza_objeto)  # fmt: skip
+    x = vec.fit_transform(df["objeto"].fillna(""))
+    out: set[str] = set()
+    d365 = pd.Timedelta(days=365)
+    for _, g in df.groupby(["adm", "tipo"], sort=False):
+        alertas = g[g["id"].isin(ids)]
+        if alertas.empty or len(g) < 2:
+            continue
+        xg = x[g.index.to_numpy()]
+        for i, a in alertas.iterrows():
+            v = (xg @ x[i].T).toarray().ravel()
+            m = ((g["nif"] != a["nif"]) & ((g["f"] - a["f"]).abs() <= d365)
+                 & (v >= SIM_REPARTO)).to_numpy()  # fmt: skip
+            if m.any() and g["importe"].to_numpy()[m].sum() >= a["importe"]:
+                out.add(a["id"])
+    return out
+
+
 def _insertar(con, cod, desc, norma, art, peso, sql) -> None:
     """Registra el indicador y sus alertas: una fila por contrato (si el SQL devuelve varias,
     p. ej. una por adjudicatario, se conserva el valor máximo)."""
@@ -1111,22 +1181,33 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     cerca = {r[0] for r in con.execute(
         "SELECT contrato_id FROM alertas_contratos WHERE indicador = 'menor_cerca_umbral'"
     ).fetchall()}  # fmt: skip
-    ais = sorted(aislados(filas, cerca))
+    ais0 = aislados(filas, cerca)
+    rep = sorted(reparto(filas, ais0))
+    ais = sorted(ais0 - set(rep))
     con.register("_ais", pd.DataFrame({"id": pd.Series(ais, dtype="string")}))
     con.execute("CREATE OR REPLACE TEMP TABLE _c4_aislado AS SELECT id FROM _ais")
     con.unregister("_ais")
     # Subindicador: el menor cerca del umbral evaluado por C4 que no está aislado.
-    evaluados = sorted(set(filas["id"]) & cerca)
+    evaluados = sorted((set(filas["id"]) & cerca) - ais0)
     con.register("_ev", pd.DataFrame({"id": pd.Series(evaluados, dtype="string")}))
     _insertar(
         con,
         *MENOR_CERCA_ACOMPANADO,
         """SELECT a.contrato_id, a.valor, a.umbral
            FROM alertas_contratos a JOIN _ev e ON e.id = a.contrato_id
-           WHERE a.indicador = 'menor_cerca_umbral'
-             AND a.contrato_id NOT IN (SELECT id FROM _c4_aislado)""",
+           WHERE a.indicador = 'menor_cerca_umbral'""",
     )
     con.unregister("_ev")
+    # Subindicador: el aislado con reparto entre empresas (C4b).
+    con.register("_rep", pd.DataFrame({"id": pd.Series(rep, dtype="string")}))
+    _insertar(
+        con,
+        *MENOR_CERCA_REPARTO,
+        """SELECT a.contrato_id, a.valor, a.umbral
+           FROM alertas_contratos a JOIN _rep r ON r.id = a.contrato_id
+           WHERE a.indicador = 'menor_cerca_umbral'""",
+    )
+    con.unregister("_rep")
 
     # Fraccionamiento entre empresas vinculadas (``analysis.redes``): si la tabla ya existe,
     # sus alertas de PLACSP entran en la puntuación; redes las actualiza al recalcularla.

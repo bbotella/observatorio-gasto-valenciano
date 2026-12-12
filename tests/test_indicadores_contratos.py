@@ -771,6 +771,33 @@ def test_menor_cerca_umbral_aislado_c4():
     assert ic.aislados(filas, {"a", "c", "d"}) == {"c"}
 
 
+def test_menor_aislado_con_reparto_c4b():
+    import pandas as pd
+
+    filas = pd.DataFrame(
+        {
+            "id": ["a", "b", "c", "d", "e"],
+            "org": ["o1", "o2", "o3", "o1", "o1"],
+            "adm": ["A"] * 4 + ["B"],
+            "nif": ["X", "Y", "Z", "W", "V"],
+            "tipo": ["Servicios"] * 5,
+            "f": pd.to_datetime(
+                ["2024-01-10", "2024-03-01", "2024-06-01", "2023-01-01", "2024-02-01"]
+            ),
+            # b y c: plurales y otro órgano de la misma administración (sí cuentan);
+            # d: fuera de ±12 meses; e: otra administración
+            "objeto": ["Mantenimiento de jardín del colegio", "Mantenimiento de jardines",
+                       "Mantenimiento jardines colegios", "Mantenimiento de jardín",
+                       "Mantenimiento de jardín"],
+            "importe": [14500.0, 8000.0, 7000.0, 14000.0, 14000.0],
+            "umbral": [15000.0] * 5,
+        }
+    )  # fmt: skip
+    assert ic.reparto(filas, {"a"}) == {"a"}
+    filas.loc[filas["id"] == "c", "importe"] = 1000.0  # 8.000 + 1.000 < 14.500
+    assert ic.reparto(filas, {"a"}) == set()
+
+
 def test_familia_de_menores_con_tope():
     """Cerca del umbral acompañado + fraccionamiento: la familia no suma más de 0,85."""
     c = duckdb.connect()

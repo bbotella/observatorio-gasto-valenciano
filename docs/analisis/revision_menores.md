@@ -178,6 +178,44 @@ No se encontraron artefactos.
 - **Coste de C3:** pierde una señal. Son ópticas del Departamento de Salud Arnau-Llíria, de 14.995 €, de un proveedor que suma 59.475 € en el año, por encima incluso de la DA 54.ª.
 - **Efecto de C4:** convierte el indicador en «menor al borde del umbral con indicios de fraccionamiento». Lo que queda en la muestra es todo señal, pero se solapa con `fraccionamiento`. Si no se aplica C4, el indicador debería pesar poco: un importe a 1 € del umbral es legal.
 
+### C4b: reparto entre empresas (diciembre de 2026)
+
+Una revisión a fondo de 30 aislados (`analysis/revision_pesos/12_revision_c4_aislados.py`, `docs/analisis/revision_pesos_fable.md`) encontró 13 señales:
+- reparto entre empresas: 5;
+- puente hasta un contrato licitado: 2;
+- encadenamiento anual: 2;
+- otras: 4.
+
+C4 no las ve porque solo mira al mismo adjudicatario y al mismo órgano, y compara palabras idénticas. Ampliar la ventana a la administración y a 24 meses no las separaba (4 de 9 frente a 9 de 21).
+
+**Regla C4b** (`reparto` en `analysis/indicadores/contratos.py`; exploración en `analysis/revision_pesos/14_c4b_reparto.py`). Un aislado tiene reparto si cumple todo esto:
+- hay menores de **otras empresas** en la misma administración y el mismo tipo de contrato, en ±12 meses;
+- su objeto es parecido: coseno TF-IDF de n-gramas de 4 y 5 caracteres ≥ 0,3, que tolera plurales, flexiones y castellano o valenciano;
+- juntos suman al menos el importe del aislado.
+
+| Umbral de similitud | Importe que deben sumar los parecidos | Con reparto: señales | Sin reparto: señales |
+|---|---|---|---|
+| 0,25 | > 0 | 11 de 24 | 2 de 6 |
+| 0,3 | > 0 | 11 de 23 | 2 de 7 |
+| 0,3 | ≥ ½ del importe | 11 de 19 | 2 de 11 |
+| **0,3** | **≥ el importe** | **11 de 17** | **2 de 13** |
+| 0,35 | ≥ el importe | 9 de 14 | 4 de 16 |
+
+La separación es estable alrededor del punto elegido, pero el umbral se eligió con la misma muestra.
+
+**Contraste externo con los contratos de la Sindicatura** (`analysis/validacion_contratos.py`). Un 7 de 11 aislados emparejados tienen reparto. Ninguno de ellos tiene una incidencia objetivo (fraccionamiento, procedimiento inadecuado, emergencia injustificada o concurrencia). Los 4 aislados sin reparto sí la tienen. Los números son pequeños y la Sindicatura no busca el reparto entre empresas, pero el contraste va en sentido contrario y no confirma la regla.
+
+**Decisión.** `menor_cerca_umbral_reparto` se publica como subindicador **informativo** (peso 0). Los pesos del menor cerca del umbral no cambian:
+- aislado: 0,4;
+- acompañado: 0,75.
+
+Se revisará cuando haya más etiquetas. Con todo el almacén, de los 21.422 menores cerca del umbral:
+- 11.073 están acompañados;
+- 3.577 son aislados con reparto;
+- 6.309 son aislados sin reparto; estos llevan el matiz C4.
+
+Los dos casos de puente hasta un contrato licitado no se detectan: la similitud con las licitaciones no separa (2 de 6).
+
 ## `menor_supera_umbral`
 
 | Clase | n | % ponderado | IC 95 % | Estimado |

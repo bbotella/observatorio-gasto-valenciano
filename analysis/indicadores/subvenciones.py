@@ -216,50 +216,47 @@ _STOP_LINEA = set(
     reguladores procedimiento concesion concessio directa directe subvencion subvenciones
     subvencio subvencions ayudas ayuda ajudes que se publicas publica destinadas destinada
     enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre
-    gener febrer marc maig juny juliol setembre novembre desembre regula concede""".split()
+    gener febrer marc maig juny juliol setembre novembre desembre regula concede
+    directas directos directes convocatoria convocatories convocan establecen durante durant
+    ejercicio""".split()
 )
+TITULO_CORTADO = 250  # la BDNS corta los títulos: la última palabra puede ser un trozo
 
 
 def _palabras(s: str | None) -> frozenset[str]:
     if not isinstance(s, str):
         return frozenset()
+    if len(s) >= TITULO_CORTADO:
+        s = s.rsplit(" ", 1)[0]
     s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
     return frozenset(w for w in re.findall(r"[a-z]{3,}", s.lower()) if w not in _STOP_LINEA)
 
 
 def lineas_recurrentes(conv: pd.DataFrame) -> pd.DataFrame:
     """``conv``: una fila por convocatoria (``num_convocatoria``, ``organo``, ``anio``,
-    ``titulo``). Devuelve las convocatorias de una línea que ya se concedió en un ejercicio
-    anterior: (``num_convocatoria``, ``anteriores``: ejercicios previos de la línea). Una línea
-    agrupa los decretos del mismo órgano con títulos parecidos (Jaccard ≥ ``LINEA_SIMILITUD``
-    y al menos ``LINEA_PALABRAS_COMUNES`` palabras en común)."""
+    ``titulo``). Devuelve las convocatorias que repiten una línea concedida en un ejercicio
+    anterior: (``num_convocatoria``, ``anteriores``: ejercicios previos). Cuenta solo el
+    parecido directo con un decreto anterior del mismo órgano (Jaccard ≥ ``LINEA_SIMILITUD``
+    y al menos ``LINEA_PALABRAS_COMUNES`` palabras en común), sin cadenas transitivas A~B~C
+    entre objetos distintos (revision_subvenciones.md, línea directa recurrente)."""
     filas = []
     for _, g in conv.groupby("organo", sort=False):
         g = g.reset_index(drop=True)
         toks = [_palabras(t) for t in g["titulo"]]
-        padre = list(range(len(g)))
-
-        def raiz(i: int, padre: list[int] = padre) -> int:
-            while padre[i] != i:
-                padre[i] = padre[padre[i]]
-                i = padre[i]
-            return i
-
+        anios = g["anio"].tolist()
         for i in range(len(g)):
-            for j in range(i + 1, len(g)):
+            previos = set()
+            for j in range(len(g)):
+                if anios[j] >= anios[i]:
+                    continue
                 comun = toks[i] & toks[j]
                 if (
                     len(comun) >= LINEA_PALABRAS_COMUNES
                     and len(comun) / len(toks[i] | toks[j]) >= LINEA_SIMILITUD
                 ):
-                    padre[raiz(i)] = raiz(j)
-        g["linea"] = [raiz(i) for i in range(len(g))]
-        for _, linea in g.groupby("linea"):
-            anios = sorted(set(linea["anio"]))
-            for r in linea.itertuples():
-                previos = sum(a < r.anio for a in anios)
-                if previos:
-                    filas.append((str(r.num_convocatoria), previos))
+                    previos.add(anios[j])
+            if previos:
+                filas.append((str(g.loc[i, "num_convocatoria"]), len(previos)))
     return pd.DataFrame(filas, columns=["num_convocatoria", "anteriores"])
 
 
@@ -442,8 +439,10 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             "convocarla en concurrencia)",
             LGS,
             "Artículo 22",
-            # sin medir: valor provisional (con la escala de contratos equivale a ~0)
-            0.1,
+            # 30 de 30 alertas revisadas son señal, pero salen de 2 decretos de una sola línea
+            # (LABORA, CEE) y el indicador se diseñó con ese caso: cota prudente a nivel de
+            # decreto (revision_subvenciones.md, línea directa recurrente)
+            0.35,
             build_linea_recurrente(con),
         )
     )
