@@ -729,15 +729,9 @@ def test_vinculadas_puntuan_y_peso_cero_informativo():
     )
     p = dict(c.execute("SELECT contrato_id, puntuacion FROM riesgo_contratos").fetchall())
     assert p["v"] == pytest.approx(0.55)
-    # oferta sin baja: peso 0,2 (evidencia de la Sindicatura), sin matiz informativo
+    # oferta sin baja: peso 0 (revisión de pesos), alerta informativa con matiz
     assert flagged(c, "oferta_sin_baja") == {"sinbaja"}
-    assert p["sinbaja"] == pytest.approx(0.2)
-    assert not c.execute(
-        "SELECT * FROM matices_contratos WHERE contrato_id = 'sinbaja' AND regla = 'INF'"
-    ).fetchall()
-    # los indicadores con peso 0 quedan como informativos
-    c.execute("UPDATE indicadores_def SET peso = 0 WHERE indicador = 'oferta_sin_baja'")
-    ic.build_matices(c)
+    assert p["sinbaja"] == pytest.approx(0.0)
     assert (
         c.execute(
             "SELECT matiz FROM matices_contratos WHERE contrato_id = 'sinbaja' AND regla = 'INF'"
@@ -745,12 +739,11 @@ def test_vinculadas_puntuan_y_peso_cero_informativo():
         .fetchall()[0][0]
         .startswith("Varias ofertas, sin rebaja: indicador informativo")
     )
-    c.execute("UPDATE indicadores_def SET peso = 0.2 WHERE indicador = 'oferta_sin_baja'")
     # analysis.redes recalcula la tabla: las alertas y la puntuación se actualizan
     c.execute("UPDATE fraccionamiento_vinculadas SET contrato_id = 'sinbaja'")
     ic.actualizar_vinculadas(c)
     p = dict(c.execute("SELECT contrato_id, puntuacion FROM riesgo_contratos").fetchall())
-    assert p["v"] == 0 and p["sinbaja"] == pytest.approx(0.75)
+    assert p["v"] == 0 and p["sinbaja"] == pytest.approx(0.55)
 
 
 def test_menor_cerca_umbral_aislado_c4():
@@ -776,3 +769,32 @@ def test_menor_cerca_umbral_aislado_c4():
     assert ic.aislados(filas, {"a", "c", "d"}) == set()  # c + e (parecido) suman el umbral
     filas.loc[filas["id"] == "e", "objeto"] = "reparación de aceras"
     assert ic.aislados(filas, {"a", "c", "d"}) == {"c"}
+
+
+def test_familia_de_menores_con_tope():
+    """Cerca del umbral acompañado + fraccionamiento: la familia no suma más de 0,85."""
+    c = duckdb.connect()
+    c.execute(
+        """CREATE TABLE contratos AS SELECT * FROM (VALUES
+             ('x', 'menores', 'o', 'O', 'local', NULL, NULL, 'obj', 'Servicios', 'Menor',
+              14000.0, DATE '2024-01-01', NULL, NULL, NULL)) t(id, feed, organo_id,
+             organo_nombre, ambito, provincia, codigo_ine, objeto, tipo_contrato, procedimiento,
+             importe_adjudicacion_sin_iva, fecha_ref, link, sistema_contratacion_code,
+             n_ofertas_max)"""
+    )
+    c.execute("CREATE TABLE adjudicaciones (contrato_id VARCHAR, adjudicatario_nif VARCHAR)")
+    c.execute("CREATE TABLE indicadores_def (indicador VARCHAR, peso DOUBLE)")
+    c.execute(
+        """INSERT INTO indicadores_def VALUES ('menor_cerca_umbral', 0.1),
+           ('menor_cerca_umbral_acompanado', 0.65), ('fraccionamiento', 0.55),
+           ('fraccionamiento_concentrado', 0.0), ('oferta_unica', 1.0)"""
+    )
+    c.execute(
+        """CREATE TABLE alertas_contratos AS SELECT 'x' AS contrato_id, i AS indicador
+           FROM (VALUES ('menor_cerca_umbral'), ('menor_cerca_umbral_acompanado'),
+                        ('fraccionamiento'), ('oferta_unica')) t(i)"""
+    )
+    ic.build_puntuacion(c)
+    assert c.execute("SELECT puntuacion FROM riesgo_contratos").fetchone()[0] == pytest.approx(
+        ic.TOPE_FAMILIA_MENORES + 1.0
+    )

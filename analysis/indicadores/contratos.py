@@ -401,10 +401,11 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "fijado, acuerdo marco, ofertas más bajas registradas ni mejoras como criterio)",
         LCSP,
         "Artículo 132",
-        # 0,2 y no 0: en la muestra interna el 74 % fue indeterminado, pero en los contratos
-        # fiscalizados por la Sindicatura el 82 % (14 de 17) tienen incidencia, y con 0 el
-        # AUC de la puntuación baja de 0,540 a 0,533 (docs/analisis/reevaluacion_contratos.md).
-        0.2,
+        # 0, como proponía la reevaluación (74 % indeterminado). Se dejó en 0,2 por la
+        # Sindicatura (+0,007 de AUC), pero con bootstrap por informe es ruido (−0,020 a
+        # +0,004) y sus subindicadores, calculados como incremento sobre 0, sumaban 0,9 en
+        # vez de 0,7 (docs/analisis/revision_pesos_fable.md).
+        0.0,
         # Con competencia real lo esperable es alguna rebaja. Que la oferta ganadora iguale
         # el presupuesto habiendo varias es una señal clásica de colusión (OCDE, 2009),
         # aunque también ocurre con precios fijados por la Administración. Sin datos de las
@@ -496,7 +497,8 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "COVID-19 ni los menores que no mencionan ninguna emergencia)",
         LCSP,
         "Artículo 120",
-        0.2,
+        # Sin el +0,10 de la Sindicatura: hoy coinciden 0 de 6 emergencias (p = 1).
+        0.1,
         f"""SELECT id, NULL, NULL FROM _cx
             WHERE tramitacion_code = '3'
               -- EM1: DANA en los 180 días siguientes al 29-10-2024 (salvo uso impropio)
@@ -525,7 +527,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "licita, reversiones, concesiones caducadas, transporte de viajeros, campañas)",
         LCSP,
         "Artículo 120",
-        0.4,
+        0.5,  # incremento sobre emergencia (0,1): total 0,6, sin cambios
         f"SELECT id, NULL, NULL FROM _cx WHERE tramitacion_code = '3' AND {_EMERG_IMPROPIA}",
     ),
     (
@@ -533,7 +535,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         f"Emergencia de la DANA adjudicada más de {DIAS_DANA} días después del 29-10-2024",
         LCSP,
         "Artículo 120",
-        0.35,
+        0.45,  # incremento sobre emergencia (0,1): total 0,55, sin cambios
         f"""SELECT id, fecha_ref - DATE '{INICIO_DANA}', {DIAS_DANA} FROM _cx
             WHERE tramitacion_code = '3'
               -- EM6: el objeto, el motivo o REGCON nombran la DANA (no basta el municipio)
@@ -551,7 +553,8 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "de licitación)",
         LCSP,
         "Artículo 156 y 159",
-        0.8,
+        # Sin el +0,10 de la Sindicatura (p = 0,077 en la tabla actual).
+        0.7,
         f"SELECT id, plazo, minimo FROM ({_PLAZO_SQL}) WHERE plazo < minimo - 1",
     ),
     (
@@ -560,7 +563,9 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "del día de publicación)",
         LCSP,
         "Artículo 156 y 159",
-        0.5,
+        # Sin el +0,10 de la Sindicatura: la coincidencia (7 de 7) no resiste la corrección
+        # por comparaciones múltiples (revision_pesos_fable.md).
+        0.4,
         f"SELECT id, plazo, minimo FROM ({_PLAZO_SQL}) WHERE plazo = minimo - 1",
     ),
     (
@@ -569,7 +574,9 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "emergencias; umbral del TRLCSP y de la DA 54.ª cuando corresponde)",
         LCSP,
         "Artículo 118",
-        0.55,
+        # Solo el menor aislado (matiz C4) se queda en 0,1: 1 señal de 15 en la muestra. El
+        # acompañado suma el subindicador menor_cerca_umbral_acompanado (0,65; total 0,75).
+        0.1,
         # Un importe a 1 € del umbral es legal: peso bajo (revision_menores.md, C4).
         f"""SELECT id, importe_ref, umbral_menor FROM _cx
             WHERE feed = 'menores' AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
@@ -621,7 +628,8 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "umbral (sin emergencias ni republicaciones; umbral del TRLCSP y de la DA 54.ª)",
         LCSP,
         "Artículo 99",
-        0.6,
+        # Revisión independiente (docs/analisis/revision_pesos_fable.md): 0,53–0,56 por fórmula.
+        0.55,
         # Patrón débil por sí solo: un tercio son objetos distintos y un 20 % necesidades
         # recurrentes (revision_menores.md). La señal fuerte es fraccionamiento_concentrado.
         f"""SELECT id, max(acumulado), max(umbral) FROM (
@@ -665,6 +673,28 @@ FRACCIONAMIENTO_CONCENTRADO = (
     "Artículo 99",
     0.0,
 )
+
+
+# Subindicador del menor cerca del umbral con compañía (no cumple C4): en la muestra, 14 de
+# 15 señales (docs/analisis/revision_pesos_fable.md). Incremento sobre el padre (0,1).
+MENOR_CERCA_ACOMPANADO = (
+    "menor_cerca_umbral_acompanado",
+    "Menor cerca del umbral acompañado: el adjudicatario suma el umbral con otros menores "
+    "del órgano en ±12 meses, objetos parecidos lo suman o el objeto es un tramo temporal",
+    LCSP,
+    "Artículo 118",
+    0.65,
+)
+# Familia de los menores (cerca del umbral y fraccionamiento): sus pesos no se suman sin
+# límite. Cerca del umbral + fraccionamiento tiene una precisión del 83 % (0,82 por
+# fórmula), no la de 1,3 que daría la suma (revision_pesos_fable.md).
+FAMILIA_MENORES = (
+    "menor_cerca_umbral",
+    "menor_cerca_umbral_acompanado",
+    "fraccionamiento",
+    "fraccionamiento_concentrado",
+)
+TOPE_FAMILIA_MENORES = 0.85
 
 
 def _existe(con: duckdb.DuckDBPyConnection, tabla: str) -> bool:
@@ -1083,6 +1113,18 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     con.register("_ais", pd.DataFrame({"id": pd.Series(ais, dtype="string")}))
     con.execute("CREATE OR REPLACE TEMP TABLE _c4_aislado AS SELECT id FROM _ais")
     con.unregister("_ais")
+    # Subindicador: el menor cerca del umbral evaluado por C4 que no está aislado.
+    evaluados = sorted(set(filas["id"]) & cerca)
+    con.register("_ev", pd.DataFrame({"id": pd.Series(evaluados, dtype="string")}))
+    _insertar(
+        con,
+        *MENOR_CERCA_ACOMPANADO,
+        """SELECT a.contrato_id, a.valor, a.umbral
+           FROM alertas_contratos a JOIN _ev e ON e.id = a.contrato_id
+           WHERE a.indicador = 'menor_cerca_umbral'
+             AND a.contrato_id NOT IN (SELECT id FROM _c4_aislado)""",
+    )
+    con.unregister("_ev")
 
     # Fraccionamiento entre empresas vinculadas (``analysis.redes``): si la tabla ya existe,
     # sus alertas de PLACSP entran en la puntuación; redes las actualiza al recalcularla.
@@ -1123,7 +1165,9 @@ def actualizar_vinculadas(con: duckdb.DuckDBPyConnection) -> None:
 def build_puntuacion(con: duckdb.DuckDBPyConnection) -> None:
     """``riesgo_contratos`` (suma de pesos por contrato) y ``alertas_organos``."""
     estudio = P["estudio"]["inicio"]
-    # Puntuación por contrato: suma de pesos de sus indicadores (distintos).
+    fam = ", ".join(f"'{i}'" for i in FAMILIA_MENORES)
+    # Puntuación por contrato: suma de pesos de sus indicadores (distintos), con la familia
+    # de los menores limitada a TOPE_FAMILIA_MENORES.
     con.execute(
         f"""CREATE OR REPLACE TABLE riesgo_contratos AS
             SELECT c.id AS contrato_id, c.feed, c.organo_id, c.organo_nombre, c.ambito,
@@ -1131,7 +1175,9 @@ def build_puntuacion(con: duckdb.DuckDBPyConnection) -> None:
                    c.importe_adjudicacion_sin_iva, c.fecha_ref, c.link,
                    CASE WHEN c.fecha_ref >= DATE '{estudio}' THEN 'estudio' ELSE 'linea_base'
                    END AS periodo,
-                   coalesce(sum(d.peso), 0) AS puntuacion,
+                   coalesce(sum(d.peso) FILTER (WHERE a.indicador NOT IN ({fam})), 0)
+                     + least(coalesce(sum(d.peso) FILTER (WHERE a.indicador IN ({fam})), 0),
+                             {TOPE_FAMILIA_MENORES}) AS puntuacion,
                    list(DISTINCT a.indicador ORDER BY a.indicador)
                      FILTER (WHERE a.indicador IS NOT NULL) AS indicadores
             FROM contratos c

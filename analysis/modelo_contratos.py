@@ -1,29 +1,30 @@
-"""¿Se puede predecir mejor qué contratos tienen incidencias de la Sindicatura?
+"""¿Predicen mejor unos pesos ajustados qué contratos tienen incidencias de la Sindicatura?
 
-La puntuación del observatorio suma pesos fijados a mano a partir de la precisión de cada
-indicador en revisiones manuales (``docs/analisis/reevaluacion_contratos.md``). Frente a
-«el contrato tiene alguna incidencia en un informe de fiscalización» su AUC ronda 0,54.
-Este módulo comprueba si unos pesos **ajustados a esas etiquetas** lo mejoran fuera de la
-muestra:
+La puntuación del observatorio suma pesos fijados con la precisión de cada indicador en
+revisiones manuales (``docs/analisis/reevaluacion_contratos.md``). Este módulo la compara
+con modelos ajustados a las etiquetas de la Sindicatura de Comptes (340 contratos
+fiscalizados emparejados, 41 informes):
 
 - ``puntuacion``: la puntuación publicada (sin ajuste);
-- ``logit_alertas``: regresión logística con L2 sobre las alertas (0/1);
-- ``logit_alertas_contexto``: lo mismo más rasgos del contrato que no son alertas: importe
-  (log), menor o licitación, tipo de contrato, procedimiento y administración;
-- ``logit_contexto``: solo los rasgos del contrato (referencia: ¿aportan algo las alertas?).
+- ``logit_l2``: regresión logística con L2 sobre las alertas (0/1);
+- ``logit_no_negativo``: lo mismo con coeficientes ≥ 0 (una alerta no puede restar).
 
-Validación cruzada **agrupada por informe**. La Sindicatura elige los contratos de cada
-informe con su propio criterio, así que mezclar un mismo informe en entrenamiento y prueba
-inflaría el resultado. Son 5 particiones repetidas 20 veces. El AUC de cada modelo se
-calcula sobre las predicciones fuera de la muestra, con un IC 95 % por *bootstrap* de la
-diferencia frente a la puntuación.
+**Protocolo** (docs/analisis/revision_pesos_fable.md). La Sindicatura elige los contratos de
+cada informe con su propio criterio y la tasa de incidencia va del 0 % al 100 % según el
+informe:
 
-Tablas: ``modelo_contratos_auc`` (modelo, AUC, IC) y ``modelo_contratos_coef``
-(coeficientes del modelo de alertas ajustado con todos los datos, solo orientativos).
+- Validación cruzada agrupada por informe (5 particiones × 20 repeticiones). El AUC se
+  calcula **dentro de cada partición de prueba**: juntar predicciones de particiones con
+  interceptos distintos sesga el AUC a la baja (así salía 0,47 frente a 0,54).
+- Los IC remuestrean **informes**, no contratos.
 
-Cautelas: unos 340 contratos, de los que una mayoría tiene alguna incidencia; la muestra
-de la Sindicatura no es aleatoria. Un modelo ajustado a estas etiquetas solo sustituiría a
-los pesos si mejora claramente fuera de la muestra.
+Además del AUC frente a «alguna incidencia», se da el de la **incidencia objetivo**: las
+categorías que los indicadores pretenden detectar (fraccionamiento, procedimiento
+inadecuado, emergencia injustificada, concurrencia), fijadas antes de ver el resultado.
+
+Tablas: ``modelo_contratos_auc`` (validación cruzada), ``modelo_contratos_etiquetas`` (AUC de
+la puntuación con IC por informe) y ``modelo_contratos_coef`` (coeficientes con todos los
+datos, solo orientativos).
 
 Uso:  uv run python -m analysis.modelo_contratos
 """
@@ -33,6 +34,7 @@ from __future__ import annotations
 import duckdb
 import numpy as np
 import pandas as pd
+from scipy.optimize import minimize
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
@@ -46,110 +48,135 @@ BOOTSTRAP = 2000
 SEMILLA = 2026
 C_L2 = 0.5  # regularización: muestra pequeña, coeficientes encogidos
 MIN_ALERTAS = 5  # indicadores presentes en menos contratos: fuera del modelo
+# Categorías de incidencia que los indicadores pretenden detectar (fijadas a priori).
+OBJETIVO = {"fraccionamiento", "procedimiento_inadecuado", "emergencia_injustificada",
+            "concurrencia"}  # fmt: skip
 
 
-def datos(con: duckdb.DuckDBPyConnection) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """(etiquetas, alertas 0/1, contexto) por contrato fiscalizado emparejado."""
+def datos(con: duckdb.DuckDBPyConnection) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(contratos fiscalizados emparejados, alertas 0/1)."""
     d = vc.emparejar(con).reset_index(drop=True)
-    d["contrato_id"] = d["contratos"].map(lambda v: sorted(v)[0])
-    con.register("_ids", d[["iid", "contrato_id"]])
-    ctx = con.execute(
-        """SELECT i.iid, c.feed, c.tipo_contrato, c.procedimiento, c.ambito,
-                  ln(1 + greatest(coalesce(c.importe_adjudicacion_sin_iva, 0), 0)) AS log_importe
-           FROM _ids i JOIN contratos c ON c.id = i.contrato_id"""
-    ).df()
-    con.unregister("_ids")
-    d = d.merge(ctx, on="iid", how="left")
+    d["informe"] = d["informe"].fillna("sin_informe")
     alertas = d["alertas"].apply(vc._conjunto)
     inds = sorted(set().union(*alertas))
-    x_al = pd.DataFrame({i: alertas.map(lambda s, i=i: int(i in s)) for i in inds})
-    x_al = x_al.loc[:, x_al.sum() >= MIN_ALERTAS]
-    proc = d["procedimiento"].fillna("otro")
-    x_ctx = pd.concat(
-        [
-            d[["log_importe"]].fillna(0) - d["log_importe"].mean(),
-            pd.get_dummies(d["feed"].fillna("otro"), prefix="feed", drop_first=True),
-            pd.get_dummies(d["tipo_contrato"].fillna("otro"), prefix="tipo", drop_first=True),
-            pd.get_dummies(proc.where(proc.map(proc.value_counts()) >= 10, "otro"),
-                           prefix="proc", drop_first=True),
-            pd.get_dummies(d["ambito"].fillna("otro"), prefix="ambito", drop_first=True),
-        ],
-        axis=1,
-    ).astype(float)  # fmt: skip
-    return d, x_al.astype(float), x_ctx
+    x = pd.DataFrame({i: alertas.map(lambda s, i=i: int(i in s)) for i in inds}, index=d.index)
+    return d, x.loc[:, x.sum() >= MIN_ALERTAS].astype(float)
 
 
-def predicciones_cv(x: pd.DataFrame, y: np.ndarray, grupos: np.ndarray) -> np.ndarray:
-    """Media de las predicciones fuera de la muestra en ``REPETICIONES`` validaciones
-    cruzadas agrupadas (grupos barajados en cada repetición)."""
+def _pares(y: np.ndarray, z: np.ndarray) -> tuple[float, float]:
+    """(parejas bien ordenadas, parejas) entre positivos y negativos."""
+    p, n = z[y == 1], z[y == 0]
+    if not len(p) or not len(n):
+        return 0.0, 0.0
+    dif = p[:, None] - n[None, :]
+    return float((dif > 0).sum() + 0.5 * (dif == 0).sum()), float(dif.size)
+
+
+def _no_negativo(x: np.ndarray, y: np.ndarray, lam: float = 1.0):
+    """Logística con L2 y coeficientes ≥ 0; devuelve la función de puntuación."""
+    k = x.shape[1]
+
+    def nll(t):
+        z = t[0] + x @ t[1:]
+        return np.sum(np.logaddexp(0, z) - y * z) + lam * np.sum(t[1:] ** 2)
+
+    r = minimize(nll, np.r_[0.0, np.full(k, 0.1)], method="L-BFGS-B",
+                 bounds=[(None, None)] + [(0, None)] * k)  # fmt: skip
+    return lambda xt: r.x[0] + xt @ r.x[1:]
+
+
+def validacion_cruzada(d: pd.DataFrame, x: pd.DataFrame) -> pd.DataFrame:
+    """AUC medio dentro de cada partición de prueba (ponderado por parejas) por repetición."""
+    y = d["incidencia"].to_numpy().astype(int)
+    g = d["informe"].to_numpy()
+    xn, base = x.to_numpy(), d["puntuacion"].to_numpy(float)
+    unicos = np.unique(g)
     rng = np.random.default_rng(SEMILLA)
-    pred = np.zeros(len(y))
-    unicos = np.unique(grupos)
+    modelos = ("puntuacion", "logit_l2", "logit_no_negativo")
+    res: dict[str, list[float]] = {m: [] for m in modelos}
     for _ in range(REPETICIONES):
         mapa = dict(zip(unicos, rng.permutation(len(unicos)), strict=True))
-        g = np.array([mapa[v] for v in grupos])
-        p = np.zeros(len(y))
-        for tr, te in GroupKFold(n_splits=PARTICIONES).split(x, y, g):
-            if len(np.unique(y[tr])) < 2:
-                p[te] = y[tr].mean()
-                continue
-            m = LogisticRegression(C=C_L2, max_iter=2000).fit(x.iloc[tr], y[tr])
-            p[te] = m.predict_proba(x.iloc[te])[:, 1]
-        pred += p / REPETICIONES
-    return pred
-
-
-def bootstrap_dif(y: np.ndarray, a: np.ndarray, b: np.ndarray) -> tuple[float, float]:
-    """IC 95 % de AUC(a) − AUC(b) por remuestreo de contratos."""
-    rng = np.random.default_rng(SEMILLA)
-    difs = []
-    n = len(y)
-    for _ in range(BOOTSTRAP):
-        i = rng.integers(0, n, n)
-        if len(np.unique(y[i])) < 2:
-            continue
-        difs.append(roc_auc_score(y[i], a[i]) - roc_auc_score(y[i], b[i]))
-    return float(np.percentile(difs, 2.5)), float(np.percentile(difs, 97.5))
-
-
-def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
-    d, x_al, x_ctx = datos(con)
-    y = d["incidencia"].to_numpy().astype(int)
-    grupos = d["informe"].fillna("sin_informe").to_numpy()
-    base = d["puntuacion"].to_numpy().astype(float)
-    modelos = {
-        "puntuacion": base,
-        "logit_alertas": predicciones_cv(x_al, y, grupos),
-        "logit_alertas_contexto": predicciones_cv(pd.concat([x_al, x_ctx], axis=1), y, grupos),
-        "logit_contexto": predicciones_cv(x_ctx, y, grupos),
-    }
+        gg = np.array([mapa[v] for v in g])
+        acc = {m: [0.0, 0.0] for m in modelos}
+        for tr, te in GroupKFold(n_splits=PARTICIONES).split(xn, y, gg):
+            preds = {"puntuacion": base[te]}
+            if len(np.unique(y[tr])) == 2:
+                m = LogisticRegression(C=C_L2, max_iter=2000).fit(xn[tr], y[tr])
+                preds["logit_l2"] = m.decision_function(xn[te])
+                preds["logit_no_negativo"] = _no_negativo(xn[tr], y[tr])(xn[te])
+            for nombre, z in preds.items():
+                a, b = _pares(y[te], z)
+                acc[nombre][0] += a
+                acc[nombre][1] += b
+        for nombre in modelos:
+            res[nombre].append(acc[nombre][0] / acc[nombre][1] if acc[nombre][1] else np.nan)
+    ref = np.array(res["puntuacion"])
     filas = []
-    for nombre, p in modelos.items():
-        lo, hi = (np.nan, np.nan) if nombre == "puntuacion" else bootstrap_dif(y, p, base)
+    for nombre, v in res.items():
+        v = np.array(v)
         filas.append(
             {
                 "modelo": nombre,
-                "auc_fuera_de_muestra": roc_auc_score(y, p),
-                "dif_vs_puntuacion": roc_auc_score(y, p) - roc_auc_score(y, base),
-                "ic95_dif_inf": lo,
-                "ic95_dif_sup": hi,
+                "auc_fuera_de_muestra": float(np.nanmean(v)),
+                "dif_vs_puntuacion": float(np.nanmean(v - ref)),
+                # percentiles entre repeticiones (variabilidad de la partición, no un IC)
+                "dif_p2_5": float(np.nanpercentile(v - ref, 2.5)),
+                "dif_p97_5": float(np.nanpercentile(v - ref, 97.5)),
                 "n_contratos": len(y),
                 "n_con_incidencia": int(y.sum()),
-                "n_informes": len(np.unique(grupos)),
-                "n_variables": {"puntuacion": 1, "logit_alertas": x_al.shape[1],
-                                "logit_alertas_contexto": x_al.shape[1] + x_ctx.shape[1],
-                                "logit_contexto": x_ctx.shape[1]}[nombre],
+                "n_informes": len(unicos),
+                "n_variables": 1 if nombre == "puntuacion" else x.shape[1],
             }
-        )  # fmt: skip
-    m = LogisticRegression(C=C_L2, max_iter=2000).fit(x_al, y)
+        )
+    return pd.DataFrame(filas)
+
+
+def auc_ic_informes(y: np.ndarray, s: np.ndarray, g: np.ndarray) -> tuple[float, float, float]:
+    """AUC y su IC 95 % por bootstrap de informes."""
+    rng = np.random.default_rng(SEMILLA)
+    unicos = np.unique(g)
+    idx = {k: np.where(g == k)[0] for k in unicos}
+    aucs = []
+    for _ in range(BOOTSTRAP):
+        ii = np.concatenate([idx[k] for k in rng.choice(unicos, len(unicos))])
+        if len(np.unique(y[ii])) == 2:
+            aucs.append(roc_auc_score(y[ii], s[ii]))
+    return (float(roc_auc_score(y, s)), float(np.percentile(aucs, 2.5)),
+            float(np.percentile(aucs, 97.5)))  # fmt: skip
+
+
+def por_etiqueta(d: pd.DataFrame) -> pd.DataFrame:
+    g = d["informe"].to_numpy()
+    s = d["puntuacion"].to_numpy(float)
+    cats = d["categorias"].apply(vc._conjunto)
+    etiquetas = {
+        "alguna_incidencia": d["incidencia"].to_numpy().astype(int),
+        "incidencia_objetivo": cats.map(lambda c: int(bool(c & OBJETIVO))).to_numpy(),
+    }
+    filas = []
+    for nombre, y in etiquetas.items():
+        auc, lo, hi = auc_ic_informes(y, s, g)
+        filas.append({"etiqueta": nombre, "positivos": int(y.sum()), "n": len(y),
+                      "auc": auc, "ic95_inf": lo, "ic95_sup": hi})  # fmt: skip
+    return pd.DataFrame(filas)
+
+
+def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
+    d, x = datos(con)
+    y = d["incidencia"].to_numpy().astype(int)
+    m = LogisticRegression(C=C_L2, max_iter=2000).fit(x, y)
     coef = pd.DataFrame(
         {
-            "indicador": x_al.columns,
+            "indicador": x.columns,
             "coeficiente": m.coef_[0],
-            "n_contratos_con_alerta": x_al.sum().astype(int).to_numpy(),
+            "n_contratos_con_alerta": x.sum().astype(int).to_numpy(),
         }
     ).sort_values("coeficiente", ascending=False)
-    return {"modelo_contratos_auc": pd.DataFrame(filas), "modelo_contratos_coef": coef}
+    return {
+        "modelo_contratos_auc": validacion_cruzada(d, x),
+        "modelo_contratos_etiquetas": por_etiqueta(d),
+        "modelo_contratos_coef": coef,
+    }
 
 
 def main() -> None:

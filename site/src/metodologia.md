@@ -141,13 +141,16 @@ El peso de cada indicador mide cuánto aumenta una alerta la probabilidad de que
 - **Contratos:** log-odds de la precisión, ponderada por gravedad (la señal débil —compras recurrentes, un día de
   falta, oferta única en un SDA— cuenta la mitad) y encogida hacia el 50 % con medio caso de cada clase
   (p\* = (k + 0,5) / (n + 1)), reescalada para que un 10 % valga 0, un 50 % valga 0,5 y un 90 % valga 1:
-  peso = (logit p\* − logit 0,10) / (logit 0,90 − logit 0,10), entre 0 y 1 y redondeado a 0,05. Suman 0,10 los que
-  coinciden con las incidencias del mismo tipo de la Sindicatura (menor cerca del umbral, fraccionamiento,
-  emergencia, plazos y oferta única).
+  peso = (logit p\* − logit 0,10) / (logit 0,90 − logit 0,10), entre 0 y 1 y redondeado a 0,05. Hasta diciembre
+  de 2026 sumaban 0,10 los que coincidían con las incidencias de la Sindicatura; la revisión independiente de los pesos
+  comprobó que esas coincidencias ya no se sostienen (las emergencias coinciden hoy en 0 de 6) y el suplemento se quitó.
 - **Subvenciones:** la misma idea con un prior Beta(1,1) (p̃ = (k + 1) / (n + 2)) y una escala en la que el 5 % vale 0
   y el 75 % vale 1, con un suelo de 0,1.
 - **Subindicadores:** sus alertas suman los dos pesos; el subindicador lleva solo el incremento sobre su padre (una
-  emergencia impropia pesa 0,2 + 0,4 = 0,6). Cuando un subindicador no añade precisión al padre, o el resto del
+  emergencia impropia pesa 0,1 + 0,5 = 0,6).
+- **Familia de los menores** (cerca del umbral, acompañado, fraccionamiento y concentrado): sus pesos se suman con un
+  tope de 0,85. Un menor cerca del umbral que además tiene alerta de fraccionamiento tiene una precisión del 83 % (20
+  de 24 en las muestras): por la fórmula, 0,82, no el 1,3 que daría la suma. Cuando un subindicador no añade precisión al padre, o el resto del
   padre no tiene señal en la muestra, pesa 0: la alerta se sigue mostrando como **informativa**.
 
 Algunos pesos se corrigen sobre la fórmula: la empresa nueva sin concurrencia queda en 0,6 (su precisión del 100 %
@@ -159,22 +162,23 @@ límite inferior del intervalo de su precisión, más prudente que el 1,0 de la 
 | Una sola oferta | 18.533 → 18.533 | 80 % → 100 % | 1,0 → 1,0 |
 | Una sola oferta en un SDA | 2.319 → 2.319 | 5 de 5 → 99 % | 0,5 → 0,5 |
 | Negociado sin publicidad | 2.640 → 2.379 | 6 % → 23 % | 0,7 → 0,25 |
-| Emergencia | 1.353 → 1.290 | 20 % → 34 % | 0,5 → 0,2 |
-| Emergencia impropia (sobre emergencia) | 248 → 203 | 6 de 7 → 63 % | 1,0 → 0,4 |
-| Emergencia DANA tardía (sobre emergencia) | 112 → 71 | 1 de 1 → 58 % | 0,8 → 0,35 |
-| Plazo corto | 2.557 → 2.287 | 47 % → 69 % | 0,8 → 0,8 |
-| Plazo corto por un día | 1.155 → 1.084 | — → 72 % | 0,4 → 0,5 |
-| Menor cerca del umbral | 21.429 → 21.422 | 65 % → 46 % | 0,3 → 0,55 |
+| Emergencia | 1.353 → 1.290 | 20 % → 34 % | 0,5 → 0,1 |
+| Emergencia impropia (sobre emergencia) | 248 → 203 | 6 de 7 → 63 % | 1,0 → 0,5 |
+| Emergencia DANA tardía (sobre emergencia) | 112 → 71 | 1 de 1 → 58 % | 0,8 → 0,45 |
+| Plazo corto | 2.557 → 2.287 | 47 % → 69 % | 0,8 → 0,7 |
+| Plazo corto por un día | 1.155 → 1.084 | — → 72 % | 0,4 → 0,4 |
+| Menor cerca del umbral (aislado) | 21.429 → 21.422 | 65 % → 8 % (aislados, 1 de 15) | 0,3 → 0,1 |
+| Menor cerca del umbral acompañado (sobre el anterior) | — → 11.073 | — → 96 % (14 de 15) | — → 0,65 |
 | Menor por encima del umbral | 505 → 455 | 36 % → 71 % | 0,6 → 0,65 |
 | Menor igual al umbral | 287 → 287 | 5 de 5 → 100 % (señal mínima) | 0,1 → 0,05 |
-| Fraccionamiento | 59.760 → 58.393 | 32 % → 67 % | 0,5 → 0,6 |
+| Fraccionamiento | 59.760 → 58.393 | 32 % → 67 % | 0,5 → 0,55 |
 | Fraccionamiento concentrado (sobre fraccionamiento) | 16.716 → 16.517 | 55 % (previsto) → 55 % | 0,5 → 0 (informativo) |
 | Fraccionamiento entre empresas vinculadas | — → 485 | 40 % → 58 % | — → 0,55 |
 | Modificación excesiva | 111 → 97 | 6 % → 22 % | 0,8 → 0,2 |
 | Prórroga excesiva | 5 → 2 | — → 2 de 5 | 0,4 → 0,4 |
 | Empresa reciente | 3.855 → 3.855 | 13 % → 14 % | 0,3 → 0 (informativo) |
 | Empresa reciente sin concurrencia | 905 → 905 | — → 100 % (circular) | 0,5 → 0,6 |
-| Oferta sin baja | 2.308 → 1.858 | 5 % → 5 % (74 % indeterminado) | 0,2 → 0,2 (ver abajo) |
+| Oferta sin baja | 2.308 → 1.858 | 5 % → 5 % (74 % indeterminado) | 0,2 → 0 (informativo) |
 | Sin baja, demás ofertas por encima | 29 → 21 | — → 69 % | 0,6 → 0,7 |
 | Sin baja, única oferta admitida | 58 → 50 | 2 de 2 → 72 % | 0,6 → 0,7 |
 | Adjudicado sobre el presupuesto | 58 → 37 | 3 % → 31 % | 0,8 → 0,3 |
@@ -194,31 +198,46 @@ subvenciones: la ventana de 3 años quita 4 de sus 24 señales de la muestra (tr
 contratistas por un acuerdo marco de 2019, y una federación cultural con contratos de 2021) y 3 de sus 6 casos
 indeterminados; en las alertas que quedan, la precisión de la muestra sube del 73 % al 84 %.
 
-**¿Mejoran los pesos la coincidencia con la Sindicatura?** No. Con los 340 contratos fiscalizados emparejados, el AUC
-de la puntuación frente a «el contrato tiene alguna incidencia» pasa de 0,544 a 0,533. Las reglas adicionales no lo
-empeoran (0,548 con los pesos anteriores); lo empeoran los pesos nuevos (−0,013, IC 95 % por *bootstrap* de −0,025 a
-−0,001), sobre todo porque la oferta sin baja pasa a 0 y en sus 17 contratos fiscalizados hay incidencias en el 82 %.
-Las dos medidas responden a preguntas distintas: la precisión dice si la alerta señala lo que pretende; la incidencia
-de la Sindicatura incluye cualquier defecto del expediente, en una muestra elegida por riesgo e importe. Las pruebas
-por tipo de incidencia, más específicas, no cambian. Por esa evidencia externa, la oferta sin baja conserva su peso de 0,2 en lugar del 0 que
-proponía la reevaluación (en su muestra, tres de cada cuatro casos eran indeterminados por falta de datos de las
-ofertas): con ello el AUC queda en 0,540, prácticamente el de partida (0,544).
+**¿Coinciden los pesos con la Sindicatura?** Poco, y no se distingue del azar. Con los 340 contratos fiscalizados
+emparejados (41 informes), el AUC de la puntuación frente a «el contrato tiene alguna incidencia» es 0,539, con un IC 95 %
+de 0,48 a 0,61 remuestreando **informes**: la Sindicatura elige los contratos de cada informe y la tasa de incidencia va
+del 0 % al 100 % según el informe, así que remuestrear contratos daba intervalos demasiado estrechos. Frente a las
+incidencias que los indicadores pretenden detectar (fraccionamiento, procedimiento inadecuado, emergencia injustificada,
+concurrencia; 51 contratos, categorías fijadas de antemano) el AUC es **0,645** (0,54 a 0,72): la puntuación sí ordena
+mejor que el azar lo que dice medir. Las incidencias solo documentales (expediente, plazos de ejecución, publicidad)
+no las predice. La precisión de las revisiones manuales y la incidencia de la Sindicatura responden a preguntas
+distintas, y los pesos se fijan con la primera.
 
-**¿Y unos pesos ajustados a la Sindicatura?** Tampoco. Se ajustó una regresión logística regularizada a las mismas
-etiquetas y se midió fuera de la muestra, con validación cruzada agrupada por informe (5 particiones, 20 repeticiones;
-41 informes) para que la selección de un mismo informe no se cuele en el entrenamiento (`analysis/modelo_contratos.py`):
+**¿Y unos pesos ajustados a la Sindicatura?** No mejoran de forma clara. Se ajustaron regresiones logísticas a las
+mismas etiquetas y se midieron fuera de la muestra, con validación cruzada agrupada por informe (5 particiones,
+20 repeticiones) y el AUC calculado dentro de cada partición (`analysis/modelo_contratos.py`):
 
-| Modelo | AUC fuera de la muestra | Diferencia con la puntuación (IC 95 %) |
+| Modelo | AUC fuera de la muestra | Diferencia con la puntuación (percentiles 2,5–97,5 entre repeticiones) |
 |---|---:|---|
-| Puntuación publicada (pesos de las revisiones) | 0,540 | — |
-| Logística sobre las alertas | 0,471 | −0,069 (−0,133 a −0,002) |
-| Logística sobre las alertas y el contrato (importe, tipo, procedimiento, administración) | 0,479 | −0,061 (−0,130 a 0,007) |
-| Logística solo sobre el contrato | 0,465 | −0,075 (−0,155 a 0,005) |
+| Puntuación publicada | 0,536 | — |
+| Logística con L2 sobre las alertas | 0,555 | +0,018 (−0,006 a 0,048) |
+| Logística con coeficientes ≥ 0 | 0,554 | +0,018 (0,006 a 0,032) |
 
-Con 340 contratos, de los que el 61 % tiene alguna incidencia, los modelos ajustados aprenden ruido y predicen peor que
-los pesos fijados con las revisiones manuales. La puntuación se mantiene. Con todos los datos, el ajuste da más peso a
-la oferta única, al plazo un día corto y a la oferta sin baja, y menos al fraccionamiento y a los menores cerca del
-umbral; es orientativo, no se usa.
+Una diferencia de dos centésimas, sobre un AUC cuyo intervalo por informes va de 0,48 a 0,61, no justifica cambiar unos
+pesos explicables por otros ajustados a 340 etiquetas ruidosas. Una versión anterior de esta página decía que los modelos
+ajustados predecían *peor* (0,47): era un artefacto de calcular un único AUC con predicciones de particiones de
+interceptos distintos, que la revisión independiente de los pesos detectó. Con todos los datos, el ajuste da más peso a
+la oferta única, al plazo un día corto y a la oferta sin baja; es orientativo, no se usa.
+
+**Revisión independiente de los pesos (diciembre de 2026).** Una segunda revisión, hecha con otro modelo de IA sobre
+las mismas muestras (`docs/analisis/revision_pesos_fable.md`), recalculó los pesos y reprodujo los documentados. De ella
+salen cuatro cambios:
+
+- el menor cerca del umbral pesa 0,1 si está aislado y 0,75 si está acompañado. Las precisiones son opuestas: 1 de 15
+  frente a 14 de 15, p = 3·10⁻⁶;
+- la familia de los menores lleva un tope de 0,85;
+- la oferta sin baja pasa a 0: su subida a 0,2 se apoyaba en una diferencia de AUC que es ruido, y además hacía que
+  sus subindicadores sumaran 0,9 en vez de 0,7;
+- se quita el suplemento de la Sindicatura.
+
+Con todo ello, los contratos con puntuación de 1 o más bajan de unos 26.000 a 18.900, y el AUC frente a la Sindicatura
+no cambia. Se probaron y descartaron otras formas de combinar las alertas (*noisy-OR* con la precisión como
+probabilidad, máximo por familia, número de alertas): ninguna mejora la suma.
 
 ### Calidad de los datos
 
