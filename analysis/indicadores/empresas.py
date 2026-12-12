@@ -255,11 +255,15 @@ def sql_contratos(sin_concurrencia: float | None = None) -> str:
           AND NOT regexp_matches(coalesce(c.objeto, ''), '{RE_AL_ALZA_SQL}', 'i'){extra}"""
 
 
+CONCURRENCIA_MIN_EMPRESA = 500_000  # E4 (docs/analisis/revision_subvenciones.md)
+
+
 def sql_subvenciones(con_contratos: bool = True) -> str:
     """Beneficiario constituido menos de un año antes de la concesión, sin cruces incoherentes
     (NIF de otra época o con concesiones o contratos más de 180 días antes: E1), programas
     masivos, líneas regladas o préstamos (E2) ni ayudas a la creación de empresas o al empleo
-    (E3) (docs/analisis/revision_subvenciones.md). Como en contratos, también se descarta el
+    (E3) ni concesiones en concurrencia competitiva por menos de 500.000 € (E4)
+    (docs/analisis/revision_subvenciones.md). Como en contratos, también se descarta el
     cruce cuya forma jurídica no casa con la letra del NIF (SL↔B, SA↔A, cooperativa↔F...):
     es una homónima de otra forma o el beneficiario no es la sociedad del BORME."""
     letras = " ".join(f"WHEN '{f}' THEN '{letra}'" for f, letra in FORMA_LETRA.items())
@@ -280,4 +284,8 @@ def sql_subvenciones(con_contratos: bool = True) -> str:
           AND NOT coalesce(s.programa_masivo, FALSE) AND NOT coalesce(s.financiero, FALSE)
           AND coalesce(s.n_beneficiarios_conv, 0) < 100
           AND NOT coalesce(s.emprende, FALSE)
+          -- E4: en concurrencia competitiva por menos de 500.000 € la
+          -- empresa compitió con otras (reevaluación: 24 de 24 legítimas, ninguna señal)
+          AND (coalesce(s.concesion_directa, FALSE)
+               OR s.importe >= {CONCURRENCIA_MIN_EMPRESA})
         GROUP BY s.id"""

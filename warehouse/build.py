@@ -511,8 +511,36 @@ FROM entes_locales_dependientes d JOIN entidades e ON e.nif = d.entidad_nif
 WHERE c.codigo_ine IS NULL AND c.ambito = 'local' AND c.organo_nif = d.nif
   AND e.codigo_ine IS NOT NULL;
 
+-- Consorcios adscritos a la Generalitat que PLACSP sitúa en el sector local (Consorcio
+-- Hospitalario Provincial de Castellón): la jerarquía los cuelga de una conselleria.
+UPDATE contratos SET ambito = 'autonomica'
+WHERE ambito = 'local' AND codigo_ine IS NULL
+  AND len(list_filter(organo_jerarquia,
+                      lambda x: regexp_matches(x, '^Conseller(i|í)a d'))) > 0;
+
+-- Otras entidades locales (mancomunidades, consorcios, áreas metropolitanas, entidades
+-- locales menores): clave «EL:<NIF>» de la entidad según el inventario de Hacienda (la
+-- propia o, si es un ente dependiente, la de la entidad de la que depende; si depende de
+-- una diputación, la diputación). Sin inventario, el NIF del órgano o su id.
+ALTER TABLE contratos ADD COLUMN administracion_entidad VARCHAR;
+UPDATE contratos c SET administracion_entidad = 'EL:' || e.nif
+FROM entidades_locales_bdgel e
+WHERE c.ambito = 'local' AND c.codigo_ine IS NULL AND c.organo_nif = e.nif
+  AND e.tipo NOT IN ('municipio', 'diputacion');
+UPDATE contratos c SET administracion_entidad = CASE
+        WHEN e.tipo = 'diputacion' THEN 'DIP' || e.provincia
+        WHEN e.tipo = 'municipio' THEN NULL
+        ELSE 'EL:' || coalesce(e.nif, d.nif) END
+FROM entes_locales_dependientes d LEFT JOIN entidades_locales_bdgel e ON e.nif = d.entidad_nif
+WHERE c.ambito = 'local' AND c.codigo_ine IS NULL AND c.administracion_entidad IS NULL
+  AND c.organo_nif = d.nif;
+UPDATE contratos SET administracion_entidad = 'EL:' || coalesce(organo_nif, 'ORG:' || organo_id)
+WHERE ambito = 'local' AND codigo_ine IS NULL AND administracion_entidad IS NULL
+  AND coalesce(organo_nif, organo_id) IS NOT NULL;
+
 -- Administración a la que pertenece el órgano (clave común con subvenciones):
--- código INE del municipio, DIPPP para las diputaciones o GVA.
+-- código INE del municipio, DIPPP para las diputaciones, EL:<NIF> para las demás entidades
+-- locales o GVA.
 ALTER TABLE contratos ADD COLUMN administracion VARCHAR;
 UPDATE contratos SET administracion = CASE
     WHEN organo_dir3 IN ('L02000003', 'L02000012', 'L02000046')
@@ -524,7 +552,38 @@ UPDATE contratos SET administracion = CASE
           ELSE '46' END
     WHEN codigo_ine IS NOT NULL THEN codigo_ine
     WHEN ambito = 'autonomica' THEN 'GVA'
+    ELSE administracion_entidad
 END;
+
+-- Ficha de las otras entidades locales: nombre completo de PLACSP (el primer nivel de la
+-- jerarquía, o el órgano), tipo del inventario o, si no está, por el nombre.
+CREATE OR REPLACE TABLE entidades_supramunicipales AS
+WITH c AS (
+    SELECT administracion,
+           mode(organo_jerarquia[1]) FILTER (WHERE organo_jerarquia[1] NOT IN
+               ('Comunidad Valenciana', 'Ayuntamientos', 'Valencia', 'Alicante', 'Castellón')
+               AND NOT regexp_matches(organo_jerarquia[1], '^Conseller')) AS ente,
+           mode(organo_nombre) AS organo, mode(provincia) AS provincia,
+           count(*) AS contratos, sum(importe_adjudicacion_sin_iva) AS importe
+    FROM contratos WHERE administracion LIKE 'EL:%' GROUP BY administracion)
+SELECT c.administracion, coalesce(c.ente, c.organo) AS nombre,
+       coalesce(e.tipo, CASE WHEN d.tipo LIKE 'C%' THEN 'consorcio' END,
+                CASE WHEN regexp_matches(upper(strip_accents(coalesce(c.ente, c.organo))),
+                                         'MANCOMUN') THEN 'mancomunidad'
+                     WHEN regexp_matches(upper(strip_accents(coalesce(c.ente, c.organo))),
+                                         'CONSOR') THEN 'consorcio'
+                     WHEN regexp_matches(upper(strip_accents(coalesce(c.ente, c.organo))),
+                                         'METROPOLITANA') THEN 'area_metropolitana'
+                     WHEN regexp_matches(upper(strip_accents(coalesce(c.ente, c.organo))),
+                                         'ENTIDAD LOCAL MENOR') THEN 'entidad_local_menor'
+                     ELSE 'otra' END) AS tipo,
+       coalesce(e.provincia, d.provincia, CASE c.provincia WHEN 'Alicante' THEN '03'
+                WHEN 'Castellón' THEN '12' WHEN 'Valencia' THEN '46' END) AS provincia,
+       e.nif IS NOT NULL OR d.nif IS NOT NULL AS en_inventario,
+       c.contratos, c.importe
+FROM c
+LEFT JOIN entidades_locales_bdgel e ON 'EL:' || e.nif = c.administracion
+LEFT JOIN entes_locales_dependientes d ON 'EL:' || d.nif = c.administracion;
 """
 
 # Nombre de órgano de entidad local (para las entradas atribuidas a la CV por código postal).
@@ -655,6 +714,7 @@ WHERE c.id = m.contrato_id AND NOT m.es_prorroga AND NOT m.es_revision_precios
 
 
 SEMILLA_BDGEL = ROOT / "data" / "semillas" / "bdgel" / "entes_dependientes_cv.parquet"
+SEMILLA_BDGEL_ENTIDADES = ROOT / "data" / "semillas" / "bdgel" / "entidades_locales_cv.parquet"
 
 
 def _entes_locales(con: duckdb.DuckDBPyConnection) -> None:
@@ -671,6 +731,16 @@ def _entes_locales(con: duckdb.DuckDBPyConnection) -> None:
             """CREATE OR REPLACE TABLE entes_locales_dependientes (nif VARCHAR, nombre VARCHAR,
                tipo VARCHAR, clasificacion VARCHAR, participacion_mayoritaria VARCHAR,
                entidad_nif VARCHAR, entidad_nombre VARCHAR, provincia VARCHAR)"""
+        )
+    if SEMILLA_BDGEL_ENTIDADES.exists():
+        con.execute(
+            f"CREATE OR REPLACE TABLE entidades_locales_bdgel AS "
+            f"SELECT * FROM read_parquet('{SEMILLA_BDGEL_ENTIDADES}')"
+        )
+    else:
+        con.execute(
+            """CREATE OR REPLACE TABLE entidades_locales_bdgel (nif VARCHAR, nombre VARCHAR,
+               tipo VARCHAR, provincia VARCHAR)"""
         )
 
 
@@ -744,6 +814,17 @@ UPDATE subvenciones SET administracion = CASE
     WHEN codigo_ine IS NOT NULL THEN codigo_ine
     WHEN ambito = 'autonomica' THEN 'GVA'
 END;
+"""
+
+# Otras entidades locales de la BDNS (mancomunidades, consorcios…): por el nombre del
+# concedente igual al de la entidad en PLACSP. Se aplica si existe la tabla de contratos.
+_SUBVENCIONES_SUPRAMUNICIPALES_SQL = """
+UPDATE subvenciones s SET administracion = e.administracion
+FROM (SELECT any_value(administracion) AS administracion,
+             regexp_replace(upper(strip_accents(nombre)), '[^A-Z0-9]', '', 'g') AS k
+      FROM entidades_supramunicipales GROUP BY k HAVING count(*) = 1) e
+WHERE s.administracion IS NULL AND s.ambito = 'local'
+  AND regexp_replace(upper(strip_accents(s.nivel2)), '[^A-Z0-9]', '', 'g') = e.k;
 """
 
 
@@ -941,6 +1022,10 @@ def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
         "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'contratos'"
     ).fetchone()[0]:
         ejecutar_script(con, _SUBVENCIONES_PODER_ADJUDICADOR_SQL)
+        if con.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'entidades_supramunicipales'"
+        ).fetchone()[0]:
+            ejecutar_script(con, _SUBVENCIONES_SUPRAMUNICIPALES_SQL)
 
 
 # ---------------------------------------------------------------------------

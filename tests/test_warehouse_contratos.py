@@ -390,3 +390,52 @@ def test_correcciones_de_modificaciones():
         ("total", 100000.0, 100000.0, False),
         ("total", 200000.0, 1100000.0, False),
     ]
+
+
+def test_otras_entidades_locales_y_consorcio_autonomico(tmp_path):
+    """Mancomunidad del inventario de Hacienda (EL:<NIF>), ente sin inventario (EL:<NIF del
+    órgano>) y consorcio que PLACSP cuelga de una conselleria (Generalitat)."""
+    manc = _org(
+        "Presidencia de la Mancomunidad Bajo Segura",
+        "m1",
+        nif="P0300011D",
+        jerarquia=["Mancomunidad Bajo Segura", "Alicante", "Comunidad Valenciana",
+                   "ENTIDADES LOCALES"],
+        cp="03300",
+    )  # fmt: skip
+    otra = _org(
+        "Junta Directiva de la Asociación X",
+        "a1",
+        nif="P9999999Z",
+        jerarquia=["Asociación X", "Comunidad Valenciana", "ENTIDADES LOCALES"],
+    )
+    chpc = _org(
+        "Dirección Económica del Consorcio Hospitalario",
+        "h1",
+        nif="P1200001X",
+        jerarquia=["Consellería de Sanidad Universal y Salud Pública", "Comunidad Valenciana",
+                   "ENTIDADES LOCALES"],
+        cp="12004",
+    )  # fmt: skip
+    res = [_res("1", 500.0, "B11111111")]
+    AV = [{"tipo": "DOC_CN", "medio": None, "fechas": ["2024-02-01"]}]
+    con = _construye(
+        tmp_path,
+        [_entrada("m", "2024-06-01", manc, res, avisos=AV),
+         _entrada("a", "2024-06-01", otra, res, avisos=AV),
+         _entrada("h", "2024-06-01", chpc, res, avisos=AV)],
+    )  # fmt: skip
+    adm = dict(con.execute("SELECT id, administracion FROM contratos").fetchall())
+    amb = dict(con.execute("SELECT id, ambito FROM contratos").fetchall())
+    assert adm["m"] == "EL:P0300011D"
+    assert adm["a"] == "EL:P9999999Z"
+    assert adm["h"] == "GVA" and amb["h"] == "autonomica"
+    fichas = {
+        r[0]: r[1:]
+        for r in con.execute(
+            "SELECT administracion, nombre, tipo, provincia, en_inventario "
+            "FROM entidades_supramunicipales"
+        ).fetchall()
+    }
+    assert fichas["EL:P0300011D"] == ("Mancomunidad Bajo Segura", "mancomunidad", "03", True)
+    assert fichas["EL:P9999999Z"][1:] == ("otra", "46", False)

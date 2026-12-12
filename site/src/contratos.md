@@ -29,6 +29,7 @@ const saraSinTed = filas(await FileAttachment("data/sara_sin_ted.parquet").parqu
 const regconResumen = filas(await FileAttachment("data/regcon_placsp_resumen.parquet").parquet());
 const regconSin = filas(await FileAttachment("data/regcon_sin_placsp.parquet").parquet());
 const encargos = filas(await FileAttachment("data/encargos.parquet").parquet());
+const otrasEL = filas(await FileAttachment("data/otras_entidades_locales.parquet").parquet());
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const AMBITO = {autonomica: "Generalitat y sector público autonómico", local: "Entidades locales", estatal_en_cv: "Órganos estatales en la CV"};
 const PROCS = ["Abierto", "Abierto simplificado", "Restringido", "Negociado sin publicidad", "Derivado de acuerdo marco", "Contrato menor", "Otros", "Sin informar"];
@@ -149,6 +150,36 @@ display(Inputs.table(busquedaAdj, {
   format: {contratos: num, organos: num, importe: meur, importe_base: meur, importe_estudio: meur},
   width: {nombre: 320, nif: 95, contratos: 80, organos: 70, importe: 100, importe_base: 90, importe_estudio: 90},
   sort: "importe", reverse: true, rows: 15, select: false
+}));
+```
+
+</div>
+
+<div class="card">
+
+## Mancomunidades, consorcios y otras entidades locales
+
+Entidades locales que no son un ayuntamiento ni una diputación: mancomunidades, consorcios (de residuos, de bomberos,
+de aguas…), las entidades metropolitanas de València y las entidades locales menores. Se identifican por el NIF del
+[Inventario de Entes del Sector Público Local](https://serviciostelematicosext.hacienda.gob.es/sgcief/InventarioBDGEL)
+de Hacienda. Los consorcios aparecen bajo la entidad de la que dependen según el inventario; si dependen de una
+diputación, cuentan como diputación. Solo se muestran las entidades con al menos ${MIN_CONTRATOS} contratos (PLACSP, desde 2019).
+
+```js
+const MIN_CONTRATOS = d3.min(otrasEL, (d) => d.contratos);
+const TIPO_EL = {mancomunidad: "Mancomunidad", consorcio: "Consorcio", area_metropolitana: "Entidad metropolitana", entidad_local_menor: "Entidad local menor", agrupacion: "Agrupación de municipios", comarca: "Comarca", otra: "Otra"};
+const PROV = {"03": "Alicante", "12": "Castellón", "46": "Valencia"};
+const tipoEL = view(Inputs.select(new Map([["Todos los tipos", null], ...[...new Set(otrasEL.map((d) => d.tipo))].sort().map((k) => [TIPO_EL[k] ?? k, k])]), {label: "Tipo"}));
+```
+
+```js
+const otrasF = otrasEL.filter((d) => !tipoEL || d.tipo === tipoEL);
+display(Inputs.table(otrasF, {
+  columns: ["nombre", "tipo", "provincia", "contratos", "importe", "importe_estudio", "cuota_menores", "tasa_alertas"],
+  header: {nombre: "Entidad", tipo: "Tipo", provincia: "Provincia", contratos: "Contratos", importe: "Importe", importe_estudio: "Desde jul. 2023", cuota_menores: "% menores", tasa_alertas: "% con alertas"},
+  format: {tipo: (d) => TIPO_EL[d] ?? d, provincia: (d) => PROV[d] ?? "—", contratos: num, importe: meur, importe_estudio: meur, cuota_menores: (d) => pct.format(d), tasa_alertas: (d) => pct.format(d)},
+  width: {nombre: 340, tipo: 130, provincia: 80, contratos: 80, importe: 90, importe_estudio: 100, cuota_menores: 80, tasa_alertas: 90},
+  sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```
 

@@ -467,7 +467,19 @@ Las 1.260 alertas de entidades locales no cambian. Entre las de la Generalitat, 
 - **Matices** (`subvenciones.build_matices`, tabla `matices_subvenciones`). Son umbrales de gravedad y reglas opcionales que no quitan la alerta; se muestran en la lista de concesiones con alertas del portal (solo personas jurídicas):
   - D6/T8: convocatoria de 20 a 49 beneficiarios (441 y 19);
   - N4b: menos de tres convocatorias distintas en el año (660 de 997 recurrentes);
-  - E4: concurrencia competitiva por menos de 500.000 € (195 de 216);
+  - E5: directa por menos de 15.000 € (premios, bonos). E4 pasó a regla básica: ver abajo;
   - S2: concurrencia por menos de 50.000 € (125);
   - S3: directa por menos de 15.000 € (31).
 - **`beneficiario_publico`** reconoce además las sociedades, fundaciones y consorcios del Inventario de Entes del Sector Público Local de Hacienda (`ingest/bdgel.py`, copia en `data/semillas/bdgel/`): 264 entes de las tres provincias, con 960 concesiones (235 M€). Para el sector público autonómico, el inventario INVENTE no se usa porque su `robots.txt` prohíbe el acceso automatizado. Siguen valiendo la lista de fundaciones sanitarias y la regla N2 (órgano de contratación en PLACSP).
+
+### Empresa beneficiaria reciente: E4 como regla básica (12-12-2026)
+
+El matiz E4 (concurrencia competitiva por menos de 500.000 €) aparecía en 195 de las 216 alertas: no distinguía nada. En la muestra de la reevaluación (`data/raw/revisiones/reevaluacion_subvenciones.csv`), las 24 alertas que cumplen E4 son legítimas y ninguna señal la cumple. Por eso pasa a ser una regla básica (`empresas.sql_subvenciones`).
+
+- Quedan 21 alertas (16,5 M€). En la muestra quedan 7 casos: 4 señales (Campofrío SB, Skyflare, Greene W2H2 y Summer of Music Festival AIE) y 3 legítimos (dos productoras de cine en concurrencia y una ayuda de fachadas de 314 €).
+- La precisión ponderada es del 49 % (n efectiva 3). La fórmula de pesos da 0,7; se fija 0,5 por la muestra pequeña.
+- Las ayudas directas por menos de 15.000 € (premios, bonos) llevan el matiz E5.
+
+### Otras entidades locales (12-12-2026)
+
+Las subvenciones de mancomunidades, consorcios, entidades metropolitanas y entidades locales menores tienen `administracion = 'EL:<NIF>'`. Se asignan cuando el nombre del concedente en la BDNS coincide con el de la entidad en PLACSP (tabla `entidades_supramunicipales`): 1.407 concesiones. Así, `beneficiario_tambien_contratista` también cruza sus contratos.

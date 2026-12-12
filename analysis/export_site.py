@@ -1069,6 +1069,26 @@ def main() -> None:
             _parquet(con, "SELECT * FROM serie_mensual", "serie_mensual.parquet")
         if "alertas_concedentes" in t:
             _parquet(con, "SELECT * FROM alertas_concedentes", "concedentes.parquet")
+        if "entidades_supramunicipales" in t and "riesgo_contratos" in t:
+            # Mancomunidades, consorcios, áreas metropolitanas y entidades locales menores.
+            _parquet(
+                con,
+                f"""SELECT e.nombre, e.tipo, e.provincia, e.en_inventario,
+                           count(*) AS contratos,
+                           count(*) FILTER (WHERE r.periodo = 'estudio') AS contratos_estudio,
+                           sum(r.importe_adjudicacion_sin_iva) AS importe,
+                           sum(r.importe_adjudicacion_sin_iva)
+                             FILTER (WHERE r.periodo = 'estudio') AS importe_estudio,
+                           count(*) FILTER (WHERE r.feed = 'menores') / count(*) AS cuota_menores,
+                           count(*) FILTER (WHERE r.puntuacion > 0) / count(*) AS tasa_alertas,
+                           avg(r.puntuacion) AS puntuacion_media
+                    FROM entidades_supramunicipales e
+                    JOIN contratos c ON c.administracion = e.administracion
+                    JOIN riesgo_contratos r ON r.contrato_id = c.id
+                    GROUP BY ALL HAVING count(*) >= {MIN_CONTRATOS_ORGANO}
+                    ORDER BY importe DESC NULLS LAST""",
+                "otras_entidades_locales.parquet",
+            )
         if "riesgo_subvenciones" in t:
             # Concesiones con alertas a personas jurídicas (nunca personas físicas), con los
             # matices de las revisiones.

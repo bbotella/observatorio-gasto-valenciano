@@ -72,7 +72,14 @@ varias ofertas tramitada como emergencia. Desde diciembre de 2026 hay dos matice
 
 Las subvenciones también llevan matices: una convocatoria de 20 a 49 beneficiarios, que puede ser una línea reglada;
 recurrencia con menos de tres convocatorias distintas en el año, que suele indicar pagos parciales de un mismo
-convenio; y empresa o entidad nueva que obtuvo la ayuda en concurrencia competitiva o por un importe pequeño. Las
+convenio; y empresa o entidad nueva con una ayuda directa pequeña o una entidad que la obtuvo en concurrencia.
+
+La **empresa beneficiaria de menos de un año** solo cuenta desde diciembre de 2026 en concesiones directas o en
+concurrencia de 500.000 € o más (regla E4 de la revisión). En la muestra de la reevaluación, las 24 concesiones en
+concurrencia por menos de ese importe eran ayudas normales a empresas nuevas (artes escénicas, comercio, valenciano)
+y las cuatro señales (11 M€ por decreto a una empresa de cinco meses, dos proyectos industriales estratégicos de más
+de un millón y una AIE con convenio) quedan dentro. Las alertas bajan de 216 a 21 y la precisión de la muestra sube
+del 5 % al 49 %; el peso pasa de 0,1 a 0,5 (la fórmula da 0,7, pero la muestra que queda es de siete casos). Las
 concesiones con alertas a personas jurídicas se listan en [Subvenciones](./subvenciones#concesiones-con-alertas).
 
 | Indicador | Qué se depura | Por qué |
@@ -95,6 +102,7 @@ concesiones con alertas a personas jurídicas se listan en [Subvenciones](./subv
   de fraccionamiento.
 - 104.000 contratos de ayuntamientos y universidades figuraban como órganos estatales: se reasignan.
 - 18.800 contratos (1.794 M€) de empresas, fundaciones y consorcios municipales o provinciales (EMT de València, aguas municipales, patronatos, consorcios de bomberos…) figuraban como Generalitat: se asignan a su ayuntamiento o diputación. De los 394 (12 M€) que quedaban sin municipio, 364 se asignan por exónimos (Calpe, San Juan de Alicante), el nombre del ente («Residencia de Mayores Rafelbunyol») o el [Inventario de Entes del Sector Público Local](https://serviciostelematicosext.hacienda.gob.es/sgcief/InventarioBDGEL) de Hacienda, que da el NIF de cada sociedad, fundación u organismo municipal y el del ayuntamiento del que depende. Los 30 restantes son consorcios supramunicipales. Con el inventario y los nombres de los órganos sin jerarquía («Junta de Gobierno del Ayuntamiento de Onda») se asignan además a su municipio unos 3.700 contratos locales más.
+- **Mancomunidades, consorcios y otras entidades locales.** Antes, 9.700 contratos locales (296 M€) no tenían administración (ni ayuntamiento ni diputación). Ahora cada uno se asigna a su entidad con el NIF del inventario: la propia mancomunidad, entidad metropolitana o entidad local menor, o, para los consorcios y demás entes dependientes, la entidad de la que dependen (si es una diputación, la diputación). Son 78 entidades con 8.000 contratos (188 M€) y se listan en [Contratos](./contratos#mancomunidades-consorcios-y-otras-entidades-locales). Quedan 52 contratos sin órgano identificable. Las subvenciones que conceden estas entidades en la BDNS se les asignan por el nombre (1.407 concesiones), así que el cruce beneficiario–contratista de la misma administración también las cubre. El Consorcio Hospitalario Provincial de Castellón (815 contratos, 74 M€), que PLACSP cuelga de la Conselleria de Sanidad, pasa al sector autonómico.
 - Las sociedades y fundaciones del inventario cuentan como **sector público** en las subvenciones aunque tengan forma privada (264 entes de las tres provincias; 960 concesiones, 235 M€).
 - Se conserva el **sistema de contratación** (acuerdo marco, sistema dinámico): las tasas de oferta única
   por órgano y las comparaciones entre periodos excluyen los contratos basados.
@@ -175,7 +183,7 @@ límite inferior del intervalo de su precisión, más prudente que el 1,0 de la 
 | Comunicación tardía a la BDNS (sobre la directa) | 1.423 → 1.231 | 0 de 45 → 33 % | 0,2 → 0,1 |
 | Beneficiario también contratista | 1.536 → 1.270 | 24 % → 73 % | 0,4 → 0,8 |
 | Contratista de otro organismo (sobre la directa) | 12 → 6 | — → 4 de 12 | 0,2 → 0,1 |
-| Empresa beneficiaria de menos de un año | 216 → 216 | 0,1 % → 5 % | 0,3 → 0,1 |
+| Empresa beneficiaria de menos de un año | 216 → 21 | 0,1 % → 49 % | 0,3 → 0,5 |
 | Entidad beneficiaria recién inscrita | 188 → 188 | 8 % → 14 % | 0,3 → 0,3 |
 | Línea de concesión directa repetida | — → 734 | sin medir | — → 0,2 |
 

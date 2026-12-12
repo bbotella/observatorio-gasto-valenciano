@@ -80,9 +80,11 @@ def test_empresa_reciente_subvencion_forma_y_nif():
     c = duckdb.connect()
     c.execute(
         """CREATE TABLE subvenciones AS SELECT * FROM (VALUES
-           (1, 'B1', 'Nueva Empresa SL', FALSE, DATE '2024-06-01'),
-           (2, 'A2', 'Otra Nueva SL', FALSE, DATE '2024-06-01'))
-           t(id, beneficiario_nif, beneficiario_nombre, persona_fisica, fecha_concesion)"""
+           (1, 'B1', 'Nueva Empresa SL', FALSE, DATE '2024-06-01', TRUE, 20000.0),
+           (2, 'A2', 'Otra Nueva SL', FALSE, DATE '2024-06-01', TRUE, 20000.0),
+           (3, 'B1', 'Nueva Empresa SL', FALSE, DATE '2024-06-02', FALSE, 20000.0))
+           t(id, beneficiario_nif, beneficiario_nombre, persona_fisica, fecha_concesion,
+             concesion_directa, importe)"""
     )
     for col, tipo in (
         ("programa_masivo", "BOOLEAN"),
@@ -104,4 +106,5 @@ def test_empresa_reciente_subvencion_forma_y_nif():
     )
     ie.build(c)
     ids = sorted(r[0] for r in c.execute(ie.sql_subvenciones(False)).fetchall())
-    assert ids == [1]  # 2: una SL con NIF de sociedad anónima
+    # 2: una SL con NIF de sociedad anónima; 3: concurrencia por menos de 500.000 € (E4)
+    assert ids == [1]

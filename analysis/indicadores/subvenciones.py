@@ -481,12 +481,15 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
         indicadores.append(
             (
                 "empresa_reciente_subvencion",
-                "Beneficiario constituido menos de un año antes de la concesión (cruce con el "
-                "BORME por denominación, con el NIF verificado; sin líneas regladas ni ayudas "
-                "a la creación de empresas o al empleo)",
+                "Beneficiario constituido menos de un año antes de la concesión directa o de "
+                "una concesión en concurrencia de 500.000 € o más (cruce con el BORME por "
+                "denominación, con el NIF verificado; sin líneas regladas ni ayudas a la "
+                "creación de empresas o al empleo)",
                 LGS,
                 "Artículo 13",
-                0.1,
+                # Con E4, 4 señales y 3 legítimos en la muestra (precisión ponderada 49 %, n
+                # efectiva 3): la fórmula da 0,7; se toma 0,5 por lo pequeño de la muestra.
+                0.5,
                 empresas.sql_subvenciones(tiene_contratos),
             )
         )
@@ -592,9 +595,9 @@ _MATICES = [
             AND coalesce(x.nivel3, x.nivel2) = coalesce(s.nivel3, s.nivel2)
             AND year(x.fecha_concesion) = year(s.fecha_concesion)
             AND coalesce(x.concesion_directa, FALSE)) < {RECURRENTE_MIN}"""),
-    ("empresa_reciente_subvencion", "E4",
-     "Concurrencia competitiva por menos de 500.000 €: la empresa compitió con otras",
-     "NOT coalesce(s.concesion_directa, FALSE) AND s.importe < 500000"),
+    ("empresa_reciente_subvencion", "E5",
+     "Concesión directa por menos de 15.000 €: premios, bonos o ayudas menores",
+     "coalesce(s.concesion_directa, FALSE) AND s.importe < 15000"),
     ("entidad_reciente_subvencion", "S2",
      "Concurrencia competitiva por menos de 50.000 €: la entidad compitió con otras",
      "NOT coalesce(s.concesion_directa, FALSE) AND s.importe < 50000"),
