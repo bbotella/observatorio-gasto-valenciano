@@ -80,7 +80,7 @@ En el menor cerca del umbral, la coincidencia se concentra en los acompañados:
 | Aislados (matiz C4) | 1 de 11 |
 | Resto de contratos | 6 de 311 |
 
-Esto apoya la separación de pesos: 0,75 para el acompañado frente a 0,1 para el aislado.
+Esto apoya la separación de pesos: 0,75 para el acompañado frente a 0,4 para el aislado. El 0,4 sale de revisar a fondo 30 aislados: 13 eran señal (`docs/analisis/revision_menores.md`).
 
 Lo que no funciona:
 - La emergencia ya no coincide con la emergencia injustificada. Las cuatro emergencias emparejadas que quedan con alerta no tienen esa incidencia. Por eso se retiró su suplemento.
