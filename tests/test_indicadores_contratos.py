@@ -751,3 +751,28 @@ def test_vinculadas_puntuan_y_peso_cero_informativo():
     ic.actualizar_vinculadas(c)
     p = dict(c.execute("SELECT contrato_id, puntuacion FROM riesgo_contratos").fetchall())
     assert p["v"] == 0 and p["sinbaja"] == pytest.approx(0.75)
+
+
+def test_menor_cerca_umbral_aislado_c4():
+    import pandas as pd
+
+    filas = pd.DataFrame(
+        {
+            "id": ["a", "b", "c", "d", "e"],
+            "org": ["o"] * 5,
+            "nif": ["X", "X", "Y", "Z", "W"],
+            "tipo": ["Servicios"] * 5,
+            "f": pd.to_datetime(
+                ["2024-01-10", "2024-09-01", "2024-03-01", "2024-03-05", "2024-03-07"]
+            ),
+            # a: acompañado (X suma el umbral con b, aunque b sea posterior)
+            # c: aislado; d: tramo temporal; e: objeto parecido a c... pero solos no suman
+            "objeto": ["limpieza", "pintura", "catering fiestas patronales",
+                       "servicio de vigilancia durante 3 meses", "catering fiestas mayores"],
+            "importe": [14000.0, 6000.0, 14000.0, 14500.0, 1200.0],
+            "umbral": [15000.0] * 5,
+        }
+    )  # fmt: skip
+    assert ic.aislados(filas, {"a", "c", "d"}) == set()  # c + e (parecido) suman el umbral
+    filas.loc[filas["id"] == "e", "objeto"] = "reparación de aceras"
+    assert ic.aislados(filas, {"a", "c", "d"}) == {"c"}

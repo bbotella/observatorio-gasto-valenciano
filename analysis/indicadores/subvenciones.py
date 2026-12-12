@@ -537,6 +537,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     )
 
     build_omision_bdns(con)
+    build_matices(con)
 
     con.execute(
         """CREATE OR REPLACE TABLE alertas_concedentes AS
@@ -567,4 +568,62 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
         FROM riesgo_subvenciones r
         LEFT JOIN conc c ON c.nivel3 = coalesce(r.nivel3, r.nivel2) AND c.periodo = r.periodo
         GROUP BY coalesce(r.nivel3, r.nivel2), r.periodo, c.n_beneficiarios, c.hhi, c.cuota_mayor"""
+    )
+
+
+# Matices: umbrales de gravedad y reglas opcionales de las revisiones que no quitan la alerta
+# pero la explican (docs/analisis/revision_subvenciones.md y reevaluacion_subvenciones.md).
+# Condiciones sobre ``subvenciones`` (alias ``s``); texto fijo, sin datos personales.
+LINEA_MEDIA_MIN = 20  # D6 de la revisión: 20 o más beneficiarios (la regla aplicada exige 50)
+_MATICES = [
+    ("directa_no_nominativa", "D6",
+     f"Convocatoria con {LINEA_MEDIA_MIN} a {LINEA_REGLADA_MIN - 1} beneficiarios: puede ser "
+     "una línea reglada con bases abiertas",
+     f"coalesce(s.n_beneficiarios_conv, 0) BETWEEN {LINEA_MEDIA_MIN} AND {LINEA_REGLADA_MIN - 1}"),
+    ("publicacion_tardia", "T8",
+     f"Convocatoria con {LINEA_MEDIA_MIN} a {LINEA_REGLADA_MIN - 1} beneficiarios: puede ser "
+     "una línea reglada registrada en bloque",
+     f"coalesce(s.n_beneficiarios_conv, 0) BETWEEN {LINEA_MEDIA_MIN} AND {LINEA_REGLADA_MIN - 1}"),
+    ("beneficiario_recurrente_directa", "N4b",
+     "Menos de tres convocatorias distintas en el año: pueden ser pagos parciales de un mismo "
+     "convenio",
+     f"""(SELECT count(DISTINCT x.num_convocatoria) FROM subvenciones x
+          WHERE x.beneficiario_nif = s.beneficiario_nif
+            AND coalesce(x.nivel3, x.nivel2) = coalesce(s.nivel3, s.nivel2)
+            AND year(x.fecha_concesion) = year(s.fecha_concesion)
+            AND coalesce(x.concesion_directa, FALSE)) < {RECURRENTE_MIN}"""),
+    ("empresa_reciente_subvencion", "E4",
+     "Concurrencia competitiva por menos de 500.000 €: la empresa compitió con otras",
+     "NOT coalesce(s.concesion_directa, FALSE) AND s.importe < 500000"),
+    ("entidad_reciente_subvencion", "S2",
+     "Concurrencia competitiva por menos de 50.000 €: la entidad compitió con otras",
+     "NOT coalesce(s.concesion_directa, FALSE) AND s.importe < 50000"),
+    ("entidad_reciente_subvencion", "S3", "Concesión directa por menos de 15.000 €",
+     "coalesce(s.concesion_directa, FALSE) AND s.importe < 15000"),
+]  # fmt: skip
+
+
+def build_matices(con: duckdb.DuckDBPyConnection) -> None:
+    """Tabla ``matices_subvenciones`` (subvencion_id, indicador, regla, matiz)."""
+
+    def lit(t: str) -> str:
+        return "'" + t.replace("'", "''") + "'"
+
+    partes = [
+        f"""SELECT a.subvencion_id, '{ind}' AS indicador, '{regla}' AS regla,
+                   {lit(texto)} AS matiz
+            FROM alertas_subvenciones a JOIN subvenciones s ON s.id = a.subvencion_id
+            WHERE a.indicador = '{ind}' AND ({cond})"""
+        for ind, regla, texto, cond in _MATICES
+    ]
+    partes.append(
+        """SELECT a.subvencion_id, a.indicador, 'INF',
+                  a.indicador || ': indicador informativo, no suma a la puntuación'
+           FROM alertas_subvenciones a JOIN indicadores_def d USING (indicador)
+           WHERE d.peso = 0"""
+    )
+    con.execute(
+        "CREATE OR REPLACE TABLE matices_subvenciones AS SELECT DISTINCT * FROM ("
+        + " UNION ALL ".join(partes)
+        + ")"
     )

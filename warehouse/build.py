@@ -477,7 +477,39 @@ UPDATE contratos c SET codigo_ine = m.codigo_ine
 FROM municipio_claves m
 WHERE c.codigo_ine IS NULL AND c.ambito = 'local'
   AND list_contains(c.organo_jerarquia, 'SOCIEDADES, FUNDACIONES Y CONSORCIOS ENTIDADES LOCALES')
-  AND m.k = nombre_clave(c.organo_municipio);
+  AND m.k = nombre_clave(regexp_replace(c.organo_municipio, '\\s*\\(.*\\)$', ''));
+-- Si la jerarquía no trae el municipio (p. ej. [Comunidad Valenciana, SOCIEDADES…]), se busca
+-- en el nombre del órgano o del ente un nombre de municipio inequívoco (una sola coincidencia,
+-- de al menos 5 letras): «Residencia de Mayores Rafelbunyol SAMP» -> Rafelbunyol.
+UPDATE contratos c SET codigo_ine = j.codigo_ine
+FROM (SELECT c.id, any_value(m.codigo_ine) AS codigo_ine
+      FROM contratos c, municipio_claves m
+      WHERE c.codigo_ine IS NULL AND c.ambito = 'local'
+        AND list_contains(c.organo_jerarquia,
+                          'SOCIEDADES, FUNDACIONES Y CONSORCIOS ENTIDADES LOCALES')
+        AND NOT len(list_filter(c.organo_jerarquia,
+                                lambda x: x LIKE 'Diputación Provincial de%')) > 0
+        AND length(m.k) >= 5
+        AND regexp_matches(upper(strip_accents(c.organo_nombre || ' | '
+                                 || array_to_string(c.organo_jerarquia, ' | '))),
+                           '(^|[^A-Z])' || regexp_escape(m.k) || '([^A-Z]|$)')
+        AND m.k NOT IN ('CASTELLON', 'VALENCIA', 'ALICANTE', 'COMUNIDAD VALENCIANA')
+      GROUP BY c.id HAVING count(DISTINCT m.codigo_ine) = 1) j
+WHERE c.id = j.id;
+-- Órganos del propio ayuntamiento sin jerarquía ni NIF («Junta de Gobierno del
+-- Ayuntamiento de Onda»): municipio tras «Ayuntamiento de» / «Ajuntament de».
+UPDATE contratos c SET codigo_ine = m.codigo_ine
+FROM municipio_claves m
+WHERE c.codigo_ine IS NULL AND c.ambito = 'local'
+  AND m.k = nombre_clave(regexp_extract(c.organo_nombre,
+        '(?:Ayuntamiento|Ajuntament|Excmo\\.? Ayuntamiento) d(?:e|el|''|’)\\s*(.+)$', 1));
+
+-- Entes dependientes del Inventario de Entes del Sector Público Local (ingest/bdgel.py):
+-- el NIF del ente lleva al NIF del ayuntamiento del que depende.
+UPDATE contratos c SET codigo_ine = e.codigo_ine
+FROM entes_locales_dependientes d JOIN entidades e ON e.nif = d.entidad_nif
+WHERE c.codigo_ine IS NULL AND c.ambito = 'local' AND c.organo_nif = d.nif
+  AND e.codigo_ine IS NOT NULL;
 
 -- Administración a la que pertenece el órgano (clave común con subvenciones):
 -- código INE del municipio, DIPPP para las diputaciones o GVA.
@@ -622,11 +654,33 @@ WHERE c.id = m.contrato_id AND NOT m.es_prorroga AND NOT m.es_revision_precios
 """
 
 
+SEMILLA_BDGEL = ROOT / "data" / "semillas" / "bdgel" / "entes_dependientes_cv.parquet"
+
+
+def _entes_locales(con: duckdb.DuckDBPyConnection) -> None:
+    """``entes_locales_dependientes``: sociedades, fundaciones, consorcios y organismos de
+    las entidades locales de la CV según el inventario de Hacienda (``ingest.bdgel``);
+    vacía si no está la copia versionada."""
+    if SEMILLA_BDGEL.exists():
+        con.execute(
+            f"CREATE OR REPLACE TABLE entes_locales_dependientes AS "
+            f"SELECT * FROM read_parquet('{SEMILLA_BDGEL}')"
+        )
+    else:
+        con.execute(
+            """CREATE OR REPLACE TABLE entes_locales_dependientes (nif VARCHAR, nombre VARCHAR,
+               tipo VARCHAR, clasificacion VARCHAR, participacion_mayoritaria VARCHAR,
+               entidad_nif VARCHAR, entidad_nombre VARCHAR, provincia VARCHAR)"""
+        )
+
+
 def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
     files = sorted(glob.glob(str(RAW / "placsp" / "cv" / "*" / "*.jsonl.gz")))
     if not files:
         print("  (sin extractos PLACSP)")
         return
+    _nombre_clave(con)
+    _entes_locales(con)
     ejecutar_script(con, _CONTRATOS_SQL.format(files=files, re_local=RE_ORGANO_LOCAL))
     ejecutar_script(con, _ORGANO_SQL)
     ejecutar_script(con, _MODIFICACIONES_SQL)
@@ -714,7 +768,14 @@ def _nombre_clave(con: duckdb.DuckDBPyConnection) -> None:
                 UNION ALL
                 SELECT codigo_ine, unnest(string_split(
                     regexp_replace(nombre_dir3, '^Ayuntamiento de ', '', 'i'), '/'))
-                FROM entidades WHERE nombre_dir3 IS NOT NULL)"""
+                FROM entidades WHERE nombre_dir3 IS NOT NULL
+                UNION ALL
+                -- exónimos y erratas vistos en PLACSP que no están en el INE ni el DIR3
+                SELECT codigo_ine, alias FROM (VALUES
+                    ('03047', 'CALPE'), ('03119', 'SAN JUAN DE ALICANTE'),
+                    ('03042', 'EL POBLE NOU DE BENIITATXELL'), ('03042', 'BENITACHELL'),
+                    ('03082', 'XABIA/JAVEA')) a(codigo_ine, alias)
+                WHERE codigo_ine IN (SELECT codigo_ine FROM entidades))"""
     )
 
 
@@ -846,7 +907,10 @@ UPDATE subvenciones SET
                                 'G42641308', 'G12633228')
         -- ValgrAI: entidad del sector público según la Sindicatura (contratación de la
         -- Administración de la Generalitat, 2022)
-        OR beneficiario_nif = 'G16913162');
+        OR beneficiario_nif = 'G16913162'
+        -- Inventario de Entes del Sector Público Local (Hacienda): sociedades y fundaciones
+        -- municipales y provinciales con forma privada
+        OR beneficiario_nif IN (SELECT nif FROM entes_locales_dependientes));
 """
 
 # Regla N2 (docs/analisis/reevaluacion_subvenciones.md): el beneficiario es órgano de
@@ -868,6 +932,7 @@ def build_subvenciones(con: duckdb.DuckDBPyConnection) -> None:
         print("  (sin concesiones o sin detalles de convocatorias BDNS)")
         return
     _nombre_clave(con)
+    _entes_locales(con)
     ejecutar_script(
         con, _SUBVENCIONES_SQL.format(files=files, detalles=detalles, masivo=PROGRAMA_MASIVO_MIN)
     )

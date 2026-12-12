@@ -33,6 +33,8 @@ const danaContratistas = filas(await FileAttachment("data/dana_contratistas.parq
 const danaContratos = filas(await FileAttachment("data/dana_contratos_resumen.parquet").parquet())[0];
 const gvaConc = filas(await FileAttachment("data/subv_gva_concedentes.parquet").parquet());
 const omision = filas(await FileAttachment("data/omision_bdns.parquet").parquet());
+const subvAlertas = filas(await FileAttachment("data/subvenciones_alertas.parquet").parquet());
+const defs = new Map(filas(await FileAttachment("data/indicadores.parquet").parquet()).map((d) => [d.indicador, d]));
 const resumen = await FileAttachment("data/resumen.json").json();
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const AMBITO = {autonomica: "Generalitat y sector autonómico", local: "Entidades locales", otros: "Otros (universidades, cámaras…)"};
@@ -158,6 +160,45 @@ display(Inputs.table(busquedaBen, {
   format: {n: num, importe: meur, directa: (d) => d == null ? "—" : pct.format(d), concedentes: num},
   width: {nombre: 300, nif: 95, n: 90, importe: 90, directa: 75, concedentes: 90, concedente_principal: 280},
   sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
+
+</div>
+
+<div class="card">
+
+## Concesiones con alertas
+
+Concesiones a personas jurídicas con alguna alerta de riesgo, ordenadas por puntuación (suma de pesos de sus indicadores) e
+importe. Las concesiones a personas físicas no se muestran. La columna **A tener en cuenta** recoge circunstancias que, según
+las revisiones manuales, suelen explicar la alerta sin que sea un error: convocatorias con bastantes beneficiarios, pagos
+parciales de un mismo convenio, importes pequeños o concesiones en concurrencia competitiva
+([metodología](./metodologia#pesos-de-los-indicadores)). Una alerta es un indicio para revisar, no una irregularidad.
+
+```js
+const indSubv = [...new Set(subvAlertas.flatMap((d) => d.indicadores.split(", ")))].sort();
+const indSel = view(Inputs.select(new Map([["Todos los indicadores", null], ...indSubv.map((k) => [defs.get(k)?.descripcion?.split(" (")[0] ?? k, k])]), {label: "Indicador"}));
+const periodoSel = view(Inputs.select(new Map([["Desde julio de 2023", "estudio"], ["Línea base (2019 a junio de 2023)", "linea_base"], ["Todo el periodo", null]]), {label: "Periodo"}));
+```
+
+```js
+const subvF = subvAlertas.filter((d) => (!indSel || d.indicadores.split(", ").includes(indSel)) && (!periodoSel || d.periodo === periodoSel));
+const busquedaSA = view(Inputs.search(subvF, {format: (n) => `${n.toLocaleString("es-ES")} concesiones`, placeholder: "Buscar entidad, NIF, concedente o convocatoria…", columns: ["beneficiario", "nif", "concedente", "convocatoria"]}));
+```
+
+```js
+display(Inputs.table(busquedaSA, {
+  columns: ["fecha", "concedente", "beneficiario", "convocatoria", "importe", "indicadores", "matiz", "num_convocatoria"],
+  header: {fecha: "Fecha", concedente: "Concedente", beneficiario: "Beneficiario", convocatoria: "Convocatoria", importe: "Importe", indicadores: "Indicadores", matiz: "A tener en cuenta", num_convocatoria: "BDNS"},
+  format: {
+    importe: meur,
+    fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"),
+    indicadores: (d) => d?.split(", ").map((k) => defs.get(k)?.descripcion?.split(" (")[0] ?? k).join(" · "),
+    matiz: (d) => d ?? "",
+    num_convocatoria: (d) => d ? htl.html`<a href=${bdnsConv(d)} target=_blank rel=noopener>${d} ↗</a>` : "—"
+  },
+  rows: 15, select: false,
+  width: {fecha: 85, concedente: 200, beneficiario: 220, convocatoria: 280, importe: 75, indicadores: 230, matiz: 240, num_convocatoria: 80}
 }));
 ```
 

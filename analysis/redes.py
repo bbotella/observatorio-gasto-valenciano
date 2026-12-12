@@ -160,10 +160,9 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
            ORDER BY importe DESC"""
     )
     con.execute(
-        f"""CREATE OR REPLACE TABLE fraccionamiento_vinculadas AS
-        WITH m AS (
+        f"""CREATE OR REPLACE TEMP TABLE _vm AS
             SELECT a.fuente, a.contrato_id, a.organo_id, a.organo_nombre, a.tipo_contrato,
-                   a.fecha, a.importe, a.hoja, a.denominacion, g.grupo_id,
+                   a.fecha, a.importe, a.hoja, a.denominacion, g.grupo_id, a.objeto,
                    -- umbral legal: TRLCSP antes del 9-3-2018 y DA 54.ª para los agentes de
                    -- ciencia y del SNS (docs/analisis/revision_menores.md, V2)
                    CASE WHEN a.tipo_contrato = 'Obras'
@@ -185,7 +184,11 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
               AND NOT coalesce(a.tramitacion_code = '3', FALSE)
               AND NOT (regexp_matches(coalesce(a.objeto, ''), {R.sql(R.RE_EMERGENCIA_MENOR)})
                        AND NOT regexp_matches(coalesce(a.objeto, ''),
-                                              {R.sql(R.RE_NO_EMERGENCIA)}))),
+                                              {R.sql(R.RE_NO_EMERGENCIA)}))"""
+    )
+    con.execute(
+        f"""CREATE OR REPLACE TABLE fraccionamiento_vinculadas AS
+        WITH m AS (SELECT * EXCLUDE (objeto) FROM _vm),
         w AS (
             SELECT *,
                    sum(importe) OVER v AS acumulado_grupo,
@@ -221,9 +224,59 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     )
     for t in ("_gr", "_adjh"):
         con.unregister(t)
+    marcar_concentrado(con)
     # Las alertas de PLACSP entran en la puntuación de los contratos (peso 0,55).
     if _tabla(con, "alertas_contratos") and _tabla(con, "indicadores_def"):
         ic.actualizar_vinculadas(con)
+
+
+def concentrado_vinculadas(alertas: pd.DataFrame, menores: pd.DataFrame) -> set[tuple[str, str]]:
+    """(fuente, contrato_id) de las alertas cuyo grupo concentra los contratos en su ventana
+    de 12 meses (V4 de docs/analisis/revision_menores.md, el mismo criterio que F7): dos o
+    más contratos que alcanzan el umbral en 30 días, dos o más de al menos el 80 % del
+    umbral, o dos o más de objeto parecido que lo alcanzan. Las demás son patrones débiles
+    (objetos distintos o compras recurrentes)."""
+    out: set[tuple[str, str]] = set()
+    claves = ["fuente", "organo_id", "grupo_id", "tipo_contrato"]
+    menores = menores[menores["importe"] < menores["umbral"]].copy()
+    menores["fecha"] = pd.to_datetime(menores["fecha"])
+    menores["_tok"] = menores["objeto"].map(ic._tokens)
+    grupos_m = dict(tuple(menores.groupby(claves)))
+    for _, a in alertas.iterrows():
+        v = grupos_m.get(tuple(a[k] for k in claves))
+        if v is None:
+            continue
+        f, um = pd.Timestamp(a["fecha"]), a["umbral"]
+        v = v[(v["fecha"] <= f) & (v["fecha"] >= f - pd.Timedelta(days=365))]
+        v = v.drop_duplicates("contrato_id")
+        v30 = v[v["fecha"] >= f - pd.Timedelta(days=30)]
+        propio = v.loc[v["contrato_id"] == a["contrato_id"], "_tok"]
+        t0 = propio.iloc[0] if len(propio) else frozenset()
+        sim = v[[ic._jaccard(t0, t) >= ic.SIM_OBJETO for t in v["_tok"]]]
+        if (
+            (len(v30) >= 2 and v30["importe"].sum() >= um)
+            or (v["importe"] >= 0.8 * um).sum() >= 2
+            or (len(sim) >= 2 and sim["importe"].sum() >= um)
+        ):
+            out.add((a["fuente"], a["contrato_id"]))
+    return out
+
+
+def marcar_concentrado(con: duckdb.DuckDBPyConnection) -> None:
+    """Columna ``concentrado`` de ``fraccionamiento_vinculadas`` (V4): sin ella, la alerta
+    lleva un matiz en el portal (ver ``contratos.build_matices``)."""
+    al = con.sql("SELECT * FROM fraccionamiento_vinculadas").df()
+    menores = con.sql(
+        "SELECT fuente, contrato_id, organo_id, grupo_id, tipo_contrato, fecha, importe, "
+        "umbral, objeto FROM _vm"
+    ).df()
+    conc = concentrado_vinculadas(al, menores)
+    al["concentrado"] = [
+        (f, c) in conc for f, c in zip(al["fuente"], al["contrato_id"], strict=True)
+    ]
+    con.register("_fv", al)
+    con.execute("CREATE OR REPLACE TABLE fraccionamiento_vinculadas AS SELECT * FROM _fv")
+    con.unregister("_fv")
 
 
 def main() -> None:

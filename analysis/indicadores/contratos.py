@@ -749,8 +749,8 @@ def build_calidad(con: duckdb.DuckDBPyConnection) -> None:
 
 # Matices: reglas opcionales de las revisiones que no excluyen la alerta pero la explican
 # (docs/analisis/revision_*.md). Una fila por contrato, indicador y regla cumplida. C4
-# (menor aislado) y V4 (vinculadas concentradas) exigen comparar objetos en Python y no se
-# calculan.
+# (menor aislado) compara objetos en Python (``aislados``); V4 (vinculadas no
+# concentradas) lo calcula ``analysis.redes`` en la columna ``concentrado``.
 _MATICES = [
     ("negociado_sin_publicidad", "NSP6",
      "Patrimonial, arrendamiento o licitación al alza: fuera de la LCSP",
@@ -790,6 +790,10 @@ _MATICES = [
      "Valor estimado de contrato menor: podía adjudicarse sin licitación",
      """coalesce(nullif(valor_estimado, 0), presupuesto_sin_iva, 0)
         < CASE WHEN tipo_contrato = 'Obras' THEN 40000 ELSE 15000 END"""),
+    ("menor_cerca_umbral", "C4",
+     "Menor aislado: el adjudicatario no suma el umbral con otros menores del órgano en ±12 "
+     "meses ni hay objetos parecidos que lo sumen; un importe junto al umbral es legal",
+     "id IN (SELECT id FROM _c4_aislado)"),
     ("empresa_reciente_sin_concurrencia", "E6",
      "Contrato menor con tres o más ofertas registradas: hubo cierta concurrencia",
      "feed = 'menores' AND coalesce(n_ofertas_max, 0) >= 3"),
@@ -807,6 +811,7 @@ ETIQUETAS = {
 
 def build_matices(con: duckdb.DuckDBPyConnection) -> None:
     """Tabla ``matices_contratos`` (contrato_id, indicador, regla, matiz)."""
+    con.execute("CREATE TEMP TABLE IF NOT EXISTS _c4_aislado (id VARCHAR)")
     partes = [
         f"""SELECT c.id AS contrato_id, '{ind}' AS indicador, '{regla}' AS regla,
                    {R.sql(texto)} AS matiz
@@ -824,6 +829,38 @@ def build_matices(con: duckdb.DuckDBPyConnection) -> None:
             WHERE d.peso = 0"""
     )
     con.execute("CREATE OR REPLACE TABLE matices_contratos AS " + " UNION ALL ".join(partes))
+    matiz_vinculadas(con)
+
+
+MATIZ_V4 = (
+    "Patrón débil: las compras del grupo no se concentran (ni 30 días, ni dos cerca del "
+    "umbral, ni objetos parecidos); pueden ser objetos distintos o necesidades recurrentes"
+)
+
+
+def matiz_vinculadas(con: duckdb.DuckDBPyConnection) -> None:
+    """Matiz V4 de ``fraccionamiento_vinculadas`` (columna ``concentrado`` de redes)."""
+    con.execute(
+        "DELETE FROM matices_contratos WHERE indicador = 'fraccionamiento_vinculadas' "
+        "AND regla = 'V4'"
+    )
+    if (
+        not _existe(con, "fraccionamiento_vinculadas")
+        or not con.execute(
+            """SELECT count(*) FROM duckdb_columns()
+           WHERE table_name = 'fraccionamiento_vinculadas' AND column_name = 'concentrado'"""
+        ).fetchall()[0][0]
+    ):
+        return
+    con.execute(
+        f"""INSERT INTO matices_contratos
+            SELECT a.contrato_id, a.indicador, 'V4', {R.sql(MATIZ_V4)}
+            FROM alertas_contratos a
+            JOIN fraccionamiento_vinculadas f
+              ON f.contrato_id = a.contrato_id AND f.fuente = 'placsp'
+            WHERE a.indicador = 'fraccionamiento_vinculadas'
+            GROUP BY a.contrato_id, a.indicador HAVING NOT bool_or(f.concentrado)"""
+    )
 
 
 def _contexto(con: duckdb.DuckDBPyConnection) -> None:
@@ -925,6 +962,42 @@ def concentrado(filas: pd.DataFrame) -> set[str]:
     return out
 
 
+# C4 de revision_menores (opcional): un menor cerca del umbral está «acompañado» si el mismo
+# adjudicatario suma el umbral con otros menores del órgano y tipo en ±12 meses, si objetos
+# parecidos del órgano lo suman, o si el objeto es un tramo temporal de un servicio continuo.
+# Si no, es un menor aislado: un importe a 1 € del umbral es legal. Se muestra como matiz.
+RE_FRACCION_TEMPORAL = (
+    r"(?i)trimestre|durante \d+ mes|\bmes(?:es)? de\b|ejercicio 20\d\d|anualidad 20\d\d|"
+    r"temporada 20\d\d|\bdel? \d{1,2}(?: de)? \w+ al \d{1,2}"
+)
+
+
+def aislados(filas: pd.DataFrame, ids: set[str]) -> set[str]:
+    """Contratos de ``ids`` (alertas de ``menor_cerca_umbral``) sin compañía (C4)."""
+    import re
+
+    rt = re.compile(RE_FRACCION_TEMPORAL)
+    df = filas.assign(importe=filas["importe"].fillna(0.0))
+    df["f"] = pd.to_datetime(df["f"])
+    out: set[str] = set()
+    d365 = pd.Timedelta(days=365)
+    alertas = df[df["id"].isin(ids)]
+    por_org = dict(tuple(df.groupby(["org", "tipo"])))
+    for _, a in alertas.iterrows():
+        if rt.search(a["objeto"] if isinstance(a["objeto"], str) else ""):
+            continue
+        v = por_org[(a["org"], a["tipo"])]
+        v = v[(v["f"] >= a["f"] - d365) & (v["f"] <= a["f"] + d365)]
+        if v.loc[v["nif"] == a["nif"], "importe"].sum() >= a["umbral"]:
+            continue
+        t0 = _tokens(a["objeto"])
+        sim = v[[_jaccard(t0, _tokens(o)) >= SIM_OBJETO for o in v["objeto"]]]
+        if len(sim) >= 2 and sim["importe"].sum() >= a["umbral"]:
+            continue
+        out.add(a["id"])
+    return out
+
+
 def _insertar(con, cod, desc, norma, art, peso, sql) -> None:
     """Registra el indicador y sus alertas: una fila por contrato (si el SQL devuelve varias,
     p. ej. una por adjudicatario, se conserva el valor máximo)."""
@@ -1002,6 +1075,15 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     )
     con.unregister("_conc")
 
+    # C4: menores cerca del umbral sin compañía (matiz).
+    cerca = {r[0] for r in con.execute(
+        "SELECT contrato_id FROM alertas_contratos WHERE indicador = 'menor_cerca_umbral'"
+    ).fetchall()}  # fmt: skip
+    ais = sorted(aislados(filas, cerca))
+    con.register("_ais", pd.DataFrame({"id": pd.Series(ais, dtype="string")}))
+    con.execute("CREATE OR REPLACE TEMP TABLE _c4_aislado AS SELECT id FROM _ais")
+    con.unregister("_ais")
+
     # Fraccionamiento entre empresas vinculadas (``analysis.redes``): si la tabla ya existe,
     # sus alertas de PLACSP entran en la puntuación; redes las actualiza al recalcularla.
     if _existe(con, "fraccionamiento_vinculadas"):
@@ -1033,6 +1115,8 @@ def actualizar_vinculadas(con: duckdb.DuckDBPyConnection) -> None:
         "DELETE FROM alertas_contratos WHERE indicador = ?", [FRACCIONAMIENTO_VINCULADAS[0]]
     )
     _insertar(con, *FRACCIONAMIENTO_VINCULADAS, _VINCULADAS_SQL)
+    if _existe(con, "matices_contratos"):
+        matiz_vinculadas(con)
     build_puntuacion(con)
 
 

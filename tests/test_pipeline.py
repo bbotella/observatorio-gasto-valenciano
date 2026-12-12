@@ -33,3 +33,29 @@ def test_un_fallo_no_detiene_las_demas(monkeypatch):
     monkeypatch.setitem(a.FUENTES, "ted", lambda c: llamadas.append("ted"))
     assert a.main(["--fuentes", "bdns", "ted", "--sin-construir"]) == 1
     assert llamadas == ["ted"]
+
+
+def test_bdgel_filtra_entes_dependientes_de_la_cv():
+    from ingest import bdgel
+
+    cab = ("<tr><th>CIF</th><th>CDAD</th><th>PROV</th><th>CORP</th><th>TIPO1</th><th>TIPO2</th>"
+           "<th>TIPO3</th><th>Entidad Local</th><th>CIF dependiente</th><th>CDAD</th><th>PROV</th>"
+           "<th>CORP</th><th>TIPO1</th><th>TIPO2</th><th>TIPO3</th><th>Dependiente</th>"
+           "<th>Clasificación</th><th>Fecha sectorización</th>"
+           "<th>Participación mayoritaria</th></tr>")  # fmt: skip
+
+    def fila(cif, prov, nombre, dep, depnom):
+        c = [cif, "17", prov, "1", "A", "A", "1", nombre, dep, "17", prov, "1", "A", "P", "1",
+             depnom, "AAPP", "", "S"]  # fmt: skip
+        return "<tr>" + "".join(f"<td>{x}</td>" for x in c) + "</tr>"
+
+    html = (
+        '<table id="tablaListadoInventario">' + cab
+        + fila("P0301400I", "3", "Alacant/Alicante", "A03021961", "Mercalicante, S.A.")
+        + fila("P2807900B", "28", "Madrid", "A28000000", "EMT")
+        + fila("P4625000D", "46", "València", "", "")
+        + "</table>"
+    )  # fmt: skip
+    df = bdgel.parsear(html)
+    assert df["nif"].tolist() == ["A03021961"]
+    assert df.iloc[0]["entidad_nif"] == "P0301400I" and df.iloc[0]["provincia"] == "03"

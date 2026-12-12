@@ -62,7 +62,18 @@ las que quitan artefactos de datos y casos legítimos sin perder ninguna señal 
 Las reglas opcionales no excluyen alertas; algunas se han convertido en **subindicadores** con su propio
 peso y otras aparecen como **matiz** («A tener en cuenta») junto a la alerta: modificación prevista en el pliego,
 emergencia, precios unitarios, falta de datos de ofertas, exclusividad técnica alegada, prórroga o licitación con
-varias ofertas tramitada como emergencia.
+varias ofertas tramitada como emergencia. Desde diciembre de 2026 hay dos matices más en contratos:
+
+- **menor aislado** (en 9.886 de los 21.422 menores cerca del umbral): el adjudicatario no suma el umbral con
+  otros menores del mismo órgano en ±12 meses, ningún objeto parecido lo suma y el objeto no es un tramo de un
+  servicio continuo. Un importe junto al umbral es legal; lo que sugiere fraccionamiento es la compañía;
+- **vinculadas no concentradas** (303 de 485): las compras al grupo de empresas no se concentran (ni en 30 días, ni
+  dos cerca del umbral, ni objetos parecidos) y pueden ser objetos distintos o necesidades recurrentes.
+
+Las subvenciones también llevan matices: una convocatoria de 20 a 49 beneficiarios, que puede ser una línea reglada;
+recurrencia con menos de tres convocatorias distintas en el año, que suele indicar pagos parciales de un mismo
+convenio; y empresa o entidad nueva que obtuvo la ayuda en concurrencia competitiva o por un importe pequeño. Las
+concesiones con alertas a personas jurídicas se listan en [Subvenciones](./subvenciones#concesiones-con-alertas).
 
 | Indicador | Qué se depura | Por qué |
 |---|---|---|
@@ -83,7 +94,8 @@ varias ofertas tramitada como emergencia.
   115.145 contratos formaban un único «órgano» sin nombre en las tasas por órgano y fabricaban 11.000 alertas
   de fraccionamiento.
 - 104.000 contratos de ayuntamientos y universidades figuraban como órganos estatales: se reasignan.
-- 18.800 contratos (1.794 M€) de empresas, fundaciones y consorcios municipales o provinciales (EMT de València, aguas municipales, patronatos, consorcios de bomberos…) figuraban como Generalitat: se asignan a su ayuntamiento o diputación.
+- 18.800 contratos (1.794 M€) de empresas, fundaciones y consorcios municipales o provinciales (EMT de València, aguas municipales, patronatos, consorcios de bomberos…) figuraban como Generalitat: se asignan a su ayuntamiento o diputación. De los 394 (12 M€) que quedaban sin municipio, 364 se asignan por exónimos (Calpe, San Juan de Alicante), el nombre del ente («Residencia de Mayores Rafelbunyol») o el [Inventario de Entes del Sector Público Local](https://serviciostelematicosext.hacienda.gob.es/sgcief/InventarioBDGEL) de Hacienda, que da el NIF de cada sociedad, fundación u organismo municipal y el del ayuntamiento del que depende. Los 30 restantes son consorcios supramunicipales. Con el inventario y los nombres de los órganos sin jerarquía («Junta de Gobierno del Ayuntamiento de Onda») se asignan además a su municipio unos 3.700 contratos locales más.
+- Las sociedades y fundaciones del inventario cuentan como **sector público** en las subvenciones aunque tengan forma privada (264 entes de las tres provincias; 960 concesiones, 235 M€).
 - Se conserva el **sistema de contratación** (acuerdo marco, sistema dinámico): las tasas de oferta única
   por órgano y las comparaciones entre periodos excluyen los contratos basados.
 - Las modificaciones sin registros repetidos (el 13 %), con las prórrogas marcadas; un adjudicatario por
@@ -183,6 +195,22 @@ de la Sindicatura incluye cualquier defecto del expediente, en una muestra elegi
 por tipo de incidencia, más específicas, no cambian. Por esa evidencia externa, la oferta sin baja conserva su peso de 0,2 en lugar del 0 que
 proponía la reevaluación (en su muestra, tres de cada cuatro casos eran indeterminados por falta de datos de las
 ofertas): con ello el AUC queda en 0,540, prácticamente el de partida (0,544).
+
+**¿Y unos pesos ajustados a la Sindicatura?** Tampoco. Se ajustó una regresión logística regularizada a las mismas
+etiquetas y se midió fuera de la muestra, con validación cruzada agrupada por informe (5 particiones, 20 repeticiones;
+41 informes) para que la selección de un mismo informe no se cuele en el entrenamiento (`analysis/modelo_contratos.py`):
+
+| Modelo | AUC fuera de la muestra | Diferencia con la puntuación (IC 95 %) |
+|---|---:|---|
+| Puntuación publicada (pesos de las revisiones) | 0,540 | — |
+| Logística sobre las alertas | 0,471 | −0,069 (−0,133 a −0,002) |
+| Logística sobre las alertas y el contrato (importe, tipo, procedimiento, administración) | 0,479 | −0,061 (−0,130 a 0,007) |
+| Logística solo sobre el contrato | 0,465 | −0,075 (−0,155 a 0,005) |
+
+Con 340 contratos, de los que el 61 % tiene alguna incidencia, los modelos ajustados aprenden ruido y predicen peor que
+los pesos fijados con las revisiones manuales. La puntuación se mantiene. Con todos los datos, el ajuste da más peso a
+la oferta única, al plazo un día corto y a la oferta sin baja, y menos al fraccionamiento y a los menores cerca del
+umbral; es orientativo, no se usa.
 
 ### Calidad de los datos
 
@@ -292,6 +320,7 @@ ayuntamientos del mismo tramo de población.
 | [Dades obertes GVA](https://dadesobertes.gva.es/) | Registro Oficial de Contratos, ayudas concedidas (con importe pagado), grupos de interés (REGIA), ejecución presupuestaria, registros de fundaciones, asociaciones y cooperativas | CC BY 4.0 |
 | [Base de Datos Nacional de Subvenciones](https://www.infosubvenciones.es/) | Convocatorias y concesiones (últimos 4 años) | Aviso legal del SNPSAP |
 | [Ministerio de Hacienda — CONPREL](https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL) | Presupuestos y liquidaciones de las entidades locales | Ley 37/2007 |
+| [Ministerio de Hacienda — Inventario de Entes del Sector Público Local](https://serviciostelematicosext.hacienda.gob.es/sgcief/InventarioBDGEL) | Sociedades, fundaciones, consorcios y organismos de las entidades locales, con su NIF | Ley 37/2007 |
 | [Sindicatura de Comptes](https://www.sindicom.gva.es/) | Informes de control interno de entidades locales y de fiscalización de la contratación | Documentos públicos, con cita |
 | [BOE — BORME](https://www.boe.es/diario_borme/) | Actos inscritos en el Registro Mercantil (Alicante, Castellón, Valencia) | Condiciones de reutilización del BOE |
 | [BOE](https://www.boe.es/datosabiertos/) y [DOGV](https://dogv.gva.es/) | Normas consolidadas, decretos de ayudas, nombramientos y ceses de altos cargos, leyes de presupuestos | Condiciones de reutilización del BOE y del DOGV |

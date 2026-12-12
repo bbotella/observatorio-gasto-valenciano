@@ -307,3 +307,9 @@ def test_omision_bdns():
     ).fetchall()
     # 2024 no es un año completo; 46002 contrata en 2023 sin concesiones ese año
     assert r == [("46002", [2023], 0), ("46003", [2023], 2)]
+
+
+def test_matices_subvenciones(con):
+    m = con.execute("SELECT subvencion_id, regla FROM matices_subvenciones ORDER BY ALL").fetchall()
+    # las tres concesiones recurrentes de B11111111 no tienen tres convocatorias distintas
+    assert {(i, r) for i, r in m if r == "N4b"} == {(1, "N4b"), (2, "N4b"), (3, "N4b")}

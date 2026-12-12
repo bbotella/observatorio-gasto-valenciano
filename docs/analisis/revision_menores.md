@@ -325,4 +325,7 @@ El fraccionamiento queda por encima de las 55.463 alertas previstas porque F1 no
 
 ### Matices (diciembre de 2026)
 
-C4 (menor aislado) y V4 (vinculadas concentradas) no se muestran como matiz en el portal: exigen comparar objetos con la función `concentrado` y el listado de alertas no tiene hoy esa información por contrato. Quedan pendientes.
+C4 (menor aislado) y V4 (vinculadas concentradas) se muestran como matiz desde el 12-12-2026:
+
+- **C4** (`contratos.aislados`): menor cerca del umbral sin compañía. El mismo adjudicatario no suma el umbral con otros menores del órgano y tipo en ±12 meses, ningún grupo de objetos parecidos (Jaccard ≥ 0,5) lo suma y el objeto no es un tramo temporal. Afecta a 9.886 de 21.422 alertas.
+- **V4** (`redes.concentrado_vinculadas`, columna `concentrado` de `fraccionamiento_vinculadas`): el mismo criterio que F7 sobre los menores del grupo en la ventana. 303 de 485 alertas de PLACSP no están concentradas y llevan el matiz «patrón débil».

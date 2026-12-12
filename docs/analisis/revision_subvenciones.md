@@ -461,3 +461,13 @@ Las 1.260 alertas de entidades locales no cambian. Entre las de la Generalitat, 
 ### Forma jurídica y NIF (diciembre de 2026)
 
 `empresa_reciente_subvencion` descarta también, como en contratos (E3 de `revision_ejecucion.md`), el cruce cuya forma jurídica del BORME no casa con la letra del NIF del beneficiario (SL↔B, SA↔A, cooperativa↔F, SC↔J, CB↔E). En los datos actuales no cambia nada (216 alertas): las reglas E1 (primera aparición del NIF) y la numeración del NIF ya descartaban esos cruces. De paso se corrige `build_nif_bloques`, que fallaba cuando solo había subvenciones (sin contratos).
+
+### Matices y sector público local (12-12-2026)
+
+- **Matices** (`subvenciones.build_matices`, tabla `matices_subvenciones`). Son umbrales de gravedad y reglas opcionales que no quitan la alerta; se muestran en la lista de concesiones con alertas del portal (solo personas jurídicas):
+  - D6/T8: convocatoria de 20 a 49 beneficiarios (441 y 19);
+  - N4b: menos de tres convocatorias distintas en el año (660 de 997 recurrentes);
+  - E4: concurrencia competitiva por menos de 500.000 € (195 de 216);
+  - S2: concurrencia por menos de 50.000 € (125);
+  - S3: directa por menos de 15.000 € (31).
+- **`beneficiario_publico`** reconoce además las sociedades, fundaciones y consorcios del Inventario de Entes del Sector Público Local de Hacienda (`ingest/bdgel.py`, copia en `data/semillas/bdgel/`): 264 entes de las tres provincias, con 960 concesiones (235 M€). Para el sector público autonómico, el inventario INVENTE no se usa porque su `robots.txt` prohíbe el acceso automatizado. Siguen valiendo la lista de fundaciones sanitarias y la regla N2 (órgano de contratación en PLACSP).

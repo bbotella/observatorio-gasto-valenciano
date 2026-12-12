@@ -1069,6 +1069,29 @@ def main() -> None:
             _parquet(con, "SELECT * FROM serie_mensual", "serie_mensual.parquet")
         if "alertas_concedentes" in t:
             _parquet(con, "SELECT * FROM alertas_concedentes", "concedentes.parquet")
+        if "riesgo_subvenciones" in t:
+            # Concesiones con alertas a personas jurídicas (nunca personas físicas), con los
+            # matices de las revisiones.
+            matiz_s = (
+                """(SELECT string_agg(DISTINCT m.matiz, ' · ' ORDER BY m.matiz)
+                    FROM matices_subvenciones m WHERE m.subvencion_id = r.subvencion_id)"""
+                if "matices_subvenciones" in t
+                else "NULL::VARCHAR"
+            )
+            _parquet(
+                con,
+                f"""SELECT r.fecha_concesion AS fecha, r.ambito,
+                           coalesce(r.nivel3, r.nivel2) AS concedente, r.nivel2,
+                           r.beneficiario_nombre AS beneficiario, r.beneficiario_nif AS nif,
+                           r.convocatoria, s.num_convocatoria, r.importe, r.periodo,
+                           r.puntuacion, array_to_string(r.indicadores, ', ') AS indicadores,
+                           {matiz_s} AS matiz
+                    FROM riesgo_subvenciones r JOIN subvenciones s ON s.id = r.subvencion_id
+                    WHERE len(r.indicadores) > 0 AND NOT s.persona_fisica
+                      AND {_pj("r.beneficiario_nif")}
+                    ORDER BY r.puntuacion DESC, r.importe DESC NULLS LAST""",
+                "subvenciones_alertas.parquet",
+            )
         if "lobby_resumen" in t:
             # Solo grupos con NIF de persona jurídica: nunca datos de personas físicas.
             _parquet(

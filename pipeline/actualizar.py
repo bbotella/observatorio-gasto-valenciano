@@ -177,6 +177,11 @@ def sindicatura(completo: bool) -> None:
         shutil.copy(incid, SEMILLA_SINDICATURA.parent / "incidencias_contratacion.jsonl")
 
 
+def bdgel(completo: bool) -> None:
+    """Inventario de entes locales (Hacienda): si falla, se conserva la copia versionada."""
+    _py("ingest.bdgel")
+
+
 def registros(completo: bool) -> None:
     _py("ingest.registros")
 
@@ -203,6 +208,7 @@ MENSUALES: dict[str, Callable[[bool], None]] = {
     "hacienda": hacienda,
     "sindicatura": sindicatura,
     "registros": registros,
+    "bdgel": bdgel,
 }
 SOLO_COMPLETO: dict[str, Callable[[bool], None]] = {
     "electoral": electoral,
@@ -226,6 +232,7 @@ def construir() -> list[str]:
         "analysis.pagos",  # convocatorias con más pagado que concedido
         "analysis.conflictos",  # cargos públicos ↔ BORME ↔ contratos (no se publica)
         "analysis.redes",  # empresas vinculadas por administradores comunes
+        "analysis.modelo_contratos",  # pesos ajustados a la Sindicatura (comparación)
         "analysis.anomalias",  # Benford y contratos atípicos
         "analysis.agenda",  # agenda de altos cargos ↔ empresas (descarga manual, local)
         "analysis.compatibilidades",  # compatibilidades ↔ contratistas (interno)

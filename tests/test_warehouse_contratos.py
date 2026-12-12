@@ -13,6 +13,7 @@ from warehouse.build import (
     _SUBVENCIONES_MARCAS_SQL,
     _SUBVENCIONES_PODER_ADJUDICADOR_SQL,
     RE_ORGANO_LOCAL,
+    _entes_locales,
     _nombre_clave,
     crear_macros,
     ejecutar_script,
@@ -120,6 +121,7 @@ def _construye(tmp_path, entradas, menores=()):
            t(nif, codigo_ine, nombre, nombre_dir3)"""
     )
     _nombre_clave(con)
+    _entes_locales(con)
     ejecutar_script(con, _CONTRATOS_SQL.format(files=files, re_local=RE_ORGANO_LOCAL))
     ejecutar_script(con, _ORGANO_SQL)
     ejecutar_script(con, _MODIFICACIONES_SQL)
@@ -274,9 +276,15 @@ def test_marcas_de_subvenciones():
              (8, '6', 'C6', 'G88888888', 'CLUB', FALSE, TRUE, FALSE, 'SUBVENCIÓN'),
              (9, '3', 'C3', 'G16913162', 'FUNDACIO VALGRAI', FALSE, TRUE, FALSE,
               'SUBVENCIÓN'),
-             (10, '3', 'C3', 'G10101010', 'FERIA X', FALSE, TRUE, FALSE, 'SUBVENCIÓN')
+             (10, '3', 'C3', 'G10101010', 'FERIA X', FALSE, TRUE, FALSE, 'SUBVENCIÓN'),
+             (11, '3', 'C3', 'A03021961', 'MERCALICANTE SA', FALSE, TRUE, FALSE, 'SUBVENCIÓN')
            ) t(id, num_convocatoria, convocatoria, beneficiario_nif, beneficiario_nombre,
                persona_fisica, concesion_directa, nominativa, instrumento)"""
+    )
+    # Inventario de entes locales (BDGEL): Mercalicante es una sociedad municipal
+    con.execute(
+        """CREATE TABLE entes_locales_dependientes AS
+           SELECT 'A03021961' AS nif, 'P0301400I' AS entidad_nif"""
     )
     ejecutar_script(con, _SUBVENCIONES_MARCAS_SQL)
     r = {
@@ -293,6 +301,7 @@ def test_marcas_de_subvenciones():
     assert r[7][0] and r[8][0]  # «SUB. NOM.» y la errata «nomiativa»
     assert r[9][1]  # ValgrAI: sector público
     assert not r[10][1]
+    assert r[11][1]  # sociedad municipal del inventario de Hacienda
     # Regla N2: el beneficiario es órgano de contratación en PLACSP
     con.execute("CREATE TABLE contratos AS SELECT 'G10101010' AS organo_nif")
     ejecutar_script(con, _SUBVENCIONES_PODER_ADJUDICADOR_SQL)

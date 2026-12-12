@@ -242,3 +242,16 @@ También: la Conselleria de Sanidad y Educación compraron mascarillas por emerg
 - **Los «antes» no son del todo comparables:** las revisiones originales usaron estratos por tipo de órgano y 45–50 casos, y algunos subindicadores no existían.
 - **Los pesos** solo usan la precisión y una asociación débil con la Sindicatura (pocos contratos por categoría). No miden la gravedad económica ni la probabilidad de que una señal plausible sea, de hecho, una infracción.
 - **El calendario de festivos** (19-3 y 24-6) sigue sin contrastar: dos de las 15 señales de plazo corto de un día dependen de él.
+
+## Pesos ajustados con validación cruzada (12-12-2026)
+
+`analysis/modelo_contratos.py` ajusta una regresión logística con L2 (C = 0,5) a las etiquetas de la Sindicatura (340 contratos, 206 con incidencia, 41 informes). La mide fuera de la muestra con validación cruzada agrupada por informe (5 particiones × 20 repeticiones), en las tablas `modelo_contratos_auc` y `modelo_contratos_coef`:
+
+| Modelo | AUC fuera de la muestra | Diferencia (IC 95 % bootstrap) |
+|---|---:|---|
+| Puntuación publicada | 0,540 | — |
+| Logística, alertas | 0,471 | −0,069 (−0,133 a −0,002) |
+| Logística, alertas y contexto | 0,479 | −0,061 (−0,130 a 0,007) |
+| Logística, contexto | 0,465 | −0,075 (−0,155 a 0,005) |
+
+Ningún modelo ajustado mejora los pesos de las revisiones: con tan pocas etiquetas, y tan poco ligadas a las alertas, el ajuste aprende ruido. Se mantiene la puntuación. Con todos los datos, los coeficientes son positivos para la oferta única (0,78), el plazo un día corto, la oferta sin baja, la emergencia y el fraccionamiento concentrado, y negativos para el fraccionamiento básico (−0,34) y el menor cerca del umbral (−0,10). Esto coincide con lo que dicen las revisiones sobre la debilidad de esos dos patrones.
