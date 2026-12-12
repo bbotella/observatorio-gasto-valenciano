@@ -61,8 +61,27 @@ Tampoco se aplican:
 - ponderación por importe, porque no hay evidencia para calibrarla;
 - recalcular pesos con las precisiones tras las reglas sin una muestra nueva.
 
+## Segunda ronda (12-12-2026)
+
+- **Escalas.** Las subvenciones usan ya la escala de los contratos (10 % → 0, 90 % → 1). Cada peso se convirtió conservando la precisión implícita:
+
+  | Indicador | Antes | Ahora |
+  |---|---:|---:|
+  | Directa no nominativa | 0,5 | 0,3 |
+  | Recurrente | 0,4 | 0,2 |
+  | Contratista | 0,8 | 0,55 |
+  | Entidad nueva | 0,3 | 0,1 |
+  | Línea directa repetida (sin medir; provisional) | 0,2 | 0,1 |
+
+  La tardía y el contratista de otro organismo siguen con +0,1 sobre la directa, así que su total baja de 0,6 a 0,4. La empresa nueva se queda en 0,5.
+- **Lotes.** `validacion_contratos.py` toma la puntuación y las alertas del mismo lote, el de mayor puntuación. Con ello cambian varias coincidencias:
+  - `plazo_corto_un_dia` pasa de 7 contratos a 1 y `oferta_sin_baja` de 17 a 9: los inflaba la unión de lotes;
+  - el menor cerca del umbral frente a fraccionamiento queda en OR 16 (p < 0,001): acompañados 6 de 18, aislados 1 de 11, resto 6 de 311;
+  - el AUC global no cambia (0,539).
+- **Validación cruzada.** Con los lotes corregidos, la logística con L2 queda en +0,038 sobre la puntuación (percentiles entre repeticiones de 0,014 a 0,070). No se adopta, por las razones de `validacion_sindicatura.md`.
+- **`validacion_sindicatura.md`** está actualizado.
+- **Revisión manual de 30 menores aislados nuevos.** Resultado en `data/raw/revisiones/revision_c4_aislados.csv`; ver abajo.
+
 ## Pendiente
 
-- Revisar a mano unos 30 menores aislados sin regla por defecto, para quitar la circularidad del punto 4.
-- Actualizar `validacion_sindicatura.md`.
-- Igualar las escalas de contratos y subvenciones, o declararlas no comparables en la metodología.
+- Revisar a mano unos 30 menores aislados sin regla por defecto, para quitar la circularidad del punto 4 (en curso).

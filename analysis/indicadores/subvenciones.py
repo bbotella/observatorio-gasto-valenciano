@@ -59,10 +59,12 @@ _NO_CONVOCATORIA = f"""NOT (coalesce(tipo_convocatoria, '') ILIKE '%canónica%'
 _NO_INTERMEDIARIO = "NOT coalesce(intermediario, FALSE)"
 
 # Pesos (docs/analisis/reevaluacion_subvenciones.md, «Pesos propuestos»): log-odds de la
-# precisión medida en la reevaluación (prior Beta(1,1)), escalado para que un 5 % valga 0 y un
-# 75 % valga 1, con suelo 0,1. Los indicadores anidados en la directa (publicación tardía,
-# contratista de otro organismo) llevan solo el incremento. El contratista usa la cota
-# prudente (0,8: límite inferior del intervalo de su precisión).
+# precisión medida en la reevaluación. Desde el 12-12-2026 con la **misma escala que los
+# contratos** (10 % → 0, 50 % → 0,5, 90 % → 1; docs/analisis/revision_pesos_fable.md): antes
+# un 5 % valía 0 y un 75 % valía 1, con suelo 0,1, y un 25 % de precisión pesaba el doble que
+# en contratos. Los pesos se convirtieron conservando la precisión de la que salían. Los
+# indicadores anidados en la directa (publicación tardía, contratista de otro organismo)
+# llevan solo el incremento.
 INDICADORES: list[tuple[str, str, str, str, float, str]] = [
     (
         "directa_no_nominativa",
@@ -70,7 +72,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "parte de una línea reglada (posible excepcional, art. 22.2.c)",
         LGS,
         "Artículo 22",
-        0.5,
+        0.3,
         f"""SELECT id, importe, NULL FROM subvenciones
            WHERE concesion_directa AND {_PRIVADA} AND {_SIN_LINEA}
              AND NOT coalesce(nominativa, FALSE) AND NOT coalesce(prevista_en_ley, FALSE)
@@ -82,7 +84,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "en un mismo año natural",
         RLGS,
         "Artículo 67",
-        0.4,
+        0.2,
         # Por año natural: en el periodo de estudio (41 meses) una nominativa anual repetida
         # tres años bastaba para saltar. El órgano es nivel3 o, si falta (universidades y
         # Cámara de Comercio, nivel «OTROS»), nivel2.
@@ -105,6 +107,7 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         f"{PUBLICACION_TARDIA_DIAS} días después de concederse",
         LGS,
         "Artículo 20",
+        # incremento sobre la directa (0,3): total 0,4
         0.1,
         # En concurrencia la resolución se publica en el diario oficial; las nominativas,
         # las previstas en ley, las líneas y las cargas en bloque son regularizaciones.
@@ -439,7 +442,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             "convocarla en concurrencia)",
             LGS,
             "Artículo 22",
-            0.2,
+            # sin medir: valor provisional (con la escala de contratos equivale a ~0)
+            0.1,
             build_linea_recurrente(con),
         )
     )
@@ -457,7 +461,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 "o, en la Generalitat, el mismo organismo o área de gobierno".replace(",", "."),
                 LGS,
                 "Artículo 22",
-                0.8,
+                # precisión 73 %; con la escala de contratos y la cota prudente, 0,55
+                0.55,
                 sql_contratista(con_regcon),
             ),
             (
@@ -468,6 +473,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 "Generalitat".replace(",", "."),
                 LGS,
                 "Artículo 22",
+                # incremento sobre la directa (0,3): total 0,4
                 0.1,
                 sql_otro_organismo(con_regcon),
             ),
@@ -488,7 +494,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 LGS,
                 "Artículo 13",
                 # Con E4, 4 señales y 3 legítimos en la muestra (precisión ponderada 49 %, n
-                # efectiva 3): la fórmula da 0,7; se toma 0,5 por lo pequeño de la muestra.
+                # efectiva 3): 0,5 con la escala de contratos.
                 0.5,
                 empresas.sql_subvenciones(tiene_contratos),
             )
@@ -507,7 +513,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 "denominación, a revisar)",
                 LGS,
                 "Artículo 13",
-                0.3,
+                0.1,
                 empresas.sql_sociales_subvenciones(tiene_contratos),
             )
         )

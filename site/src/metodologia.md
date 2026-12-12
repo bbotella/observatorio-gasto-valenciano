@@ -144,8 +144,11 @@ El peso de cada indicador mide cuánto aumenta una alerta la probabilidad de que
   peso = (logit p\* − logit 0,10) / (logit 0,90 − logit 0,10), entre 0 y 1 y redondeado a 0,05. Hasta diciembre
   de 2026 sumaban 0,10 los que coincidían con las incidencias de la Sindicatura; la revisión independiente de los pesos
   comprobó que esas coincidencias ya no se sostienen (las emergencias coinciden hoy en 0 de 6) y el suplemento se quitó.
-- **Subvenciones:** la misma idea con un prior Beta(1,1) (p̃ = (k + 1) / (n + 2)) y una escala en la que el 5 % vale 0
-  y el 75 % vale 1, con un suelo de 0,1.
+- **Subvenciones:** la misma idea con un prior Beta(1,1) (p̃ = (k + 1) / (n + 2)) y, desde diciembre de 2026, **la
+  misma escala que los contratos**. Antes, el 5 % valía 0 y el 75 % valía 1, con un suelo de 0,1, así que un 25 % de
+  precisión pesaba 0,5 en subvenciones y 0,25 en contratos. Los pesos se convirtieron conservando la precisión de la que
+  salían: la directa no nominativa pasa de 0,5 a 0,3, la recurrente de 0,4 a 0,2, el contratista de 0,8 a 0,55 y la
+  entidad nueva de 0,3 a 0,1.
 - **Subindicadores:** sus alertas suman los dos pesos; el subindicador lleva solo el incremento sobre su padre (una
   emergencia impropia pesa 0,1 + 0,5 = 0,6).
 - **Familia de los menores** (cerca del umbral, acompañado, fraccionamiento y concentrado): sus pesos se suman con un
@@ -154,8 +157,8 @@ El peso de cada indicador mide cuánto aumenta una alerta la probabilidad de que
   padre no tiene señal en la muestra, pesa 0: la alerta se sigue mostrando como **informativa**.
 
 Algunos pesos se corrigen sobre la fórmula: la empresa nueva sin concurrencia queda en 0,6 (su precisión del 100 %
-es circular: el indicador se definió con el criterio de la revisión) y el contratista de subvenciones en 0,8 (el
-límite inferior del intervalo de su precisión, más prudente que el 1,0 de la fórmula).
+es circular: el indicador se definió con el criterio de la revisión) y el contratista de subvenciones en 0,55 (el
+límite inferior del intervalo de su precisión).
 
 | Indicador | Alertas antes → ahora | Precisión antes → ahora | Peso antes → ahora |
 |---|---:|---|---|
@@ -182,14 +185,14 @@ límite inferior del intervalo de su precisión, más prudente que el 1,0 de la 
 | Sin baja, demás ofertas por encima | 29 → 21 | — → 69 % | 0,6 → 0,7 |
 | Sin baja, única oferta admitida | 58 → 50 | 2 de 2 → 72 % | 0,6 → 0,7 |
 | Adjudicado sobre el presupuesto | 58 → 37 | 3 % → 31 % | 0,8 → 0,3 |
-| Subvención directa no nominativa | 10.003 → 8.491 | 6 % → 25 % | 0,5 → 0,5 |
-| Beneficiario recurrente (directas) | 1.496 → 997 | 0 de 45 → 22 % | 0,6 → 0,4 |
+| Subvención directa no nominativa | 10.003 → 8.491 | 6 % → 25 % | 0,5 → 0,3 |
+| Beneficiario recurrente (directas) | 1.496 → 997 | 0 de 45 → 22 % | 0,6 → 0,2 |
 | Comunicación tardía a la BDNS (sobre la directa) | 1.423 → 1.231 | 0 de 45 → 33 % | 0,2 → 0,1 |
-| Beneficiario también contratista | 1.536 → 1.270 | 24 % → 73 % | 0,4 → 0,8 |
+| Beneficiario también contratista | 1.536 → 1.270 | 24 % → 73 % | 0,4 → 0,55 |
 | Contratista de otro organismo (sobre la directa) | 12 → 6 | — → 4 de 12 | 0,2 → 0,1 |
 | Empresa beneficiaria de menos de un año | 216 → 21 | 0,1 % → 49 % | 0,3 → 0,5 |
-| Entidad beneficiaria recién inscrita | 188 → 188 | 8 % → 14 % | 0,3 → 0,3 |
-| Línea de concesión directa repetida | — → 734 | sin medir | — → 0,2 |
+| Entidad beneficiaria recién inscrita | 188 → 188 | 8 % → 14 % | 0,3 → 0,1 |
+| Línea de concesión directa repetida | — → 727 | sin medir | — → 0,1 (provisional) |
 
 «Antes» son las alertas y los pesos previos a la reevaluación, y la precisión de la primera revisión manual; «ahora»,
 las alertas con las reglas adicionales y la precisión de la reevaluación, medida **antes** de aplicarlas: como no
@@ -215,11 +218,13 @@ mismas etiquetas y se midieron fuera de la muestra, con validación cruzada agru
 | Modelo | AUC fuera de la muestra | Diferencia con la puntuación (percentiles 2,5–97,5 entre repeticiones) |
 |---|---:|---|
 | Puntuación publicada | 0,536 | — |
-| Logística con L2 sobre las alertas | 0,555 | +0,018 (−0,006 a 0,048) |
-| Logística con coeficientes ≥ 0 | 0,554 | +0,018 (0,006 a 0,032) |
+| Logística con L2 sobre las alertas | 0,574 | +0,038 (0,014 a 0,070) |
+| Logística con coeficientes ≥ 0 | 0,562 | +0,026 (0,014 a 0,042) |
 
-Una diferencia de dos centésimas, sobre un AUC cuyo intervalo por informes va de 0,48 a 0,61, no justifica cambiar unos
-pesos explicables por otros ajustados a 340 etiquetas ruidosas. Una versión anterior de esta página decía que los modelos
+Una diferencia de tres o cuatro centésimas, estable entre particiones pero sin un intervalo muestral por informes, sobre
+un AUC cuyo intervalo va de 0,48 a 0,61 y frente a una etiqueta genérica («alguna incidencia») de 340 casos, no
+justifica cambiar unos pesos explicables, fijados con lo que cada indicador pretende detectar, por otros ajustados a
+esa etiqueta. Una versión anterior de esta página decía que los modelos
 ajustados predecían *peor* (0,47): era un artefacto de calcular un único AUC con predicciones de particiones de
 interceptos distintos, que la revisión independiente de los pesos detectó. Con todos los datos, el ajuste da más peso a
 la oferta única, al plazo un día corto y a la oferta sin baja; es orientativo, no se usa.

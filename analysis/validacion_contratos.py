@@ -71,16 +71,24 @@ def emparejar(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
             FROM s JOIN contratos c
               ON regexp_replace(upper(c.expediente), '[^A-Z0-9]', '', 'g') = s.e
              AND length(s.e) >= 5 AND abs(year(c.fecha_ref) - s.ejercicio) <= 1)
+        -- Si el expediente casa con varios contratos (lotes), se toma el de mayor puntuación
+        -- con sus propias alertas (antes: la puntuación máxima y la unión de las alertas de
+        -- todos, que no casaban en 20 contratos; docs/analisis/revision_pesos_fable.md).
+        , pc AS (
+            SELECT m.iid, m.contrato_id, coalesce(r.puntuacion, 0) AS puntuacion,
+                   coalesce(list(DISTINCT a.indicador ORDER BY a.indicador)
+                            FILTER (WHERE a.indicador IS NOT NULL), []) AS alertas
+            FROM m
+            LEFT JOIN riesgo_contratos r ON r.contrato_id = m.contrato_id
+            LEFT JOIN alertas_contratos a ON a.contrato_id = m.contrato_id
+            GROUP BY m.iid, m.contrato_id, r.puntuacion)
         SELECT m.iid, any_value(m.informe) AS informe, any_value(m.tipo_informe) AS tipo_informe,
                any_value(m.con_incidencia)::INT AS incidencia,
                coalesce(any_value(m.tipo_incidencia), []) AS categorias,
                list(DISTINCT m.contrato_id) AS contratos,
-               max(coalesce(r.puntuacion, 0)) AS puntuacion,
-               coalesce(list(DISTINCT a.indicador) FILTER (WHERE a.indicador IS NOT NULL), [])
-                 AS alertas
-        FROM m
-        LEFT JOIN riesgo_contratos r ON r.contrato_id = m.contrato_id
-        LEFT JOIN alertas_contratos a ON a.contrato_id = m.contrato_id
+               max(pc.puntuacion) AS puntuacion,
+               arg_max(pc.alertas, (pc.puntuacion, pc.contrato_id)) AS alertas
+        FROM m JOIN pc ON pc.iid = m.iid AND pc.contrato_id = m.contrato_id
         GROUP BY m.iid
         """
     ).df()
