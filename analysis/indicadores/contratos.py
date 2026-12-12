@@ -574,9 +574,11 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
         "emergencias; umbral del TRLCSP y de la DA 54.ª cuando corresponde)",
         LCSP,
         "Artículo 118",
-        # Solo el menor aislado (matiz C4) se queda en 0,1: 1 señal de 15 en la muestra. El
-        # acompañado suma el subindicador menor_cerca_umbral_acompanado (0,65; total 0,75).
-        0.1,
+        # Menor aislado (matiz C4): 0,4. La revisión anterior le daba 1 señal de 15, pero 14
+        # se habían clasificado por defecto; revisados a fondo 30 nuevos, 13 son señal (9
+        # claras y 4 moderadas: precisión ponderada 37 %; docs/analisis/revision_pesos_fable.md).
+        # El acompañado suma el subindicador menor_cerca_umbral_acompanado (+0,35; total 0,75).
+        0.4,
         # Un importe a 1 € del umbral es legal: peso bajo (revision_menores.md, C4).
         f"""SELECT id, importe_ref, umbral_menor FROM _cx
             WHERE feed = 'menores' AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros')
@@ -676,14 +678,14 @@ FRACCIONAMIENTO_CONCENTRADO = (
 
 
 # Subindicador del menor cerca del umbral con compañía (no cumple C4): en la muestra, 14 de
-# 15 señales (docs/analisis/revision_pesos_fable.md). Incremento sobre el padre (0,1).
+# 15 señales (docs/analisis/revision_pesos_fable.md). Incremento sobre el padre (0,4).
 MENOR_CERCA_ACOMPANADO = (
     "menor_cerca_umbral_acompanado",
     "Menor cerca del umbral acompañado: el adjudicatario suma el umbral con otros menores "
     "del órgano en ±12 meses, objetos parecidos lo suman o el objeto es un tramo temporal",
     LCSP,
     "Artículo 118",
-    0.65,
+    0.35,
 )
 # Familia de los menores (cerca del umbral y fraccionamiento): sus pesos no se suman sin
 # límite. Cerca del umbral + fraccionamiento tiene una precisión del 83 % (0,82 por

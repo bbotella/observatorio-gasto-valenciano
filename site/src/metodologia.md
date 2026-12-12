@@ -170,8 +170,8 @@ límite inferior del intervalo de su precisión).
 | Emergencia DANA tardía (sobre emergencia) | 112 → 71 | 1 de 1 → 58 % | 0,8 → 0,45 |
 | Plazo corto | 2.557 → 2.287 | 47 % → 69 % | 0,8 → 0,7 |
 | Plazo corto por un día | 1.155 → 1.084 | — → 72 % | 0,4 → 0,4 |
-| Menor cerca del umbral (aislado) | 21.429 → 21.422 | 65 % → 8 % (aislados, 1 de 15) | 0,3 → 0,1 |
-| Menor cerca del umbral acompañado (sobre el anterior) | — → 11.073 | — → 96 % (14 de 15) | — → 0,65 |
+| Menor cerca del umbral (aislado) | 21.429 → 21.422 | 65 % → 37 % (aislados, 13 de 30 revisados a fondo) | 0,3 → 0,4 |
+| Menor cerca del umbral acompañado (sobre el anterior) | — → 11.073 | — → 96 % (14 de 15) | — → 0,35 |
 | Menor por encima del umbral | 505 → 455 | 36 % → 71 % | 0,6 → 0,65 |
 | Menor igual al umbral | 287 → 287 | 5 de 5 → 100 % (señal mínima) | 0,1 → 0,05 |
 | Fraccionamiento | 59.760 → 58.393 | 32 % → 67 % | 0,5 → 0,55 |
@@ -233,8 +233,12 @@ la oferta única, al plazo un día corto y a la oferta sin baja; es orientativo,
 las mismas muestras (`docs/analisis/revision_pesos_fable.md`), recalculó los pesos y reprodujo los documentados. De ella
 salen cuatro cambios:
 
-- el menor cerca del umbral pesa 0,1 si está aislado y 0,75 si está acompañado. Las precisiones son opuestas: 1 de 15
-  frente a 14 de 15, p = 3·10⁻⁶;
+- el menor cerca del umbral pesa 0,4 si está aislado y 0,75 si está acompañado. La revisión independiente propuso 0,1
+  para los aislados (1 señal de 15), pero 14 de esos 15 se habían clasificado por una regla por defecto. Al revisar a
+  fondo 30 aislados nuevos, 13 resultaron ser señal: troceos entre empresas distintas del mismo encargo, encadenamientos
+  año a año, servicios continuos troceados. La precisión ponderada es del 37 % (IC 27–61 % sin ponderar). Ampliar la
+  regla C4 a toda la administración y a 24 meses no los separa mejor (4 de 9 frente a 9 de 21), así que la diferencia es
+  semántica y no se puede automatizar con una ventana;
 - la familia de los menores lleva un tope de 0,85;
 - la oferta sin baja pasa a 0: su subida a 0,2 se apoyaba en una diferencia de AUC que es ruido, y además hacía que
   sus subindicadores sumaran 0,9 en vez de 0,7;

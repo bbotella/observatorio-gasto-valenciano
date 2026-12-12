@@ -36,7 +36,7 @@ Una segunda revisión, hecha con otro modelo de IA (Claude Fable), comprobó la 
 
 | Cambio | Detalle |
 |---|---|
-| P1 Familia de menores | `menor_cerca_umbral` 0,55 → 0,1. Nuevo subindicador `menor_cerca_umbral_acompanado` (+0,65, total 0,75). `fraccionamiento` 0,6 → 0,55. Tope de 0,85 en la suma de la familia (`FAMILIA_MENORES`, `TOPE_FAMILIA_MENORES`). |
+| P1 Familia de menores | `menor_cerca_umbral` 0,55 → 0,1 (luego 0,4: ver la segunda ronda). Nuevo subindicador `menor_cerca_umbral_acompanado` (+0,65, total 0,75). `fraccionamiento` 0,6 → 0,55. Tope de 0,85 en la suma de la familia (`FAMILIA_MENORES`, `TOPE_FAMILIA_MENORES`). |
 | P2 Oferta sin baja | 0,2 → 0 (informativo). Los subindicadores quedan en 0,7. |
 | P3 Suplemento de la Sindicatura | Se quita. `emergencia` 0,2 → 0,1 (sus subindicadores suben 0,1 y mantienen el total), `plazo_corto` 0,8 → 0,7, `plazo_corto_un_dia` 0,5 → 0,4. |
 | P4 Validación | `modelo_contratos.py`: AUC dentro de cada partición e IC por bootstrap de informes. Metodología reescrita: «no mejoran», no «empeoran». |
@@ -80,8 +80,25 @@ Tampoco se aplican:
   - el AUC global no cambia (0,539).
 - **Validación cruzada.** Con los lotes corregidos, la logística con L2 queda en +0,038 sobre la puntuación (percentiles entre repeticiones de 0,014 a 0,070). No se adopta, por las razones de `validacion_sindicatura.md`.
 - **`validacion_sindicatura.md`** está actualizado.
-- **Revisión manual de 30 menores aislados nuevos.** Resultado en `data/raw/revisiones/revision_c4_aislados.csv`; ver abajo.
+- **Revisión manual de 30 menores aislados nuevos** (`data/raw/revisiones/revision_c4_aislados.csv`, script `12_revision_c4_aislados.py`). Muestra aleatoria con semilla 2026: 15 del periodo base y 15 del de estudio, por ámbito.
+  - **Resultado:** 13 señales (9 claras y 4 moderadas) y 17 legítimos. Precisión 43 % (Wilson 27–61 %), 37 % ponderando las moderadas a la mitad. La regla por defecto que daba 1 de 15 estaba sesgada.
+  - **Señales claras:**
+    - Llaurí: tres menores de 14.800–14.900 € para la misma documentación urbanística, repetido en 2026.
+    - Carcaixent: obras de viales repartidas entre cuatro empresas.
+    - Junta Central Fallera: sonorización por menor todos los años a la misma empresa.
+    - Monóvar: caminos a 39.99x € cada año.
+    - Castellón: cinco asistencias técnicas en 4 meses.
+    - Chiva: asesoría jurídica entre despachos y órganos.
+    - Gandía: Plan Corresponsables en tres menores.
+  - **Dónde falla C4:**
+    - ventana de ±12 meses;
+    - similitud léxica, sobre todo entre castellano y valenciano;
+    - órganos hermanos de la misma administración;
+    - tipos de contrato distintos;
+    - menores «puente» de un contrato licitado vencido.
+  - **Ampliar C4 no sirve.** Se probó extenderla a la administración y a 24 meses: pasa 9 de los 30 a «acompañados», con 4 señales, que es la misma precisión que los que quedan. Se descarta.
+  - **Pesos:** el aislado pasa a 0,4 (fórmula con el 37 %) y el acompañado sigue en 0,75 en total (+0,35). Con los pesos nuevos hay 18.884 contratos con puntuación de 1 o más. El AUC frente a la Sindicatura no cambia: 0,538 frente a cualquier incidencia y 0,645 frente a la incidencia objetivo.
 
 ## Pendiente
 
-- Revisar a mano unos 30 menores aislados sin regla por defecto, para quitar la circularidad del punto 4 (en curso).
+- Los cinco fallos de C4 son semánticos: un clasificador de objetos que entienda castellano y valenciano podría separar mejor los aislados. Hasta entonces, la diferencia de peso se basa en la muestra manual.

@@ -785,8 +785,8 @@ def test_familia_de_menores_con_tope():
     c.execute("CREATE TABLE adjudicaciones (contrato_id VARCHAR, adjudicatario_nif VARCHAR)")
     c.execute("CREATE TABLE indicadores_def (indicador VARCHAR, peso DOUBLE)")
     c.execute(
-        """INSERT INTO indicadores_def VALUES ('menor_cerca_umbral', 0.1),
-           ('menor_cerca_umbral_acompanado', 0.65), ('fraccionamiento', 0.55),
+        """INSERT INTO indicadores_def VALUES ('menor_cerca_umbral', 0.4),
+           ('menor_cerca_umbral_acompanado', 0.35), ('fraccionamiento', 0.55),
            ('fraccionamiento_concentrado', 0.0), ('oferta_unica', 1.0)"""
     )
     c.execute(
