@@ -56,17 +56,18 @@ const devolver = e23.filter((d) => d.anticipo_a_devolver > 0);
 ```
 
 <div class="grid grid-cols-2">
-${devolver.map((d) => htl.html`<div class="card"><h2>${partido(d.formacion)}: anticipo sin derecho a subvención</h2>
+${devolver.map((d) => htl.html`<div class="card"><h2>${partido(d.formacion)}: anticipo por encima de la subvención final</h2>
 <span class="big">${euros(d.anticipo_a_devolver)}</span>
-<p class="muted">Cobró ${euros(d.anticipo)} de anticipo y la subvención final es ${euros(d.subvencionable)}. La diferencia debe reintegrarse; la BDNS no registra el reintegro.</p></div>`)}
+<p class="muted">Cobró ${euros(d.anticipo)} de anticipo y la subvención final es ${euros(d.subvencionable)}.
+${d.reintegrado > 0 ? `Reintegrado: ${euros(d.reintegrado)} según los datos de ayudas de la Generalitat (la BDNS no publica reintegros); la diferencia con lo calculado puede deberse a intereses o a ajustes de la liquidación.` : "No consta el reintegro."}</p></div>`)}
 </div>
 
 ```js
 display(Inputs.table(electoral, {
-  columns: ["eleccion", "formacion", "escanos", "votos", "por_resultado", "gastos_declarados", "subvencionable", "anticipo", "concedido_bdns", "anticipo_a_devolver"],
-  header: {eleccion: "Elección", formacion: "Formación", escanos: "Escaños", votos: "Votos", por_resultado: "Por resultado", gastos_declarados: "Gastos declarados", subvencionable: "Subvencionable", anticipo: "Anticipo", concedido_bdns: "Concedido (BDNS)", anticipo_a_devolver: "A devolver"},
-  format: {eleccion: String, formacion: partido, escanos: num, votos: num, por_resultado: euros, gastos_declarados: euros, subvencionable: euros, anticipo: euros, concedido_bdns: euros, anticipo_a_devolver: euros},
-  width: {eleccion: 70, formacion: 150, escanos: 70, votos: 90, por_resultado: 110, gastos_declarados: 130, subvencionable: 120, anticipo: 100, concedido_bdns: 130, anticipo_a_devolver: 100},
+  columns: ["eleccion", "formacion", "escanos", "votos", "por_resultado", "gastos_declarados", "subvencionable", "anticipo", "concedido_bdns", "anticipo_a_devolver", "reintegrado"],
+  header: {eleccion: "Elección", formacion: "Formación", escanos: "Escaños", votos: "Votos", por_resultado: "Por resultado", gastos_declarados: "Gastos declarados", subvencionable: "Subvencionable", anticipo: "Anticipo", concedido_bdns: "Concedido (BDNS)", anticipo_a_devolver: "A devolver", reintegrado: "Reintegrado"},
+  format: {eleccion: String, formacion: partido, escanos: num, votos: num, por_resultado: euros, gastos_declarados: euros, subvencionable: euros, anticipo: euros, concedido_bdns: euros, anticipo_a_devolver: euros, reintegrado: euros},
+  width: {eleccion: 70, formacion: 150, escanos: 70, votos: 90, por_resultado: 110, gastos_declarados: 130, subvencionable: 120, anticipo: 100, concedido_bdns: 130, anticipo_a_devolver: 100, reintegrado: 100},
   sort: "eleccion", reverse: true, rows: 14, select: false
 }));
 ```

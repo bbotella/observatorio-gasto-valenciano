@@ -150,12 +150,50 @@ def subvencion_electoral(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     # Solo con la subvención final conocida: en coaliciones (Podem 2019 en UP-EUPV) el anticipo
     # se cobra con un nombre y la subvención final figura con otro.
     d["anticipo_a_devolver"] = (d["anticipo"] - d["subvencionable"]).clip(lower=0)
-    d["alerta"] = np.where(
-        d["anticipo_a_devolver"] > 0,
-        "anticipo por encima del derecho final: debe reintegrarse (comprobar el reintegro)",
+    d = d.merge(_reintegros_electorales(con), on=["eleccion", "formacion"], how="left")
+    pendiente = d["anticipo_a_devolver"] - d["reintegrado"].fillna(0)
+    d["alerta"] = np.select(
+        [
+            (d["anticipo_a_devolver"] > 0) & (pendiente > 1),
+            d["anticipo_a_devolver"] > 0,
+        ],
+        [
+            "anticipo por encima del derecho final: no consta el reintegro",
+            "anticipo por encima del derecho final: reintegrado",
+        ],
         None,
     )
     return d
+
+
+def _reintegros_electorales(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Reintegros y devoluciones de la subvención electoral según GVA Oberta (dadesobertes),
+    que la BDNS no publica."""
+    vacio = pd.DataFrame(columns=["eleccion", "formacion", "reintegrado"])
+    hay = con.execute(
+        "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'subvenciones_gva'"
+    ).fetchone()[0]
+    if not hay:
+        return vacio
+    r = con.execute(
+        r"""SELECT beneficiario_nombre, sum(coalesce(reintegros, 0) + coalesce(devoluciones, 0))
+                   AS reintegrado
+            FROM subvenciones_gva
+            WHERE convocatoria ILIKE '%GASTOS ELECTORALES%' AND ejercicio IN (2023, 2024)
+            GROUP BY ALL"""
+    ).df()
+    if r.empty:
+        return vacio
+    clave = {"CIUDADANOS": "CS", "UNIDES PODEM": "UP-EUPV", "PARTIDO POPULAR": "PP",
+             "PARTIDO SOCIALISTA": "PSOE", "COMPROM": "COMPROMIS", "VOX": "VOX"}  # fmt: skip
+    r["formacion"] = (
+        r["beneficiario_nombre"]
+        .str.upper()
+        .map(lambda n: next((v for k, v in clave.items() if k in n), None))
+    )
+    r = r.dropna(subset=["formacion"]).groupby("formacion", as_index=False)["reintegrado"].sum()
+    r["eleccion"] = 2023
+    return r[["eleccion", "formacion", "reintegrado"]]
 
 
 def funcionamiento(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:

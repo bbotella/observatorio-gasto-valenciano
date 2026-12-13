@@ -15,10 +15,14 @@ Para 2023 se compara, por partido:
 
 **Resultados:**
 - En **PP, PSOE, Compromís y Vox** lo concedido coincide al euro con lo subvencionable. El PP se queda por debajo de lo que le correspondería por resultado (0,84 M€ frente a 1,17 M€), porque la subvención no puede superar los gastos justificados.
-- **Ciudadanos cobró un anticipo de 174.026 € y no tiene derecho a subvención.** No obtuvo escaños ni el 3 % de los votos; la Sindicatura lo confirma. La BDNS no registra el reintegro.
+- **Ciudadanos cobró un anticipo de 174.026 € y no tenía derecho a subvención.** No obtuvo escaños ni el 3 % de los votos; la Sindicatura lo confirma.
 - **Unides Podem-EUPV** cobró 78.648 € de anticipo para una subvención de 61.706 €: **16.941 € a devolver**.
 
-Hay que comprobar si se han reintegrado: Hacienda de la Generalitat (resoluciones de reintegro) o el informe de la Sindicatura sobre la Cuenta General.
+**Comprobado (13-12-2026): los dos lo han reintegrado.** La BDNS no publica reintegros, pero los datos de ayudas de la Generalitat (dadesobertes.gva.es, `eco-gvo-subv-2023`, columna de reintegros) sí:
+- Ciudadanos: 174.026,16 €, el anticipo íntegro.
+- Unides Podem-EUPV: 19.641,12 €. Son 2.700 € más de lo calculado, que pueden ser intereses de demora o un ajuste de la liquidación.
+
+El fichero no indica la fecha del reintegro.
 
 La Sindicatura no ha propuesto reducir ninguna subvención electoral en ninguna elección entre 1999 y 2023.
 
@@ -52,7 +56,7 @@ Ver `docs/analisis/ciclo_electoral.md`:
 - los acuerdos contrarios a reparos no aumentan en los años electorales.
 
 ## Pendiente
-- Verificar los reintegros de Ciudadanos y de Unides Podem-EUPV.
+- ~~Verificar los reintegros de Ciudadanos y de Unides Podem-EUPV.~~ Hecho: reintegrados (ver sección 1).
 - Pedir por transparencia la relación de proveedores de campaña de más de 10.000 € (art. 133 de la LOREG) a la Sindicatura (Les Corts) y al Tribunal de Cuentas (locales).
 - Comprobar en los decretos de pago las dotaciones pagadas al NIF del partido.
 
