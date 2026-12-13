@@ -108,9 +108,7 @@ def cuotas(df: pd.DataFrame) -> pd.DataFrame:
     todas = d.assign(categoria="total")
     g = (
         pd.concat([d, todas])
-        .groupby(["codigo_ine", "categoria", "anio"], as_index=False)[
-            ["importe", "pre", "campana"]
-        ]
+        .groupby(["codigo_ine", "categoria", "anio"], as_index=False)[["importe", "pre", "campana"]]
         .sum()
     )
     g = g[g["anio"].isin((ELECTORAL, *REFERENCIA))]
@@ -122,11 +120,15 @@ def cuotas(df: pd.DataFrame) -> pd.DataFrame:
 def comparar(g: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     v = g[g["importe"] >= MIN_IMPORTE_ANUAL]
     e = v[v["anio"] == ELECTORAL].set_index(["codigo_ine", "categoria"])
-    r = v[v["anio"].isin(REFERENCIA)].groupby(["codigo_ine", "categoria"]).agg(
-        anios_ref=("anio", "nunique"),
-        cuota_pre_ref=("cuota_pre", "mean"),
-        cuota_campana_ref=("cuota_campana", "mean"),
-        importe_ref=("importe", "mean"),
+    r = (
+        v[v["anio"].isin(REFERENCIA)]
+        .groupby(["codigo_ine", "categoria"])
+        .agg(
+            anios_ref=("anio", "nunique"),
+            cuota_pre_ref=("cuota_pre", "mean"),
+            cuota_campana_ref=("cuota_campana", "mean"),
+            importe_ref=("importe", "mean"),
+        )
     )
     m = e.join(r, how="inner")
     m = m[m["anios_ref"] >= MIN_ANIOS_REF].reset_index()

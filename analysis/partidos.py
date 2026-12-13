@@ -35,7 +35,6 @@ import pandas as pd
 
 from warehouse.build import connect
 
-
 _NORM = r"""CREATE OR REPLACE TEMP MACRO _nn(s) AS trim(regexp_replace(regexp_replace(
     lower(strip_accents(coalesce(s, ''))),
     '[,.()-]|\b(s\s?l\s?u?|s\s?a\s?u?|sociedad limitada|sociedad anonima|slu|sau|sl|sa|sccl'
