@@ -313,3 +313,47 @@ Ningún modelo ajustado mejora los pesos de las revisiones: con tan pocas etique
 - Una sola persona clasificó los casos, sin pliegos.
 - Las moderadas (5 de 7) dependen de lecturas de los datos que el pliego podría desmentir. Por ejemplo, en EGEVASA el precio puede faltar solo en la sindicación.
 - La regla y las condiciones salen de la misma muestra, así que la precisión depurada (47 %) está probablemente sobrestimada.
+
+### Validación: adjudicatario que repite (diciembre de 2026)
+
+La revisión anterior encontró que 6 de las 7 señales depuradas tenían un adjudicatario que repite en el órgano, pero la condición salió de la misma muestra. Aquí se mide con una muestra nueva. Script: `analysis/revision_pesos/16_revision_criterios_repite.py` (modos `muestra`, `contexto` y `csv`; `REV_DB` apunta a la copia del almacén). Clasificación: `data/raw/revisiones/revision_criterios_subjetivos_repite.csv`.
+
+**Definición, fijada antes de muestrear.** Es la misma del script 15, que ya estaba formalizada. Una alerta repite si alguno de sus adjudicatarios (mismo NIF, no nulo) gana al menos otros dos contratos distintos del mismo órgano (`organo_id`). Cuentan contratos de cualquier tipo y fecha, sin ventana temporal. En SQL:
+
+```sql
+SELECT DISTINCT a.contrato_id
+FROM alertas_contratos a
+JOIN contratos c ON c.id = a.contrato_id
+JOIN adjudicaciones ad ON ad.contrato_id = c.id
+WHERE a.indicador = 'criterios_subjetivos_depurado' AND ad.adjudicatario_nif IS NOT NULL
+  AND (SELECT count(DISTINCT c2.id)
+       FROM adjudicaciones ad2 JOIN contratos c2 ON c2.id = ad2.contrato_id
+       WHERE ad2.adjudicatario_nif = ad.adjudicatario_nif
+         AND c2.organo_id = c.organo_id AND c2.id <> c.id) >= 2
+```
+
+**Universo.** Cumplen la condición 440 de las 1.045 alertas depuradas (42 %). Con una ventana de ±24 meses serían 361. Repiten sobre todo los suministros (141 de 222) y menos los servicios (250 de 661).
+
+**Muestra.** Se excluyeron las 30 alertas ya revisadas (solo por `id`). Con semilla 2027 se tomaron al azar 30 alertas que repiten y 15 que no. La clasificación sigue las clases y subcausas de la revisión anterior, y la misma configuración recibe la misma clase. Por ejemplo, los contratos basados sin precio en la segunda fase son señal moderada, «No hay licitación posterior» es un criterio mal informado y un servicio intelectual en torno al 51 % es legítimo. La repetición se veía en el contexto, pero no bastaba para marcar una señal; solo dos notas se apoyan en ella (formación 80/20 de un hospital). Tampoco aquí se consultaron los pliegos.
+
+| Grupo | Precisión | Wilson | Jeffreys | Peso por fórmula | Cota prudente (Wilson / Jeffreys) |
+|---|---:|---|---|---:|---:|
+| Repite (30) | 43 % (13/30; 1 clara y 12 moderadas) | 27–61 % | 27–61 % | 0,45 | 0,30 / 0,25 |
+| No repite (15) | 40 % (6/15; 3 claras y 3 moderadas) | 20–64 % | 19–65 % | 0,40 | 0,20 / 0,15 |
+
+- **Fisher:** OR = 1,15; p bilateral = 1,00 y unilateral (repite > no) = 0,55. **La pista no se replica.**
+- **Sensibilidad.** Ninguna variante favorece a la repetición.
+  - Sin las dos señales que dependen de la repetición: 37 % frente a 40 %.
+  - Moderadas a la mitad: 23 % frente a 30 %.
+  - Solo claras: 3 % frente a 20 % (p = 0,10).
+  - Sin la familia de basados sin precio: 20 % frente a 40 %.
+- **Qué explica las señales del grupo que repite.** 7 de las 13 son contratos basados en los acuerdos marco estatales de equipos sanitarios (ecógrafos, arcos quirúrgicos, resonancia y hemodinámica) con un 100 % de «criterios técnicos» y sin precio. Los grandes proveedores de electromedicina ganan muchos contratos en cada departamento de salud, así que la repetición acompaña a esa plantilla, pero no la explica. Las otras señales dependen de la plantilla de criterios del órgano y no del adjudicatario. Un ejemplo es el acuerdo marco municipal de obras de Torrevieja, con 70 % de juicio de valor: sale como señal en los dos grupos. En el grupo que no repite, por un adjudicatario ausente en los datos y una UTE con NIF propio cuya socia sí repite.
+- **Por qué la definición es poco selectiva.** En órganos grandes (consellerias, departamentos de salud, Diputación de Alicante) casi cualquier proveedor habitual gana otros dos contratos. Por eso la condición marca el 42 % del universo.
+- **Precisión del depurado con la muestra nueva**, ponderada por el tamaño de cada grupo: 41 % (Wilson 27–58 %, n efectivo 35). El peso por fórmula es 0,40 y la cota prudente 0,25. Confirma, con una muestra independiente, el peso de 0,25 de `criterios_subjetivos_depurado`, que la revisión anterior dio con la misma muestra que definió la regla.
+
+**Propuesta (no aplicada).**
+1. **No crear `criterios_subjetivos_repite`: incremento 0.** La diferencia entre grupos es de 3 puntos, a favor de la repetición, con p = 1. Las señales claras están en el grupo que no repite. La cota prudente del grupo que repite (0,25–0,30) apenas supera el peso que ya tiene el depurado. El SQL de arriba queda documentado por si una revisión futura, con pliegos, cambia la conclusión.
+2. **Mantener `criterios_subjetivos_depurado` en 0,25.**
+3. **Pista para una próxima revisión (exploratoria, de esta misma muestra).** Separar los contratos basados en acuerdos marco cuyo único criterio es técnico, sin precio (en esta muestra, 7 señales moderadas de 9 contratos basados sin precio; los otros 2 son pedidos de catálogo de material de oficina. En la anterior, 2 de 3). Antes hay que leer los pliegos de los acuerdos marco estatales de electromedicina: si fijan el precio en la primera fase, la ausencia de precio en la segunda es legítima.
+
+**Limitaciones.** Una sola persona clasificó los casos, sin pliegos y viendo la repetición en el contexto, sin enmascarar. Además, 12 de las 19 señales son moderadas. Con 15 casos en el grupo que no repite, el intervalo es ancho (20–64 %).
