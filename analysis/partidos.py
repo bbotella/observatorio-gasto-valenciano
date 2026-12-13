@@ -381,8 +381,10 @@ def bancos_acreedores(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     # Referencia: cuota del gasto contratado total con administraciones de esa familia.
     base = (
         con.execute(
-            "SELECT administracion, fecha_ref::VARCHAR AS fecha, importe_adjudicacion_sin_iva AS imp "
-            "FROM contratos WHERE fecha_ref >= DATE '2017-01-01' AND importe_adjudicacion_sin_iva > 0"
+            """SELECT administracion, fecha_ref::VARCHAR AS fecha,
+                      importe_adjudicacion_sin_iva AS imp
+               FROM contratos
+               WHERE fecha_ref >= DATE '2017-01-01' AND importe_adjudicacion_sin_iva > 0"""
         )
         .df()
         .merge(gob, on="administracion", how="inner")
