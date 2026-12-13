@@ -1056,6 +1056,7 @@ def aislados(filas: pd.DataFrame, ids: set[str]) -> set[str]:
 # ``SIM_REPARTO``: tolera plurales, flexiones y castellano/valenciano) que suman al menos su
 # propio importe. En la muestra: 11 señales de 17 con reparto y 2 de 13 sin él.
 SIM_REPARTO = 0.3
+CRITERIOS_SUBJ_MIN = 0.5  # art. 146.2.a LCSP: más peso que los automáticos
 
 
 def _normaliza_objeto(s) -> str:
@@ -1157,6 +1158,27 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 "Artículo 65",
                 0.6,
                 empresas.sql_contratos(sin_concurrencia=MATERIALIDAD),
+            )
+        )
+    if _existe(con, "criterios_adjudicacion"):
+        indicadores.append(
+            (
+                "criterios_subjetivos",
+                f"Licitación en la que los criterios de juicio de valor pesan más del "
+                f"{CRITERIOS_SUBJ_MIN:.0%} del total (en algún lote): la adjudicación depende "
+                "sobre todo de la valoración técnica, que la ley encarga a un comité de "
+                "expertos. Solo expedientes con el tipo de criterio informado (desde 2022)",
+                LCSP,
+                "Artículo 146.2",
+                # sin revisión manual: informativo
+                0.0,
+                f"""SELECT contrato_id, max(cuota), {CRITERIOS_SUBJ_MIN} FROM (
+                      SELECT contrato_id, lote,
+                             sum(peso) FILTER (WHERE tipo = 'SUBJ') / sum(peso) AS cuota
+                      FROM criterios_adjudicacion
+                      GROUP BY ALL
+                      HAVING bool_and(tipo IS NOT NULL) AND sum(peso) > 0)
+                    WHERE cuota > {CRITERIOS_SUBJ_MIN} GROUP BY contrato_id""",
             )
         )
     for cod, desc, norma, art, peso, sql in indicadores:
