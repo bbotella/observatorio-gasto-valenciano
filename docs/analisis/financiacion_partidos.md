@@ -55,3 +55,25 @@ Ver `docs/analisis/ciclo_electoral.md`:
 - Verificar los reintegros de Ciudadanos y de Unides Podem-EUPV.
 - Pedir por transparencia la relación de proveedores de campaña de más de 10.000 € (art. 133 de la LOREG) a la Sindicatura (Les Corts) y al Tribunal de Cuentas (locales).
 - Comprobar en los decretos de pago las dotaciones pagadas al NIF del partido.
+
+## 7. Indicios de financiación irregular (diciembre de 2026)
+
+Son cuatro indicadores basados en las vías de los casos juzgados en la CV (Gürtel, Taula, Erial, Brugal, Imelsa). Se publican en la página «Financiación de los partidos».
+
+1. **Transferencias de los grupos de Les Corts al partido** (`partidos_transferencias_grupos`, Sindicatura). En 2023:
+   - el grupo socialista pasó al partido 658.000 €, el 61 % de su subvención;
+   - Compromís, el 37 %;
+   - Vox, el 29 %;
+   - en el grupo del PP la aportación «no consta» en 2022 ni en 2023.
+
+   Es el patrón investigado en la Diputación de Alicante: 446.000 € del grupo del PP al partido.
+2. **Bancos acreedores de partidos que contratan con sus gobiernos** (`partidos_bancos_acreedores`). Compara la cuota de los contratos del banco con administraciones gobernadas por el partido deudor con la cuota de todo el gasto contratado de esas administraciones:
+   - **Sabadell:** acreedor del PP (4 M€); el 85 % de lo que contrata en la CV es con gobiernos del PP, frente a una referencia del 47 %.
+   - **CaixaBank:** el 70 %.
+   - **Caja Rural de Granada:** el 100 %, con pocos contratos.
+
+   Cautelas: los préstamos a las administraciones siguen la deuda de cada una, el periodo del PP en la Generalitat coincide con los años de más contratos registrados y el banco se identifica por el nombre.
+3. **Proveedores que ganan cuota tras julio de 2023 y se reúnen con cargos (REGIA)** (`partidos_proveedores_cambio_gobierno`): 42 casos. La mayoría son concesiones grandes (residuos, transporte) que se licitan cada muchos años.
+4. **Entes instrumentales que contratan comunicación y publicidad** (`partidos_instrumentales_comunicacion`): menores encadenados con el mismo proveedor, o un proveedor con la mitad o más de ese gasto del ente. Son 106 pares ente-proveedor.
+
+Los cruces con personas (administradores de esas empresas que coinciden con cargos públicos) solo están en el informe privado. Para pasar de indicio a caso, cada fila necesita la revisión del expediente.

@@ -44,3 +44,26 @@ def test_anticipo_sin_derecho_y_liquidacion():
 def test_dotacion_al_nif_del_partido():
     d = partidos.grupos_nif_partido(_con())
     assert d[["administracion", "partido", "importe"]].values.tolist() == [["03079", "PP", 1000.0]]
+
+
+def test_banco_canonico():
+    assert partidos._banco("BANCO DE SABADELL, S.A.") == "Sabadell"
+    assert partidos._banco("CAIXABANK EQUIPMENT FINANCE SAU") is None
+    assert partidos._banco("SEGURCAIXA ADESLAS SA") is None
+    assert partidos._banco("Caixa Rural la Vall San Isidro") == "Caixalavall"
+
+
+def test_transferencias_grupos():
+    c = duckdb.connect()
+    c.execute(
+        """CREATE TABLE sind_grupos_parlamentarios_resumen AS SELECT * FROM (VALUES
+             (2023, 'PSOE', 1000.0, '600'), (2023, 'PP', 1000.0, '"No consta"'))
+           t(ejercicio, grupo, subvencion_total, aportacion_partido_cuentas)"""
+    )
+    c.execute(
+        """CREATE TABLE fpp_grupos_parlamentarios AS SELECT * FROM (VALUES
+             (2023, 'PSOE', 'total', 1000.0)) t(ejercicio, partido, concepto, importe_periodo)"""
+    )
+    d = partidos.transferencias_grupos(c).set_index("grupo")
+    assert d.loc["PSOE", "cuota_al_partido"] == 0.6
+    assert d.loc["PP", "estado"] == "no consta en las cuentas del grupo"

@@ -24,6 +24,10 @@ const deuda = filas(await FileAttachment("data/partidos_deuda.parquet").parquet(
 const ciclo = filas(await FileAttachment("data/ciclo_electoral_resumen.parquet").parquet());
 const cicloObras = filas(await FileAttachment("data/ciclo_electoral_obras.parquet").parquet());
 const cicloFin = filas(await FileAttachment("data/ciclo_electoral_financiacion.parquet").parquet());
+const transf = filas(await FileAttachment("data/partidos_transferencias_grupos.parquet").parquet());
+const bancos = filas(await FileAttachment("data/partidos_bancos_acreedores.parquet").parquet());
+const emergentes = filas(await FileAttachment("data/partidos_proveedores_cambio_gobierno.parquet").parquet());
+const instrumentales = filas(await FileAttachment("data/partidos_instrumentales_comunicacion.parquet").parquet());
 const eur = (d) => d == null ? "—" : meur(d);
 const euros = (d) => d == null ? "—" : `${nf.format(Math.round(d))} €`;
 ```
@@ -90,6 +94,75 @@ display(Inputs.table(grupos, {
   header: {ejercicio: "Año", grupo: "Grupo", subvencion_total: "Subvención", subvencion_no_justificada: "No justificada", reintegros: "Reintegros", fecha_entrega_cuentas: "Entrega de cuentas", n_incidencias: "Incidencias"},
   format: {ejercicio: String, subvencion_total: euros, subvencion_no_justificada: euros, reintegros: euros},
   sort: "ejercicio", reverse: true, rows: 8, select: false
+}));
+```
+
+## Indicios de financiación irregular: cuatro pistas
+
+Los casos juzgados en la Comunitat Valenciana (Gürtel, Taula, Erial, Brugal, Imelsa) siguen unas pocas vías: dinero
+institucional que acaba en el partido, bancos que prestan al partido y contratan con sus gobiernos, empresas que ganan
+peso con un gobierno con el que se reúnen, y entes públicos instrumentales usados para pagar servicios de comunicación.
+Estas tablas buscan esas pautas en los datos públicos. **Ninguna prueba una irregularidad**: señalan dónde mirar.
+
+### 1. Lo que los grupos de Les Corts pasan a su partido
+
+La Sindicatura de Comptes recoge en sus informes la aportación de cada grupo parlamentario a su partido. La subvención
+es para el funcionamiento del grupo; transferir una parte grande al partido, o no informar de ello, merece revisión.
+
+```js
+display(Inputs.table(transf, {
+  columns: ["ejercicio", "grupo", "subvencion", "aportacion_partido", "cuota_al_partido", "estado"],
+  header: {ejercicio: "Año", grupo: "Grupo", subvencion: "Subvención", aportacion_partido: "Aportación al partido", cuota_al_partido: "% de la subvención", estado: "Estado"},
+  format: {ejercicio: String, subvencion: euros, aportacion_partido: euros, cuota_al_partido: (d) => d == null ? "—" : pct.format(d)},
+  sort: "ejercicio", reverse: true, rows: 12, select: false
+}));
+```
+
+### 2. Bancos acreedores de partidos que contratan con sus gobiernos
+
+Bancos con deuda de un partido (cuentas de los partidos) o que financiaron sus campañas (Sindicatura y Tribunal de
+Cuentas), y sus contratos en la Comunitat Valenciana: con administraciones gobernadas por ese partido en la fecha del
+contrato y con las demás. *Referencia* es la parte de todo el gasto contratado que corresponde a administraciones de
+ese partido: una cuota del banco muy por encima merece revisión. Los grandes bancos contratan con todas las
+administraciones y las operaciones de crédito siguen la deuda de cada una; el nombre del banco se empareja por texto.
+
+```js
+display(Inputs.table(bancos, {
+  columns: ["banco", "partido_acreedor", "deuda_max", "contratos_gobierno_partido", "importe_gobierno_partido", "contratos_otros", "importe_otros", "cuota_gobierno_partido", "cuota_referencia"],
+  header: {banco: "Banco", partido_acreedor: "Partido deudor", deuda_max: "Deuda máx.", contratos_gobierno_partido: "Contratos con sus gobiernos", importe_gobierno_partido: "Importe", contratos_otros: "Con otros", importe_otros: "Importe otros", cuota_gobierno_partido: "Cuota con sus gobiernos", cuota_referencia: "Referencia"},
+  format: {deuda_max: eur, importe_gobierno_partido: eur, importe_otros: eur, cuota_gobierno_partido: (d) => d == null ? "—" : pct.format(d), cuota_referencia: (d) => d == null ? "—" : pct.format(d)},
+  rows: 12, select: false
+}));
+```
+
+### 3. Proveedores que ganan peso tras el cambio de gobierno y se reúnen con cargos
+
+Empresas cuya cuota en un órgano de contratación sube mucho desde julio de 2023 (comparación con la legislatura
+anterior) y que además figuran en el registro de grupos de interés de la Generalitat (REGIA) con reuniones con cargos.
+Muchas son concesiones grandes (residuos, transporte) que se licitan cada muchos años.
+
+```js
+display(Inputs.table(emergentes, {
+  columns: ["proveedor", "organo_nombre", "cuota_base", "cuota_estudio", "importe_estudio", "n_reuniones", "primera_reunion", "no_competitivos"],
+  header: {proveedor: "Proveedor", organo_nombre: "Órgano", cuota_base: "Cuota antes", cuota_estudio: "Cuota desde jul. 2023", importe_estudio: "Importe desde jul. 2023", n_reuniones: "Reuniones REGIA", primera_reunion: "Primera reunión", no_competitivos: "Contratos sin concurrencia tras reunión"},
+  format: {cuota_base: (d) => pct.format(d), cuota_estudio: (d) => pct.format(d), importe_estudio: eur, primera_reunion: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES")},
+  rows: 12, select: false
+}));
+```
+
+### 4. Entes instrumentales que contratan comunicación y publicidad
+
+Empresas, fundaciones y consorcios públicos (autonómicos y dependientes de entidades locales) que contratan
+publicidad, comunicación, encuestas o gabinete de prensa con un mismo proveedor: **menores encadenados** (tres o más en
+12 meses) o un proveedor que concentra la mitad o más de ese gasto del ente. La vía de Taula e Imelsa fue pagar desde
+empresas públicas servicios que no se prestaban al ente.
+
+```js
+display(Inputs.table(instrumentales, {
+  columns: ["ente", "proveedor", "contratos", "menores", "max_menores_12m", "importe", "cuota_en_ente", "cuota_preelectoral"],
+  header: {ente: "Ente", proveedor: "Proveedor", contratos: "Contratos", menores: "Menores", max_menores_12m: "Menores en 12 meses (máx.)", importe: "Importe", cuota_en_ente: "Cuota en el ente", cuota_preelectoral: "Antes de elecciones"},
+  format: {importe: eur, cuota_en_ente: (d) => pct.format(d), cuota_preelectoral: (d) => d == null ? "—" : pct.format(d)},
+  rows: 12, select: false
 }));
 ```
 
