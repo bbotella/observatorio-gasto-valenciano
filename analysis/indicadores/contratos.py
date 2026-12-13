@@ -1057,6 +1057,30 @@ def aislados(filas: pd.DataFrame, ids: set[str]) -> set[str]:
 # propio importe. En la muestra: 11 señales de 17 con reparto y 2 de 13 sin él.
 SIM_REPARTO = 0.3
 CRITERIOS_SUBJ_MIN = 0.5  # art. 146.2.a LCSP: más peso que los automáticos
+# Cuota de juicio de valor por lote: los criterios sin lote (del expediente) se suman a los de
+# cada lote, y no cuentan como subjetivos los que la descripción declara automáticos
+# (errores de codificación vistos en la revisión manual).
+_CRITERIOS_SUBJ_SQL = f"""
+    WITH c AS (
+        SELECT contrato_id, lote, peso,
+               tipo = 'SUBJ' AND NOT regexp_matches(lower(coalesce(descripcion, '')),
+                   'autom[aá]tic|f[oó]rmula|precio|econ[oó]mic') AS subj,
+               tipo IS NULL AS sin_tipo
+        FROM criterios_adjudicacion WHERE peso > 0),
+    lotes AS (SELECT DISTINCT contrato_id, lote FROM c WHERE lote IS NOT NULL),
+    por_lote AS (
+        SELECT l.contrato_id, l.lote, c.peso, c.subj, c.sin_tipo
+        FROM lotes l JOIN c ON c.contrato_id = l.contrato_id
+                           AND (c.lote = l.lote OR c.lote IS NULL)
+        UNION ALL
+        SELECT contrato_id, NULL, peso, subj, sin_tipo FROM c
+        WHERE contrato_id NOT IN (SELECT contrato_id FROM lotes)),
+    cuotas AS (
+        SELECT contrato_id, lote, sum(peso) FILTER (WHERE subj) / sum(peso) AS cuota
+        FROM por_lote GROUP BY ALL
+        HAVING NOT bool_or(sin_tipo) AND sum(peso) > 0)
+    SELECT contrato_id, max(cuota), {CRITERIOS_SUBJ_MIN} FROM cuotas
+    WHERE cuota > {CRITERIOS_SUBJ_MIN} GROUP BY contrato_id"""
 
 
 def _normaliza_objeto(s) -> str:
@@ -1161,7 +1185,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             )
         )
     if _existe(con, "criterios_adjudicacion"):
-        indicadores.append(
+        indicadores += [
             (
                 "criterios_subjetivos",
                 f"Licitación en la que los criterios de juicio de valor pesan más del "
@@ -1170,17 +1194,29 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 "expertos. Solo expedientes con el tipo de criterio informado (desde 2022)",
                 LCSP,
                 "Artículo 146.2",
-                # sin revisión manual: informativo
+                # 7 señales de 30 (23 %; cota prudente 0,05): informativo
+                # (reevaluacion_contratos.md, criterios de juicio de valor)
                 0.0,
-                f"""SELECT contrato_id, max(cuota), {CRITERIOS_SUBJ_MIN} FROM (
-                      SELECT contrato_id, lote,
-                             sum(peso) FILTER (WHERE tipo = 'SUBJ') / sum(peso) AS cuota
-                      FROM criterios_adjudicacion
-                      GROUP BY ALL
-                      HAVING bool_and(tipo IS NOT NULL) AND sum(peso) > 0)
-                    WHERE cuota > {CRITERIOS_SUBJ_MIN} GROUP BY contrato_id""",
-            )
-        )
+                _CRITERIOS_SUBJ_SQL,
+            ),
+            (
+                "criterios_subjetivos_depurado",
+                "Criterios de juicio de valor mayoritarios fuera de los casos en que es "
+                "habitual: sin negociados sin publicidad, concursos de proyectos ni contratos "
+                "patrimoniales, privados o administrativos especiales",
+                LCSP,
+                "Artículo 146.2",
+                # 7 señales de 15 en la muestra depurada (47 %; regla elegida con la misma
+                # muestra): cota prudente 0,25
+                0.25,
+                f"""SELECT s.* FROM ({_CRITERIOS_SUBJ_SQL}) s(contrato_id, cuota, umbral)
+                    JOIN _cx c ON c.id = s.contrato_id
+                    WHERE coalesce(c.procedimiento, '') NOT IN
+                            ('Negociado sin publicidad', 'Concurso de proyectos')
+                      AND coalesce(c.tipo_contrato, '') NOT IN
+                            ('Patrimonial', 'Privado', 'Administrativo especial')""",
+            ),
+        ]
     for cod, desc, norma, art, peso, sql in indicadores:
         _insertar(con, cod, desc, norma, art, peso, sql)
     # Subindicador de fraccionamiento concentrado (similitud de objetos en Python).

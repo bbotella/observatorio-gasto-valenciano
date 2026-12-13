@@ -255,3 +255,61 @@ También: la Conselleria de Sanidad y Educación compraron mascarillas por emerg
 | Logística, contexto | 0,465 | −0,075 (−0,155 a 0,005) |
 
 Ningún modelo ajustado mejora los pesos de las revisiones: con tan pocas etiquetas, y tan poco ligadas a las alertas, el ajuste aprende ruido. Se mantiene la puntuación. Con todos los datos, los coeficientes son positivos para la oferta única (0,78), el plazo un día corto, la oferta sin baja, la emergencia y el fraccionamiento concentrado, y negativos para el fraccionamiento básico (−0,34) y el menor cerca del umbral (−0,10). Esto coincide con lo que dicen las revisiones sobre la debilidad de esos dos patrones.
+
+## Criterios de juicio de valor mayoritarios (diciembre de 2026)
+
+`criterios_subjetivos` marca las licitaciones en las que los criterios de juicio de valor (tipo SUBJ) pesan más del 50 % en algún lote (art. 146.2 LCSP). Hasta ahora era informativo (peso 0) porque no se había revisado a mano.
+
+**Muestra.** 30 alertas de las 1.833 del almacén, elegidas al azar con semilla 2026 y estratificadas por ámbito (autonómica, local y estatal en la Comunitat) y tipo de contrato (servicios, suministros, obras y otros), con asignación proporcional. Script: `analysis/revision_pesos/15_revision_criterios_subjetivos.py`. Clasificación: `data/raw/revisiones/revision_criterios_subjetivos.csv`. No se pudieron consultar los pliegos porque el cortafuegos de PLACSP bloquea el acceso automático; la clasificación usa solo los datos de la sindicación.
+
+**Resultado.** 7 señales (2 claras y 5 moderadas) y 23 legítimos.
+
+| Medida | Precisión | Wilson | Jeffreys | Peso por fórmula | Cota prudente |
+|---|---:|---|---|---:|---:|
+| Todas las alertas | 23 % (7/30) | 12–41 % | 11–40 % | 0,25 | 0,05 |
+| Ponderada por estrato | 23 % | 12–41 % | 11–40 % | 0,25 | 0–0,05 |
+| Moderadas a la mitad | 15 % | 6–32 % | 6–31 % | 0,10 | 0 |
+| Depurada (regla de abajo), 15 casos | 47 % (7/15) | 25–70 % | 24–71 % | 0,45 | 0,25 |
+| Depurada, moderadas a la mitad | 30 % | 13–55 % | 12–55 % | 0,30 | 0,05 |
+
+**Falsos positivos (23).**
+- **Artefactos de datos (7).**
+  - En 3 casos los criterios sin lote (por ejemplo, la oferta técnica) y los criterios por lote (el precio) aparecen mezclados. El SQL los trata como lotes distintos, y el «lote» sin número queda con un 100 % de juicio de valor. Juntándolos, la cuota real es del 39 %, el 40 % y el 50 %.
+  - En 2 casos hay criterios cuantificables codificados como SUBJ: «Criterios de valoración automática» con un 80 %, y plazas gratuitas y ratios.
+  - En 2 casos el criterio no tiene contenido: «No hay licitación posterior» o «informes de los responsables» en un contrato basado en el acuerdo marco de combustibles.
+- **Negociado sin publicidad (7).**
+  - 5 son creaciones artísticas y comisariados del Consorcio de Museos.
+  - 2 son emergencias de la DANA de la Diputación de Valencia.
+  - Con un único invitado, «calidad artística» o «inmediatez» al 100 % es un criterio formal. El riesgo, si existe, es del procedimiento y ya lo miden `negociado_sin_publicidad` y `emergencia`.
+- **Patrimoniales y privados (3).** Quiosco de un hospital, puestos de un mercado municipal y hogueras oficiales de Alicante.
+- **Naturaleza del servicio (6).** Concurso de ideas con jurado, arquitectura (14 ofertas), planeamiento urbanístico, atención temprana, formación y coberturas audiovisuales.
+
+**Señales (7).**
+- **Claras.**
+  - Obra de camino de Albatera: «Mejoras» 70 %, «Plazo» 20 % y precio 10 %. La constructora gana otras dos obras del órgano con la misma alerta.
+  - Electrificación del puerto de Torrevieja (2,7 M€): obra con un 70 % de juicio de valor.
+- **Moderadas.**
+  - Dos contratos basados en acuerdos marco sin precio y con adjudicatario repetido: un ecógrafo con oferta única en Elche y una redacción de proyecto en Torrevieja con «Criterio 1/2/3».
+  - Formación con pauta 80/20 en el Hospital Intermutual: la misma empresa gana 15 contratos más, 10 con esta alerta.
+  - Servicios postales de Altea con criterios de arraigo, como tener oficina en el municipio.
+  - Acuerdo marco de reactivos químicos de EGEVASA, 100 % juicio de valor y sin precio informado. Puede ser un fallo de los datos.
+
+**Qué separa las señales** (Fisher bilateral; todo sale de la misma muestra, así que es exploratorio):
+- **Regla de depuración.** Excluye el negociado sin publicidad, los concursos de proyectos, los contratos patrimoniales, privados y administrativos especiales, y los casos en los que la cuota corregida no supera el 50 %. Para corregir la cuota, los criterios sin lote se suman a cada lote y no cuentan los SUBJ cuya descripción dice «automático», «fórmula», «precio» o «económico».
+  - Quedan 7 señales de 15 y no se excluye ninguna (p = 0,006).
+  - En el universo quedan 1.042 de 1.833 alertas (57 %): 284 son artefactos, 420 negociados o concursos y 131 patrimoniales o privados.
+- **Obras y suministros:** 4 señales de 8; servicios y otros: 3 de 22 (p = 0,06).
+- **CPV de servicios intelectuales** (71, 72, 73, 79, 80, 85 y 92): 1 señal de 16 frente a 6 de 14 (p = 0,03). Casi coincide con la regla de depuración.
+- **Adjudicatario que gana al menos otros dos contratos del mismo órgano:** 6 de 15 frente a 1 de 15 (p = 0,08). Dentro de la muestra depurada son 6 de 7 (Wilson 49–97 %), que equivalen a 439 de las 1.042 alertas del universo. Es la pista más fuerte, pero con 7 casos elegidos a posteriori.
+- **La oferta única no separa:** 1 de 11, porque la mayoría son negociados de un único invitado.
+
+**Propuesta (no aplicada).**
+1. **Corregir el SQL del indicador.** Hay que sumar los criterios sin lote a cada lote numerado y descontar los SUBJ con descripción de fórmula o precio. Es un error de cálculo, no una cuestión de peso, y quita 284 alertas.
+2. **El indicador general sigue en 0, como informativo.** Su cota prudente es de 0,05 y el peso por fórmula de 0,25, que baja a 0,10 si las moderadas cuentan la mitad.
+3. **Nuevo subindicador `criterios_subjetivos_depurado` con un peso de 0,25.** Lo forman las alertas que pasan la regla de depuración. El peso es la cota prudente; la fórmula da 0,45, o 0,30 si las moderadas cuentan la mitad. En la muestra conserva las 7 señales y quita 15 legítimos.
+4. **No fijar todavía un peso para el adjudicatario repetido.** Antes hay que medirlo en una muestra nueva de 30 alertas depuradas, sin solaparse con esta, y estratificada por repetición del adjudicatario.
+
+**Limitaciones.**
+- Una sola persona clasificó los casos, sin pliegos.
+- Las moderadas (5 de 7) dependen de lecturas de los datos que el pliego podría desmentir. Por ejemplo, en EGEVASA el precio puede faltar solo en la sindicación.
+- La regla y las condiciones salen de la misma muestra, así que la precisión depurada (47 %) está probablemente sobrestimada.

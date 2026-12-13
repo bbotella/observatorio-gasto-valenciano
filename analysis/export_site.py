@@ -1130,6 +1130,7 @@ def main() -> None:
             "partidos_grupos_parlamentarios",
             "ciclo_electoral_resumen",
             "ciclo_electoral_margen",
+            "ciclo_electoral_financiacion",
         ):
             if tabla in t:
                 _parquet(con, f"SELECT * FROM {tabla}", f"{tabla}.parquet")

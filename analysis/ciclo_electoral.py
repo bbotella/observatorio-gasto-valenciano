@@ -82,17 +82,62 @@ def _categoria_sql() -> str:
     return "CASE " + " ".join(casos) + " ELSE 'resto' END"
 
 
+# Financiación externa de las obras (para separar el calendario electoral de los plazos de los
+# fondos): código de fondos UE de PLACSP o mención en el objeto.
+RE_FONDOS_UE = (
+    r"prtr|next ?generation|mrr|mecanismo de recuperaci|plan de recuperaci|feder|fondos? "
+    r"europeos?|uni[oó]n europea|react|dus 5000|fondos? (de la )?ue\b"
+)
+RE_PLANES = (
+    r"plan provincial|ppos|planes provinciales|obras y servicios|planifica|edificant"
+    r"|fondo de cooperaci|fons de cooperaci|pla d.inversions|plan de inversiones"
+    r"|diputaci|subvencionad|financiad|cofinanciad|ivace|conselleria"
+)
+
+
 def contratos(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
-    """Contratos de ayuntamientos (PLACSP) con categoría y «año electoral»."""
+    """Contratos de ayuntamientos (PLACSP) con categoría, financiación y fecha."""
+    ue = (
+        "coalesce((SELECT fondos_ue FROM financiacion_ue u WHERE u.contrato_id = c.id), FALSE)"
+        if con.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'financiacion_ue'"
+        ).fetchone()[0]
+        else "FALSE"
+    )
     return con.execute(
         f"""SELECT codigo_ine, fecha_ref::DATE AS f,
                    coalesce(importe_adjudicacion_sin_iva, 0) AS importe,
-                   {_categoria_sql()} AS categoria
-            FROM contratos
+                   {_categoria_sql()} AS categoria,
+                   CASE WHEN {ue} OR regexp_matches(lower(coalesce(objeto, '')), '{RE_FONDOS_UE}')
+                        THEN 'fondos_ue'
+                        WHEN regexp_matches(lower(coalesce(objeto, '')), '{RE_PLANES}')
+                        THEN 'planes_subvenciones'
+                        ELSE 'sin_mencion' END AS financiacion
+            FROM contratos c
             WHERE ambito = 'local' AND codigo_ine IS NOT NULL AND length(codigo_ine) = 5
               AND fecha_ref >= DATE '2021-06-01' AND fecha_ref < DATE '2026-06-01'
               AND importe_adjudicacion_sin_iva > 0"""
     ).df()
+
+
+def por_financiacion(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Obras visibles separadas por financiación: ¿persiste el adelanto sin fondos externos?"""
+    o = df[df["categoria"] == "obras_visibles"]
+    partes = []
+    for fin, x in o.groupby("financiacion"):
+        r, _ = comparar(cuotas(x.assign(categoria=f"obras_visibles_{fin}")))
+        partes.append(r[r["categoria"] != "total"])
+    # Peso de la financiación externa en la ventana previa de cada año.
+    f = pd.to_datetime(o["f"])
+    anio = np.where(f.dt.month >= 6, f.dt.year + 1, f.dt.year)
+    pre = (f.dt.month == 12) | (f.dt.month <= 4) | ((f.dt.month == 5) & (f.dt.day <= 27))
+    w = o[pre].assign(anio=anio[pre.to_numpy()])
+    cuota = (
+        w.groupby(["anio", "financiacion"])["importe"].sum()
+        / w.groupby("anio")["importe"].sum()
+    ).rename("cuota_importe_pre").reset_index()
+    resumen = pd.concat(partes, ignore_index=True)
+    return resumen, cuota
 
 
 def cuotas(df: pd.DataFrame) -> pd.DataFrame:
@@ -178,8 +223,10 @@ def por_margen(con: duckdb.DuckDBPyConnection, m: pd.DataFrame) -> pd.DataFrame:
 
 
 def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
-    g = cuotas(contratos(con))
+    df = contratos(con)
+    g = cuotas(df.drop(columns="financiacion"))
     resumen, m = comparar(g)
+    fin, fin_cuota = por_financiacion(df)
     nombres = con.execute(
         "SELECT codigo_ine, any_value(nombre) AS municipio FROM entidades "
         "WHERE codigo_ine IS NOT NULL GROUP BY 1"
@@ -189,6 +236,8 @@ def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
         "ciclo_electoral_resumen": resumen,
         "ciclo_electoral_municipios": m,
         "ciclo_electoral_margen": por_margen(con, m),
+        "ciclo_electoral_financiacion": fin,
+        "ciclo_electoral_financiacion_cuota": fin_cuota,
     }
 
 
@@ -203,6 +252,8 @@ def main() -> None:
     pd.set_option("display.width", 220)
     print(res["ciclo_electoral_resumen"].round(3).to_string(index=False))
     print(res["ciclo_electoral_margen"].round(3).to_string(index=False))
+    print(res["ciclo_electoral_financiacion"].round(3).to_string(index=False))
+    print(res["ciclo_electoral_financiacion_cuota"].round(3).to_string(index=False))
 
 
 if __name__ == "__main__":

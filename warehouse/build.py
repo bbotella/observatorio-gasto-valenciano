@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import re
 import sys
 import traceback
 from pathlib import Path
@@ -756,6 +757,40 @@ def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
     ejecutar_script(con, _MODIFICACIONES_SQL)
     ejecutar_script(con, _MODIFICACIONES_CORRECCIONES_SQL)
     _criterios(con)
+    _financiacion_ue(con)
+
+
+SEMILLA_FINANCIACION = ROOT / "data" / "semillas" / "placsp" / "financiacion_ue.parquet"
+
+
+def _financiacion_ue(con: duckdb.DuckDBPyConnection) -> None:
+    """``financiacion_ue``: códigos de financiación con fondos de la UE (``FundingProgramCode``)
+    de la versión más reciente de cada expediente: extractos nuevos (clave ``financiacion_ue``)
+    y semilla histórica de ``ingest.placsp_financiacion``."""
+    partes = ["SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS updated, NULL::VARCHAR[] AS codigos "
+              "WHERE FALSE"]  # fmt: skip
+    raw = {c for (c,) in con.execute(
+        "SELECT column_name FROM duckdb_columns() WHERE table_name = 'contratos_raw'"
+    ).fetchall()}  # fmt: skip
+    if "financiacion_ue" in raw:
+        partes.append(
+            "SELECT id, updated::VARCHAR, financiacion_ue FROM contratos_raw "
+            "WHERE len(financiacion_ue) > 0"
+        )
+    if SEMILLA_FINANCIACION.exists():
+        partes.append(
+            f"SELECT id, updated::VARCHAR, codigos FROM read_parquet('{SEMILLA_FINANCIACION}')"
+        )
+    con.execute(
+        f"""CREATE OR REPLACE TABLE financiacion_ue AS
+            SELECT id AS contrato_id, arg_max(codigos, updated) AS codigos,
+                   list_has_any(arg_max(codigos, updated), ['EU', 'PRTR', 'FEDER', 'FSE', 'FSE+',
+                       'REU', 'FEADER', 'FEMP', 'FEMPA', 'OFE', 'FTJ', 'MRR']) AS fondos_ue,
+                   list_contains(arg_max(codigos, updated), 'PRTR') AS prtr
+            FROM ({" UNION ALL ".join(partes)}) u
+            WHERE id IN (SELECT id FROM contratos)
+            GROUP BY id"""
+    )
 
 
 SEMILLA_CRITERIOS = ROOT / "data" / "semillas" / "placsp" / "criterios_adjudicacion.parquet"
@@ -1451,6 +1486,35 @@ def build_partidos(con: duckdb.DuckDBPyConnection) -> None:
                 else f"read_json('{path}', format='newline_delimited', sample_size=-1)"
             )
             con.execute(f"CREATE OR REPLACE TABLE {tabla} AS SELECT * FROM {lector}")
+    _partidos_ocr(con)
+
+
+def _partidos_ocr(con: duckdb.DuckDBPyConnection) -> None:
+    """Transcripciones de PDF escaneados (``data/semillas/ocr``, ``docs/fuentes/ocr.md``):
+    ``<tabla>_ocr.jsonl`` añade filas a ``<tabla>``; ``<tabla>_<año>_complemento_ocr.jsonl``
+    completa los campos vacíos de las filas existentes (misma elección y formación)."""
+    d = ROOT / "data" / "semillas" / "ocr"
+    tablas = {t for (t,) in con.execute("SELECT table_name FROM duckdb_tables()").fetchall()}
+    for path in sorted(d.glob("*_ocr.jsonl")):
+        lector = f"read_json('{path}', format='newline_delimited', sample_size=-1)"
+        nombre = path.stem.removesuffix("_ocr")
+        if "_complemento" in nombre:
+            tabla = re.sub(r"_\d{4}_complemento$", "", nombre)
+            if tabla not in tablas:
+                continue
+            comunes = [c for (c, *_) in con.execute(f"DESCRIBE SELECT * FROM {lector}").fetchall()
+                       if c not in ("eleccion", "formacion")]  # fmt: skip
+            cols = {c for (c, *_) in con.execute(f"DESCRIBE {tabla}").fetchall()}
+            sets = ", ".join(f"{c} = coalesce(t.{c}, o.{c})" for c in comunes if c in cols)
+            con.execute(
+                f"""UPDATE {tabla} t SET {sets} FROM {lector} o
+                    WHERE t.eleccion = o.eleccion AND t.formacion = o.formacion"""
+            )
+        elif nombre in tablas:
+            con.execute(
+                f"""CREATE OR REPLACE TABLE {nombre} AS
+                    SELECT * FROM {nombre} UNION ALL BY NAME SELECT * FROM {lector}"""
+            )
 
 
 ETAPAS = {

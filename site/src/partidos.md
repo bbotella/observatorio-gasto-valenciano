@@ -23,6 +23,7 @@ const proveedores = filas(await FileAttachment("data/partidos_proveedores_contra
 const deuda = filas(await FileAttachment("data/partidos_deuda.parquet").parquet());
 const ciclo = filas(await FileAttachment("data/ciclo_electoral_resumen.parquet").parquet());
 const cicloObras = filas(await FileAttachment("data/ciclo_electoral_obras.parquet").parquet());
+const cicloFin = filas(await FileAttachment("data/ciclo_electoral_financiacion.parquet").parquet());
 const eur = (d) => d == null ? "—" : meur(d);
 const euros = (d) => d == null ? "—" : `${nf.format(Math.round(d))} €`;
 ```
@@ -165,7 +166,20 @@ display(Inputs.table(ciclo, {
 ```
 
 Las **obras visibles** (asfaltado, aceras, alumbrado, parques) se adelantan a los meses previos a las elecciones; la
-publicidad y las fiestas no cambian. Ayuntamientos con más obra visible adjudicada en esa ventana de lo habitual:
+publicidad y las fiestas no cambian. El adelanto **no se explica por los fondos europeos ni por los planes provinciales**:
+se mantiene en las obras sin financiación externa conocida.
+
+```js
+const FIN = {obras_visibles_fondos_ue: "Con fondos UE", obras_visibles_planes_subvenciones: "Planes provinciales o subvenciones", obras_visibles_sin_mencion: "Sin financiación externa conocida"};
+display(Inputs.table(cicloFin, {
+  columns: ["categoria", "ayuntamientos", "cuota_pre_2023", "cuota_pre_ref_media", "mediana_dif_pre", "p_wilcoxon_pre"],
+  header: {categoria: "Obras visibles", ayuntamientos: "Ayuntamientos", cuota_pre_2023: "Dic.–may. 2023", cuota_pre_ref_media: "Otros años", mediana_dif_pre: "Mediana de la diferencia", p_wilcoxon_pre: "p"},
+  format: {categoria: (d) => FIN[d] ?? d, cuota_pre_2023: (d) => pct.format(d), cuota_pre_ref_media: (d) => pct.format(d), mediana_dif_pre: (d) => `${(d * 100).toFixed(1)} pp`, p_wilcoxon_pre: (d) => d == null ? "—" : d < 0.001 ? "< 0,001" : d.toFixed(3)},
+  select: false
+}));
+```
+
+Ayuntamientos con más obra visible adjudicada en esa ventana de lo habitual:
 
 ```js
 display(Inputs.table(cicloObras, {

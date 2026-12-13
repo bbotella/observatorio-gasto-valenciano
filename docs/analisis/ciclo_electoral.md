@@ -42,7 +42,24 @@ El ciclo de 2019 no se puede estudiar porque PLACSP apenas cubre la segunda mita
   - la ejecución del presupuesto de 2023 prorrogado o aprobado;
   - estacionalidad que no se repita igual cada año.
 - Es un indicio **agregado**. Un ayuntamiento con exceso no indica irregularidad: puede haber concentrado obras programadas.
-- Siguiente paso: cruzar las obras de la ventana previa con los planes provinciales y con los fondos MRR (campo de financiación de PLACSP), y con los proveedores de campaña cuando estén las contabilidades electorales.
+- Las obras se separan por financiación en la sección siguiente. Falta el cruce con los proveedores de campaña, que depende de la lista completa del art. 133 de la LOREG.
+
+## ¿Lo explican los fondos europeos o los planes provinciales?
+
+Cada obra visible se clasifica por su financiación (`ciclo_electoral_financiacion`):
+- **fondos UE:** código `FundingProgramCode` de PLACSP (EU, PRTR, FEDER…; `ingest/placsp_financiacion.py`, informado sobre todo desde 2023) o mención en el objeto (PRTR, Next Generation, FEDER…);
+- **planes y subvenciones:** mención de un plan provincial, Edificant, el fondo de cooperación, la Diputación, la Conselleria o «subvencionado» / «financiado»;
+- **sin mención:** el resto.
+
+| Financiación | Ayuntamientos | Cuota dic.-may. en 2023 | Referencia | Mediana de la diferencia | Suben | p |
+|---|---:|---:|---:|---:|---:|---:|
+| Fondos UE | 19 | 48 % | 43 % | +24 pp | 68 % | 0,09 |
+| Planes y subvenciones | 21 | 34 % | 35 % | −6 pp | 33 % | 0,53 |
+| **Sin mención de financiación externa** | 321 | **56 %** | 42 % | **+16 pp** | 62 % | < 0,001 |
+
+**El adelanto no se explica por los fondos europeos ni por los planes provinciales.** Se mantiene, igual de fuerte, en las obras sin financiación externa conocida, que suman unos 33 M€ por encima de lo habitual. Los fondos UE pesan en la ventana previa de 2023 (18 %) lo mismo que en 2024 (19 %).
+
+Matiz: la financiación externa que no aparece ni en el código ni en el objeto queda en «sin mención». La conclusión es que el adelanto no se limita a las obras con fondos de plazo fijo.
 
 ## Acuerdos contrarios a reparos en años electorales
 

@@ -147,7 +147,9 @@ def subvencion_electoral(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     d["concedido_bdns"] = d[["anticipo_bdns", "liquidacion_bdns"]].sum(axis=1, min_count=1)
     d["diferencia_bdns"] = d["concedido_bdns"] - d["subvencionable"]
     d["anticipo"] = d["anticipo_bdns"].fillna(d["anticipo_sind"])
-    d["anticipo_a_devolver"] = (d["anticipo"] - d["subvencionable"].fillna(0)).clip(lower=0)
+    # Solo con la subvención final conocida: en coaliciones (Podem 2019 en UP-EUPV) el anticipo
+    # se cobra con un nombre y la subvención final figura con otro.
+    d["anticipo_a_devolver"] = (d["anticipo"] - d["subvencionable"]).clip(lower=0)
     d["alerta"] = np.where(
         d["anticipo_a_devolver"] > 0,
         "anticipo por encima del derecho final: debe reintegrarse (comprobar el reintegro)",
