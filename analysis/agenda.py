@@ -28,6 +28,17 @@ from rapidfuzz import fuzz
 from warehouse.build import connect
 
 VENTANA_DIAS = 365
+# Filtros tras la revisión fila a fila (docs/analisis/agenda_revision.md):
+MIN_IMPORTE_NC = 3_000  # por debajo: líneas de pedido de catálogo (farmacia hospitalaria)
+INICIO_DANA = "2024-10-29"
+# Palabras que, delante de la denominación, designan otra sociedad del grupo o una entidad
+# sin ánimo de lucro («Viajes El Corte Inglés», «Fundación…», «Cátedra Pfizer»).
+PREFIJOS_OTRA = {"VIAJES", "FUNDACION", "CATEDRA"}
+INSTITUCIONAL = (
+    r"(?i)inaugura|visita|asiste|jornada|presentaci|desayuno|sesi[oó]n pr[aá]ctica|"
+    r"entrevista|premio|c[aá]tedra"
+)
+FARMA = r"(?i)medicament|vacuna|principios? activos?"
 MIN_IMPORTE_EMPRESA = 50_000
 MAX_NGRAMA = 6
 # Sociedades públicas o participadas por denominación (no son «empresas» a efectos de esto).
@@ -106,6 +117,20 @@ def ngramas(texto: str) -> set[str]:
     return {" ".join(p[i : i + k]) for k in range(1, MAX_NGRAMA + 1) for i in range(len(p) - k + 1)}
 
 
+def mencion_dudosa(titulo: str, mencion: str) -> bool:
+    """La denominación aparece en minúsculas (sustantivo común: «visita obras dragados») o
+    tras un prefijo que designa otra entidad («Viajes El Corte Inglés»)."""
+    t = unicodedata.normalize("NFKD", titulo or "").encode("ascii", "ignore").decode()
+    patron = r"[^A-Za-z0-9]*".join(map(re.escape, mencion.split()))
+    m = re.search(patron, t, flags=re.IGNORECASE)
+    if not m:
+        return False
+    if m.group(0).islower():
+        return True
+    previa = re.findall(r"[A-Za-z]+", t[: m.start()])
+    return bool(previa) and previa[-1].upper() in PREFIJOS_OTRA
+
+
 def empresas(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     df = con.execute(
         f"""
@@ -139,6 +164,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     filas = []
     for r in ag.itertuples():
         for g in ngramas(r.titulo) & por_nucleo.keys():
+            if mencion_dudosa(r.titulo, g):
+                continue
             nif = por_nucleo[g]
             filas.append(
                 {
@@ -190,9 +217,30 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     m["no_competitivo"] = m["procedimiento"].fillna("").str.contains(
         "(?i)negociado|directa|emergencia|menor"
     ) | m["tipo_tramitacion"].fillna("").str.contains("(?i)emergencia")
+    m["contexto"] = contexto(m)
     con.register("_m", m)
     con.execute("CREATE OR REPLACE TABLE agenda_contratos AS SELECT * FROM _m")
     con.unregister("_m")
+
+
+def contexto(m: pd.DataFrame) -> pd.Series:
+    """Explicación alternativa probable de la secuencia acto → contrato (no la descarta)."""
+    proc = m["procedimiento"].fillna("")
+    emerg = proc.str.contains("(?i)emergencia") | m["tipo_tramitacion"].fillna("").str.contains(
+        "(?i)emergencia"
+    )
+    reglas = [
+        (proc.str.contains("(?i)negociado") & m["objeto"].fillna("").str.contains(FARMA),
+         "Medicamento o vacuna con un solo proveedor"),
+        (emerg & (m["fecha_acto"] < pd.Timestamp(INICIO_DANA)),
+         "Emergencia; el acto es anterior a la DANA"),
+        (m["titulo"].fillna("").str.contains(INSTITUCIONAL),
+         "Acto institucional (visita, inauguración, jornada…)"),
+    ]  # fmt: skip
+    out = pd.Series([None] * len(m), index=m.index, dtype=object)
+    for cond, texto in reversed(reglas):
+        out = out.mask(cond, texto)
+    return out
 
 
 def main() -> None:

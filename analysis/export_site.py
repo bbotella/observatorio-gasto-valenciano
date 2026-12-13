@@ -744,10 +744,12 @@ def _exporta_gvaoberta_manual(con, t: set[str]) -> None:
             con,
             """SELECT * FROM (
                  SELECT empresa, tipo, organo, unidad, objeto, procedimiento, tipo_tramitacion,
-                        fecha, importe, fecha_acto, titular, cargo, titulo, dias,
-                        row_number() OVER (PARTITION BY nif, coalesce(id, objeto)
-                                           ORDER BY fecha_acto DESC) AS rk
-                 FROM agenda_contratos WHERE no_competitivo)
+                        fecha, importe, fecha_acto, titular, cargo, titulo, dias, contexto,
+                        row_number() OVER (PARTITION BY nif, coalesce(id, objeto || fecha)
+                                           ORDER BY fecha_acto DESC, cargo, titulo) AS rk
+                 FROM agenda_contratos
+                 -- sin ayudas (convocatorias regladas) ni líneas de pedido de catálogo
+                 WHERE no_competitivo AND tipo = 'contrato' AND importe >= 3000)
                WHERE rk = 1 ORDER BY importe DESC NULLS LAST""",
             "agenda_no_competitivos.parquet",
         )

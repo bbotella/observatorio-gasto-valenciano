@@ -375,12 +375,14 @@ del acto es automática y puede confundir nombres genéricos (p. ej. «Valencia 
 
 ### Contratos no competitivos tras un acto con la empresa
 
+Revisadas a mano las 394 filas de la versión anterior (diciembre de 2026), se han quitado las que no aportaban: las líneas de pedido de catálogo de menos de 3.000 € (sobre todo farmacia hospitalaria), las ayudas de convocatorias regladas y las menciones que no eran la empresa (por ejemplo «obras de dragado» o «Viajes El Corte Inglés»). La columna «Posible explicación» señala los casos con una explicación alternativa evidente; no los descarta.
+
 ```js
 display(Inputs.table(agendaNC, {
-  columns: ["fecha_acto", "empresa", "importe", "fecha", "dias", "procedimiento", "titulo", "objeto", "cargo"],
-  header: {fecha_acto: "Fecha del acto", cargo: "Cargo", titulo: "Título del acto", empresa: "Empresa", fecha: "Adjudicación", dias: "Días después", procedimiento: "Procedimiento", objeto: "Objeto del contrato", importe: "Importe"},
-  format: {fecha_acto: fecha, fecha: fecha, importe: meur, procedimiento: (d) => d ?? "—"},
-  width: {fecha_acto: 100, cargo: 200, titulo: 260, empresa: 180, fecha: 95, dias: 95, procedimiento: 150, objeto: 280, importe: 85},
+  columns: ["fecha_acto", "empresa", "importe", "fecha", "dias", "procedimiento", "contexto", "titulo", "objeto", "cargo"],
+  header: {contexto: "Posible explicación", fecha_acto: "Fecha del acto", cargo: "Cargo", titulo: "Título del acto", empresa: "Empresa", fecha: "Adjudicación", dias: "Días después", procedimiento: "Procedimiento", objeto: "Objeto del contrato", importe: "Importe"},
+  format: {fecha_acto: fecha, fecha: fecha, importe: meur, procedimiento: (d) => d ?? "—", contexto: (d) => d ?? "—"},
+  width: {fecha_acto: 100, cargo: 200, titulo: 260, empresa: 180, fecha: 95, dias: 95, procedimiento: 150, objeto: 280, importe: 85, contexto: 220},
   sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```
