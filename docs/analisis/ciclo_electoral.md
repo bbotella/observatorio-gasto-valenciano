@@ -88,3 +88,21 @@ Para las obras visibles de la ventana previa (diciembre a mayo), en `ciclo_elect
 - comparando cada ayuntamiento consigo mismo (284 ayuntamientos) no hay diferencia: mediana 0, Wilcoxon p = 0,16.
 
 Es coherente con un **adelanto del calendario de obras** encargado a los proveedores habituales, más que con la entrada de empresas afines.
+
+## ¿Tienen más alertas las obras adelantadas?
+
+Para las obras visibles de la ventana previa (diciembre a mayo), en `analysis/revision_pesos/17_ciclo_electoral_alertas.py`, se compara 2023 con la media de 2024 a 2026:
+
+| Alerta | 2023 (1.054 contratos) | 2024-2026 (2.180) | p (Fisher) |
+|---|---:|---:|---:|
+| Alguna alerta (puntuación > 0) | 30,1 % | 30,0 % | 0,97 |
+| Puntuación ≥ 1 | 11,0 % | 9,5 % | 0,19 |
+| Menor cerca del umbral | 9,0 % | 7,1 % | 0,07 |
+| Fraccionamiento | 11,2 % | 13,1 % | — |
+| Oferta única | 10,9 % | 9,0 % | — |
+
+**Las obras adelantadas no son más arriesgadas que las de otros años.**
+- La proporción con alertas es la misma.
+- Solo hay una ligera subida, no significativa, de menores justo por debajo del umbral. Es coherente con adjudicar deprisa obras pequeñas antes de las elecciones.
+
+Junto con los adjudicatarios, que son los habituales, el patrón es un **adelanto del calendario** y no una vía de contratación irregular. Que la obra pública se concentre antes de votar puede tener efecto electoral, pero no aparece como irregularidad en estos indicadores.
