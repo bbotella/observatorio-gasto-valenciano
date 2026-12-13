@@ -87,3 +87,35 @@ Se aplican las reglas del resto del observatorio:
 4. Cuentas y donaciones de pp.es y compromis.net (una descarga por ejercicio), solo para análisis interno cuando haya personas físicas.
 5. DOGV: órdenes y resoluciones de subvenciones electorales.
 6. Página «Partidos» en el portal, con datos agregados por formación y por administración y sin personas físicas.
+
+## Ideas añadidas tras una conversación con un antiguo miembro de una comisión de finanzas de un partido (13-12-2026)
+
+El comentario no aporta casos concretos; muchos estarían prescritos. Sí aporta **dónde mirar**:
+
+**1. Gasto de campaña por encima del límite, pagado en B.** La contabilidad electoral solo recoge lo que el partido declara.
+- **Límite frente a lo declarado.** El límite de gasto en elecciones locales depende de la población (LOREG, art. 193). Se puede calcular por formación con las cifras del INE y comparar con lo declarado en el informe n.º 1.612 del Tribunal de Cuentas. Advertencias:
+  - el informe da totales por formación, no por municipio;
+  - solo están obligadas a presentar cuentas las formaciones que piden subvención o anticipo.
+- **Pagos encubiertos con dinero municipal** (patrón Gürtel: la administración paga actos de campaña). Contratos de publicidad, eventos, imprenta, fiestas y pequeñas obras («inauguraciones») en los meses anteriores a cada elección, comparados con los mismos meses de años sin elecciones. Se puede hacer **ya** con PLACSP, porque 2019 y 2023 son años electorales.
+- **Proveedores de campaña que son también contratistas** del ayuntamiento en esas fechas.
+
+**2. Ingresos que no cuadran con el gasto.**
+- Las cuotas de militantes y las aportaciones de cargos públicos no alcanzan para pagar las sedes y el personal.
+- En las cuentas que fiscaliza el Tribunal de Cuentas, por partido y, cuando lo detalla, por sede territorial:
+  - estructura de ingresos: cuotas, aportaciones de cargos, subvenciones, donaciones y créditos;
+  - déficits continuados, deuda bancaria creciente y **condonaciones**, que son donaciones prohibidas;
+  - **venta de inmuebles** para pagar deudas: el Tribunal de Cuentas recoge las enajenaciones, y el BORME y la prensa dan el contexto.
+- **Entidades financieras acreedoras de partidos** (informes del Tribunal de Cuentas) que además son contratistas o adjudicatarias de operaciones de crédito de la misma administración.
+
+El caso de las cajas valencianas, con consejos nombrados por los partidos y créditos a esos mismos partidos, queda fuera del periodo de estudio y su sistema ya no existe. Sirve como patrón: **acreedor del partido y a la vez proveedor financiero del gobierno de ese partido**.
+
+**3. Los grupos de interés detrás de la financiación.** Donantes de fundaciones, proveedores de campaña y acreedores, cruzados con el REGIA, el BORME (grupos empresariales y administradores comunes, `analysis/redes.py`) y los adjudicatarios. Es lo que el informe privado de conflictos ya hace para los cargos públicos.
+
+**4. El papel de los técnicos.** Un contrato no se adjudica sin informes técnicos y sin la fiscalización de la Intervención. Sin señalar a personas (no se publican nombres de empleados públicos):
+- **Acuerdos contrarios a reparos (ACO) y omisión de la fiscalización previa (OFP).** Ya están en el almacén (`ingest/sindicatura_control.py`). Un ACO es justo el caso en que el político levanta la objeción de la Intervención: dónde se concentran, en qué materias y si coinciden con los contratos con alertas.
+- **Peso de los criterios de juicio de valor.** PLACSP publica los criterios de adjudicación con su peso (`cac:AwardingCriteria`, `cbc:WeightNumeric`; aún no se ingieren). Que el informe técnico decida mucho de la puntuación es un indicador clásico de riesgo. Por órgano: proporción de adjudicaciones decididas por la parte subjetiva y repetición del mismo adjudicatario.
+- **Composición de las mesas de contratación.** Solo está en los PDF de las actas y son personas físicas. Como mucho, un agregado por órgano, del tipo «siempre la misma mesa»; nunca nombres.
+- **Cambios normativos que relajan controles:** decretos de simplificación, subida de umbrales, emergencias. El corpus legal ya registra estos cambios y se pueden fechar frente a los cambios de comportamiento.
+
+**Fuentes descartadas en esta ronda:**
+- **Junta Electoral Central:** niega el acceso automático incluso al robots.txt (Access Denied). Sus acuerdos sobre publicidad institucional en periodo electoral (LOREG, art. 50) solo pueden citarse a mano.
