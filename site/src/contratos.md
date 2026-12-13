@@ -41,7 +41,7 @@ incluidos los menores, del ${fecha(resumen.regcon?.desde)} al ${fecha(resumen.re
 <strong>Plataforma de Contratación del Sector Público (PLACSP)</strong>: todas las administraciones con sede en la CV (también ayuntamientos y diputaciones),
 ${num(resumen.placsp?.n)} contratos del ${fecha(resumen.placsp?.desde)} al ${fecha(resumen.placsp?.hasta)}. Hasta 2021 muchas entidades locales no publicaban aún sus contratos menores en PLACSP, así que el crecimiento de 2019–2021 es en parte de cobertura.
 <strong>TED</strong> (Diario Oficial de la UE): anuncios de contratos por encima de los umbrales europeos, ${fecha(resumen.ted?.desde)}–${fecha(resumen.ted?.hasta)}.
-Importes de adjudicación sin IVA.
+Importes de adjudicación sin IVA. Las referencias a artículos de la «LCSP» remiten a la Ley 9/2017, de Contratos del Sector Público.
 </div>
 
 ```js
@@ -78,7 +78,7 @@ const nombreFuente = fuente === "gva" ? resumen.regcon : resumen.placsp;
 
 ```js
 const conDana = fuente === "gva";
-if (conDana) display(leyenda([["Resto", "var(--series-1)"], ["Contratos vinculados a la DANA", "var(--series-2)"]]));
+if (conDana) display(leyenda([["Otros contratos", "var(--series-1)"], ["Contratos vinculados a la DANA", "var(--series-2)"]]));
 const barras = porAnio.flatMap((d) => conDana
   ? [{anio: d.anio, parte: "Resto", importe: d.importe - d.importe_dana, d}, {anio: d.anio, parte: "DANA", importe: d.importe_dana, d}]
   : [{anio: d.anio, parte: "Total", importe: d.importe, d}]);
@@ -103,7 +103,7 @@ display(resize((width) => Plot.plot({
 
 ## Peso de cada procedimiento
 
-Porcentaje del importe adjudicado cada año por tipo de procedimiento. Pasa el cursor por una celda para ver el número de contratos.
+Porcentaje del importe adjudicado (o del número de contratos) que corresponde cada año a cada tipo de procedimiento. Pasa el cursor por una celda para ver el detalle.
 
 ```js
 const medida = view(Inputs.radio(new Map([["Importe", "importe"], ["Número de contratos", "n"]]), {value: "importe"}));
@@ -128,7 +128,7 @@ display(resize((width) => Plot.plot({
 })));
 ```
 
-Los contratos **menores** y los **negociados sin publicidad** se adjudican sin licitación abierta. Los **derivados de acuerdo marco** se adjudican entre empresas seleccionadas antes en un procedimiento competitivo.
+Los contratos **menores** (hasta 15.000 € en servicios y suministros y 40.000 € en obras) y los **negociados sin publicidad** se adjudican sin licitación abierta. Los **derivados de acuerdo marco** se adjudican entre empresas seleccionadas antes en un procedimiento competitivo. «Sin informar»: la fuente no indica el procedimiento.
 
 </div>
 
@@ -136,7 +136,7 @@ Los contratos **menores** y los **negociados sin publicidad** se adjudican sin l
 
 ## Principales adjudicatarios
 
-Empresas y otras personas jurídicas con más importe adjudicado en la fuente elegida (las personas físicas no se muestran). Cuando un contrato tiene varios adjudicatarios, su importe se reparte a partes iguales. **Base**: enero de 2019 – junio de 2023; **estudio**: desde julio de 2023.
+Empresas y otras personas jurídicas con más importe adjudicado en la fuente elegida (las personas físicas no se muestran). Cuando un contrato tiene varios adjudicatarios, su importe se reparte a partes iguales. El importe se divide entre la **línea base** (enero de 2019 – junio de 2023) y el **periodo de estudio** (desde julio de 2023).
 
 ```js
 const adjFuente = adjudicatarios.filter((d) => d.fuente === fuente);
@@ -145,10 +145,10 @@ const busquedaAdj = view(Inputs.search(adjFuente, {format: (n) => `${n.toLocaleS
 
 ```js
 display(Inputs.table(busquedaAdj, {
-  columns: ["nombre", "nif", "contratos", "organos", "importe", "importe_base", "importe_estudio"],
-  header: {nombre: "Adjudicatario", nif: "NIF", contratos: "Contratos", organos: "Órganos", importe: "Importe total", importe_base: "Base", importe_estudio: "Estudio"},
+  columns: ["nombre", "importe", "importe_base", "importe_estudio", "contratos", "organos", "nif"],
+  header: {nombre: "Adjudicatario", nif: "NIF", contratos: "Contratos", organos: "Órganos que contratan", importe: "Importe total", importe_base: "2019 – jun. 2023", importe_estudio: "Desde jul. 2023"},
   format: {contratos: num, organos: num, importe: meur, importe_base: meur, importe_estudio: meur},
-  width: {nombre: 320, nif: 95, contratos: 80, organos: 70, importe: 100, importe_base: 90, importe_estudio: 90},
+  width: {nombre: 240, nif: 90, contratos: 75, organos: 90, importe: 95, importe_base: 115, importe_estudio: 115},
   sort: "importe", reverse: true, rows: 15, select: false
 }));
 ```
@@ -168,8 +168,8 @@ diputación, cuentan como diputación. Solo se muestran las entidades con al men
 **Comparación con sus pares.** Cada entidad se compara con las del mismo tipo y el mismo tramo de volumen
 (menos de 50 contratos, de 50 a 199, 200 o más), porque la proporción de menores y de alertas depende mucho del
 número de contratos. Los tipos con menos de 5 entidades se agrupan. El *percentil* indica qué parte de sus pares tiene
-una proporción menor de contratos con alertas (o con puntuación de 1 o más): 90 quiere decir que está por encima del
-90 % de sus pares. Sin percentil, el grupo tiene menos de 5 entidades. Un percentil alto es un motivo para mirar
+una proporción menor de contratos con alertas (o con una puntuación de riesgo de 1 o más, es decir, con alertas
+de más peso; ver [Indicadores de riesgo](./indicadores)): 90 quiere decir que está por encima del 90 % de sus pares. Sin percentil, el grupo tiene menos de 5 entidades. Un percentil alto es un motivo para mirar
 sus contratos, no una conclusión sobre su gestión.
 
 ```js
@@ -183,10 +183,10 @@ const tipoEL = view(Inputs.select(new Map([["Todos los tipos", null], ...[...new
 const otrasF = otrasEL.filter((d) => !tipoEL || d.tipo === tipoEL);
 const percentil = (d) => d == null ? "—" : `${Math.round(d * 100)}`;
 display(Inputs.table(otrasF, {
-  columns: ["nombre", "tipo", "provincia", "contratos", "importe", "importe_estudio", "cuota_menores", "tasa_alertas", "tasa_alertas_pares", "pct_tasa_alertas", "pct_tasa_alta"],
-  header: {nombre: "Entidad", tipo: "Tipo", provincia: "Provincia", contratos: "Contratos", importe: "Importe", importe_estudio: "Desde jul. 2023", cuota_menores: "% menores", tasa_alertas: "% con alertas", tasa_alertas_pares: "Mediana de pares", pct_tasa_alertas: "Percentil alertas", pct_tasa_alta: "Percentil puntuación ≥ 1"},
+  columns: ["nombre", "tipo", "contratos", "importe", "tasa_alertas", "tasa_alertas_pares", "pct_tasa_alertas", "pct_tasa_alta", "cuota_menores", "importe_estudio", "provincia"],
+  header: {nombre: "Entidad", tipo: "Tipo", provincia: "Provincia", contratos: "Contratos", importe: "Importe", importe_estudio: "Desde jul. 2023", cuota_menores: "% menores", tasa_alertas: "% con alertas", tasa_alertas_pares: "% con alertas (mediana de sus pares)", pct_tasa_alertas: "Percentil de alertas", pct_tasa_alta: "Percentil de puntuación ≥ 1"},
   format: {tipo: (d) => TIPO_EL[d] ?? d, provincia: (d) => PROV[d] ?? "—", contratos: num, importe: meur, importe_estudio: meur, cuota_menores: (d) => pct.format(d), tasa_alertas: (d) => pct.format(d), tasa_alertas_pares: (d) => pct.format(d), pct_tasa_alertas: percentil, pct_tasa_alta: percentil},
-  width: {nombre: 300, tipo: 120, provincia: 80, contratos: 80, importe: 90, importe_estudio: 100, cuota_menores: 80, tasa_alertas: 90, tasa_alertas_pares: 90, pct_tasa_alertas: 80, pct_tasa_alta: 90},
+  width: {nombre: 260, tipo: 130, provincia: 80, contratos: 75, importe: 85, importe_estudio: 100, cuota_menores: 80, tasa_alertas: 90, tasa_alertas_pares: 120, pct_tasa_alertas: 90, pct_tasa_alta: 110},
   sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```
@@ -204,13 +204,13 @@ const busquedaG = view(Inputs.search(grandesF, {format: (n) => `${n.toLocaleStri
 
 ```js
 display(Inputs.table(busquedaG, {
-  columns: ["fecha", "organo", "objeto", "procedimiento", "ofertas", "adjudicatarios", "importe", "link"],
+  columns: ["fecha", "organo", "objeto", "importe", "adjudicatarios", "procedimiento", "ofertas", "link"],
   header: {fecha: "Fecha", organo: "Órgano", objeto: "Objeto", procedimiento: "Procedimiento", ofertas: "Ofertas", adjudicatarios: "Adjudicatario(s)", importe: "Importe", link: "Ficha"},
   format: {
     fecha, importe: meur, ofertas: (d) => d == null ? "—" : String(d),
     link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"
   },
-  width: {fecha: 85, organo: 200, objeto: 320, procedimiento: 130, ofertas: 60, adjudicatarios: 200, importe: 80, link: 80},
+  width: {fecha: 85, organo: 190, objeto: 300, procedimiento: 150, ofertas: 60, adjudicatarios: 200, importe: 85, link: 80},
   sort: "importe", reverse: true, rows: 15, select: false
 }));
 ```
@@ -221,8 +221,9 @@ ${fuente === "gva" ? htl.html`<p class="muted">El Registro de la Generalitat sol
 
 ## Anuncios en el Diario Oficial de la UE (TED)
 
-Los contratos que superan los umbrales europeos (por ejemplo, 5,5 millones en obras) deben publicarse también en TED.
-Desde noviembre de 2023 los anuncios usan el formato **eForms**, que informa del número de ofertas recibidas en cada lote.
+Los contratos que superan los umbrales europeos (por ejemplo, 5,5 millones en obras) deben publicarse también en TED, la versión
+digital del Diario Oficial de la Unión Europea (DOUE). Desde noviembre de 2023 los anuncios usan un formato nuevo (**eForms**)
+que informa del número de ofertas recibidas en cada lote.
 
 ```js
 const tedAnual = d3.rollups(ted.filter((d) => d.tipo === "Licitación" || d.tipo === "Adjudicación"), (v) => d3.sum(v, (d) => d.n), (d) => d.anio, (d) => d.tipo)
@@ -252,12 +253,12 @@ display(resize((width) => Plot.plot({
 })));
 ```
 
-Hasta 2023 (formato antiguo) se cuentan todos los anuncios con ejecución en la CV; desde eForms, solo los de compradores con sede en la CV.
+Hasta 2023 (formato antiguo) se cuentan todos los anuncios de contratos que se ejecutan en la Comunitat; con el formato eForms, solo los de compradores con sede en la Comunitat.
 
 </div>
 <div class="card viz-root">
 
-### Adjudicaciones con algún lote de oferta única (eForms)
+### Adjudicaciones con una sola oferta en algún lote (formato eForms)
 
 ```js
 display(resize((width) => Plot.plot({
@@ -309,7 +310,7 @@ ni los importes incoherentes con el valor estimado o con la suma de las ofertas 
 
 Tres fuentes describen los mismos contratos: comparándolas aparecen contratos que deberían estar publicados en una y no lo están.
 Son **listas para comprobar**: un expediente escrito de forma distinta en cada fuente o un anuncio con la región mal declarada producen el mismo resultado que una omisión real.
-Metodología completa en <code>docs/analisis/cruces_contratos.md</code>.
+La metodología completa está en el repositorio del proyecto (<code>docs/analisis/cruces_contratos.md</code>).
 
 ```js
 const ADMIN = {GVA: "Generalitat y sector público", DIP03: "Diputación de Alicante", DIP12: "Diputación de Castellón", DIP46: "Diputación de Valencia", ayuntamientos: "Ayuntamientos", otros: "Otros"};
@@ -330,22 +331,24 @@ const regconAnual = d3.rollups(regconResumen, (v) => ({n: d3.sum(v, (d) => d.con
 
 ### Contratos armonizados sin anuncio en el Diario Oficial de la UE (2024 – hoy)
 
-Los contratos sujetos a regulación armonizada (SARA) deben anunciarse en el DOUE (art. 135 LCSP). Se buscan en TED las licitaciones de PLACSP marcadas como SARA,
-excluidos los contratos basados en acuerdos marco, las prórrogas y los negociados sin publicidad.
+Los contratos sujetos a regulación armonizada (SARA), es decir, los que superan los umbrales europeos, deben anunciarse en el
+Diario Oficial de la UE (art. 135 LCSP). Se buscan en TED las licitaciones de PLACSP marcadas como SARA. Se excluyen los contratos
+basados en acuerdos marco, las prórrogas y los negociados sin publicidad.
 
 ```js
 display(Inputs.table(saraTabla, {
   columns: ["administracion", "sara", "sin", "cuota", "valor"],
-  header: {administracion: "Administración", sara: "Contratos SARA", sin: "Sin anuncio (verificado)", cuota: "%", valor: "Valor estimado sin anuncio"},
+  header: {administracion: "Administración", sara: "Armonizados", sin: "Sin anuncio (verificado)", cuota: "% sin anuncio", valor: "Valor sin anuncio"},
   format: {sara: num, sin: num, cuota: (d) => pct.format(d), valor: meur},
+  width: {administracion: 180, sara: 100, sin: 160, cuota: 100, valor: 130},
   select: false, rows: 8
 }));
-const VERIF = {no_encontrado: "No está en TED (búsqueda sin filtro)", encontrado: "Sí está en TED (fuera de la descarga)"};
+const VERIF = {no_encontrado: "No está en TED", encontrado: "Sí está en TED (con otra región o expediente)"};
 const nVerif = d3.rollup(saraSinTed, (v) => v.length, (d) => d.verificacion);
 const verifSel = view(Inputs.radio(new Map([["Sin anuncio tras verificar", "no_encontrado"], ["Todos", null]]), {label: "Mostrar", value: "no_encontrado"}));
 ```
 
-Cada contrato se ha buscado además en la API de TED **sin filtro territorial** (por expediente y por palabras del objeto):
+Cada contrato se ha buscado además en todo TED, **sin limitar la búsqueda a la Comunitat** (por expediente y por palabras del objeto):
 ${num(nVerif.get("encontrado") ?? 0)} sí tenían anuncio (con otra región o expediente) y ${num(nVerif.get("no_encontrado") ?? 0)} siguen sin aparecer.
 
 ```js
@@ -354,7 +357,7 @@ const busquedaS = view(Inputs.search(saraSinTed.filter((d) => !verifSel || d.ver
 
 ```js
 display(Inputs.table(busquedaS, {
-  columns: ["fecha_publicacion", "organo_nombre", "expediente", "objeto", "procedimiento", "valor_estimado", "verificacion", "link"],
+  columns: ["fecha_publicacion", "organo_nombre", "objeto", "valor_estimado", "procedimiento", "expediente", "verificacion", "link"],
   header: {fecha_publicacion: "Publicación", organo_nombre: "Órgano", expediente: "Expediente", objeto: "Objeto", procedimiento: "Procedimiento", valor_estimado: "Valor estimado", verificacion: "Verificación", link: "Ficha"},
   format: {fecha_publicacion: fecha, valor_estimado: meur, verificacion: (d) => VERIF[d] ?? "—", link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"},
   width: {fecha_publicacion: 90, organo_nombre: 220, expediente: 150, objeto: 320, procedimiento: 110, valor_estimado: 90, link: 80},
@@ -368,17 +371,18 @@ display(Inputs.table(busquedaS, {
 
 ### Contratos del Registro de la Generalitat que no aparecen en PLACSP
 
-Contratos no menores inscritos en el Registro Oficial de Contratos de la Generalitat cuyo expediente no se encuentra en PLACSP, donde está el perfil de contratante (art. 63 LCSP).
+Contratos (sin contar los menores) inscritos en el Registro Oficial de Contratos de la Generalitat cuyo expediente no se encuentra en PLACSP, donde la ley obliga a publicarlos en el perfil de contratante (art. 63 LCSP).
 También se listan los que sí aparecen pero con un adjudicatario distinto (a menudo UTE o cambios de NIF).
 
 ```js
 display(Inputs.table(regconAnual, {
   columns: ["anio", "n", "sin", "verif", "cuota", "importe"],
-  header: {anio: "Año", n: "Contratos no menores", sin: "Sin el mismo expediente", verif: "Sin PLACSP tras verificar", cuota: "%", importe: "Importe sin PLACSP"},
+  header: {anio: "Año", n: "Contratos (sin menores)", sin: "Expediente no hallado", verif: "No publicados (verificado)", cuota: "% no publicados", importe: "Importe no publicado"},
   format: {anio: (d) => String(d), n: num, sin: num, verif: num, cuota: (d) => pct1.format(d), importe: meur},
+  width: {anio: 50, n: 150, sin: 150, verif: 150, cuota: 110, importe: 140},
   select: false, rows: 10
 }));
-const soloSin = view(Inputs.toggle({label: "Solo los que no aparecen en PLACSP ni tras buscarlos en todo PLACSP", value: true}));
+const soloSin = view(Inputs.toggle({label: "Solo los no publicados en PLACSP", value: true}));
 const nVerifR = d3.rollup(regconSin.filter((d) => !d.en_placsp), (v) => v.length, (d) => d.verificacion);
 ```
 
@@ -388,7 +392,7 @@ const busquedaR = view(Inputs.search(regconSin.filter((d) => !soloSin || (!d.en_
 
 ```js
 display(Inputs.table(busquedaR, {
-  columns: ["anio", "organo", "expediente", "objeto", "procedimiento", "adjudicatario", "importe", "en_placsp"],
+  columns: ["anio", "organo", "objeto", "importe", "adjudicatario", "en_placsp", "procedimiento", "expediente"],
   header: {anio: "Año", organo: "Órgano", expediente: "Expediente", objeto: "Objeto", procedimiento: "Procedimiento", adjudicatario: "Adjudicatario", importe: "Importe", en_placsp: "En PLACSP"},
   format: {anio: (d) => String(d), importe: meur, adjudicatario: (d) => d ?? "—", en_placsp: (d) => d ? "Sí (otro adjudicatario)" : "No"},
   width: {anio: 50, organo: 200, expediente: 150, objeto: 300, procedimiento: 120, adjudicatario: 180, importe: 80, en_placsp: 110},
@@ -404,11 +408,11 @@ display(Inputs.table(busquedaR, {
 
 Los encargos a medios propios (TRAGSA, VAERSA, ISTEC…) y las encomiendas de gestión son adjudicaciones **directas, sin licitación**,
 a entidades del sector público (LCSP, arts. 32 y 33). No figuran como contratos en el Registro de la Generalitat ni, salvo excepciones, en PLACSP,
-así que su única fuente son los documentos de GVA Oberta (descargados a mano). Cobertura parcial: ${num(encargos.length)} encargos, sobre todo de 2018–2019.
+así que su única fuente son los documentos del portal de transparencia GVA Oberta (descargados a mano). Cobertura parcial: ${num(encargos.length)} encargos, sobre todo de 2018–2019.
 
 ```js
 display(Inputs.table(encargos, {
-  columns: ["anio", "codigo", "organo_encargante", "medio_propio", "objeto", "importe", "es_emergencia", "tipo"],
+  columns: ["anio", "organo_encargante", "medio_propio", "objeto", "importe", "es_emergencia", "tipo", "codigo"],
   header: {anio: "Año", codigo: "Código", organo_encargante: "Órgano que encarga", medio_propio: "Medio propio", objeto: "Objeto", importe: "Importe", es_emergencia: "Emergencia", tipo: "Tipo"},
   format: {anio: String, importe: meur, codigo: (d) => d ?? "—", es_emergencia: (d) => d ? "Sí" : ""},
   width: {anio: 50, codigo: 75, organo_encargante: 200, medio_propio: 140, objeto: 400, importe: 85, es_emergencia: 80, tipo: 90},

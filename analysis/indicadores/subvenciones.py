@@ -456,9 +456,9 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             (
                 "beneficiario_tambien_contratista",
                 "Entidad privada beneficiaria de concesión directa que también es adjudicataria "
-                f"de contratos (≥ {CONTRATOS_MIN:,} € en los {VENTANA_CONTRATOS_ANIOS} años "
+                f"de contratos (≥ {CONTRATOS_MIN:_} € en los {VENTANA_CONTRATOS_ANIOS} años "
                 "anteriores o posteriores) del mismo organismo: la misma administración local "
-                "o, en la Generalitat, el mismo organismo o área de gobierno".replace(",", "."),
+                "o, en la Generalitat, el mismo organismo o área de gobierno".replace("_", "."),
                 LGS,
                 "Artículo 22",
                 # precisión 73 %; con la escala de contratos y la cota prudente, 0,55
@@ -467,10 +467,10 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             ),
             (
                 "beneficiario_contratista_otro_organismo",
-                f"Concesión directa de la Generalitat de al menos {OTRO_ORGANISMO_MIN:,} € a una "
+                f"Concesión directa de la Generalitat de al menos {OTRO_ORGANISMO_MIN:_} € a una "
                 "entidad privada que es adjudicataria de al menos "
-                f"{OTRO_ORGANISMO_MIN:,} € en contratos de otros organismos de la "
-                "Generalitat".replace(",", "."),
+                f"{OTRO_ORGANISMO_MIN:_} € en contratos de otros organismos de la "
+                "Generalitat".replace("_", "."),
                 LGS,
                 "Artículo 22",
                 # incremento sobre la directa (0,3): total 0,4

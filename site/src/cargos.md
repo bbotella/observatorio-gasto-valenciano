@@ -23,7 +23,7 @@ son hechos legales y habituales.
 </style>
 
 ```js
-import {meur, nf, pct, fecha, num, filas} from "./components/fmt.js";
+import {meur, nf, pct, fecha, num, filas, MESES} from "./components/fmt.js";
 const municipios = filas(await FileAttachment("data/gobierno_municipal.parquet").parquet());
 const gobiernos = await FileAttachment("data/gobiernos.json").json();
 const regia = filas(await FileAttachment("data/regia_anual.parquet").parquet());
@@ -37,6 +37,16 @@ const agendaNC = filas(await FileAttachment("data/agenda_no_competitivos.parquet
 const seguimiento = filas(await FileAttachment("data/seguimiento_cambio_gobierno.parquet").parquet());
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const FAMILIAS = ["PP", "PSOE/PSPV", "Compromís", "EUPV/Podem", "Cs", "Vox", "Otros/locales"];
+// Fechas «AAAA-MM» (mes conocido, día no) → «jul. 2023»
+const mesAnio = (d) => d && d.length === 7 ? `${MESES[+d.slice(5)]} de ${d.slice(0, 4)}` : fecha(d);
+// Desarrolla las abreviaturas de los cargos del registro de grupos de interés
+const cargoLegible = (c) => {
+  if (!c) return "—";
+  let t = c === c.toUpperCase() ? c.charAt(0) + c.slice(1).toLowerCase() : c;
+  return t.replace(/^SA\b/, "Secretaría Autonómica").replace(/^DG\b/i, "Dirección General").replace(/^Vice\b/, "Vicepresidencia")
+    .replace(/\bCon\. /g, "Conselleria de ").replace(/\bInfr\. /g, "Infraestructuras, ").replace(/\bTerr\. /g, "Territorio ")
+    .replace(/\bRec\.$/, "Recuperación").replace(/\bTransf\. /g, "Transformación ");
+};
 ```
 
 <div class="note" label="Fuentes y cobertura">
@@ -82,8 +92,8 @@ La línea discontinua marca julio de 2023, inicio del periodo de estudio del obs
 display(Inputs.table(tramos, {
   columns: ["inst", "presidente", "partido", "desde", "hasta", "gobierno", "fuente"],
   header: {inst: "Institución", presidente: "Presidencia", partido: "Partido", desde: "Desde", hasta: "Hasta", gobierno: "Gobierno", fuente: "Fuente"},
-  format: {desde: fecha, hasta: (d) => d ? (d.length === 7 ? d : fecha(d)) : "hoy", fuente: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>Fuente ↗</a>` : "—"},
-  width: {inst: 160, presidente: 170, partido: 85, desde: 85, hasta: 85, gobierno: 330, fuente: 75},
+  format: {desde: mesAnio, hasta: (d) => d ? mesAnio(d) : "hoy", fuente: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>Fuente ↗</a>` : "—"},
+  width: {inst: 150, presidente: 160, partido: 85, desde: 85, hasta: 100, gobierno: 330, fuente: 75},
   select: false
 }));
 ```
@@ -137,7 +147,7 @@ const flujos = d3.rollups(cambios, (v) => v.length, (d) => d.familia_2019, (d) =
   .flatMap(([de, as]) => as.map(([a, n]) => ({de, a, n}))).sort((x, y) => y.n - x.n);
 display(Inputs.table(flujos, {
   columns: ["de", "a", "n"], header: {de: "Gobernaba en 2019", a: "Gobierna en 2023", n: "Ayuntamientos"},
-  rows: 12, select: false
+  width: {de: 140, a: 140, n: 100}, rows: 12, select: false
 }));
 ```
 
@@ -156,10 +166,10 @@ const busquedaMun = view(Inputs.search(municipios.filter((d) => !soloCambios || 
 
 ```js
 display(Inputs.table(busquedaMun, {
-  columns: ["municipio", "comarca", "provincia", "poblacion", "partido_2019", "partido_2023", "mayoria_absoluta_2023", "gobierna_mas_votada_2023"],
+  columns: ["municipio", "poblacion", "partido_2019", "partido_2023", "mayoria_absoluta_2023", "gobierna_mas_votada_2023", "comarca", "provincia"],
   header: {municipio: "Municipio", comarca: "Comarca", provincia: "Provincia", poblacion: "Población", partido_2019: "Alcaldía 2019", partido_2023: "Alcaldía 2023", mayoria_absoluta_2023: "Mayoría absoluta (2023)", gobierna_mas_votada_2023: "Gobierna la lista más votada (2023)"},
   format: {poblacion: num, mayoria_absoluta_2023: (d) => d == null ? "—" : d ? "Sí" : "No", gobierna_mas_votada_2023: (d) => d == null ? "—" : d ? "Sí" : "No"},
-  width: {municipio: 170, comarca: 150, provincia: 120, poblacion: 80, partido_2019: 100, partido_2023: 100, mayoria_absoluta_2023: 120, gobierna_mas_votada_2023: 150},
+  width: {municipio: 160, comarca: 140, provincia: 110, poblacion: 80, partido_2019: 100, partido_2023: 100, mayoria_absoluta_2023: 120, gobierna_mas_votada_2023: 160},
   sort: "poblacion", reverse: true, rows: 15, select: false
 }));
 ```
@@ -170,10 +180,12 @@ display(Inputs.table(busquedaMun, {
 
 ## ¿Cambió la gestión municipal tras las elecciones de 2023?
 
-Se compara la evolución de los ayuntamientos donde cambió el partido de la alcaldía con la de los que no cambiaron (diferencias en diferencias),
-con efectos fijos de ayuntamiento y de año por tramo de población, y control de los municipios afectados por la DANA.
-Cada punto es la variación adicional, en puntos porcentuales, respecto a los ayuntamientos sin cambio; la barra es el intervalo de confianza del 95 %.
-**Si la barra cruza el cero, la diferencia no es estadísticamente distinguible del azar.**
+Se compara cómo evolucionan, antes y después de 2023, los ayuntamientos donde cambió el partido de la alcaldía frente a los que no cambiaron
+(método de «diferencias en diferencias»). El modelo tiene en cuenta las características fijas de cada ayuntamiento, la evolución de cada año
+en municipios de tamaño parecido y si el municipio fue afectado por la DANA.
+
+Cada punto es la diferencia adicional, en puntos porcentuales, respecto a los ayuntamientos sin cambio. La barra es el margen de error
+(intervalo de confianza del 95 %). **Si la barra cruza el cero, la diferencia no se distingue del azar.**
 
 ```js
 const RES = {aco: "Acuerdos contrarios a reparos", ofp: "Omisión de fiscalización previa", oferta_unica: "Licitaciones con oferta única", negociado: "Negociado sin publicidad", peso_menores: "Peso de los contratos menores", fraccionamiento: "Menores con posible fraccionamiento"};
@@ -195,7 +207,7 @@ display(resize((width) => Plot.plot({
     Plot.text(Object.values(RES), {fy: (d) => d, text: (d) => d, frameAnchor: "top-left", dy: -12, fontWeight: 600, fontSize: 11, fill: "currentColor"}),
     Plot.ruleY(efectos, {fy: "res", y: "grupo", x1: "lo", x2: "hi", stroke: "var(--series-1)", strokeWidth: 2}),
     Plot.dot(efectos, {fy: "res", y: "grupo", x: "coef", fill: "var(--series-1)", stroke: "var(--theme-background)", strokeWidth: 2, r: 5}),
-    Plot.tip(efectos, Plot.pointer({fy: "res", y: "grupo", x: "coef", title: (d) => `${d.res}\n${d.grupo}: ${d.coef > 0 ? "+" : ""}${(d.coef * 100).toFixed(1)} puntos\nIC 95 %: ${(d.lo * 100).toFixed(1)} a ${(d.hi * 100).toFixed(1)} · p = ${d.p_valor.toFixed(2)}\n${num(d.n_ayuntamientos)} ayuntamientos`}))
+    Plot.tip(efectos, Plot.pointer({fy: "res", y: "grupo", x: "coef", title: (d) => `${d.res}\n${d.grupo}: ${d.coef > 0 ? "+" : ""}${(d.coef * 100).toFixed(1).replace(".", ",")} puntos\nMargen (IC 95 %): ${(d.lo * 100).toFixed(1).replace(".", ",")} a ${(d.hi * 100).toFixed(1).replace(".", ",")} · p = ${d.p_valor.toFixed(2).replace(".", ",")}\n${num(d.n_ayuntamientos)} ayuntamientos`}))
   ]
 })));
 ```
@@ -203,10 +215,10 @@ display(resize((width) => Plot.plot({
 </div>
 
 - **Reparos** (Sindicatura de Comptes, 2019–2024): si el ayuntamiento comunicó acuerdos contrarios a reparos u omisiones de fiscalización ese año.
-- **Contratación** (PLACSP, 2021–2026): proporciones calculadas con los contratos del propio ayuntamiento.
-- **Resultado:** ningún efecto significativo para los ayuntamientos que pasan a gobernar el PP. La única diferencia significativa (menos peso de los menores en «otro cambio») ya se veía antes de 2023 y, con 12 comparaciones, una así es esperable por azar.
-- **Vigilancia automática:** en cada actualización se comprueba si algún efecto es significativo dos años seguidos con el mismo signo (un año suelto es esperable por azar). ${(() => { const p = seguimiento.filter((d) => d.persistente); return p.length ? htl.html`<strong>Efectos persistentes:</strong> ${p.map((d) => `${RES[d.resultado] ?? d.resultado} (${d.grupo}: ${d.anios_significativos})`).join("; ")}.` : "Ahora mismo no hay ninguno."; })()}
-- El partido es el del inicio de la legislatura, así que no se recogen las mociones de censura. Detalle en <code>docs/analisis/cambio_gobierno.md</code>.
+- **Contratación** (Plataforma de Contratación, 2021–2026): proporciones calculadas con los contratos del propio ayuntamiento.
+- **Resultado:** ningún efecto significativo (es decir, distinguible del azar) para los ayuntamientos que pasan a gobernar el PP. La única diferencia significativa (menos peso de los menores en «otro cambio de partido») ya se veía antes de 2023 y, con 12 comparaciones, es esperable que una salga así por azar.
+- **Vigilancia automática:** en cada actualización se comprueba si algún efecto es significativo dos años seguidos con el mismo signo (un año suelto es esperable por azar). ${(() => { const p = seguimiento.filter((d) => d.persistente); return p.length ? htl.html`<strong>Efectos persistentes:</strong> ${p.map((d) => `${RES[d.resultado] ?? d.resultado} (${(GRP[`post_${d.grupo}`] ?? d.grupo).toLowerCase()}: ${String(d.anios_significativos).replaceAll(",", ", ").replace(/,  /g, ", ")})`).join("; ")}.` : "Ahora mismo no hay ninguno."; })()}
+- El partido es el del inicio de la legislatura, así que no se recogen las mociones de censura. Detalle técnico en el repositorio del proyecto (<code>docs/analisis/cambio_gobierno.md</code>).
 
 ## Grupos de interés (REGIA)
 
@@ -242,7 +254,7 @@ El año en curso está incompleto. El crecimiento refleja sobre todo que cada ve
 ```js
 display(Inputs.table(regiaCargos, {
   columns: ["cargo", "reuniones"], header: {cargo: "Cargo (puesto)", reuniones: "Reuniones"},
-  format: {reuniones: num}, width: {reuniones: 80}, rows: 10, select: false
+  format: {cargo: cargoLegible, reuniones: num}, width: {reuniones: 80}, rows: 10, select: false
 }));
 ```
 
@@ -264,10 +276,10 @@ const busquedaLobby = view(Inputs.search(lobby, {format: (n) => `${n.toLocaleStr
 
 ```js
 display(Inputs.table(busquedaLobby, {
-  columns: ["grupo", "nif", "n_reuniones", "primera_reunion", "contratos_posteriores", "importe_contratos", "no_competitivos", "ayudas_posteriores", "importe_ayudas", "sin_relacion_previa"],
-  header: {grupo: "Grupo", nif: "NIF", n_reuniones: "Reuniones", primera_reunion: "Primera", contratos_posteriores: "Contratos después", importe_contratos: "Importe contratos", no_competitivos: "No competitivos", ayudas_posteriores: "Ayudas después", importe_ayudas: "Importe ayudas", sin_relacion_previa: "Sin relación previa"},
+  columns: ["grupo", "n_reuniones", "contratos_posteriores", "importe_contratos", "no_competitivos", "ayudas_posteriores", "importe_ayudas", "sin_relacion_previa", "primera_reunion", "nif"],
+  header: {grupo: "Grupo", nif: "NIF", n_reuniones: "Reuniones", primera_reunion: "Primera reunión", contratos_posteriores: "Contratos después", importe_contratos: "Importe de esos contratos", no_competitivos: "Contratos no competitivos", ayudas_posteriores: "Ayudas después", importe_ayudas: "Importe de las ayudas", sin_relacion_previa: "Sin relación previa"},
   format: {primera_reunion: fecha, importe_contratos: meur, importe_ayudas: meur, contratos_posteriores: num, ayudas_posteriores: num, no_competitivos: num, n_reuniones: num, sin_relacion_previa: (d) => d ? "Sí" : ""},
-  width: {grupo: 260, nif: 95, n_reuniones: 80, primera_reunion: 85, contratos_posteriores: 90, importe_contratos: 95, no_competitivos: 95, ayudas_posteriores: 80, importe_ayudas: 90, sin_relacion_previa: 90},
+  width: {grupo: 240, nif: 95, n_reuniones: 80, primera_reunion: 110, contratos_posteriores: 120, importe_contratos: 160, no_competitivos: 160, ayudas_posteriores: 110, importe_ayudas: 150, sin_relacion_previa: 130},
   sort: "importe_contratos", reverse: true, rows: 15, select: false
 }));
 ```
@@ -282,14 +294,9 @@ complementos personales. Para el personal directivo de fondos europeos solo cons
 
 ```js
 const TIPO_R = {alto_cargo: "Altos cargos", directivo_sanidad: "Directivos de sanidad", eventual: "Personal eventual", fondos_europeus: "Directivos de fondos europeos"};
-const tipoR = view(Inputs.select(new Map(Object.entries(TIPO_R).map(([k, v]) => [v, k])), {label: "Colectivo"}));
-```
-
-```js
 const ac = retrib.filter((d) => d.tipo === "alto_cargo");
 ```
 
-<div class="grid grid-cols-2">
 <div class="card viz-root">
 
 ### Altos cargos: retribución anual por categoría
@@ -317,16 +324,21 @@ Entre la Presidencia y las direcciones generales, casi superpuestas: vicepreside
 ### Detalle por puesto
 
 ```js
+const tipoR = view(Inputs.select(new Map(Object.entries(TIPO_R).map(([k, v]) => [v, k])), {label: "Colectivo"}));
+```
+
+```js
 display(Inputs.table(retrib.filter((d) => d.tipo === tipoR), {
   columns: ["anio", "organismo", "puesto", "grupo_nivel", "retribucion_anual", "retribucion_tipo"],
   header: {anio: "Año", organismo: "Organismo", puesto: "Puesto", grupo_nivel: "Grupo/nivel", retribucion_anual: "€ al año", retribucion_tipo: "Tipo"},
   format: {anio: String, retribucion_anual: (d) => d == null ? "—" : nf.format(Math.round(d)), grupo_nivel: (d) => d ?? "—", retribucion_tipo: (d) => d === "tope" ? "Máximo" : "Tabla"},
-  width: {anio: 50, organismo: 150, puesto: 260, grupo_nivel: 70, retribucion_anual: 80, retribucion_tipo: 60},
+  width: {anio: 50, organismo: 260, puesto: 300, grupo_nivel: 90, retribucion_anual: 90, retribucion_tipo: 70},
   sort: "anio", reverse: true, rows: 10, select: false
 }));
 ```
 
-</div>
+<p class="muted">Tipo «Máximo»: solo consta el tope retributivo, no la tabla del puesto.</p>
+
 </div>
 
 ## Agenda de los altos cargos y empresas
@@ -345,10 +357,10 @@ const busquedaAg = view(Inputs.search(agendaEmp, {format: (n) => `${n.toLocaleSt
 
 ```js
 display(Inputs.table(busquedaAg, {
-  columns: ["empresa", "reuniones", "cargos", "consellerias", "primera_reunion", "contratos", "importe_contratos", "contratos_no_competitivos", "importe_no_competitivo", "ayudas", "importe_ayudas"],
-  header: {empresa: "Empresa", reuniones: "Actos en la agenda", cargos: "Altos cargos", consellerias: "Conselleria(s)", primera_reunion: "Primer acto", contratos: "Contratos posteriores*", importe_contratos: "Importe", contratos_no_competitivos: "No competitivos", importe_no_competitivo: "Importe no comp.", ayudas: "Ayudas posteriores*", importe_ayudas: "Importe ayudas"},
-  format: {primera_reunion: fecha, importe_contratos: meur, importe_no_competitivo: meur, importe_ayudas: meur},
-  width: {empresa: 220, reuniones: 70, cargos: 60, consellerias: 220, primera_reunion: 85, contratos: 80, importe_contratos: 80, contratos_no_competitivos: 80, importe_no_competitivo: 85, ayudas: 70, importe_ayudas: 80},
+  columns: ["empresa", "reuniones", "contratos", "importe_contratos", "contratos_no_competitivos", "importe_no_competitivo", "ayudas", "importe_ayudas", "consellerias", "cargos", "primera_reunion"],
+  header: {empresa: "Empresa", reuniones: "Actos en la agenda", cargos: "Altos cargos", consellerias: "Conselleria(s)", primera_reunion: "Primer acto", contratos: "Contratos posteriores*", importe_contratos: "Importe", contratos_no_competitivos: "No competitivos", importe_no_competitivo: "Importe no competitivo", ayudas: "Ayudas posteriores*", importe_ayudas: "Importe de las ayudas"},
+  format: {primera_reunion: fecha, importe_contratos: meur, importe_no_competitivo: meur, importe_ayudas: meur, reuniones: num, cargos: num, contratos: num, contratos_no_competitivos: num, ayudas: num},
+  width: {empresa: 220, reuniones: 130, cargos: 90, consellerias: 220, primera_reunion: 90, contratos: 160, importe_contratos: 90, contratos_no_competitivos: 120, importe_no_competitivo: 170, ayudas: 150, importe_ayudas: 150},
   sort: "importe_contratos", reverse: true, rows: 15, select: false
 }));
 ```
@@ -365,10 +377,10 @@ del acto es automática y puede confundir nombres genéricos (p. ej. «Valencia 
 
 ```js
 display(Inputs.table(agendaNC, {
-  columns: ["fecha_acto", "cargo", "titulo", "empresa", "fecha", "dias", "procedimiento", "objeto", "importe"],
-  header: {fecha_acto: "Acto", cargo: "Cargo", titulo: "Título del acto", empresa: "Empresa", fecha: "Adjudicación", dias: "Días después", procedimiento: "Procedimiento", objeto: "Objeto", importe: "Importe"},
+  columns: ["fecha_acto", "empresa", "importe", "fecha", "dias", "procedimiento", "titulo", "objeto", "cargo"],
+  header: {fecha_acto: "Fecha del acto", cargo: "Cargo", titulo: "Título del acto", empresa: "Empresa", fecha: "Adjudicación", dias: "Días después", procedimiento: "Procedimiento", objeto: "Objeto del contrato", importe: "Importe"},
   format: {fecha_acto: fecha, fecha: fecha, importe: meur, procedimiento: (d) => d ?? "—"},
-  width: {fecha_acto: 85, cargo: 200, titulo: 260, empresa: 180, fecha: 85, dias: 60, procedimiento: 150, objeto: 280, importe: 80},
+  width: {fecha_acto: 100, cargo: 200, titulo: 260, empresa: 180, fecha: 95, dias: 95, procedimiento: 150, objeto: 280, importe: 85},
   sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```

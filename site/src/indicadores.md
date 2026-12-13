@@ -24,41 +24,11 @@ const anomalias = FileAttachment("data/anomalias_contratos.parquet").parquet();
 ```
 
 ```js
-const nf = new Intl.NumberFormat("es-ES");
-const eur = new Intl.NumberFormat("es-ES", {style: "currency", currency: "EUR", maximumFractionDigits: 0});
-const pct = new Intl.NumberFormat("es-ES", {style: "percent", maximumFractionDigits: 0});
+import {nf, eur, pct, fecha, num, meur, ETIQUETA_IND} from "./components/fmt.js";
 const def = new Map(Array.from(defs, (d) => [d.indicador, d]));
 const nombre = (cod) => def.get(cod)?.descripcion ?? cod;
-const ETIQUETA = {
-  oferta_unica: "Una sola oferta", menor_cerca_umbral: "Menor justo bajo el umbral", menor_cerca_umbral_acompanado: "Menor bajo el umbral, acompañado", menor_cerca_umbral_reparto: "Menor bajo el umbral, reparto entre empresas", criterios_subjetivos: "Criterios de juicio de valor mayoritarios", criterios_subjetivos_depurado: "Juicio de valor mayoritario (depurado)",
-  fraccionamiento: "Posible fraccionamiento", negociado_sin_publicidad: "Negociado sin publicidad",
-  plazo_corto: "Plazo de ofertas corto", emergencia: "Emergencia",
-  adjudicacion_sobre_presupuesto: "Adjudicado sobre el presupuesto", oferta_sin_baja: "Varias ofertas, sin rebaja",
-  menor_supera_umbral: "Menor por encima del umbral", modificacion_excesiva: "Modificados > 50 %",
-  prorroga_excesiva: "Prórrogas más allá de 5 años",
-  directa_no_nominativa: "Subvención directa no nominativa",
-  beneficiario_recurrente_directa: "Beneficiario recurrente (directas)",
-  publicacion_tardia: "Comunicación tardía a BDNS",
-  beneficiario_tambien_contratista: "Beneficiario también contratista",
-  beneficiario_contratista_otro_organismo: "Beneficiario contratista de otro organismo (≥ 500.000 €)",
-  oferta_unica_sda: "Una sola oferta en un sistema dinámico",
-  oferta_sin_baja_ofertas_encima: "Sin rebaja y las demás ofertas por encima",
-  oferta_sin_baja_unica_admitida: "Única oferta admitida, al presupuesto",
-  emergencia_impropia: "Emergencia para un servicio ordinario",
-  emergencia_dana_tardia: "Emergencia DANA tardía (> 6 meses)",
-  plazo_corto_un_dia: "Plazo de ofertas un día corto",
-  menor_igual_umbral: "Menor justo en el umbral",
-  fraccionamiento_concentrado: "Fraccionamiento concentrado",
-  empresa_reciente: "Empresa de menos de un año",
-  empresa_reciente_sin_concurrencia: "Empresa nueva sin concurrencia (≥ 15.000 €)",
-  empresa_reciente_subvencion: "Empresa beneficiaria de menos de un año",
-  entidad_reciente_subvencion: "Entidad beneficiaria recién inscrita",
-  linea_directa_recurrente: "Línea de concesión directa repetida",
-  fraccionamiento_vinculadas: "Fraccionamiento entre empresas vinculadas"
-};
-const etiqueta = (cod) => ETIQUETA[cod] ?? nombre(cod);
-const meur = (d) => d == null ? "—" : d >= 1e6 ? `${(d / 1e6).toLocaleString("es-ES", {maximumFractionDigits: 1})} M€` : `${Math.round(d / 1e3).toLocaleString("es-ES")} k€`;
-const PERIODOS = new Map([["Todos", null], ["Estudio (desde jul. 2023)", "estudio"], ["Línea base (2019 – jun. 2023)", "linea_base"]]);
+const etiqueta = (cod) => ETIQUETA_IND[cod] ?? nombre(cod);
+const PERIODOS = new Map([["Todos", null], ["Periodo de estudio (desde julio de 2023)", "estudio"], ["Línea base (2019 – junio de 2023)", "linea_base"]]);
 const AMBITOS = new Map([["Todos", null], ["Generalitat y sector público autonómico", "autonomica"], ["Entidades locales", "local"], ["Órganos estatales con sede en la CV", "estatal_en_cv"]]);
 ```
 
@@ -81,7 +51,7 @@ const fuente = meta.fuentes.contratos;
   <div class="card">
     <h2>Contratos analizados</h2>
     <span class="big">${nf.format(fuente?.[0] ?? 0)}</span>
-    <p class="muted">De ${fuente?.[1] ?? "—"} a ${fuente?.[2] ?? "—"}</p>
+    <p class="muted">Adjudicados del ${fuente?.[1] ? fecha(fuente[1]) : "—"} al ${fuente?.[2] ? fecha(fuente[2]) : "—"}</p>
   </div>
   <div class="card">
     <h2>Contratos con alguna alerta</h2>
@@ -90,7 +60,7 @@ const fuente = meta.fuentes.contratos;
   </div>
   <div class="card">
     <h2>Importe de esos contratos</h2>
-    <span class="big">${eur.format(d3.sum(cs, (d) => d.importe))}</span>
+    <span class="big">${meur(d3.sum(cs, (d) => d.importe))}</span>
     <p class="muted">Adjudicación sin IVA</p>
   </div>
 </div>
@@ -101,15 +71,15 @@ const fuente = meta.fuentes.contratos;
 
 ```js
 display(Plot.plot({
-  marginLeft: 210, marginRight: 50,
+  marginLeft: 290, marginRight: 60, width: 960,
   height: 40 + porIndicador.length * 34,
-  x: {label: "Contratos con la alerta", grid: true},
+  x: {label: "Contratos con la alerta", grid: true, tickFormat: (d) => nf.format(d)},
   y: {label: null, domain: porIndicador.map((d) => d.etiqueta)},
   marks: [
     Plot.barX(porIndicador, {
       x: "n", y: "etiqueta", fill: "var(--theme-foreground-focus)", rx2: 4, insetTop: 4, insetBottom: 4,
       tip: true,
-      title: (d) => `${d.descripcion}\n${nf.format(d.n)} contratos\nBase: Ley 9/2017, ${d.articulo}`
+      title: (d) => `${d.descripcion}\n${nf.format(d.n)} contratos\nBase legal: ${d.articulo}`
     }),
     Plot.text(porIndicador, {x: "n", y: "etiqueta", text: (d) => nf.format(d.n), dx: 6, textAnchor: "start", fill: "currentColor"}),
     Plot.ruleX([0])
@@ -123,9 +93,10 @@ display(Plot.plot({
 
 ## Órganos de contratación
 
-Solo órganos con al menos 10 contratos en el periodo. La **tasa de oferta única** se calcula
-sobre procedimientos abiertos y restringidos con nº de ofertas conocido; la **cuota del mayor
-adjudicatario** mide qué parte del importe se lleva el principal proveedor y la columna **en menores** la parte adjudicada mediante contratos menores, sin licitación. Ambas reflejan la concentración del importe.
+Solo órganos con al menos 10 contratos en el periodo. **Con alertas**: parte de sus contratos con alguna alerta.
+**Oferta única**: parte de sus procedimientos abiertos y restringidos (con número de ofertas conocido) que recibieron una sola oferta.
+**En menores**: parte del importe adjudicada mediante contratos menores, sin licitación. **Mayor adjudicatario**: parte del importe
+que se lleva su principal proveedor. Las dos últimas miden la concentración del importe.
 
 ```js
 const busquedaOrg = view(Inputs.search(Array.from(organos).filter(filtra), {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar órgano…"}));
@@ -133,11 +104,11 @@ const busquedaOrg = view(Inputs.search(Array.from(organos).filter(filtra), {form
 
 ```js
 display(Inputs.table(busquedaOrg, {
-  columns: ["organo_nombre", "provincia", "periodo", "n_contratos", "tasa_alertas", "tasa_oferta_unica", "cuota_menores", "cuota_mayor", "importe"],
-  header: {organo_nombre: "Órgano", provincia: "Provincia", periodo: "Periodo", n_contratos: "Contratos", tasa_alertas: "Con alertas", tasa_oferta_unica: "Oferta única", cuota_menores: "En menores", cuota_mayor: "Mayor adjud.", importe: "Importe"},
+  columns: ["organo_nombre", "n_contratos", "tasa_alertas", "tasa_oferta_unica", "cuota_menores", "cuota_mayor", "importe", "periodo", "provincia"],
+  header: {organo_nombre: "Órgano", provincia: "Provincia", periodo: "Periodo", n_contratos: "Contratos", tasa_alertas: "Con alertas", tasa_oferta_unica: "Oferta única", cuota_menores: "En menores", cuota_mayor: "Mayor adjudicatario", importe: "Importe"},
   format: {tasa_alertas: (d) => d == null ? "—" : pct.format(d), tasa_oferta_unica: (d) => d == null ? "—" : pct.format(d), cuota_menores: (d) => d == null ? "—" : pct.format(d), cuota_mayor: (d) => d == null ? "—" : pct.format(d), hhi: (d) => d == null ? "—" : d.toFixed(2), importe: meur, n_contratos: (d) => nf.format(d), periodo: (d) => d === "estudio" ? "Estudio" : "Línea base"},
   sort: "tasa_alertas", reverse: true, rows: 15,
-  width: {organo_nombre: 250, provincia: 75, periodo: 80, n_contratos: 70, tasa_alertas: 80, tasa_oferta_unica: 85, cuota_menores: 80, cuota_mayor: 90, importe: 75}
+  width: {organo_nombre: 280, provincia: 80, periodo: 90, n_contratos: 80, tasa_alertas: 90, tasa_oferta_unica: 95, cuota_menores: 90, cuota_mayor: 140, importe: 90}
 }));
 ```
 
@@ -147,7 +118,8 @@ display(Inputs.table(busquedaOrg, {
 
 ## Contratos con alertas
 
-Ordenados por puntuación (suma de pesos de sus indicadores) e importe. Los indicadores con peso 0 (empresa de menos de un año,
+Ordenados por puntuación e importe. La **puntuación** suma el peso de cada indicador que salta (de 0 a 1, según lo fiable que
+resultó en las revisiones manuales): cuanto más alta, más señales y más sólidas. Los indicadores con peso 0 (empresa de menos de un año,
 varias ofertas sin rebaja, fraccionamiento concentrado) se muestran como **informativos**: la reevaluación no encontró en ellos más
 señal que en el indicador del que dependen, así que no suman a la puntuación ([metodología](./metodologia#pesos-de-los-indicadores)).
 
@@ -157,17 +129,17 @@ const busquedaC = view(Inputs.search(cs, {format: (n) => `${n.toLocaleString("es
 
 ```js
 display(Inputs.table(busquedaC, {
-  columns: ["fecha", "organo_nombre", "objeto", "adjudicatarios", "importe", "indicadores", "matiz", "link"],
+  columns: ["fecha", "objeto", "importe", "puntuacion", "indicadores", "matiz", "organo_nombre", "adjudicatarios", "link"],
   header: {fecha: "Fecha", organo_nombre: "Órgano", objeto: "Objeto", adjudicatarios: "Adjudicatario(s)", importe: "Importe", procedimiento: "Procedimiento", indicadores: "Indicadores", matiz: "A tener en cuenta", puntuacion: "Puntuación", link: "Ficha"},
   format: {
     importe: meur,
     fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"),
     indicadores: (d) => d?.split(", ").map(etiqueta).join(" · "),
-    matiz: (d) => d ?? "",
+    matiz: (d) => (d ?? "").replace(/\b[a-z]+(?:_[a-z0-9]+)+\b/g, (c) => ETIQUETA_IND[c] ?? c),
     puntuacion: (d) => d.toLocaleString("es-ES", {minimumFractionDigits: 2, maximumFractionDigits: 2}),
     link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"
   },
-  rows: 20, width: {fecha: 85, organo_nombre: 210, objeto: 300, adjudicatarios: 180, importe: 75, indicadores: 210, matiz: 220, link: 75}
+  rows: 20, select: false, width: {fecha: 85, organo_nombre: 210, objeto: 260, adjudicatarios: 180, importe: 85, puntuacion: 90, indicadores: 230, matiz: 220, link: 85}
 }));
 ```
 
@@ -191,11 +163,11 @@ const busquedaFV = view(Inputs.search(fv, {format: (n) => `${n.toLocaleString("e
 
 ```js
 display(Inputs.table(busquedaFV, {
-  columns: ["organo_nombre", "tipo_contrato", "empresas", "contratos", "importe", "max_acumulado_12m", "umbral", "desde", "hasta"],
-  header: {organo_nombre: "Órgano", tipo_contrato: "Tipo", empresas: "Empresas del grupo", contratos: "Contratos menores", importe: "Importe", max_acumulado_12m: "Máximo en 12 meses", umbral: "Límite", desde: "Desde", hasta: "Hasta"},
-  format: {importe: (d) => eur.format(d), max_acumulado_12m: (d) => eur.format(d), umbral: (d) => eur.format(d),
+  columns: ["organo_nombre", "empresas", "max_acumulado_12m", "umbral", "contratos", "importe", "tipo_contrato", "desde", "hasta"],
+  header: {organo_nombre: "Órgano", tipo_contrato: "Tipo", empresas: "Empresas del grupo", contratos: "Contratos menores", importe: "Importe total", max_acumulado_12m: "Suma máx. en 12 meses", umbral: "Límite legal", desde: "Desde", hasta: "Hasta"},
+  format: {contratos: num, importe: (d) => eur.format(d), max_acumulado_12m: (d) => eur.format(d), umbral: (d) => eur.format(d),
     desde: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), hasta: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES")},
-  width: {organo_nombre: 230, tipo_contrato: 80, empresas: 320, contratos: 80, importe: 85, max_acumulado_12m: 95, umbral: 70, desde: 85, hasta: 85},
+  width: {organo_nombre: 230, tipo_contrato: 90, empresas: 300, contratos: 130, importe: 100, max_acumulado_12m: 160, umbral: 100, desde: 85, hasta: 85},
   sort: "max_acumulado_12m", reverse: true, rows: 15, select: false
 }));
 ```
@@ -219,10 +191,10 @@ const busquedaRO = view(Inputs.search(ro, {format: (n) => `${n.toLocaleString("e
 
 ```js
 display(Inputs.table(busquedaRO, {
-  columns: ["organo_nombre", "empresas_del_grupo", "empresas", "contratos", "importe", "desde", "hasta", "fuente"],
-  header: {organo_nombre: "Órgano", empresas_del_grupo: "Empresas del grupo", empresas: "Empresas", contratos: "Contratos", importe: "Importe", desde: "Desde", hasta: "Hasta", fuente: "Fuente"},
-  format: {importe: (d) => eur.format(d ?? 0), desde: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), hasta: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES")},
-  width: {organo_nombre: 260, empresas_del_grupo: 80, empresas: 340, contratos: 75, importe: 100, desde: 85, hasta: 85, fuente: 90},
+  columns: ["organo_nombre", "empresas", "importe", "contratos", "empresas_del_grupo", "desde", "hasta", "fuente"],
+  header: {organo_nombre: "Órgano", empresas_del_grupo: "Nº de empresas", empresas: "Empresas", contratos: "Contratos", importe: "Importe", desde: "Desde", hasta: "Hasta", fuente: "Fuente"},
+  format: {contratos: num, empresas_del_grupo: num, importe: meur, desde: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), hasta: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES")},
+  width: {organo_nombre: 260, empresas_del_grupo: 120, empresas: 320, contratos: 85, importe: 90, desde: 85, hasta: 85, fuente: 100},
   sort: "importe", reverse: true, rows: 15, select: false
 }));
 ```
@@ -235,7 +207,7 @@ display(Inputs.table(busquedaRO, {
 
 ## Anomalías estadísticas
 
-**Contratos atípicos.** Un modelo de detección de anomalías (bosque de aislamiento) compara cada licitación con las de su mismo tipo
+**Contratos atípicos.** Un modelo estadístico de detección de anomalías (*isolation forest* o bosque de aislamiento) compara cada licitación con las de su mismo tipo
 (obras, servicios, suministros) según el importe, la rebaja sobre el presupuesto, el número de ofertas, el plazo de presentación,
 las modificaciones, los lotes y el procedimiento. Se listan el 1 % más atípico de cada tipo que además tiene algún rasgo extremo
 en la dirección de riesgo. Que un contrato sea atípico no significa que sea irregular: grandes infraestructuras o suministros
@@ -248,26 +220,28 @@ const busquedaAn = view(Inputs.search(an, {format: (n) => `${n.toLocaleString("e
 
 ```js
 display(Inputs.table(busquedaAn, {
-  columns: ["fecha", "tipo_contrato", "organo_nombre", "objeto", "importe", "rebaja", "ofertas", "modificaciones", "motivos", "link"],
-  header: {fecha: "Fecha", tipo_contrato: "Tipo", organo_nombre: "Órgano", objeto: "Objeto", importe: "Importe", rebaja: "Rebaja", ofertas: "Ofertas", modificaciones: "Modif.", motivos: "Rasgos de riesgo", link: "Ficha"},
-  format: {fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), importe: (d) => eur.format(d), rebaja: (d) => d == null ? "—" : pct.format(d), ofertas: (d) => d ?? "—",
+  columns: ["fecha", "objeto", "importe", "motivos", "organo_nombre", "tipo_contrato", "rebaja", "ofertas", "modificaciones", "link"],
+  header: {fecha: "Fecha", tipo_contrato: "Tipo", organo_nombre: "Órgano", objeto: "Objeto", importe: "Importe", rebaja: "Rebaja", ofertas: "Ofertas", modificaciones: "Modificaciones", motivos: "Rasgos de riesgo", link: "Ficha"},
+  format: {fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), importe: meur, rebaja: (d) => d == null ? "—" : pct.format(d), ofertas: (d) => d == null ? "—" : num(d), modificaciones: (d) => d == null ? "—" : num(d),
     link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"},
-  width: {fecha: 85, tipo_contrato: 80, organo_nombre: 200, objeto: 280, importe: 100, rebaja: 60, ofertas: 60, modificaciones: 60, motivos: 260, link: 75},
+  width: {fecha: 85, tipo_contrato: 90, organo_nombre: 200, objeto: 260, importe: 90, rebaja: 70, ofertas: 70, modificaciones: 120, motivos: 260, link: 85},
   rows: 12, select: false
 }));
 ```
 
 **Ley de Benford.** En muchos conjuntos de importes reales, las dos primeras cifras siguen una distribución conocida (ley de Benford).
-Para los órganos con al menos 300 licitaciones se mide cuánto se apartan de ella y si esa desviación sería muy improbable por azar
-(p < 0,001, por simulación). Es una señal **débil**: tarifas, precios unitarios o importes redondos también la rompen. Sirve para
+Para los órganos con al menos 300 licitaciones se mide cuánto se apartan de ella (desviación media, MAD: cuanto más alta, más se aleja)
+y si esa desviación sería muy improbable por azar (p < 0,001, calculado por simulación; p es la probabilidad de ver esa desviación por pura casualidad).
+En la última columna, «19 (+3,4 puntos)» significa que los importes que empiezan por 19 aparecen 3,4 puntos porcentuales más de lo que predice la ley. Es una señal **débil**: tarifas, precios unitarios o importes redondos también la rompen. Sirve para
 elegir qué mirar, no para concluir nada.
 
 ```js
 display(Inputs.table(Array.from(benford, (d) => ({...d})), {
   columns: ["organo_nombre", "contratos", "mad", "p_valor", "desviacion_significativa", "cifras_sobrerrepresentadas"],
-  header: {organo_nombre: "Órgano", contratos: "Licitaciones", mad: "Desviación (MAD)", p_valor: "p", desviacion_significativa: "Significativa", cifras_sobrerrepresentadas: "Cifras iniciales sobrerrepresentadas"},
-  format: {mad: (d) => d.toFixed(4).replace(".", ","), p_valor: (d) => d < 0.001 ? "< 0,001" : d.toFixed(3).replace(".", ","), desviacion_significativa: (d) => d ? "Sí" : "No"},
-  width: {organo_nombre: 300, contratos: 80, mad: 90, p_valor: 60, desviacion_significativa: 80, cifras_sobrerrepresentadas: 280},
+  header: {organo_nombre: "Órgano", contratos: "Licitaciones", mad: "Desviación (MAD)", p_valor: "p", desviacion_significativa: "Significativa", cifras_sobrerrepresentadas: "Cifras iniciales que aparecen de más"},
+  format: {contratos: num, mad: (d) => d.toFixed(4).replace(".", ","), p_valor: (d) => d < 0.001 ? "< 0,001" : d.toFixed(3).replace(".", ","), desviacion_significativa: (d) => d ? "Sí" : "No",
+    cifras_sobrerrepresentadas: (d) => (d ?? "").replace(/(\d)\.(\d)/g, "$1,$2").replace(/ pp\)/g, " puntos)")},
+  width: {organo_nombre: 280, contratos: 90, mad: 130, p_valor: 70, desviacion_significativa: 100, cifras_sobrerrepresentadas: 360},
   sort: "mad", reverse: true, rows: 10, select: false
 }));
 ```

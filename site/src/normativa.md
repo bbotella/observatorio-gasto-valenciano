@@ -28,8 +28,8 @@ const indice = articulos.map((a) => ({a, txt: sinAcentos(`${a.a} ${a.r} ${a.t}`)
 
 <div class="note" label="Fuentes y cobertura">
 Textos del <strong>BOE</strong> (legislación consolidada cuando existe; si no, el texto publicado en el diario, sin modificaciones posteriores)
-y del <strong>DOGV</strong> para los decretos y decretos-ley del Consell. ${num(normas.length)} normas, ${num(resumen.articulos?.n)} artículos troceados
-de ${num(resumen.articulos?.normas)} de ellas. El buscador muestra los primeros 300 caracteres de cada artículo: el texto completo y vigente está siempre
+y del <strong>DOGV</strong> para los decretos y decretos-ley del Consell. ${num(normas.length)} normas; ${num(resumen.articulos?.normas)} de ellas, divididas en
+${num(resumen.articulos?.n)} artículos para el buscador. El buscador muestra los primeros 300 caracteres de cada artículo: el texto completo y vigente está siempre
 en el enlace oficial.
 </div>
 
@@ -44,7 +44,7 @@ const filtroMateria = view(Inputs.select(new Map([["Todas", null], ...materias.m
 ```js
 const normasF = normas.filter((d) => (!filtroAmbito || d.ambito === filtroAmbito) && (!filtroMateria || d.materia?.includes(filtroMateria)));
 display(Inputs.table(normasF, {
-  columns: ["titulo", "url", "ambito", "materia", "diario", "articulos"],
+  columns: ["titulo", "ambito", "materia", "articulos", "diario", "url"],
   header: {titulo: "Norma", ambito: "Ámbito", materia: "Materia", diario: "Diario", articulos: "Artículos", url: "Texto oficial"},
   format: {
     ambito: (d) => d === "estatal" ? "Estatal" : "Autonómica",
@@ -52,7 +52,7 @@ display(Inputs.table(normasF, {
     articulos: (d) => d ? num(d) : "—",
     url: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>Abrir ↗</a>` : "—"
   },
-  width: {titulo: 420, url: 85, ambito: 85, materia: 180, diario: 55, articulos: 70},
+  width: {titulo: 330, url: 95, ambito: 90, materia: 170, diario: 60, articulos: 75},
   rows: 15, select: false
 }));
 ```
@@ -98,7 +98,7 @@ const resaltar = (texto) => {
   return partes;
 };
 display(!palabras.length
-  ? htl.html`<p class="muted">Escribe una o varias palabras; se buscan en el número, la rúbrica y el comienzo de cada artículo, sin distinguir acentos ni mayúsculas.</p>`
+  ? htl.html`<p class="muted">Escribe una o varias palabras; se buscan en el número, el título y el comienzo de cada artículo, sin distinguir acentos ni mayúsculas.</p>`
   : htl.html`<p>${num(resultados.length)} artículos${resultados.length > 50 ? " (se muestran los 50 primeros)" : ""}.</p>
     ${resultados.slice(0, 50).map((a) => htl.html`<div class="card" style="margin:0.5rem 0">
       <div><a href=${enlaceArticulo(a)} target=_blank rel=noopener><strong>${a.a}${a.r ? `. ${a.r}` : ""}</strong></a></div>

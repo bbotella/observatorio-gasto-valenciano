@@ -1178,8 +1178,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             (
                 "empresa_reciente_sin_concurrencia",
                 f"Empresa constituida menos de un año antes que obtiene sin concurrencia "
-                f"(negociado, una sola oferta o menores) {MATERIALIDAD:,} € o más del mismo "
-                "órgano en su primer año".replace(",", "."),
+                f"(negociado, una sola oferta o menores) {MATERIALIDAD:_} € o más del mismo "
+                "órgano en su primer año".replace("_", "."),
                 LCSP,
                 "Artículo 65",
                 0.6,

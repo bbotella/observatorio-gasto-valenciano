@@ -18,7 +18,7 @@ Cada dato enlaza al registro oficial del que procede.
 </div>
 
 ```js
-import {meur, num, fecha} from "./components/fmt.js";
+import {meur, num, fecha, MESES} from "./components/fmt.js";
 const r = await FileAttachment("data/resumen.json").json();
 ```
 
@@ -36,7 +36,7 @@ const r = await FileAttachment("data/resumen.json").json();
   <div class="card">
     <h2>Subvenciones concedidas</h2>
     <span class="big">${meur(r.bdns?.importe)}</span>
-    <p class="muted">${num(r.bdns?.n)} concesiones en la BDNS desde ${fecha(r.bdns?.desde)}</p>
+    <p class="muted">${num(r.bdns?.n)} concesiones en la Base de Datos Nacional de Subvenciones desde ${fecha(r.bdns?.desde)}</p>
   </div>
   <div class="card">
     <h2>Contratos con alguna alerta</h2>
@@ -46,6 +46,10 @@ const r = await FileAttachment("data/resumen.json").json();
 </div>
 
 <div class="grid grid-cols-3">
+  <a class="card" href="./entidad" style="text-decoration:none;color:inherit">
+    <h2>Ficha por entidad</h2>
+    <p>Todo sobre un ayuntamiento o una diputación en una sola página: quién gobierna, cómo gasta, qué contrata y con quién, y qué alertas tiene.</p>
+  </a>
   <a class="card" href="./presupuestos" style="text-decoration:none;color:inherit">
     <h2>Presupuestos y gastos</h2>
     <p>Presupuesto inicial frente a gasto ejecutado de la Generalitat (2019–${r.presupuesto_gva?.anio ?? ""}) y explorador de cada ayuntamiento: capítulos, gasto por habitante frente a municipios de su tamaño, alertas y control interno de la Sindicatura.</p>
@@ -61,6 +65,10 @@ const r = await FileAttachment("data/resumen.json").json();
   <a class="card" href="./cargos" style="text-decoration:none;color:inherit">
     <h2>Cargos y contexto político</h2>
     <p>Quién gobierna la Generalitat, las diputaciones y cada ayuntamiento, y las reuniones registradas con grupos de interés.</p>
+  </a>
+  <a class="card" href="./partidos" style="text-decoration:none;color:inherit">
+    <h2>Financiación de los partidos</h2>
+    <p>Subvenciones electorales y de funcionamiento, dotaciones a los grupos, deuda bancaria y pistas de posible financiación irregular.</p>
   </a>
   <a class="card" href="./normativa" style="text-decoration:none;color:inherit">
     <h2>Normativa</h2>
@@ -83,12 +91,12 @@ const r = await FileAttachment("data/resumen.json").json();
 <div class="note" label="Cobertura de los datos">
 <ul>
 <li>Presupuestos y liquidaciones municipales (Hacienda): ${r.eell?.desde}–${r.eell?.hasta}; última liquidación, ${r.eell?.ultima_liquidacion}.</li>
-<li>Presupuesto de la Generalitat (Sindicatura de Comptes y NEFIS): 2019–${r.presupuesto_gva?.anio}, este último hasta el mes ${r.presupuesto_gva?.mes}.</li>
+<li>Presupuesto de la Generalitat (Sindicatura de Comptes y ejecución mensual en datos abiertos de la Generalitat): 2019–${r.presupuesto_gva?.anio}; el último año, hasta ${MESES[r.presupuesto_gva?.mes] ?? `el mes ${r.presupuesto_gva?.mes}`}.</li>
 <li>Registro Oficial de Contratos de la Generalitat: ${fecha(r.regcon?.desde)} – ${fecha(r.regcon?.hasta)}.</li>
-<li>Plataforma de Contratación del Sector Público: ${num(r.placsp?.n)} contratos (histórico en descarga).</li>
+<li>Plataforma de Contratación del Sector Público (PLACSP), con los contratos de todas las administraciones: ${num(r.placsp?.n)} contratos.</li>
 <li>TED (Diario Oficial de la UE): ${fecha(r.ted?.desde)} – ${fecha(r.ted?.hasta)}.</li>
-<li>BDNS: ${fecha(r.bdns?.desde)} – ${fecha(r.bdns?.hasta)} (solo publica los últimos cuatro años). GVA Oberta: ${fecha(r.gva_oberta?.desde)} – ${fecha(r.gva_oberta?.hasta)}.</li>
-<li>Control interno de la Sindicatura: ejercicios ${r.control_interno?.desde}–${r.control_interno?.hasta}. Grupos de interés (REGIA): ${fecha(r.regia?.desde)} – ${fecha(r.regia?.hasta)}.</li>
+<li>Base de Datos Nacional de Subvenciones (BDNS): ${fecha(r.bdns?.desde)} – ${fecha(r.bdns?.hasta)} (solo publica los últimos cuatro años). Ayudas de la Generalitat (GVA Oberta): ${fecha(r.gva_oberta?.desde)} – ${fecha(r.gva_oberta?.hasta)}.</li>
+<li>Control interno de la Sindicatura: ejercicios ${r.control_interno?.desde}–${r.control_interno?.hasta}. Registro de grupos de interés de la Generalitat (REGIA): ${fecha(r.regia?.desde)} – ${fecha(r.regia?.hasta)}.</li>
 </ul>
 Última actualización de los datos: ${fecha(r.actualizado)}.
 </div>

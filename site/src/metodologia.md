@@ -18,6 +18,52 @@ irregularidad: muchas alertas tienen una explicación legítima que solo se cono
 - Los cruces con el Registro Mercantil (BORME) son **por denominación**, porque el BORME no publica
   el NIF: son coincidencias a revisar y se descartan los nombres que corresponden a más de una empresa.
 
+<details>
+<summary><strong>Glosario</strong>: siglas y términos técnicos que aparecen en esta página</summary>
+
+**Fuentes y normas**
+
+- **PLACSP**: Plataforma de Contratación del Sector Público, donde las administraciones publican sus licitaciones y contratos.
+- **REGCON**: Registro Oficial de Contratos de la Generalitat.
+- **BDNS**: Base de Datos Nacional de Subvenciones.
+- **TED / DOUE**: versión digital del Diario Oficial de la Unión Europea, donde se anuncian los contratos que superan los umbrales europeos.
+- **BORME**: Boletín Oficial del Registro Mercantil (constitución de empresas, nombramientos de administradores…).
+- **LCSP**: Ley 9/2017, de Contratos del Sector Público. **TRLCSP**: el texto refundido anterior, vigente hasta el 9-3-2018.
+- **DA 54.ª**: disposición adicional 54.ª de la LCSP, que eleva a 50.000 € el límite del contrato menor en universidades, centros de investigación y sanidad.
+- **DIR3**: código oficial que identifica a cada órgano de la administración.
+- **IGG**: Intervención General de la Generalitat. **CEE**: centros especiales de empleo. **AIE**: agrupación de interés económico.
+- **PRTR**: Plan de Recuperación, Transformación y Resiliencia (fondos europeos Next Generation).
+
+**Contratación**
+
+- **Contrato menor**: contrato de poco importe (hasta 15.000 € en servicios y suministros y 40.000 € en obras) que se adjudica sin licitación.
+- **Negociado sin publicidad**: procedimiento en que el órgano negocia con una o varias empresas sin anuncio público; la ley lo limita a casos tasados.
+- **Acuerdo marco** y **contrato basado**: el acuerdo marco selecciona antes a unas empresas; después se les encargan contratos «basados» en él.
+- **SDA**: sistema dinámico de adquisición, una lista abierta de proveedores para compras habituales.
+- **Armonizado (SARA)**: contrato que supera los umbrales europeos y debe anunciarse en el DOUE.
+
+**Estadística**
+
+- **Muestra estratificada**: muestra que toma casos de todos los grupos (tipos de contrato, administraciones, importes) y no solo de los más numerosos.
+- **Precisión**: proporción de alertas revisadas a mano que resultan ser una señal plausible de irregularidad.
+- **Peso** y **puntuación**: cada indicador tiene un peso entre 0 y 1 según su precisión; la puntuación de un contrato suma los pesos de sus alertas.
+- **Subindicador**: variante más estrecha de un indicador (por ejemplo, «emergencia impropia» dentro de «emergencia»); suma su peso al del indicador principal.
+- **Matiz** («A tener en cuenta»): circunstancia que suele explicar una alerta sin anularla; se muestra junto a ella.
+- **Informativo**: indicador con peso 0; se muestra, pero no suma a la puntuación.
+- **Logit / log-odds**: transformación matemática de una proporción que permite comparar precisiones en una escala continua.
+- **Prior Beta(1,1)** y **encoger hacia el 50 %**: corrección que evita que muestras muy pequeñas den precisiones extremas (0 % o 100 %).
+- **Intervalo de confianza (IC 95 %)**: margen de valores compatibles con los datos; cuanto más ancho, más incertidumbre.
+- **p** (o **valor p**): probabilidad de obtener un resultado así por puro azar. Por debajo de 0,05 se suele considerar significativo.
+- **Odds ratio**: cuántas veces más probable es una incidencia cuando hay alerta que cuando no la hay (1 = sin relación). **Prueba de Fisher**: prueba estadística para tablas pequeñas.
+- **AUC**: capacidad de una puntuación para ordenar bien los casos; 0,5 equivale al azar y 1, a un acierto perfecto.
+- **Kappa**: grado de acuerdo entre dos revisores, descontando el que se daría por azar (1 = acuerdo total).
+- **Regresión logística (L2)** y **validación cruzada**: modelo estadístico que estima pesos a partir de los datos, y forma de medirlo con casos que no ha visto.
+- **N-gramas TF-IDF**: técnica para comparar textos por fragmentos de letras, tolerante a plurales, variantes y castellano o valenciano.
+- **Noisy-OR**: otra forma de combinar varias alertas en una sola probabilidad.
+- **Reglas C4, E4…**: códigos internos de las reglas de las revisiones manuales, documentadas en el repositorio.
+
+</details>
+
 ## Periodos
 
 | Periodo | Fechas | Uso |
@@ -30,7 +76,10 @@ corporación anterior y ejecutado por la nueva tras las elecciones municipales d
 
 ## Indicadores
 
+Cada indicador, la norma en que se basa y su **peso** en la puntuación (de 0 a 1; ver [Pesos de los indicadores](#pesos-de-los-indicadores)):
+
 ```js
+import {limpiaDescripcion} from "./components/fmt.js";
 const defs = FileAttachment("data/indicadores.parquet").parquet();
 const NORMAS = {
   "BOE-A-2017-12902": "Ley 9/2017, de Contratos del Sector Público",
@@ -42,13 +91,14 @@ const NORMAS = {
 
 ```js
 display(Inputs.table(defs, {
-  columns: ["descripcion", "norma", "articulo", "peso"],
+  columns: ["descripcion", "peso", "norma", "articulo"],
   header: {descripcion: "Indicador", norma: "Norma", articulo: "Artículo", peso: "Peso"},
   format: {
+    descripcion: limpiaDescripcion,
     norma: (d) => htl.html`<a href="https://www.boe.es/buscar/act.php?id=${d}" target=_blank rel=noopener>${NORMAS[d] ?? d}</a>`,
     peso: (d) => d.toLocaleString("es-ES", {minimumFractionDigits: 2, maximumFractionDigits: 2})
   },
-  width: {descripcion: 480, norma: 300, articulo: 100, peso: 60},
+  width: {descripcion: 400, norma: 230, articulo: 110, peso: 60},
   rows: 30, select: false
 }));
 ```
@@ -56,11 +106,12 @@ display(Inputs.table(defs, {
 ### Depuración de los indicadores: revisiones manuales
 
 Cada indicador de contratos y subvenciones se ha revisado sobre una **muestra estratificada de
-45 alertas** leídas una a una en la fuente (cinco revisiones, 1.000 casos en total; el detalle está en
+45 alertas** (con casos de todos los tipos, no solo de los más frecuentes) leídas una a una en la fuente (cinco revisiones, 1.000 casos en total; el detalle está en
 `docs/analisis/revision_*.md` del repositorio). De cada revisión se aplican solo las **reglas básicas**:
 las que quitan artefactos de datos y casos legítimos sin perder ninguna señal plausible de la muestra.
-Las reglas opcionales no excluyen alertas; algunas se han convertido en **subindicadores** con su propio
-peso y otras aparecen como **matiz** («A tener en cuenta») junto a la alerta: modificación prevista en el pliego,
+Las reglas opcionales no excluyen alertas; algunas se han convertido en **subindicadores** (variantes más estrechas
+de un indicador, con su propio peso) y otras aparecen como **matiz** («A tener en cuenta»: una circunstancia que suele
+explicar la alerta) junto a ella: modificación prevista en el pliego,
 emergencia, precios unitarios, falta de datos de ofertas, exclusividad técnica alegada, prórroga o licitación con
 varias ofertas tramitada como emergencia. Desde diciembre de 2026 hay dos matices más en contratos:
 
@@ -144,7 +195,7 @@ Dos indicadores nuevos de subvenciones salen de los informes de la Sindicatura:
 El peso de cada indicador mide cuánto aumenta una alerta la probabilidad de que haya una irregularidad, según la
 **precisión** medida en la reevaluación (proporción de alertas de la muestra que son una señal plausible):
 
-- **Contratos:** log-odds de la precisión, ponderada por gravedad (la señal débil —compras recurrentes, un día de
+- **Contratos:** log-odds (una transformación matemática de la proporción; ver el glosario) de la precisión, ponderada por gravedad (la señal débil —compras recurrentes, un día de
   falta, oferta única en un SDA— cuenta la mitad) y encogida hacia el 50 % con medio caso de cada clase
   (p\* = (k + 0,5) / (n + 1)), reescalada para que un 10 % valga 0, un 50 % valga 0,5 y un 90 % valga 1:
   peso = (logit p\* − logit 0,10) / (logit 0,90 − logit 0,10), entre 0 y 1 y redondeado a 0,05. Hasta diciembre
@@ -184,7 +235,7 @@ límite inferior del intervalo de su precisión).
 | Fraccionamiento | 59.760 → 58.393 | 32 % → 67 % | 0,5 → 0,55 |
 | Fraccionamiento concentrado (sobre fraccionamiento) | 16.716 → 16.517 | 55 % (previsto) → 55 % | 0,5 → 0 (informativo) |
 | Criterios de juicio de valor mayoritarios (art. 146.2 LCSP; desde 2022, cuando PLACSP informa el tipo de criterio) | — → 1.833 | 23 % (7 de 30) | — → 0 (informativo) |
-| Juicio de valor mayoritario depurado (sin negociados sin publicidad, concursos de proyectos ni contratos patrimoniales, privados o especiales) | — → ≈ 1.040 | 20 % en una doble revisión ciega de 30 casos (kappa 0,79; 41–47 % en revisiones previas de un solo revisor) | — → 0,15 |
+| Juicio de valor mayoritario depurado (sin negociados sin publicidad, concursos de proyectos ni contratos patrimoniales, privados o especiales) | — → ≈ 1.040 | 20 % en una doble revisión ciega de 30 casos (acuerdo entre revisores, kappa, de 0,79 sobre 1; 41–47 % en revisiones previas de un solo revisor) | — → 0,15 |
 | Fraccionamiento entre empresas vinculadas | — → 485 | 40 % → 58 % | — → 0,55 |
 | Modificación excesiva | 111 → 97 | 6 % → 22 % | 0,8 → 0,2 |
 | Prórroga excesiva | 5 → 2 | — → 2 de 5 | 0,4 → 0,4 |
@@ -211,7 +262,7 @@ contratistas por un acuerdo marco de 2019, y una federación cultural con contra
 indeterminados; en las alertas que quedan, la precisión de la muestra sube del 73 % al 84 %.
 
 **¿Coinciden los pesos con la Sindicatura?** Poco, y no se distingue del azar. Con los 340 contratos fiscalizados
-emparejados (41 informes), el AUC de la puntuación frente a «el contrato tiene alguna incidencia» es 0,539, con un IC 95 %
+emparejados (41 informes), el AUC de la puntuación (su capacidad de ordenar los casos: 0,5 es azar y 1, acierto perfecto) frente a «el contrato tiene alguna incidencia» es 0,539, con un IC 95 %
 de 0,48 a 0,61 remuestreando **informes**: la Sindicatura elige los contratos de cada informe y la tasa de incidencia va
 del 0 % al 100 % según el informe, así que remuestrear contratos daba intervalos demasiado estrechos. Frente a las
 incidencias que los indicadores pretenden detectar (fraccionamiento, procedimiento inadecuado, emergencia injustificada,
@@ -291,7 +342,10 @@ display(Inputs.table(busquedaCalidad, {
   header: {tipo: "Error", fecha: "Fecha", organo: "Órgano", objeto: "Objeto", importe: "Adjudicado (sin IVA)", detalle: "Detalle", link: "Fuente"},
   format: {
     fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"),
-    importe: (d) => d == null ? "—" : d.toLocaleString("es-ES", {maximumFractionDigits: 0}) + " €",
+    importe: (d) => d == null ? "—" : d.toLocaleString("es-ES", {maximumFractionDigits: 0, useGrouping: "always"}) + " €",
+    // Fechas ISO → d/m/aaaa y cifras con separador de miles
+    detalle: (d) => (d ?? "").replace(/(\d{4})-(\d{2})-(\d{2})(?: \d{2}:\d{2}(?::\d{2})?)?/g, (m, a, me, di) => `${+di}/${+me}/${a}`)
+      .replace(/\b\d{4,}\b(?= €)/g, (n) => Number(n).toLocaleString("es-ES", {useGrouping: "always"})),
     link: (d) => d ? htl.html`<a href="${d}" target=_blank rel=noopener>PLACSP</a>` : "—"
   },
   width: {tipo: 200, fecha: 90, organo: 220, objeto: 320, importe: 120, detalle: 260, link: 70},
@@ -325,16 +379,19 @@ const valCat = FileAttachment("data/validacion_contratos_categorias.parquet").pa
   const filas = Array.from(valCat, (d) => ({...d, alerta: NOM[d.alerta] ?? d.alerta, categoria: NOM[d.categoria_sindicatura] ?? d.categoria_sindicatura}));
   display(Inputs.table(filas, {
     columns: ["alerta", "categoria", "n_categoria", "n_ambas", "odds_ratio", "p_fisher"],
-    header: {alerta: "Alerta del observatorio", categoria: "Incidencia de la Sindicatura", n_categoria: "Contratos con esa incidencia", n_ambas: "…que también tienen la alerta", odds_ratio: "Odds ratio", p_fisher: "p"},
+    header: {alerta: "Alerta del observatorio", categoria: "Incidencia de la Sindicatura", n_categoria: "Contratos con esa incidencia", n_ambas: "…que también tienen la alerta", odds_ratio: "Odds ratio (veces)", p_fisher: "p (Fisher)"},
     format: {odds_ratio: (d) => Number.isFinite(d) ? d.toFixed(1).replace(".", ",") : "—", p_fisher: (d) => d < 0.001 ? "< 0,001" : d.toFixed(3).replace(".", ",")},
     sort: "p_fisher", select: false, rows: 12
   }));
 }
 ```
 
-Destacan el fraccionamiento (la alerta de menor cerca del umbral multiplica por 6,8 las probabilidades de que la Sindicatura vea fraccionamiento),
-las emergencias injustificadas (5 de 6 tenían la alerta de emergencia), los plazos y la oferta única (78 % de contratos con incidencias frente a 57 %).
+Destacan el fraccionamiento (con la alerta de menor cerca del umbral, las probabilidades de que la Sindicatura vea
+fraccionamiento son 16 veces mayores; con la de fraccionamiento, 8,7 veces) y la oferta única (80 % de contratos con
+incidencias frente a 57 %). La emergencia ya no coincide con las emergencias injustificadas (0 de 6) y el plazo corto
+no tiene una relación significativa con las incidencias de plazos.
 La muestra de la Sindicatura no es aleatoria y los números son pequeños: son indicios de que las alertas apuntan bien, no una medida de su precisión.
+El *odds ratio* indica cuántas veces más probable es la incidencia cuando hay alerta (1 = sin relación); *p* es la probabilidad de ver esa relación por azar.
 
 **2. Ayuntamiento a ayuntamiento** (informes de control interno, 2021–2024). Las alertas **no** predicen qué ayuntamientos comunican omisiones
 de fiscalización o acuerdos contra reparos mejor que el tamaño del ayuntamiento:

@@ -18,7 +18,7 @@ cuánto, por qué vía (concurrencia competitiva o concesión directa), quién c
 </style>
 
 ```js
-import {meur, nf, pct, pct1, fecha, num, filas} from "./components/fmt.js";
+import {meur, nf, pct, pct1, fecha, num, filas, ETIQUETA_IND} from "./components/fmt.js";
 const bdns = filas(await FileAttachment("data/subv_bdns_anual.parquet").parquet());
 const gvaAnual = filas(await FileAttachment("data/subv_gva_anual.parquet").parquet());
 const concedentes = filas(await FileAttachment("data/subv_concedentes.parquet").parquet()).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
@@ -47,6 +47,8 @@ const bdnsConv = (n) => `https://www.infosubvenciones.es/bdnstrans/GE/es/convoca
 <strong>GVA Oberta</strong> (dadesobertes.gva.es): concesiones de la Generalitat del ${fecha(resumen.gva_oberta?.desde)} al ${fecha(resumen.gva_oberta?.hasta)},
 con lo <strong>pagado</strong> y los <strong>reintegros</strong> de cada una. Los nombres de personas físicas no se muestran nunca: solo se listan
 personas jurídicas (empresas, asociaciones, fundaciones, administraciones).
+<strong>Concurrencia competitiva</strong>: la ayuda se convoca públicamente y las solicitudes compiten según criterios fijados de antemano.
+<strong>Concesión directa</strong>: se da sin convocatoria competitiva, porque lo prevé el presupuesto (nominativas), una ley o razones excepcionales.
 </div>
 
 ```js
@@ -55,10 +57,10 @@ const danaGva = gvaAnual.filter((d) => d.dana && d.anio >= 2024);
 ```
 
 <div class="grid grid-cols-4">
-  <div class="card"><h2>Concedido (BDNS)</h2><span class="big">${meur(resumen.bdns?.importe)}</span><p class="muted">${num(resumen.bdns?.n)} concesiones, 2022–${ultimoAnio}</p></div>
+  <div class="card"><h2>Concedido (BDNS)</h2><span class="big">${meur(resumen.bdns?.importe)}</span><p class="muted">${num(resumen.bdns?.n)} concesiones, desde ${fecha(resumen.bdns?.desde)}</p></div>
   <div class="card"><h2>Concesión directa</h2><span class="big">${pct.format(d3.sum(bdns.filter((d) => d.concesion_directa), (d) => d.importe) / d3.sum(bdns, (d) => d.importe))}</span><p class="muted">del importe, sin concurrencia competitiva</p></div>
-  <div class="card"><h2>Pagado / concedido (GVA)</h2><span class="big">${pct.format(resumen.gva_oberta?.pagado / resumen.gva_oberta?.importe)}</span><p class="muted">${meur(resumen.gva_oberta?.pagado)} de ${meur(resumen.gva_oberta?.importe)}</p></div>
-  <div class="card"><h2>Ayudas DANA (GVA)</h2><span class="big">${meur(d3.sum(danaGva, (d) => d.importe))}</span><p class="muted">${num(d3.sum(danaGva, (d) => d.n))} concesiones desde nov. 2024</p></div>
+  <div class="card"><h2>Pagado sobre lo concedido (Generalitat)</h2><span class="big">${pct.format(resumen.gva_oberta?.pagado / resumen.gva_oberta?.importe)}</span><p class="muted">${meur(resumen.gva_oberta?.pagado)} de ${meur(resumen.gva_oberta?.importe)}</p></div>
+  <div class="card"><h2>Ayudas DANA de la Generalitat</h2><span class="big">${meur(d3.sum(danaGva, (d) => d.importe))}</span><p class="muted">${num(d3.sum(danaGva, (d) => d.n))} concesiones desde nov. 2024</p></div>
 </div>
 
 <div class="card viz-root">
@@ -87,7 +89,7 @@ display(resize((width) => Plot.plot({
 })));
 ```
 
-${ultimoAnio} está incompleto. **Programas masivos**: convocatorias con más de 1.000 concesiones (ayudas de la PAC, bonos, ayudas DANA a particulares…), regladas y con muchos beneficiarios; conviene separarlas para ver el resto. La concesión directa (art. 22.2 de la Ley 38/2003) es legal, pero es la excepción a la concurrencia.
+${ultimoAnio} está incompleto y 2022 solo incluye diciembre. **Programas masivos**: convocatorias con 1.000 concesiones o más (ayudas de la PAC, bonos, ayudas DANA a particulares…), regladas y con muchos beneficiarios; conviene separarlas para ver el resto. La concesión directa (art. 22.2 de la Ley 38/2003) es legal, pero es la excepción a la concurrencia.
 
 </div>
 
@@ -104,9 +106,9 @@ const busquedaConc = view(Inputs.search(concedentes, {format: (n) => `${n.toLoca
 ```js
 display(Inputs.table(busquedaConc, {
   columns: ["nivel3", "nivel2", "convocatorias", "n", "importe", "directa"],
-  header: {nivel3: "Órgano concedente", nivel2: "Administración", convocatorias: "Convocatorias", n: "Concesiones", importe: "Importe", directa: "% directa"},
+  header: {nivel3: "Órgano concedente", nivel2: "Administración", convocatorias: "Convocatorias", n: "Concesiones", importe: "Importe", directa: "% por concesión directa"},
   format: {convocatorias: num, n: num, importe: meur, directa: (d) => d == null ? "—" : pct.format(d)},
-  width: {nivel3: 330, nivel2: 220, convocatorias: 100, n: 100, importe: 90, directa: 80},
+  width: {nivel3: 300, nivel2: 200, convocatorias: 100, n: 100, importe: 90, directa: 100},
   sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```
@@ -117,15 +119,19 @@ display(Inputs.table(busquedaConc, {
 
 ## Ayuntamientos sin concesiones en la BDNS
 
-Ayuntamientos que adjudican contratos en PLACSP pero no tienen **ninguna concesión** registrada en la BDNS en uno o más años completos
-(los años de la serie de la BDNS con datos de enero a diciembre). La Ley General de Subvenciones obliga a comunicar todas las
-concesiones, también las nominativas; la Sindicatura de Comptes confirmó en su informe de fiscalización que Xirivella no comunicó las de 2022. No es una prueba de
-omisión: un ayuntamiento puede no conceder subvenciones, o figurar en la BDNS con otro nombre. Las transferencias (capítulos 4 y 7 del
-presupuesto liquidado) incluyen las que se hacen a otras administraciones, que no se registran como concesiones.
-Solo se listan ayuntamientos que **usan la BDNS**: tienen concesiones otros años o registran **convocatorias** en ella. Así la
+Ayuntamientos que adjudican contratos en la Plataforma de Contratación (PLACSP) pero no tienen **ninguna concesión** registrada en la BDNS
+en uno o más años completos (los años de la serie de la BDNS con datos de enero a diciembre).
+
+La Ley General de Subvenciones (art. 20) obliga a comunicar a la BDNS todas las convocatorias y concesiones, también las nominativas.
+La Sindicatura de Comptes confirmó en su informe de fiscalización que Xirivella no comunicó las de 2022.
+
+**No es una prueba de omisión**: un ayuntamiento puede no conceder subvenciones, o figurar en la BDNS con otro nombre. Las
+transferencias (capítulos 4 y 7 del presupuesto liquidado) incluyen las que se hacen a otras administraciones, que no se registran
+como concesiones.
+
+Solo se listan ayuntamientos que **usan la BDNS**: tienen concesiones otros años o registran **convocatorias** en ella. Así, la
 ausencia de concesiones no es un hueco de nuestra descarga. Varios ayuntamientos grandes (Santa Pola, Petrer, Alboraia, Requena,
-La Nucia…) registran decenas de convocatorias pero **ninguna concesión** en todo el periodo (comprobado directamente en la API
-de la BDNS el 11‑12‑2026): la Ley General de Subvenciones (art. 20) obliga a comunicar ambas.
+La Nucia…) registran convocatorias pero **ninguna concesión** en todo el periodo (comprobado directamente en la BDNS el 11‑12‑2026).
 
 ```js
 const busquedaOm = view(Inputs.search(omision.filter((d) => d.poblacion >= 5000), {format: (n) => `${n.toLocaleString("es-ES")} ayuntamientos de 5.000 habitantes o más`, placeholder: "Buscar municipio…", columns: ["municipio"]}));
@@ -134,9 +140,9 @@ const busquedaOm = view(Inputs.search(omision.filter((d) => d.poblacion >= 5000)
 ```js
 display(Inputs.table(busquedaOm, {
   columns: ["municipio", "poblacion", "anios", "convocatorias_anios_sin_concesiones", "concesiones_otros_anios", "contratos", "transferencias_cap4_7"],
-  header: {municipio: "Ayuntamiento", poblacion: "Habitantes", anios: "Años sin concesiones", convocatorias_anios_sin_concesiones: "Convocatorias registradas esos años", concesiones_otros_anios: "Concesiones otros años", contratos: "Contratos esos años", transferencias_cap4_7: "Transferencias (cap. 4 y 7)"},
+  header: {municipio: "Ayuntamiento", poblacion: "Habitantes", anios: "Años sin concesiones", convocatorias_anios_sin_concesiones: "Convocatorias esos años", concesiones_otros_anios: "Concesiones otros años", contratos: "Contratos esos años", transferencias_cap4_7: "Transferencias (cap. 4 y 7)"},
   format: {poblacion: num, convocatorias_anios_sin_concesiones: num, concesiones_otros_anios: num, contratos: num, transferencias_cap4_7: meur},
-  width: {municipio: 200, poblacion: 90, anios: 170, convocatorias_anios_sin_concesiones: 120, concesiones_otros_anios: 110, contratos: 100, transferencias_cap4_7: 130},
+  width: {municipio: 180, poblacion: 90, anios: 150, convocatorias_anios_sin_concesiones: 120, concesiones_otros_anios: 120, contratos: 110, transferencias_cap4_7: 150},
   sort: "poblacion", reverse: true, rows: 12, select: false
 }));
 ```
@@ -156,9 +162,9 @@ const busquedaBen = view(Inputs.search(beneficiarios, {format: (n) => `${n.toLoc
 ```js
 display(Inputs.table(busquedaBen, {
   columns: ["nombre", "nif", "n", "importe", "directa", "concedentes", "concedente_principal"],
-  header: {nombre: "Beneficiario", nif: "NIF", n: "Concesiones", importe: "Importe", directa: "% directa", concedentes: "Concedentes", concedente_principal: "Concedente principal"},
+  header: {nombre: "Beneficiario", nif: "NIF", n: "Concesiones", importe: "Importe", directa: "% por concesión directa", concedentes: "Órganos que le conceden", concedente_principal: "Concedente principal"},
   format: {n: num, importe: meur, directa: (d) => d == null ? "—" : pct.format(d), concedentes: num},
-  width: {nombre: 300, nif: 95, n: 90, importe: 90, directa: 75, concedentes: 90, concedente_principal: 280},
+  width: {nombre: 260, nif: 90, n: 90, importe: 90, directa: 100, concedentes: 110, concedente_principal: 260},
   sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```
@@ -169,15 +175,15 @@ display(Inputs.table(busquedaBen, {
 
 ## Concesiones con alertas
 
-Concesiones a personas jurídicas con alguna alerta de riesgo, ordenadas por puntuación (suma de pesos de sus indicadores) e
-importe. Las concesiones a personas físicas no se muestran. La columna **A tener en cuenta** recoge circunstancias que, según
+Concesiones a personas jurídicas con alguna alerta de riesgo, ordenadas por puntuación e importe. La **puntuación** suma el peso
+de cada indicador que salta: cuanto más alta, más señales y más fiables. Las concesiones a personas físicas no se muestran. La columna **A tener en cuenta** recoge circunstancias que, según
 las revisiones manuales, suelen explicar la alerta sin que sea un error: convocatorias con bastantes beneficiarios, pagos
 parciales de un mismo convenio, importes pequeños o concesiones en concurrencia competitiva
 ([metodología](./metodologia#pesos-de-los-indicadores)). Una alerta es un indicio para revisar, no una irregularidad.
 
 ```js
 const indSubv = [...new Set(subvAlertas.flatMap((d) => d.indicadores.split(", ")))].sort();
-const indSel = view(Inputs.select(new Map([["Todos los indicadores", null], ...indSubv.map((k) => [defs.get(k)?.descripcion?.split(" (")[0] ?? k, k])]), {label: "Indicador"}));
+const indSel = view(Inputs.select(new Map([["Todos los indicadores", null], ...indSubv.map((k) => [ETIQUETA_IND[k] ?? defs.get(k)?.descripcion?.split(" (")[0] ?? k, k])]), {label: "Indicador"}));
 const periodoSel = view(Inputs.select(new Map([["Desde julio de 2023", "estudio"], ["Línea base (2019 a junio de 2023)", "linea_base"], ["Todo el periodo", null]]), {label: "Periodo"}));
 ```
 
@@ -188,17 +194,17 @@ const busquedaSA = view(Inputs.search(subvF, {format: (n) => `${n.toLocaleString
 
 ```js
 display(Inputs.table(busquedaSA, {
-  columns: ["fecha", "concedente", "beneficiario", "convocatoria", "importe", "indicadores", "matiz", "num_convocatoria"],
+  columns: ["fecha", "beneficiario", "importe", "indicadores", "matiz", "concedente", "convocatoria", "num_convocatoria"],
   header: {fecha: "Fecha", concedente: "Concedente", beneficiario: "Beneficiario", convocatoria: "Convocatoria", importe: "Importe", indicadores: "Indicadores", matiz: "A tener en cuenta", num_convocatoria: "BDNS"},
   format: {
     importe: meur,
     fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"),
-    indicadores: (d) => d?.split(", ").map((k) => defs.get(k)?.descripcion?.split(" (")[0] ?? k).join(" · "),
-    matiz: (d) => d ?? "",
+    indicadores: (d) => d?.split(", ").map((k) => ETIQUETA_IND[k] ?? defs.get(k)?.descripcion?.split(" (")[0] ?? k).join(" · "),
+    matiz: (d) => (d ?? "").replace(/\b[a-z]+(?:_[a-z0-9]+)+\b/g, (c) => ETIQUETA_IND[c] ?? c),
     num_convocatoria: (d) => d ? htl.html`<a href=${bdnsConv(d)} target=_blank rel=noopener>${d} ↗</a>` : "—"
   },
   rows: 15, select: false,
-  width: {fecha: 85, concedente: 200, beneficiario: 220, convocatoria: 280, importe: 75, indicadores: 230, matiz: 240, num_convocatoria: 80}
+  width: {fecha: 85, concedente: 200, beneficiario: 220, convocatoria: 280, importe: 85, indicadores: 230, matiz: 240, num_convocatoria: 80}
 }));
 ```
 
@@ -208,16 +214,18 @@ display(Inputs.table(busquedaSA, {
 
 ## Programas masivos
 
+Convocatorias con 1.000 concesiones o más. La columna «A personas físicas» indica qué parte de las concesiones va a particulares.
+
 ```js
 const busquedaProg = view(Inputs.search(programas, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar convocatoria…", columns: ["convocatoria", "concedente"]}));
 ```
 
 ```js
 display(Inputs.table(busquedaProg, {
-  columns: ["anio", "convocatoria", "concedente", "n", "importe", "cuota_personas_fisicas", "dana", "num_convocatoria"],
+  columns: ["anio", "convocatoria", "n", "importe", "cuota_personas_fisicas", "dana", "concedente", "num_convocatoria"],
   header: {anio: "Año", convocatoria: "Convocatoria", concedente: "Concedente", n: "Concesiones", importe: "Importe", cuota_personas_fisicas: "A personas físicas", dana: "DANA", num_convocatoria: "BDNS"},
   format: {anio: String, n: num, importe: meur, cuota_personas_fisicas: (d) => pct.format(d), dana: (d) => d ? "Sí" : "", num_convocatoria: (d) => htl.html`<a href=${bdnsConv(d)} target=_blank rel=noopener>${d} ↗</a>`},
-  width: {anio: 50, convocatoria: 360, concedente: 230, n: 90, importe: 80, cuota_personas_fisicas: 110, dana: 50, num_convocatoria: 90},
+  width: {anio: 50, convocatoria: 320, concedente: 230, n: 90, importe: 85, cuota_personas_fisicas: 120, dana: 50, num_convocatoria: 90},
   sort: "importe", reverse: true, rows: 10, select: false
 }));
 ```
@@ -233,7 +241,6 @@ const gvaLargo = gvaPorAnio.flatMap((d) => [{anio: d.anio, serie: "Concedido", v
 const ultimoGva = d3.max(gvaPorAnio, (d) => d.anio);
 ```
 
-<div class="grid grid-cols-2">
 <div class="card viz-root">
 
 ### Por año de concesión
@@ -254,9 +261,10 @@ display(resize((width) => Plot.plot({
 })));
 ```
 
-Lo pagado se asigna al año en que se concedió la ayuda. Las ayudas plurianuales y las de ${ultimoGva} aún se están pagando, así que su porcentaje pagado es bajo por construcción.
+Lo pagado se asigna al año en que se concedió la ayuda. Las ayudas plurianuales y las de ${ultimoGva} aún se están pagando, así que es normal que su porcentaje pagado sea bajo.
 
 </div>
+
 <div class="card">
 
 ### Por órgano concedente
@@ -271,12 +279,13 @@ display(Inputs.table(concAnio, {
   columns: ["concedente", "n", "importe", "pagado", "cuota", "reintegros"],
   header: {concedente: "Concedente", n: "Concesiones", importe: "Concedido", pagado: "Pagado", cuota: "% pagado", reintegros: "Reintegros"},
   format: {n: num, importe: meur, pagado: meur, cuota: (d) => d == null ? "—" : pct.format(d), reintegros: meur},
-  width: {concedente: 200, n: 70, importe: 70, pagado: 70, cuota: 60, reintegros: 70},
+  width: {concedente: 340, n: 100, importe: 100, pagado: 100, cuota: 90, reintegros: 100},
   sort: "importe", reverse: true, rows: 10, select: false
 }));
 ```
 
-</div>
+<p class="muted">Reintegros: dinero que el beneficiario ha tenido que devolver.</p>
+
 </div>
 
 <div class="card">
@@ -289,29 +298,31 @@ El listado oficial de municipios afectados (Decreto 164/2024 y ampliaciones) inc
 
 ```js
 display(Inputs.table(dana.filter((d) => d.anio >= 2024), {
-  columns: ["anio", "convocatoria", "concedente", "n", "importe", "pagado", "cuota_personas_fisicas"],
+  columns: ["anio", "convocatoria", "n", "importe", "pagado", "cuota_personas_fisicas", "concedente"],
   header: {anio: "Año", convocatoria: "Convocatoria", concedente: "Concedente", n: "Concesiones", importe: "Concedido", pagado: "Pagado", cuota_personas_fisicas: "A personas físicas"},
   format: {anio: String, n: num, importe: meur, pagado: meur, cuota_personas_fisicas: (d) => pct.format(d)},
-  width: {anio: 50, convocatoria: 400, concedente: 240, n: 90, importe: 85, pagado: 85, cuota_personas_fisicas: 110},
+  width: {anio: 50, convocatoria: 320, concedente: 220, n: 90, importe: 85, pagado: 85, cuota_personas_fisicas: 120},
   sort: "importe", reverse: true, rows: 10, select: false
 }));
 ```
 
 ### Convocatorias con más pagado que concedido
 
-En GVA Oberta, algunas convocatorias registran pagos muy superiores a lo concedido. Se diagnostican automáticamente:
-si el exceso es un múltiplo exacto (el doble, el triple…) y si el pagado supera la **dotación total** que fija el decreto en el DOGV,
-lo que indica un error en los datos publicados más que un pago real (p. ej. Decreto 130/2025, Plan Endavant: ayuda de 3.000 €,
-dotación de 55,2 M€, pero constan 91,2 M€ pagados a razón de 6.000 € por beneficiario; LABORA pagó en todo 2025 69,7 M€
-por todas sus ayudas DANA a empresas y autónomos, según la ejecución presupuestaria).
+En GVA Oberta, algunas convocatorias registran pagos muy superiores a lo concedido. Se comprueba automáticamente si el exceso
+es un múltiplo exacto (el doble, el triple…) y si lo pagado supera la **dotación total** que fija el decreto en el DOGV. Cuando
+ocurre, lo más probable es un error en los datos publicados, no un pago real.
+
+Ejemplo: Decreto 130/2025, Plan Endavant. La ayuda es de 3.000 € y la dotación, de 55,2 M€, pero constan 91,2 M€ pagados a razón
+de 6.000 € por beneficiario. Según la ejecución presupuestaria, LABORA pagó en todo 2025 69,7 M€ por todas sus ayudas DANA a
+empresas y autónomos.
 
 ```js
 const DIAG = {error_probable_datos: "Error probable en los datos", revisar: "A revisar"};
 display(Inputs.table(pagoSuperior, {
   columns: ["convocatoria", "concesiones", "con_exceso", "importe", "pagado", "patron", "dotacion_decreto", "diagnostico"],
-  header: {convocatoria: "Convocatoria", concesiones: "Concesiones", con_exceso: "Con exceso", importe: "Concedido", pagado: "Pagado", patron: "Patrón", dotacion_decreto: "Dotación del decreto", diagnostico: "Diagnóstico"},
-  format: {concesiones: num, con_exceso: num, importe: meur, pagado: meur, dotacion_decreto: meur, patron: (d) => d === "multiplo_exacto" ? "Múltiplo exacto" : "Variable", diagnostico: (d) => DIAG[d] ?? d},
-  width: {convocatoria: 380, concesiones: 90, con_exceso: 80, importe: 80, pagado: 80, patron: 100, dotacion_decreto: 110, diagnostico: 150},
+  header: {convocatoria: "Convocatoria", concesiones: "Concesiones", con_exceso: "Pagadas de más", importe: "Concedido", pagado: "Pagado", patron: "Exceso", dotacion_decreto: "Dotación del decreto", diagnostico: "Diagnóstico"},
+  format: {concesiones: num, con_exceso: num, importe: meur, pagado: meur, dotacion_decreto: meur, patron: (d) => d === "multiplo_exacto" ? "Múltiplo exacto" : d == null ? "—" : "Variable", diagnostico: (d) => DIAG[d] ?? d},
+  width: {convocatoria: 300, concesiones: 90, con_exceso: 90, importe: 85, pagado: 85, patron: 110, dotacion_decreto: 130, diagnostico: 170},
   rows: 8, select: false
 }));
 ```
@@ -332,9 +343,10 @@ const benefF = danaBenef.filter((d) => !marcaSel || d[marcaSel])
   .map((d) => ({...d, marcas: Object.entries(MARCAS).filter(([k]) => d[k]).map(([, v]) => v).join(" · ")}));
 display(Inputs.table(benefF, {
   columns: ["nombre", "nif", "programas", "concesiones", "importe", "pagado", "comarcas", "fecha_constitucion", "marcas"],
-  header: {nombre: "Beneficiario", nif: "NIF", programas: "Programas", concesiones: "Concesiones", importe: "Concedido", pagado: "Pagado", comarcas: "Comarca(s)", fecha_constitucion: "Constitución", marcas: "Marcas"},
+  columns: ["nombre", "nif", "importe", "pagado", "marcas", "programas", "concesiones", "comarcas", "fecha_constitucion"],
+  header: {nombre: "Beneficiario", nif: "NIF", programas: "Programas", concesiones: "Concesiones", importe: "Concedido", pagado: "Pagado", comarcas: "Comarca(s)", fecha_constitucion: "Fecha de constitución", marcas: "Marcas"},
   format: {programas: num, concesiones: num, importe: meur, pagado: meur, fecha_constitucion: fecha},
-  width: {nombre: 240, nif: 90, programas: 70, concesiones: 80, importe: 80, pagado: 80, comarcas: 150, fecha_constitucion: 90, marcas: 280},
+  width: {nombre: 240, nif: 90, programas: 80, concesiones: 90, importe: 85, pagado: 85, comarcas: 150, fecha_constitucion: 100, marcas: 280},
   sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```
@@ -344,8 +356,8 @@ display(Inputs.table(benefF, {
 ${num(danaContratos.contratos)} contratos (${meur(danaContratos.importe)}), ${num(danaContratos.emergencias)} de ellos por **tramitación de emergencia**
 (${meur(danaContratos.importe_emergencia)}): sin licitación ni publicidad previa, algo que la ley permite ante una catástrofe (LCSP, art. 120).
 Se marcan los adjudicatarios que no habían contratado antes con la Generalitat (desde 2019), las sociedades constituidas menos de un año antes
-y los inscritos en el registro de grupos de interés que se reunieron con altos cargos en el año anterior. Las UTE se crean para cada obra
-y siempre son «nuevas».
+y los inscritos en el registro de grupos de interés que se reunieron con altos cargos en el año anterior. Las UTE (uniones temporales
+de empresas) se crean para cada obra y siempre son «nuevas».
 
 ```js
 const contratistasT = danaContratistas.map((d) => ({...d, marcas: [
@@ -356,9 +368,9 @@ const contratistasT = danaContratistas.map((d) => ({...d, marcas: [
 ].filter(Boolean).join(" · ")}));
 display(Inputs.table(contratistasT, {
   columns: ["nombre", "contratos", "emergencias", "importe", "cuota", "organos", "marcas"],
-  header: {nombre: "Adjudicatario", contratos: "Contratos", emergencias: "De emergencia", importe: "Importe", cuota: "% del total DANA", organos: "Órganos", marcas: "Marcas"},
-  format: {importe: meur, cuota: (d) => pct1.format(d)},
-  width: {nombre: 280, contratos: 70, emergencias: 90, importe: 80, cuota: 90, organos: 70, marcas: 320},
+  header: {nombre: "Adjudicatario", contratos: "Contratos", emergencias: "De emergencia", importe: "Importe", cuota: "% del total DANA", organos: "Órganos que contratan", marcas: "Marcas"},
+  format: {importe: meur, cuota: (d) => pct1.format(d), contratos: num, emergencias: num, organos: num},
+  width: {nombre: 260, contratos: 80, emergencias: 100, importe: 85, cuota: 110, organos: 110, marcas: 300},
   sort: "importe", reverse: true, rows: 12, select: false
 }));
 ```
@@ -375,7 +387,6 @@ const convPorAnio = d3.rollups(convAnual.filter((d) => d.anio >= 2019), (v) => (
   .map(([anio, v]) => ({anio, ...v})).sort((a, b) => a.anio - b.anio);
 ```
 
-<div class="grid grid-cols-2">
 <div class="card viz-root">
 
 ### Convenios firmados por año
@@ -402,11 +413,10 @@ display(resize((width) => Plot.plot({
 display(Inputs.table(d3.rollups(convAnual.filter((d) => d.anio >= 2019), (v) => ({n: d3.sum(v, (d) => d.convenios), importe: d3.sum(v, (d) => d.importe ?? 0)}), (d) => d.conselleria)
   .map(([conselleria, v]) => ({conselleria, ...v})), {
   columns: ["conselleria", "n", "importe"], header: {conselleria: "Conselleria u organismo", n: "Convenios", importe: "Importe"},
-  format: {n: num, importe: meur}, sort: "importe", reverse: true, rows: 8, select: false, width: {conselleria: 240, n: 65, importe: 75}
+  format: {n: num, importe: meur}, sort: "importe", reverse: true, rows: 8, select: false, width: {n: 100, importe: 110}
 }));
 ```
 
-</div>
 </div>
 
 <div class="card">
@@ -417,8 +427,8 @@ const busquedaConv = view(Inputs.search(convenios, {format: (n) => `${n.toLocale
 
 ```js
 display(Inputs.table(busquedaConv, {
-  columns: ["fecha_firma", "conselleria", "entidad_externa", "titulo", "importe", "fin_vigencia", "numero_registro"],
-  header: {fecha_firma: "Firma", conselleria: "Conselleria", entidad_externa: "Entidad", titulo: "Convenio", importe: "Importe", fin_vigencia: "Vigente hasta", numero_registro: "Registro"},
+  columns: ["fecha_firma", "entidad_externa", "importe", "titulo", "conselleria", "fin_vigencia", "numero_registro"],
+  header: {fecha_firma: "Firma", conselleria: "Conselleria", entidad_externa: "Entidad", titulo: "Convenio", importe: "Importe", fin_vigencia: "Vigente hasta", numero_registro: "Nº de registro"},
   format: {fecha_firma: fecha, fin_vigencia: fecha, importe: meur, entidad_externa: (d) => d ?? "—"},
   width: {fecha_firma: 85, conselleria: 220, entidad_externa: 220, titulo: 380, importe: 85, fin_vigencia: 85, numero_registro: 80},
   sort: "importe", reverse: true, rows: 12, select: false

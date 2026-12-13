@@ -22,7 +22,7 @@ revisar contratos concretos, no para puntuar la gestión de un ayuntamiento (ver
 </style>
 
 ```js
-import {meur, nf, pct, pct1, fecha, num, filas, CAPITULOS} from "./components/fmt.js";
+import {meur, nf, pct, pct1, fecha, num, filas, CAPITULOS, ETIQUETA_IND, valorPresupuesto, tramoTexto} from "./components/fmt.js";
 const entidades = filas(await FileAttachment("data/eell_entidades.parquet").parquet());
 const gobierno = filas(await FileAttachment("data/gobierno_municipal.parquet").parquet());
 const capitulos = filas(await FileAttachment("data/eell_capitulos.parquet").parquet());
@@ -36,7 +36,10 @@ const contAlerta = filas(await FileAttachment("data/entidad_contratos_alerta.par
 const subvGva = filas(await FileAttachment("data/entidad_subv_gva.parquet").parquet());
 const fraccV = filas(await FileAttachment("data/entidad_fracc_vinculadas.parquet").parquet());
 const indicadores = filas(await FileAttachment("data/indicadores.parquet").parquet());
+const gobiernos = await FileAttachment("data/gobiernos.json").json();
+const DIP_CLAVE = {"03": "alicante", "12": "castellon", "46": "valencia"};
 const NOMBRE_IND = new Map(indicadores.map((d) => [d.indicador, d.descripcion]));
+const corto = (i) => ETIQUETA_IND[i] ?? NOMBRE_IND.get(i)?.split(" (")[0] ?? i;
 const DIPUTACIONES = [
   {codigo_ine: "DIP03", nombre: "Diputación de Alicante", provincia: "03"},
   {codigo_ine: "DIP12", nombre: "Diputación de Castellón", provincia: "12"},
@@ -59,6 +62,7 @@ const ent = view(Inputs.select(sel.length ? sel : opciones, {label: "Entidad", f
 const cod = ent.codigo_ine;
 const esMunicipio = !cod.startsWith("DIP");
 const gob = gobierno.find((d) => d.cod_ine === cod);
+const presDip = esMunicipio ? null : (gobiernos.diputaciones[DIP_CLAVE[ent.provincia]] ?? []).find((d) => !d.hasta);
 const ca = contAnual.filter((d) => d.administracion === cod);
 const tot = {n: d3.sum(ca, (d) => d.n), importe: d3.sum(ca, (d) => d.importe), alertas: d3.sum(ca, (d) => d.n_con_alertas),
   unica: d3.sum(ca, (d) => d.n_oferta_unica), conOfertas: d3.sum(ca, (d) => d.n_con_ofertas), menores: d3.sum(ca.filter((d) => d.feed === "menores"), (d) => d.n)};
@@ -67,10 +71,10 @@ const tot = {n: d3.sum(ca, (d) => d.n), importe: d3.sum(ca, (d) => d.importe), a
 ## ${ent.nombre}
 
 <div class="grid grid-cols-4">
-  <div class="card"><h2>${esMunicipio ? "Población" : "Provincia"}</h2><span class="big">${esMunicipio ? nf.format(ent.poblacion) : PROV[ent.provincia]}</span><p class="muted">${esMunicipio ? `${PROV[ent.provincia] ?? ""} · tramo ${ent.tramo?.slice(2) ?? "—"}` : "Diputación provincial"}</p></div>
-  <div class="card"><h2>Alcaldía</h2><span class="big">${gob ? gob.partido_2023 : "—"}</span><p class="muted">${gob ? `En 2019: ${gob.partido_2019}${gob.mayoria_absoluta_2023 ? " · mayoría absoluta en 2023" : ""}` : "Ver página de contexto político"}</p></div>
-  <div class="card"><h2>Contratos en PLACSP (2019–)</h2><span class="big">${num(tot.n)}</span><p class="muted">${meur(tot.importe)} adjudicados · ${tot.n ? pct.format(tot.menores / tot.n) : "—"} menores</p></div>
-  <div class="card"><h2>Contratos con alguna alerta</h2><span class="big">${num(tot.alertas)}</span><p class="muted">${tot.n ? pct.format(tot.alertas / tot.n) : "—"} del total${tot.conOfertas ? ` · oferta única en el ${pct.format(tot.unica / tot.conOfertas)} de las licitaciones con dato` : ""}</p></div>
+  <div class="card"><h2>${esMunicipio ? "Población" : "Provincia"}</h2><span class="big">${esMunicipio ? nf.format(ent.poblacion) : PROV[ent.provincia]}</span><p class="muted">${esMunicipio ? `Provincia de ${PROV[ent.provincia] ?? "—"} · se compara con municipios de ${tramoTexto(ent.tramo)}` : "Diputación provincial"}</p></div>
+  ${esMunicipio ? htl.html`<div class="card"><h2>Alcaldía</h2><span class="big">${gob ? gob.partido_2023 : "—"}</span><p class="muted">${gob ? `En 2019: ${gob.partido_2019}${gob.mayoria_absoluta_2023 ? " · mayoría absoluta en 2023" : ""}` : "Ver página de contexto político"}</p></div>` : htl.html`<div class="card"><h2>Presidencia</h2><span class="big">${presDip?.partido ?? "—"}</span><p class="muted">${presDip?.gobierno ?? ""} · ver <a href="./cargos">Cargos y contexto político</a></p></div>`}
+  <div class="card"><h2>Contratos publicados desde 2019</h2><span class="big">${num(tot.n)}</span><p class="muted">${meur(tot.importe)} adjudicados · ${tot.n ? pct.format(tot.menores / tot.n) : "—"} son contratos menores · Plataforma de Contratación del Sector Público</p></div>
+  <div class="card"><h2>Contratos con alguna alerta</h2><span class="big">${num(tot.alertas)}</span><p class="muted">${tot.n ? pct.format(tot.alertas / tot.n) : "—"} del total${tot.conOfertas ? ` · una sola oferta en el ${pct.format(tot.unica / tot.conOfertas)} de las licitaciones con ese dato` : ""}</p></div>
 </div>
 
 ${esMunicipio && ent.afectado_dana ? htl.html`<div class="note" label="DANA">Municipio incluido en el listado oficial de afectados por la DANA de octubre de 2024 (Decreto 164/2024 y ampliaciones): desde 2024 su gasto y sus contratos de emergencia reflejan la reconstrucción.</div>` : ""}
@@ -81,7 +85,7 @@ ${esMunicipio && ent.afectado_dana ? htl.html`<div class="note" label="DANA">Mun
 const porAnio = d3.rollups(ca, (v) => ({importe: d3.sum(v, (d) => d.importe), n: d3.sum(v, (d) => d.n), alertas: d3.sum(v, (d) => d.n_con_alertas)}), (d) => d.anio)
   .map(([anio, v]) => ({anio, ...v})).sort((a, b) => a.anio - b.anio);
 const alertasEnt = alertas.filter((d) => d.administracion === cod).sort((a, b) => b.n - a.n)
-  .map((d) => ({...d, nombre: NOMBRE_IND.get(d.indicador) ?? d.indicador}));
+  .map((d) => ({...d, nombre: corto(d.indicador), descripcion: NOMBRE_IND.get(d.indicador) ?? ""}));
 ```
 
 <div class="grid grid-cols-2">
@@ -99,10 +103,10 @@ display(porAnio.length ? resize((width) => Plot.plot({
     Plot.ruleY([0]),
     Plot.tip(porAnio, Plot.pointerX({x: "anio", y: "importe", title: (d) => `${d.anio}\n${meur(d.importe)} · ${num(d.n)} contratos\n${num(d.alertas)} con alguna alerta`}))
   ]
-})) : htl.html`<p class="muted">Sin contratos en PLACSP.</p>`);
+})) : htl.html`<p class="muted">No hay contratos publicados en la Plataforma de Contratación.</p>`);
 ```
 
-Hasta 2021 muchas entidades locales no publicaban sus contratos menores en PLACSP. ${new Date().getFullYear()} está incompleto.
+Hasta 2021 muchas entidades locales no publicaban sus contratos menores en la Plataforma de Contratación. ${new Date().getFullYear()} está incompleto.
 
 </div>
 <div class="card">
@@ -112,26 +116,25 @@ Hasta 2021 muchas entidades locales no publicaban sus contratos menores en PLACS
 ```js
 display(alertasEnt.length ? Inputs.table(alertasEnt, {
   columns: ["nombre", "n"], header: {nombre: "Indicador", n: "Contratos"},
-  format: {n: num}, width: {nombre: 290, n: 70}, rows: 10, select: false
+  format: {n: num}, width: {n: 80}, rows: 10, select: false
 }) : htl.html`<p class="muted">Ninguna alerta.</p>`);
 ```
 
 </div>
 </div>
 
-<div class="grid grid-cols-2">
 <div class="card">
 
-### Principales adjudicatarios (2019–)
+### Principales adjudicatarios (desde 2019)
 
 ```js
 display(Inputs.table(adjud.filter((d) => d.administracion === cod), {
   columns: ["adjudicatario", "contratos", "importe"], header: {adjudicatario: "Empresa", contratos: "Contratos", importe: "Importe"},
-  format: {contratos: num, importe: meur}, sort: "importe", reverse: true, rows: 10, select: false, width: {adjudicatario: 175, contratos: 60, importe: 75}
+  format: {contratos: num, importe: meur}, sort: "importe", reverse: true, rows: 10, select: false, width: {contratos: 90, importe: 110}
 }));
 ```
 
-<p class="muted">Solo personas jurídicas.</p>
+<p class="muted">Solo empresas y otras personas jurídicas: los adjudicatarios que son personas físicas no se muestran.</p>
 
 </div>
 <div class="card">
@@ -141,14 +144,13 @@ display(Inputs.table(adjud.filter((d) => d.administracion === cod), {
 ```js
 const fv = fraccV.filter((d) => d.administracion === cod);
 display(fv.length ? Inputs.table(fv, {
-  columns: ["tipo_contrato", "empresas", "contratos", "max_acumulado_12m"], header: {tipo_contrato: "Tipo", empresas: "Empresas del mismo grupo", contratos: "Contratos", max_acumulado_12m: "Máx. en 12 meses"},
-  format: {contratos: num, max_acumulado_12m: meur}, rows: 8, select: false, width: {tipo_contrato: 70, empresas: 180, contratos: 60, max_acumulado_12m: 80}
+  columns: ["tipo_contrato", "empresas", "contratos", "max_acumulado_12m"], header: {tipo_contrato: "Tipo de contrato", empresas: "Empresas del mismo grupo", contratos: "Contratos", max_acumulado_12m: "Suma máx. en 12 meses"},
+  format: {contratos: num, max_acumulado_12m: meur}, rows: 8, select: false, width: {tipo_contrato: 110, contratos: 80, max_acumulado_12m: 170}
 }) : htl.html`<p class="muted">No se han detectado.</p>`);
 ```
 
-<p class="muted">Empresas que comparten administrador en el BORME y que juntas superan en 12 meses el límite del contrato menor. Ver <a href="./indicadores">Indicadores</a>.</p>
+<p class="muted">Empresas que comparten administrador según el Registro Mercantil (BORME) y que, juntas, superan en 12 meses el límite del contrato menor aunque ninguna lo haga por separado. Ver <a href="./indicadores">Indicadores de riesgo</a>.</p>
 
-</div>
 </div>
 
 <div class="card">
@@ -157,11 +159,11 @@ display(fv.length ? Inputs.table(fv, {
 
 ```js
 display(Inputs.table(contAlerta.filter((d) => d.administracion === cod), {
-  columns: ["fecha", "objeto", "procedimiento", "adjudicatarios", "importe", "indicadores", "link"],
+  columns: ["fecha", "objeto", "importe", "indicadores", "adjudicatarios", "procedimiento", "link"],
   header: {fecha: "Fecha", objeto: "Objeto", procedimiento: "Procedimiento", adjudicatarios: "Adjudicatario(s)", importe: "Importe", indicadores: "Alertas", link: "Ficha"},
-  format: {fecha, importe: meur, adjudicatarios: (d) => d ?? "—", indicadores: (d) => (d ?? "").split(", ").map((i) => NOMBRE_IND.get(i)?.split(" (")[0] ?? i).join(" · "),
+  format: {fecha, importe: meur, adjudicatarios: (d) => d ?? "—", indicadores: (d) => (d ?? "").split(", ").map(corto).join(" · "),
     link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>PLACSP ↗</a>` : "—"},
-  width: {fecha: 85, objeto: 330, procedimiento: 110, adjudicatarios: 180, importe: 80, indicadores: 260, link: 75},
+  width: {fecha: 85, objeto: 300, procedimiento: 150, adjudicatarios: 200, importe: 90, indicadores: 300, link: 85},
   rows: 12, select: false
 }));
 ```
@@ -185,17 +187,17 @@ ${esMunicipio ? htl.html`<h2 id="presupuesto">Presupuesto</h2>` : ""}
 
 ```js
 if (esMunicipio) display(htl.html`<div>
-<div class="card"><h3>Gasto por capítulos en ${ultimo ?? "—"} (obligaciones reconocidas)</h3>${caps.length ? Inputs.table(caps, {
+<div class="card"><h3>Gasto ejecutado por capítulos en ${ultimo ?? "—"}</h3><p class="muted">Gasto ejecutado = obligaciones reconocidas en la liquidación del presupuesto. Se compara el gasto por habitante con la mediana de los municipios de ${tramoTexto(ent.tramo)} (la mitad gasta más y la otra mitad menos).</p>${caps.length ? Inputs.table(caps, {
   columns: ["capitulo", "reconocido", "por_hab", "mediana", "ratio"],
-  header: {capitulo: "Capítulo", reconocido: "Gasto", por_hab: "€/hab.", mediana: "Mediana del tramo", ratio: "Veces la mediana"},
-  format: {reconocido: meur, por_hab: (d) => d == null ? "—" : nf.format(Math.round(d)), mediana: (d) => d == null ? "—" : nf.format(Math.round(d)), ratio: (d) => d == null ? "—" : `${d.toFixed(1).replace(".", ",")}×`},
-  select: false, rows: 9, width: {capitulo: 230}
+  header: {capitulo: "Capítulo", reconocido: "Gasto", por_hab: "€ por habitante", mediana: "Mediana del tramo", ratio: "Frente a la mediana"},
+  format: {reconocido: meur, por_hab: (d) => d == null ? "—" : `${nf.format(Math.round(d))} €`, mediana: (d) => d == null ? "—" : `${nf.format(Math.round(d))} €`, ratio: (d) => d == null ? "—" : `${d.toFixed(1).replace(".", ",")} veces`},
+  select: false, rows: 10, width: {capitulo: 220, reconocido: 100, por_hab: 120, mediana: 140, ratio: 150}
 }) : htl.html`<p class="muted">Sin liquidaciones publicadas.</p>`}</div>
 <div class="card"><h3>Alertas presupuestarias</h3>${pa.length ? Inputs.table(pa, {
-  columns: ["anio", "indicador", "valor", "umbral", "contexto"], header: {anio: "Año", indicador: "Indicador", valor: "Valor", umbral: "Umbral (p95 del tramo)", contexto: "Contexto"},
-  format: {anio: String, valor: (d) => nf.format(Math.round(d)), umbral: (d) => d == null ? "—" : nf.format(Math.round(d)), contexto: (d) => d ?? "—"},
-  select: false, rows: 8
-}) : htl.html`<p class="muted">Ninguna: su gasto está dentro de lo habitual en su tramo de población.</p>`}</div>
+  columns: ["anio", "indicador", "valor", "umbral", "contexto"], header: {anio: "Año", indicador: "Indicador", valor: "Valor", umbral: "Umbral de alerta", contexto: "Contexto"},
+  format: {anio: String, indicador: (d) => ETIQUETA_IND[d] ?? NOMBRE_IND.get(d) ?? d, valor: (d, i, data) => valorPresupuesto(data[i].indicador, d), umbral: (d, i, data) => valorPresupuesto(data[i].indicador, d), contexto: (d) => d === "dana" ? "Municipio afectado por la DANA" : "—"},
+  select: false, rows: 8, width: {anio: 60, indicador: 340, valor: 110, umbral: 130}
+}) : htl.html`<p class="muted">Ninguna: su gasto está dentro de lo habitual en su tramo de población.</p>`}<p class="muted">El umbral de alerta es el valor que solo supera el 5 % de los municipios de su tramo ese año. Las subidas se miden frente al año anterior; las modificaciones de crédito, frente al presupuesto inicial.</p></div>
 </div>`);
 ```
 
@@ -205,11 +207,11 @@ ${esMunicipio ? htl.html`<h2 id="control">Control interno y ayudas de la General
 if (esMunicipio) display(htl.html`<div>
 <div class="card"><h3>Lo que comunica su Intervención a la Sindicatura</h3>${ctl.length ? Inputs.table(ctl, {
   columns: ["ejercicio", "rinde", "aco", "n_aco", "importe_aco", "ofp", "n_ofp", "importe_ofp"],
-  header: {ejercicio: "Ejercicio", rinde: "Rinde", aco: "Acuerdos contra reparos", n_aco: "Nº", importe_aco: "Importe", ofp: "Omisión de fiscalización", n_ofp: "Nº", importe_ofp: "Importe"},
-  format: {ejercicio: String, rinde: (d) => d ? "Sí" : "No", aco: (d) => d ? "Sí" : "No", ofp: (d) => d ? "Sí" : "No", n_aco: (d) => d ?? "—", n_ofp: (d) => d ?? "—", importe_aco: meur, importe_ofp: meur},
-  select: false, rows: 8
-}) : htl.html`<p class="muted">Sin datos.</p>`}<p class="muted">Número e importe solo constan para los ayuntamientos que la Sindicatura revisa en detalle.</p></div>
-<div class="card"><h3>Ayudas recibidas de la Generalitat (GVA Oberta)</h3>${sg.length ? Inputs.table(sg, {
+  header: {ejercicio: "Año", rinde: "Informó", aco: "Pese a reparos", n_aco: "Cuántos", importe_aco: "Importe", ofp: "Sin fiscalización", n_ofp: "Cuántos", importe_ofp: "Importe"},
+  format: {ejercicio: String, rinde: (d) => d ? "Sí" : "No", aco: (d) => d ? "Sí" : "No", ofp: (d) => d ? "Sí" : "No", n_aco: (d) => d == null ? "—" : num(d), n_ofp: (d) => d == null ? "—" : num(d), importe_aco: meur, importe_ofp: meur},
+  select: false, rows: 8, width: {ejercicio: 55, rinde: 65, aco: 110, n_aco: 65, importe_aco: 85, ofp: 125, n_ofp: 65, importe_ofp: 85}
+}) : htl.html`<p class="muted">Sin datos.</p>`}<p class="muted"><strong>Informó</strong>: remitió a la Sindicatura su información de control interno. <strong>Pese a reparos</strong>: acuerdos que siguieron adelante pese a la objeción (reparo) de la Intervención. <strong>Sin fiscalización</strong>: expedientes que se tramitaron sin el control previo obligatorio de la Intervención. Son datos que declara la propia entidad y no implican por sí mismos una irregularidad. Número e importe solo constan para los ayuntamientos que la Sindicatura revisa en detalle.</p></div>
+<div class="card"><h3>Ayudas recibidas de la Generalitat</h3><p class="muted">Fuente: GVA Oberta, el portal de datos abiertos de la Generalitat.</p>${sg.length ? Inputs.table(sg, {
   columns: ["anio", "n", "importe", "pagado"], header: {anio: "Año", n: "Concesiones", importe: "Concedido", pagado: "Pagado"},
   format: {anio: String, n: num, importe: meur, pagado: meur}, select: false, rows: 6
 }) : htl.html`<p class="muted">Sin ayudas registradas.</p>`}</div>

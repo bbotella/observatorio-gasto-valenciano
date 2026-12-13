@@ -15,5 +15,8 @@ export default {
     {name: "Metodología y fuentes", path: "/metodologia"}
   ],
   footer: "Datos abiertos de fuentes públicas (Hacienda, PLACSP, BDNS, BOE, GVA). Los indicadores de riesgo señalan patrones a revisar; no constituyen prueba de irregularidad.",
-  search: true
+  search: true,
+  toc: {label: "En esta página"},
+  // El buscador de Observable trae el texto «Search» fijo: lo traducimos al cargar la página.
+  head: `<script>addEventListener("DOMContentLoaded", () => { const i = document.querySelector("#observablehq-search input"); if (i) i.placeholder = "Buscar"; });</script>`
 };

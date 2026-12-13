@@ -7,12 +7,14 @@ toc: false
 
 <div class="warning" label="Cómo leer esta página">
 Se compara la <strong>línea base</strong> (enero de 2019 – junio de 2023) con el <strong>periodo de estudio</strong>
-(desde julio de 2023). Un cambio estadísticamente significativo indica que algo ha cambiado en la forma de
-contratar de un órgano, no que haya una irregularidad. Hay que tener en cuenta que en mayo de 2023 también
-cambiaron los gobiernos municipales, y que la DANA de octubre de 2024 disparó las contrataciones de emergencia
-(el Decreto-ley 11/2024 declara de emergencia las actuaciones derivadas de la DANA). En la Generalitat, además, la
-reestructuración de consellerias de 2023 cambió el nombre de muchos órganos, que no se pueden comparar entre periodos.
-Los contratos basados en acuerdos marco se excluyen de las tasas porque su forma de registro cambia a partir de 2024.
+(desde julio de 2023). Un cambio estadísticamente significativo (que difícilmente se debe al azar) indica que algo ha
+cambiado en la forma de contratar de un órgano, no que haya una irregularidad. Hay que tener en cuenta que:
+<ul>
+<li>en mayo de 2023 también cambiaron los gobiernos municipales;</li>
+<li>la DANA de octubre de 2024 disparó las contrataciones de emergencia (el Decreto-ley 11/2024 declara de emergencia las actuaciones derivadas de la DANA);</li>
+<li>en la Generalitat, la reestructuración de consellerias de 2023 cambió el nombre de muchos órganos, que no se pueden comparar entre periodos;</li>
+<li>los contratos basados en acuerdos marco se excluyen de las tasas porque su forma de registro cambia a partir de 2024.</li>
+</ul>
 </div>
 
 <style>
@@ -37,7 +39,7 @@ const FUENTES = {
 };
 const fuente = view(Inputs.radio(new Map([
   ["Registro Oficial de Contratos de la Generalitat (2019 – hoy)", "gva"],
-  ["Plataforma de Contratación del Sector Público (todas las administraciones; histórico en carga)", "placsp"]
+  ["Plataforma de Contratación del Sector Público (todas las administraciones)", "placsp"]
 ]), {label: "Fuente", value: "gva"}));
 ```
 
@@ -49,8 +51,9 @@ const emergentes = await FUENTES[fuente].emergentes.parquet();
 
 ```js
 const pct = new Intl.NumberFormat("es-ES", {style: "percent", maximumFractionDigits: 0});
-const pp = (d) => `${d > 0 ? "+" : ""}${Math.round(d * 100)} p.p.`;
-const meur = (d) => d == null ? "—" : d >= 1e6 ? `${(d / 1e6).toLocaleString("es-ES", {maximumFractionDigits: 1})} M€` : `${Math.round(d / 1e3).toLocaleString("es-ES")} k€`;
+const pp = (d) => `${d > 0 ? "+" : ""}${Math.round(d * 100)} puntos`;
+const nf = new Intl.NumberFormat("es-ES", {useGrouping: "always"});
+import {meur} from "./components/fmt.js";
 const AMBITO = {autonomica: "Generalitat y sector público autonómico", local: "Entidades locales"};
 const METRICA = {
   oferta_unica: "Licitaciones con una sola oferta",
@@ -89,12 +92,12 @@ display(Plot.plot({
     Plot.lineY(datos, {x: "mes", y: "valor", stroke: "ambito", strokeWidth: 2}),
     Plot.text(ultimos, {x: "mes", y: "valor", text: "ambito", dx: 8, textAnchor: "start", fill: "currentColor"}),
     Plot.ruleY([0]),
-    Plot.tip(datos, Plot.pointerX({x: "mes", y: "valor", title: (d) => `${d.ambito}\n${d.mes.toLocaleDateString("es-ES", {month: "long", year: "numeric"})}\n${pct.format(d.valor)} · ${d.contratos} contratos`}))
+    Plot.tip(datos, Plot.pointerX({x: "mes", y: "valor", title: (d) => `${d.ambito}\n${d.mes.toLocaleDateString("es-ES", {month: "long", year: "numeric"})}\n${pct.format(d.valor)} · ${nf.format(Number(d.contratos))} contratos`}))
   ]
 }));
 ```
 
-Solo se muestran los meses con al menos 20 contratos en cada ámbito (20 licitaciones competitivas con nº de ofertas conocido, para la tasa de oferta única).
+Solo se muestran los meses con al menos 20 contratos en cada ámbito (para la tasa de oferta única, 20 licitaciones competitivas con número de ofertas conocido). La línea «Jul. 2023» marca el inicio del periodo de estudio y «DANA», el 29 de octubre de 2024.
 
 </div>
 
@@ -102,15 +105,17 @@ Solo se muestran los meses con al menos 20 contratos en cada ámbito (20 licitac
 
 ## Órganos con cambios significativos
 
-Diferencias con un q-valor (Benjamini-Hochberg) inferior a 0,05, comparando órganos con al menos 10 contratos en cada periodo.
+Órganos con al menos 10 contratos en cada periodo cuyo cambio es estadísticamente significativo: q-valor inferior a 0,05. El
+**q-valor** es la probabilidad de que el cambio sea casualidad, corregida porque se comparan muchos órganos a la vez
+(método de Benjamini-Hochberg). «Cambio» es la diferencia en puntos porcentuales.
 
 ```js
 const sig = Array.from(cambios).filter((d) => d.metrica === metrica && d.q_valor < 0.05).sort((a, b) => b.diferencia - a.diferencia);
 display(sig.length ? Inputs.table(sig, {
   columns: ["organo_nombre", "provincia", "tasa_base", "tasa_estudio", "diferencia", "n_base", "n_estudio", "q_valor"],
   header: {organo_nombre: "Órgano", provincia: "Provincia", tasa_base: "Línea base", tasa_estudio: "Estudio", diferencia: "Cambio", n_base: "Contratos (base)", n_estudio: "Contratos (estudio)", q_valor: "q-valor"},
-  format: {tasa_base: pct.format, tasa_estudio: pct.format, diferencia: pp, q_valor: (d) => d < 0.001 ? "< 0,001" : d.toFixed(3)},
-  width: {organo_nombre: 340}, rows: 15
+  format: {tasa_base: pct.format, tasa_estudio: pct.format, diferencia: pp, n_base: (d) => nf.format(Number(d)), n_estudio: (d) => nf.format(Number(d)), q_valor: (d) => d < 0.001 ? "< 0,001" : d.toFixed(3).replace(".", ",")},
+  width: {organo_nombre: 300, provincia: 110, tasa_base: 90, tasa_estudio: 80, diferencia: 100, n_base: 130, n_estudio: 140, q_valor: 80}, rows: 15, select: false
 }) : htl.html`<p class="muted">Todavía no hay órganos con datos suficientes en ambos periodos (la descarga del histórico de contratos está en curso).</p>`);
 ```
 
@@ -125,9 +130,9 @@ Adjudicatarios que tenían menos del 5 % del importe de un órgano en la línea 
 ```js
 display(emergentes.numRows ? Inputs.table(emergentes, {
   columns: ["organo_nombre", "nombre", "cuota_base", "cuota_estudio", "importe_estudio", "contratos_estudio"],
-  header: {organo_nombre: "Órgano", nombre: "Adjudicatario", cuota_base: "Cuota base", cuota_estudio: "Cuota estudio", importe_estudio: "Importe (estudio)", contratos_estudio: "Contratos"},
-  format: {cuota_base: pct.format, cuota_estudio: pct.format, importe_estudio: meur},
-  sort: "importe_estudio", reverse: true, width: {organo_nombre: 300, nombre: 260}, rows: 15
+  header: {organo_nombre: "Órgano", nombre: "Adjudicatario", cuota_base: "Cuota en la línea base", cuota_estudio: "Cuota desde jul. 2023", importe_estudio: "Importe desde jul. 2023", contratos_estudio: "Contratos"},
+  format: {cuota_base: pct.format, cuota_estudio: pct.format, importe_estudio: meur, contratos_estudio: (d) => nf.format(Number(d))},
+  sort: "importe_estudio", reverse: true, width: {organo_nombre: 280, nombre: 240, cuota_base: 150, cuota_estudio: 150, importe_estudio: 160, contratos_estudio: 80}, rows: 15, select: false
 }) : htl.html`<p class="muted">Todavía no hay datos suficientes de la línea base.</p>`);
 ```
 
