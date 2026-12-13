@@ -1064,7 +1064,8 @@ _CRITERIOS_SUBJ_SQL = f"""
     WITH c AS (
         SELECT contrato_id, lote, peso,
                tipo = 'SUBJ' AND NOT regexp_matches(lower(coalesce(descripcion, '')),
-                   'autom[aá]tic|f[oó]rmula|precio|econ[oó]mic') AS subj,
+                   'autom[aá]tic|f[oó]rmula|precio|econ[oó]mic|baja|experiencia|titulaci'
+                   '|doctorad') AS subj,
                tipo IS NULL AS sin_tipo
         FROM criterios_adjudicacion WHERE peso > 0),
     lotes AS (SELECT DISTINCT contrato_id, lote FROM c WHERE lote IS NOT NULL),
@@ -1078,7 +1079,8 @@ _CRITERIOS_SUBJ_SQL = f"""
     cuotas AS (
         SELECT contrato_id, lote, sum(peso) FILTER (WHERE subj) / sum(peso) AS cuota
         FROM por_lote GROUP BY ALL
-        HAVING NOT bool_or(sin_tipo) AND sum(peso) > 0)
+        -- pesos que no suman 100 (± 5): criterios incompletos en la sindicación
+        HAVING NOT bool_or(sin_tipo) AND sum(peso) BETWEEN 95 AND 105)
     SELECT contrato_id, max(cuota), {CRITERIOS_SUBJ_MIN} FROM cuotas
     WHERE cuota > {CRITERIOS_SUBJ_MIN} GROUP BY contrato_id"""
 
@@ -1210,9 +1212,11 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 # (Wilson 27-58 %): cota prudente 0,25. Que el adjudicatario repita en el
                 # órgano no separa (43 % frente a 40 %): sin subindicador
                 # (reevaluacion_contratos.md, «Validación: adjudicatario que repite»).
-                # Segunda revisión a ciegas: 20-30 %, kappa 0,44. Media de revisores ~34 %:
-                # 0,20 (segunda_revision_ciega.md)
-                0.2,
+                # Segunda revisión a ciegas: 20-30 %, kappa 0,44. Doble revisión ciega de 30
+                # casos nuevos: 6 señales para los dos revisores (20 %, kappa 0,79), 5 datos
+                # mal codificados (excluidos arriba): ~24 % -> 0,15
+                # (segunda_revision_ciega.md, «Doble revisión ciega»)
+                0.15,
                 f"""SELECT s.* FROM ({_CRITERIOS_SUBJ_SQL}) s(contrato_id, cuota, umbral)
                     JOIN _cx c ON c.id = s.contrato_id
                     WHERE coalesce(c.procedimiento, '') NOT IN

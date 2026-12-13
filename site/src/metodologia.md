@@ -184,7 +184,7 @@ límite inferior del intervalo de su precisión).
 | Fraccionamiento | 59.760 → 58.393 | 32 % → 67 % | 0,5 → 0,55 |
 | Fraccionamiento concentrado (sobre fraccionamiento) | 16.716 → 16.517 | 55 % (previsto) → 55 % | 0,5 → 0 (informativo) |
 | Criterios de juicio de valor mayoritarios (art. 146.2 LCSP; desde 2022, cuando PLACSP informa el tipo de criterio) | — → 1.833 | 23 % (7 de 30) | — → 0 (informativo) |
-| Juicio de valor mayoritario depurado (sin negociados sin publicidad, concursos de proyectos ni contratos patrimoniales, privados o especiales) | — → ≈ 1.040 | 41–47 % para el primer revisor y 20–30 % para un segundo revisor a ciegas (kappa 0,44) | — → 0,20 |
+| Juicio de valor mayoritario depurado (sin negociados sin publicidad, concursos de proyectos ni contratos patrimoniales, privados o especiales) | — → ≈ 1.040 | 20 % en una doble revisión ciega de 30 casos (kappa 0,79; 41–47 % en revisiones previas de un solo revisor) | — → 0,15 |
 | Fraccionamiento entre empresas vinculadas | — → 485 | 40 % → 58 % | — → 0,55 |
 | Modificación excesiva | 111 → 97 | 6 % → 22 % | 0,8 → 0,2 |
 | Prórroga excesiva | 5 → 2 | — → 2 de 5 | 0,4 → 0,4 |

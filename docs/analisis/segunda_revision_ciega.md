@@ -149,3 +149,33 @@ No con la evidencia de dos revisores.
 
 - Contexto: `REV_DB=<copia> uv run python analysis/revision_pesos/15_revision_criterios_subjetivos.py contexto` y lo mismo con `13_revision_linea_recurrente.py`. La muestra A que sale hoy no es la original; los casos originales están en el CSV de la primera revisión.
 - Comparación: cruzar `segunda_revision_ciega.csv` con los dos CSV de la primera revisión por `id` y contar las clases.
+
+## Doble revisión ciega de una muestra nueva (diciembre de 2026)
+
+Se tomaron 30 alertas nuevas de `criterios_subjetivos_depurado` (semilla 2028), sin ninguna revisada antes (`data/raw/revisiones/muestra_ciega_criterios.csv`). Las clasificaron dos revisores por separado, con el mismo criterio escrito y sin acceso a revisiones previas:
+- **revisor A:** `ciega_revisor_A.csv`;
+- **revisor B**, otro modelo: `ciega_revisor_B.csv`. Vio de pasada, en un comentario del código, las tasas de revisiones anteriores.
+
+| | Revisor A | Revisor B |
+|---|---:|---:|
+| Señal plausible | 6 | 6 |
+| Legítimo explicable | 19 | 19 |
+| Dato erróneo | 5 | 5 |
+
+**Acuerdo:**
+- 28 de 30 casos (93 %);
+- **kappa 0,79** en señal frente a no señal y 0,81 con tres clases;
+- consenso de 5 señales y 7 con al menos un revisor.
+
+**Precisión:** 20 % (Wilson 10–37 %).
+
+Los datos erróneos tienen causas sistemáticas y se corrigen en `_CRITERIOS_SUBJ_SQL`:
+- «% de baja», que es precio, codificado como juicio de valor;
+- experiencia, titulaciones y doctorados codificados como subjetivos, cuando se baremaban de forma automática;
+- pesos que no suman 100.
+
+Sin ellos, la precisión es de 6 de 25 (24 %): el peso por fórmula es 0,24 y la cota prudente, 0.
+
+**Decisión: 0,15.** Esta es la evidencia más sólida, porque son dos revisores con buen acuerdo y una muestra nueva. Las revisiones anteriores, de un solo revisor, daban entre 41 y 47 %: probablemente sobrestimaban.
+
+Los dos revisores coinciden en el tipo de señal: suministros u obras normalizados decididos por «memoria», «demo» o «mejoras», criterios de arraigo y combinación con oferta única.
