@@ -1,0 +1,9 @@
+CLASES DE DEUDA (EN EUROS)
+                                             SALDO             TIPO DE   TIPO DE    SALDO
+                                   CAPITAL   INICIAL           INTERÉS   GARANTÍA   FINAL
+I. PRESTAMOS DE ENTIDADES DE
+CRÉDITO                                           218.853,96                        185.603,21
+Banco Popular Español, S.A/Banco
+Santander                            431.000,00   188.603,21                        185.603,21
+Banco de Valencia/La Caixa           229.039,40    30.250,75                                 0
+TOTAL                                             218.853,96                        185.603,21

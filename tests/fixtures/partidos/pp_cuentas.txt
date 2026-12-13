@@ -1,0 +1,31 @@
+                                                    I.   BALANCE DE SITUACIÓN
+ ACTIVO                                                                                         2025              2024
+ A) ACTIVO NO CORRIENTE                                                                      64.620.111,76      63.449.111,53
+   VI. Tesorería                                                               T.6           35.272.779,55      31.013.954,24
+ TOTAL ACTIVO (A+B)                                                                         108.075.028,29     104.674.245,81
+ A) PATRIMONIO NETO                                                                          90.674.000,12      81.016.927,52
+   II. Excedente del ejercicio                                                 T.7            9.646.873,80      20.434.685,69
+ B) PASIVO NO CORRIENTE                                                                      11.428.741,46      13.373.742,68
+     1. Deudas con entidades de crédito                                        T.4-A.I        10.950.214,24     12.895.215,46
+ C) PASIVO CORRIENTE                                                                          5.972.286,71      10.283.575,61
+     1. Deudas con entidades de crédito                                        T.4-A.II        1.934.295,18      6.065.786,61
+ TOTAL PATRIMONIO NETO Y PASIVO (A+B+C)                                                     108.075.028,29     104.674.245,81
+                                                II.    CUENTA DE RESULTADOS
+      1. Ingresos de origen público                                           T.11         45.857.986,30    43.581.679,03
+        a) Subvenciones anuales para gastos de funcionamiento                               22.066.029,27    21.638.455,61
+        b) Donaciones y legados                                               T.12-A.VII         2.750,00         2.630,00
+          b1) Donaciones y legados del ejercicio                                                 2.750,00         2.630,00
+      3. Gastos de personal                                                                -15.580.351,73   -15.598.449,12
+     VI. RESULTADO DEL EJERCICIO (III+IV+V)                                                  9.646.873,80   20.434.685,69
+                         ANEXO I Deudas a largo Plazo con Entidades de Crédito
+Sede      Cuenta                Entidad               Tipo           SALDO 2025         Tipo         Capital       Vto
+ 1     1700000100001 BANCO SANTANDER              HIPOTECARIO         4.941.528,90 Euribor + 0,8   37.000.000,00   2.036
+191    1700019100002 CAIXALAVALL                  PRESTAMO              22.939,85      5,50%         200.000,00    2.027
+                   ANEXO II Deudas a Corto Plazo con Entidades de Crédito
+         191    5200019100004 CAIXA ONTIYENT                     POLIZA DE CREDITO      70.372,26
+ 1     5821000100091 SABADELL                         ELECCIONES EUROPEAS          6,701%     18/12/2025 2.000.000,00
+ 001   5821000100028   ICO ELECC MUNICIPALES 19                                           4.975.856,09
+                               ANEXO III Subvenciones Autonómicas
+    Regional Valencia          7001019100000     GASTOS DE FUNCIONAMIENTO    696.838,80
+   7020019400190 Aportaciones del Grupo Parlamentario de Cortes Valencianas               310,00
+            7021019300000    Aportaciones de Grupos Políticos Locales de Castellón                   239.067,16
