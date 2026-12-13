@@ -217,9 +217,11 @@ Algunos pesos se corrigen sobre la fórmula: la empresa nueva sin concurrencia q
 es circular: el indicador se definió con el criterio de la revisión) y el contratista de subvenciones en 0,55 (el
 límite inferior del intervalo de su precisión).
 
+*Alertas «ahora»: todas las alertas del almacén en la última actualización (13-12-2026), de cualquier fecha. Los recuentos de la página de indicadores cambian con cada actualización de datos y con los filtros de periodo y administración.*
+
 | Indicador | Alertas antes → ahora | Precisión antes → ahora | Peso antes → ahora |
 |---|---:|---|---|
-| Una sola oferta | 18.533 → 18.533 | 80 % → 100 % | 1,0 → 1,0 |
+| Una sola oferta | 18.533 → 18.532 | 80 % → 100 % | 1,0 → 1,0 |
 | Una sola oferta en un SDA | 2.319 → 2.319 | 5 de 5 → 99 % | 0,5 → 0,5 |
 | Negociado sin publicidad | 2.640 → 2.379 | 6 % → 23 % | 0,7 → 0,25 |
 | Emergencia | 1.353 → 1.290 | 20 % → 34 % | 0,5 → 0,1 |
@@ -234,21 +236,21 @@ límite inferior del intervalo de su precisión).
 | Menor igual al umbral | 287 → 287 | 5 de 5 → 100 % (señal mínima) | 0,1 → 0,05 |
 | Fraccionamiento | 59.760 → 58.393 | 32 % → 67 % | 0,5 → 0,55 |
 | Fraccionamiento concentrado (sobre fraccionamiento) | 16.716 → 16.517 | 55 % (previsto) → 55 % | 0,5 → 0 (informativo) |
-| Criterios de juicio de valor mayoritarios (art. 146.2 LCSP; desde 2022, cuando PLACSP informa el tipo de criterio) | — → 1.833 | 23 % (7 de 30) | — → 0 (informativo) |
-| Juicio de valor mayoritario depurado (sin negociados sin publicidad, concursos de proyectos ni contratos patrimoniales, privados o especiales) | — → ≈ 1.040 | 20 % en una doble revisión ciega de 30 casos (acuerdo entre revisores, kappa, de 0,79 sobre 1; 41–47 % en revisiones previas de un solo revisor) | — → 0,15 |
+| Criterios de juicio de valor mayoritarios (art. 146.2 LCSP; desde 2022, cuando PLACSP informa el tipo de criterio) | — → 1.552 | 23 % (7 de 30) | — → 0 (informativo) |
+| Juicio de valor mayoritario depurado (sin negociados sin publicidad, concursos de proyectos ni contratos patrimoniales, privados o especiales) | — → 1.045 | 20 % en una doble revisión ciega de 30 casos (acuerdo entre revisores, kappa, de 0,79 sobre 1; 41–47 % en revisiones previas de un solo revisor) | — → 0,15 |
 | Fraccionamiento entre empresas vinculadas | — → 485 | 40 % → 58 % | — → 0,55 |
-| Modificación excesiva | 111 → 97 | 6 % → 22 % | 0,8 → 0,2 |
-| Prórroga excesiva | 5 → 2 | — → 2 de 5 | 0,4 → 0,4 |
+| Modificación excesiva | 111 → 96 | 6 % → 22 % | 0,8 → 0,2 |
+| Prórroga excesiva | 5 → 3 | — → 2 de 5 | 0,4 → 0,4 |
 | Empresa reciente | 3.855 → 3.855 | 13 % → 14 % | 0,3 → 0 (informativo) |
 | Empresa reciente sin concurrencia | 905 → 905 | — → 100 % (circular) | 0,5 → 0,6 |
 | Oferta sin baja | 2.308 → 1.858 | 5 % → 5 % (74 % indeterminado) | 0,2 → 0 (informativo) |
 | Sin baja, demás ofertas por encima | 29 → 21 | — → 69 % | 0,6 → 0,7 |
 | Sin baja, única oferta admitida | 58 → 50 | 2 de 2 → 72 % | 0,6 → 0,7 |
 | Adjudicado sobre el presupuesto | 58 → 37 | 3 % → 31 % | 0,8 → 0,3 |
-| Subvención directa no nominativa | 10.003 → 8.491 | 6 % → 25 % | 0,5 → 0,3 |
+| Subvención directa no nominativa | 10.003 → 8.478 | 6 % → 25 % | 0,5 → 0,3 |
 | Beneficiario recurrente (directas) | 1.496 → 997 | 0 de 45 → 22 % | 0,6 → 0,2 |
-| Comunicación tardía a la BDNS (sobre la directa) | 1.423 → 1.231 | 0 de 45 → 33 % | 0,2 → 0,1 |
-| Beneficiario también contratista | 1.536 → 1.270 | 24 % → 73 % | 0,4 → 0,55 |
+| Comunicación tardía a la BDNS (sobre la directa) | 1.423 → 1.230 | 0 de 45 → 33 % | 0,2 → 0,1 |
+| Beneficiario también contratista | 1.536 → 1.282 | 24 % → 73 % | 0,4 → 0,55 |
 | Contratista de otro organismo (sobre la directa) | 12 → 6 | — → 4 de 12 | 0,2 → 0,1 |
 | Empresa beneficiaria de menos de un año | 216 → 21 | 0,1 % → 49 % | 0,3 → 0,5 |
 | Entidad beneficiaria recién inscrita | 188 → 188 | 8 % → 14 % | 0,3 → 0,1 |

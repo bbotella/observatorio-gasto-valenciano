@@ -202,6 +202,17 @@ def emparejar(con: duckdb.DuckDBPyConnection, etiquetas: list[dict]) -> list[dic
     return out
 
 
+# Revisión manual de emparejamientos (diciembre de 2026): el contrato de PLACSP existe pero
+# no es el investigado, sino el que regulariza la situación después. No sirven como etiqueta
+# de contrato irregular.
+REVISION_MANUAL = {
+    "2020/G01_01/332": "regularización: contratos de 2021 formalizados tras tres años de "
+    "servicio sin contrato (Fundación Amigó, València)",
+    "2020/G01_01/124": "licitación posterior (962/2021) para sustituir la prestación sin "
+    "contrato desde 2018 (Algueña)",
+}
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--almacen", required=True, help="copia del almacén (se abre read_only)")
@@ -216,7 +227,15 @@ def main(argv: list[str] | None = None) -> None:
           f"con expediente de contratación: {sum(bool(e.get('expediente')) for e in etiquetas)}")  # fmt: skip
     c = Counter(r["criterio"] for r in res)
     print("emparejadas por criterio:", {k or "sin_emparejar": v for k, v in c.items()})
-    fiables = [r for r in res if (r["criterio"] or "").startswith("expediente")]
+    fiables = [
+        r
+        for r in res
+        if (r["criterio"] or "").startswith("expediente")
+        and r["expediente_avaf"] not in REVISION_MANUAL
+    ]
+    descartados = [r for r in res if r["expediente_avaf"] in REVISION_MANUAL and r["criterio"]]
+    if descartados:
+        print(f"descartados en la revisión manual: {len(descartados)}")
     print(f"emparejadas por expediente: {len(fiables)} casos, "
           f"{sum(len(r['contratos']) for r in fiables)} contratos")  # fmt: skip
     print(f"emparejadas por objeto (aproximado): {c.get('objeto', 0)} casos")

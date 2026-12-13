@@ -242,3 +242,12 @@ Dudas de lectura:
 - Las categorías de los casos solo leídos por primera página y conclusiones (Xàtiva, Torrevieja 2022-01, Rugat) son una apreciación a partir de las recomendaciones.
 - Lectura completa: el OCR de los PDF es automático y puede equivocar dígitos en códigos largos (p. ej. `E-01905-2019-000135`, `-000190`, `-000341` salen de formas `E/01905/2019/135`, `01905-2019-000190`, `01905/2019/341`; `E-08001-2022-000024` se rellenó a 6 dígitos). La fecha de adjudicación de Alcoi C.1137 (30-09-2020) viene de una tabla mal ordenada por el OCR.
 - `04101/2018/197` (contrato general de redes sociales de València, 67.396,40 euros) se dejó como `E-04101-2018-000197`; no se infirió el formato PLACSP.
+
+### Revisión manual de los dos emparejamientos nuevos (13-12-2026)
+
+Ninguno de los dos es el contrato investigado. Los dos son el que **regulariza** la situación después, así que se descartan como etiqueta de contrato irregular (`REVISION_MANUAL` en `emparejar_etiquetas_externas.py`):
+
+- **València, 2020/G01_01/332** (atención a familias de protección internacional). La irregularidad son tres años de servicio **sin contrato** (2018-2021, 912.353 €, tramitados por enriquecimiento injusto). Los contratos de PLACSP 04101/2020/44 y /82, adjudicados a la misma Fundación Amigó en 2021, son los que se formalizaron después. La AVAF y PLACSP describen el /82 de forma distinta: «València Inclou» frente a «20 plazas en viviendas semituteladas». Es el mismo proveedor y el mismo servicio de migración.
+- **Algueña, 2020/G01_01/124** (recogida de residuos sin contrato desde 2018). El expediente 962/2021 de PLACSP es la **nueva licitación**, de 2023 y sin adjudicación publicada, no la prestación irregular, cuyo contrato venció en 2017.
+
+Quedan **17 casos y 27 contratos** emparejados de forma fiable. Los dos casos muestran el patrón más frecuente de la AVAF: el problema es el gasto sin contrato, que por definición no está en PLACSP.

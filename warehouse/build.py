@@ -1517,6 +1517,45 @@ def _partidos_ocr(con: duckdb.DuckDBPyConnection) -> None:
             )
 
 
+# Textos con la codificación rota en origen (warehouse/texto.py): se reparan al final.
+TEXTOS_A_REPARAR = (
+    ("subvenciones", "beneficiario_nombre"),
+    ("subvenciones", "convocatoria"),
+    ("adjudicaciones", "adjudicatario_nombre"),
+    ("contratos", "objeto"),
+    ("contratos", "motivo_resultado"),
+    ("convocatorias", "descripcion"),
+    ("convenios_gva", "titulo"),
+    ("convenios_gva", "objeto"),
+    ("convenios_gva", "entidad_externa"),
+    ("convenios_gva_partes", "entidad"),
+    ("entidades_sociales", "nombre"),
+    ("agenda_altos_cargos", "titulo"),
+    ("regcon", "objeto"),
+    ("regcon", "adjudicatario_nombre"),
+    ("criterios_adjudicacion", "descripcion"),
+)
+
+
+def reparar_textos(con: duckdb.DuckDBPyConnection) -> None:
+    from warehouse.texto import arregla
+
+    try:
+        con.create_function("_arregla", arregla, ["VARCHAR"], "VARCHAR", side_effects=False)
+    except duckdb.CatalogException:
+        pass
+    tablas = {t for (t,) in con.execute("SELECT table_name FROM duckdb_tables()").fetchall()}
+    for tabla, col in TEXTOS_A_REPARAR:
+        if tabla not in tablas:
+            continue
+        cols = {c for (c, *_) in con.execute(f"DESCRIBE {tabla}").fetchall()}
+        if col in cols:
+            con.execute(
+                f"""UPDATE {tabla} SET {col} = _arregla({col})
+                    WHERE regexp_matches({col}, '[ÃÂ�]')"""
+            )
+
+
 ETAPAS = {
     "entidades": build_entidades,
     "presupuestos": build_presupuestos,
@@ -1554,6 +1593,7 @@ def main() -> None:
             except Exception:  # noqa: BLE001 - una etapa rota no debe impedir las demás
                 traceback.print_exc()
                 fallidas.append(nombre)
+        reparar_textos(con)
         for (t,) in con.execute("SELECT table_name FROM duckdb_tables() ORDER BY 1").fetchall():
             n = con.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0]
             print(f"  {t}: {n:,} filas")
