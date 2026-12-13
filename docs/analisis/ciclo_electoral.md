@@ -71,3 +71,20 @@ Matiz: la financiación externa que no aparece ni en el código ni en el objeto 
 | 2023 | 384 | 44,3 % | 44,4 % (2022 y 2024) |
 
 **No hay más acuerdos contrarios a reparos en los años electorales.** La proporción crece con los años (37 % en 2017 y 46 % en 2024) por igual. El importe de los ACO solo se conoce para los 10 a 15 ayuntamientos de la muestra que la Sindicatura revisa a fondo cada año. Su pico de 2023 (57,5 M€) lo explica un solo ayuntamiento, Alboraia, con 33,9 M€. Esta incidencia mide sobre todo prácticas persistentes de cada ayuntamiento (`docs/analisis/validacion_sindicatura.md`), no el ciclo electoral.
+
+## ¿Quién se lleva las obras adelantadas?
+
+Para las obras visibles de la ventana previa (diciembre a mayo), en `ciclo_electoral_adjudicatarios`, un adjudicatario es «nuevo» si no tuvo ningún contrato con ese ayuntamiento en los 12 meses anteriores.
+
+| Año electoral | Contratos | Importe | Ayuntamientos | Importe a adjudicatarios nuevos | Contratos con adjudicatarios nuevos |
+|---|---:|---:|---:|---:|---:|
+| **2023** | **1.048** | **179,7 M€** | 314 | **50 %** | 53 % |
+| 2024 | 638 | 74,4 M€ | 262 | 59 % | 53 % |
+| 2025 | 750 | 115,6 M€ | 283 | 64 % | 49 % |
+| 2026 | 765 | 154,9 M€ | 264 | 63 % | 48 % |
+
+**El adelanto no va a empresas nuevas.** En 2023 hubo entre un 37 % y un 64 % más de contratos de obra visible en la ventana previa, y el reparto entre adjudicatarios nuevos y habituales fue el de siempre:
+- el importe que fue a adjudicatarios nuevos fue algo menor que en otros años;
+- comparando cada ayuntamiento consigo mismo (284 ayuntamientos) no hay diferencia: mediana 0, Wilcoxon p = 0,16.
+
+Es coherente con un **adelanto del calendario de obras** encargado a los proveedores habituales, más que con la entrada de empresas afines.

@@ -223,6 +223,47 @@ def por_margen(con: duckdb.DuckDBPyConnection, m: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def adjudicatarios(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Obras visibles de la ventana previa (dic.-may.): ¿van a adjudicatarios nuevos para el
+    ayuntamiento (sin contratos con él en los 12 meses anteriores) o a los habituales?"""
+    d = con.execute(
+        f"""SELECT c.codigo_ine, c.fecha_ref::DATE AS f,
+                   coalesce(c.importe_adjudicacion_sin_iva, 0) AS importe,
+                   {_categoria_sql()} AS categoria, a.nif
+            FROM contratos c
+            JOIN (SELECT contrato_id, any_value(adjudicatario_nif) AS nif FROM adjudicaciones
+                  GROUP BY 1) a ON a.contrato_id = c.id
+            WHERE c.ambito = 'local' AND length(c.codigo_ine) = 5 AND a.nif IS NOT NULL
+              AND c.fecha_ref >= DATE '2020-12-01' AND c.importe_adjudicacion_sin_iva > 0"""
+    ).df()
+    d["f"] = pd.to_datetime(d["f"])
+    m, dia = d["f"].dt.month, d["f"].dt.day
+    d["anio"] = np.where(m >= 6, d["f"].dt.year + 1, d["f"].dt.year)
+    pre = (m == 12) | (m <= 4) | ((m == 5) & (dia <= 27))
+    sel = (d["categoria"] == "obras_visibles") & pre & d["anio"].isin((ELECTORAL, *REFERENCIA))
+    # Fecha del contrato anterior del mismo adjudicatario con el mismo ayuntamiento.
+    d = d.sort_values("f")
+    d["anterior"] = d.groupby(["codigo_ine", "nif"])["f"].shift()
+    o = d[sel & d["anio"].ne(2022)].copy()  # 2022: sin 12 meses de historia completos
+    o["nuevo"] = o["anterior"].isna() | (o["f"] - o["anterior"] > pd.Timedelta(days=365))
+    return (
+        o.groupby("anio")
+        .apply(
+            lambda x: pd.Series(
+                {
+                    "contratos": len(x),
+                    "importe": x["importe"].sum(),
+                    "ayuntamientos": x["codigo_ine"].nunique(),
+                    "cuota_importe_nuevos": x.loc[x["nuevo"], "importe"].sum() / x["importe"].sum(),
+                    "cuota_contratos_nuevos": x["nuevo"].mean(),
+                }
+            ),
+            include_groups=False,
+        )
+        .reset_index()
+    )
+
+
 def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
     df = contratos(con)
     g = cuotas(df.drop(columns="financiacion"))
@@ -239,6 +280,7 @@ def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
         "ciclo_electoral_margen": por_margen(con, m),
         "ciclo_electoral_financiacion": fin,
         "ciclo_electoral_financiacion_cuota": fin_cuota,
+        "ciclo_electoral_adjudicatarios": adjudicatarios(con),
     }
 
 
@@ -255,6 +297,7 @@ def main() -> None:
     print(res["ciclo_electoral_margen"].round(3).to_string(index=False))
     print(res["ciclo_electoral_financiacion"].round(3).to_string(index=False))
     print(res["ciclo_electoral_financiacion_cuota"].round(3).to_string(index=False))
+    print(res["ciclo_electoral_adjudicatarios"].round(3).to_string(index=False))
 
 
 if __name__ == "__main__":
