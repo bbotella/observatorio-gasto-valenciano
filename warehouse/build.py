@@ -1429,6 +1429,30 @@ def build_legal(con: duckdb.DuckDBPyConnection) -> None:
     )
 
 
+# Financiación de los partidos (docs/fuentes/financiacion_partidos.md): semillas de
+# ingest.sindicatura_partidos, ingest.tcu_partidos, ingest.partidos_transparencia e
+# ingest.financiacion_publica_partidos. Una tabla por fichero, con prefijo por fuente.
+SEMILLAS_PARTIDOS = {
+    "sindicatura_partidos": "sind",
+    "tcu_partidos": "tcu",
+    "partidos": "partidos",
+    "financiacion_publica_partidos": "fpp",
+}
+
+
+def build_partidos(con: duckdb.DuckDBPyConnection) -> None:
+    for carpeta, prefijo in SEMILLAS_PARTIDOS.items():
+        d = ROOT / "data" / "semillas" / carpeta
+        for path in sorted(d.glob("*.parquet")) + sorted(d.glob("*.jsonl")):
+            tabla = f"{prefijo}_{path.stem}"
+            lector = (
+                f"read_parquet('{path}')"
+                if path.suffix == ".parquet"
+                else f"read_json('{path}', format='newline_delimited', sample_size=-1)"
+            )
+            con.execute(f"CREATE OR REPLACE TABLE {tabla} AS SELECT * FROM {lector}")
+
+
 ETAPAS = {
     "entidades": build_entidades,
     "presupuestos": build_presupuestos,
@@ -1448,6 +1472,7 @@ ETAPAS = {
     "altos_cargos": build_altos_cargos,
     "declaraciones": build_declaraciones,
     "gvaoberta_manual": build_gvaoberta_manual,
+    "partidos": build_partidos,
 }
 
 

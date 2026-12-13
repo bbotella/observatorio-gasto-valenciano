@@ -1117,6 +1117,31 @@ def main() -> None:
                 FROM p ORDER BY importe DESC NULLS LAST""",
                 "otras_entidades_locales.parquet",
             )
+        # Financiación de los partidos (analysis.partidos) y ciclo electoral del gasto
+        # municipal (analysis.ciclo_electoral). Solo partidos, grupos, empresas y
+        # administraciones.
+        for tabla in (
+            "partidos_proveedores_contratistas",
+            "partidos_grupos_nif_partido",
+            "partidos_subvencion_electoral",
+            "partidos_funcionamiento",
+            "partidos_dotaciones",
+            "partidos_deuda",
+            "partidos_grupos_parlamentarios",
+            "ciclo_electoral_resumen",
+            "ciclo_electoral_margen",
+        ):
+            if tabla in t:
+                _parquet(con, f"SELECT * FROM {tabla}", f"{tabla}.parquet")
+        if "ciclo_electoral_municipios" in t:
+            _parquet(
+                con,
+                """SELECT codigo_ine, municipio, categoria, importe, pre, cuota_pre,
+                          cuota_pre_ref, dif_cuota_pre, exceso_pre
+                   FROM ciclo_electoral_municipios WHERE categoria = 'obras_visibles'
+                   ORDER BY exceso_pre DESC""",
+                "ciclo_electoral_obras.parquet",
+            )
         if "riesgo_subvenciones" in t:
             # Concesiones con alertas a personas jurídicas (nunca personas físicas), con los
             # matices de las revisiones.

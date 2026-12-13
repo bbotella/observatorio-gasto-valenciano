@@ -8,6 +8,7 @@ export default {
     {name: "Contratos", path: "/contratos"},
     {name: "Subvenciones", path: "/subvenciones"},
     {name: "Cargos y contexto político", path: "/cargos"},
+    {name: "Financiación de los partidos", path: "/partidos"},
     {name: "Normativa", path: "/normativa"},
     {name: "Indicadores de riesgo", path: "/indicadores"},
     {name: "Antes y después de julio de 2023", path: "/comparacion"},
