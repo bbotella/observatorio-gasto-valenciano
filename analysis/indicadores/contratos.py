@@ -1209,8 +1209,10 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                 # 7 señales de 15 en la muestra depurada (47 %); muestra nueva de 45: 41 %
                 # (Wilson 27-58 %): cota prudente 0,25. Que el adjudicatario repita en el
                 # órgano no separa (43 % frente a 40 %): sin subindicador
-                # (reevaluacion_contratos.md, «Validación: adjudicatario que repite»)
-                0.25,
+                # (reevaluacion_contratos.md, «Validación: adjudicatario que repite»).
+                # Segunda revisión a ciegas: 20-30 %, kappa 0,44. Media de revisores ~34 %:
+                # 0,20 (segunda_revision_ciega.md)
+                0.2,
                 f"""SELECT s.* FROM ({_CRITERIOS_SUBJ_SQL}) s(contrato_id, cuota, umbral)
                     JOIN _cx c ON c.id = s.contrato_id
                     WHERE coalesce(c.procedimiento, '') NOT IN

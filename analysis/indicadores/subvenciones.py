@@ -439,10 +439,11 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
             "convocarla en concurrencia)",
             LGS,
             "Artículo 22",
-            # 30 de 30 alertas revisadas son señal, pero salen de 2 decretos de una sola línea
-            # (LABORA, CEE) y el indicador se diseñó con ese caso: cota prudente a nivel de
-            # decreto (revision_subvenciones.md, línea directa recurrente)
-            0.35,
+            # Primera revisión: 30 de 30 señales (2 decretos de una sola línea, LABORA, CEE).
+            # Segunda revisión a ciegas: 0 de 30, porque el RD 357/2006 ampara la concesión
+            # directa a los CEE y la «concurrencia» de 2025 reparte igual. Informativo
+            # (segunda_revision_ciega.md)
+            0.0,
             build_linea_recurrente(con),
         )
     )

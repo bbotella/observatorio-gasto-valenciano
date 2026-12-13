@@ -568,3 +568,11 @@ Hasta que aparezcan otras líneas repetidas con beneficiarios privados, no hay f
   3. **Exigir enlace directo con un ejercicio anterior**, en vez de la clausura transitiva de la unión de conjuntos. Una convocatoria cuenta como repetición solo si alguna convocatoria de un año anterior del mismo órgano cumple el umbral con ella directamente. Así se evita el encadenamiento A~B~C entre objetos distintos.
 
   Con estas tres reglas, las 4 convocatorias con alerta se mantienen: 2023 enlaza con 2022 a 0,89 y 2024 con 2023 a 0,55.
+
+### Actualización: segunda revisión a ciegas (diciembre de 2026)
+
+Un segundo revisor, a ciegas, clasificó las 30 alertas como **legítimas** (`docs/analisis/segunda_revision_ciega.md`):
+- el preámbulo del Decreto 54/2024 invoca el **Real Decreto 357/2006**, que autoriza la concesión directa a los centros especiales de empleo (art. 22.2.c LGS);
+- la convocatoria «en concurrencia» de 2025 reparte con el mismo criterio de orden de presentación de solicitudes que el decreto, así que el cambio es de forma.
+
+Con un desacuerdo total entre revisores y una sola línea detectada, el indicador pasa a **informativo (peso 0)**. Para volver a darle peso hay que precisar qué mide: una irregularidad formal del concedente o un riesgo de favorecer al beneficiario.

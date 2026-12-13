@@ -128,12 +128,14 @@ con tres o más ofertas en un menor.
 
 Dos indicadores nuevos de subvenciones salen de los informes de la Sindicatura:
 
-- **Línea de concesión directa repetida** (peso 0,35): un decreto de bases de concesión directa que repite una línea
+- **Línea de concesión directa repetida** (informativo): un decreto de bases de concesión directa que repite una línea
   de un ejercicio anterior. La Sindicatura y la Intervención General piden convocar en concurrencia la línea de
   centros especiales de empleo de LABORA, que se concedía cada año por decreto. Una convocatoria cuenta como
   repetición solo si se parece directamente a un decreto de un año anterior del mismo órgano (sin cadenas entre
   objetos distintos). Revisadas 30 alertas, las 30 son señal, pero salen de 2 decretos de una sola línea y el
-  indicador se diseñó con ese caso: pesa 0,35, la cota prudente contando decretos y no alertas.
+  indicador se diseñó con ese caso. Una segunda revisión a ciegas las considera legítimas: el Real Decreto 357/2006
+  ampara la concesión directa a los centros especiales de empleo y la «concurrencia» de 2025 reparte con el mismo
+  criterio. Queda como informativo.
 - **Ayuntamientos sin concesiones en la BDNS** (tabla por entidad en la página de subvenciones): ayuntamientos que
   contratan y no registran ninguna concesión en algún año completo.
 
@@ -182,7 +184,7 @@ límite inferior del intervalo de su precisión).
 | Fraccionamiento | 59.760 → 58.393 | 32 % → 67 % | 0,5 → 0,55 |
 | Fraccionamiento concentrado (sobre fraccionamiento) | 16.716 → 16.517 | 55 % (previsto) → 55 % | 0,5 → 0 (informativo) |
 | Criterios de juicio de valor mayoritarios (art. 146.2 LCSP; desde 2022, cuando PLACSP informa el tipo de criterio) | — → 1.833 | 23 % (7 de 30) | — → 0 (informativo) |
-| Juicio de valor mayoritario depurado (sin negociados sin publicidad, concursos de proyectos ni contratos patrimoniales, privados o especiales) | — → ≈ 1.040 | 47 % (7 de 15) en la primera muestra; 41 % en una muestra nueva de 45 (IC 27–58 %) | — → 0,25 |
+| Juicio de valor mayoritario depurado (sin negociados sin publicidad, concursos de proyectos ni contratos patrimoniales, privados o especiales) | — → ≈ 1.040 | 41–47 % para el primer revisor y 20–30 % para un segundo revisor a ciegas (kappa 0,44) | — → 0,20 |
 | Fraccionamiento entre empresas vinculadas | — → 485 | 40 % → 58 % | — → 0,55 |
 | Modificación excesiva | 111 → 97 | 6 % → 22 % | 0,8 → 0,2 |
 | Prórroga excesiva | 5 → 2 | — → 2 de 5 | 0,4 → 0,4 |
@@ -199,7 +201,7 @@ límite inferior del intervalo de su precisión).
 | Contratista de otro organismo (sobre la directa) | 12 → 6 | — → 4 de 12 | 0,2 → 0,1 |
 | Empresa beneficiaria de menos de un año | 216 → 21 | 0,1 % → 49 % | 0,3 → 0,5 |
 | Entidad beneficiaria recién inscrita | 188 → 188 | 8 % → 14 % | 0,3 → 0,1 |
-| Línea de concesión directa repetida | — → 727 | sin medir → 30 de 30 (2 decretos) | — → 0,35 |
+| Línea de concesión directa repetida | — → 727 | 30 de 30 para un revisor, 0 de 30 para otro (la concesión directa a los CEE la ampara el RD 357/2006) | — → 0 (informativo) |
 
 «Antes» son las alertas y los pesos previos a la reevaluación, y la precisión de la primera revisión manual; «ahora»,
 las alertas con las reglas adicionales y la precisión de la reevaluación, medida **antes** de aplicarlas: como no
