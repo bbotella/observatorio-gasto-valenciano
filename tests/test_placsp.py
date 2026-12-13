@@ -184,3 +184,9 @@ def test_urls():
     assert [(y, m) for _, y, m, _ in files] == [(2025, None), (2026, 1), (2026, 2)]
     files = placsp.list_files(["menores"], dt.date(2025, 11, 1), dt.date(2026, 2, 1))
     assert len(files) == 4
+
+
+def test_criterios_de_adjudicacion(entries):
+    c = entries["21076980"]["criterios"]
+    assert {(x["tipo"], x["peso"]) for x in c} >= {("SUBJ", 30.0), ("OBJ", 60.0)}
+    assert all(x["lote"] is None for x in c)

@@ -422,6 +422,28 @@ def _avisos(cfs) -> list[dict[str, Any]]:
     return out
 
 
+def _criterios(cfs) -> list[dict[str, Any]]:
+    """Criterios de adjudicación (``cac:AwardingTerms/cac:AwardingCriteria``) del expediente y
+    de cada lote. ``tipo``: OBJ (evaluable con fórmula) o SUBJ (juicio de valor); solo viene
+    en los feeds recientes (≈ 2023 en adelante). ``peso``: puntos o porcentaje."""
+    out = []
+    bloques = [(None, cfs)] + [
+        (_t(lot, "cbc:ID"), lot) for lot in cfs.findall("cac:ProcurementProjectLot", NS)
+    ]
+    for lote, el in bloques:
+        for c in el.findall("cac:TenderingTerms/cac:AwardingTerms/cac:AwardingCriteria", NS):
+            out.append(
+                {
+                    "lote": lote,
+                    "tipo": _t(c, "cbc:AwardingCriteriaTypeCode"),
+                    "subtipo": _t(c, "cbc:AwardingCriteriaSubTypeCode"),
+                    "descripcion": _t(c, "cbc:Description"),
+                    "peso": _f(c, "cbc:WeightNumeric"),
+                }
+            )
+    return out
+
+
 def _primera(avisos, tipos: tuple[str, ...]) -> str | None:
     fechas = [f for a in avisos if a["tipo"] in tipos for f in a["fechas"]]
     return min(fechas) if fechas else None
@@ -511,6 +533,7 @@ def parse_entry(entry) -> dict[str, Any]:
         "lotes": lotes,
         "resultados": resultados,
         "modificaciones": _modificaciones(cfs) if cfs is not None else [],
+        "criterios": _criterios(cfs) if cfs is not None else [],
         "avisos": avisos,
     }
 

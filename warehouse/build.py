@@ -755,6 +755,45 @@ def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
     ejecutar_script(con, _ORGANO_SQL)
     ejecutar_script(con, _MODIFICACIONES_SQL)
     ejecutar_script(con, _MODIFICACIONES_CORRECCIONES_SQL)
+    _criterios(con)
+
+
+SEMILLA_CRITERIOS = ROOT / "data" / "semillas" / "placsp" / "criterios_adjudicacion.parquet"
+
+
+def _criterios(con: duckdb.DuckDBPyConnection) -> None:
+    """``criterios_adjudicacion``: criterios de la versión más reciente de cada expediente
+    (extractos nuevos con la clave ``criterios`` y semilla histórica de
+    ``ingest.placsp_criterios``). ``tipo``: OBJ / SUBJ (solo en los feeds recientes)."""
+    partes = [
+        "SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS updated, NULL::VARCHAR AS lote, "
+        "NULL::VARCHAR AS tipo, NULL::VARCHAR AS subtipo, NULL::VARCHAR AS descripcion, "
+        "NULL::DOUBLE AS peso WHERE FALSE"
+    ]
+    raw = {c for (c,) in con.execute(
+        "SELECT column_name FROM duckdb_columns() WHERE table_name = 'contratos_raw'"
+    ).fetchall()}  # fmt: skip
+    if "criterios" in raw:
+        partes.append(
+            """SELECT id, updated::VARCHAR, c.lote, c.tipo, c.subtipo, c.descripcion, c.peso
+               FROM (SELECT id, updated, unnest(criterios) AS c FROM contratos_raw
+                     WHERE len(criterios) > 0)"""
+        )
+    if SEMILLA_CRITERIOS.exists():
+        partes.append(
+            f"SELECT id, updated::VARCHAR, lote, tipo, subtipo, descripcion, peso "
+            f"FROM read_parquet('{SEMILLA_CRITERIOS}')"
+        )
+    union = " UNION ALL ".join(partes)
+    con.execute(
+        f"""CREATE OR REPLACE TABLE criterios_adjudicacion AS
+            WITH u AS ({union}),
+            v AS (SELECT *, max(updated) OVER (PARTITION BY id) AS ultima FROM u)
+            SELECT DISTINCT v.id AS contrato_id, v.lote, v.tipo, v.subtipo, v.descripcion,
+                   v.peso
+            FROM v JOIN contratos c ON c.id = v.id
+            WHERE v.updated = v.ultima"""
+    )
 
 
 # ---------------------------------------------------------------------------

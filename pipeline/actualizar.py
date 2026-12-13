@@ -233,6 +233,7 @@ def construir() -> list[str]:
         "analysis.conflictos",  # cargos públicos ↔ BORME ↔ contratos (no se publica)
         "analysis.redes",  # empresas vinculadas por administradores comunes
         "analysis.modelo_contratos",  # pesos ajustados a la Sindicatura (comparación)
+        "analysis.ciclo_electoral",  # gasto municipal antes de las elecciones locales
         "analysis.anomalias",  # Benford y contratos atípicos
         "analysis.agenda",  # agenda de altos cargos ↔ empresas (descarga manual, local)
         "analysis.compatibilidades",  # compatibilidades ↔ contratistas (interno)
