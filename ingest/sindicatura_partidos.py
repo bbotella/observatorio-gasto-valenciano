@@ -202,21 +202,36 @@ def texto_paginas(pdf: Path) -> list[str]:
 _NUM_PAGINA_RE = re.compile(r"^-?\s*\d{1,3}\s*-?$|^Página \d+ de \d+$")
 
 
+_BORDE_SUPERIOR, _BORDE_INFERIOR = 4, 3  # líneas no vacías donde van cabeceras y pies
+
+
+def _bordes(lineas_pagina: list[str]) -> set[int]:
+    """Índices de las primeras y últimas líneas no vacías de una página."""
+    llenas = [i for i, ln in enumerate(lineas_pagina) if ln.strip()]
+    return set(llenas[:_BORDE_SUPERIOR]) | set(llenas[-_BORDE_INFERIOR:])
+
+
 def lineas(paginas: list[str]) -> list[Linea]:
-    """Líneas sin las cabeceras repetidas de página ni los números de página."""
+    """Líneas sin las cabeceras repetidas de página ni los números de página.
+
+    Solo se buscan cabeceras y pies en los bordes de cada página: hay frases de plantilla
+    que el informe repite literalmente en el cuerpo (en el municipal de 2022, "El Ple de la
+    corporació no ha sol·licitat..." en cada ayuntamiento) y no se deben borrar."""
     n = len(paginas)
+    partidas = [p.splitlines() for p in paginas]
     frecuencia: dict[str, int] = {}
-    for p in paginas:
-        for t in {ln.strip() for ln in p.splitlines() if ln.strip()}:
+    for lp in partidas:
+        for t in {lp[i].strip() for i in _bordes(lp)}:
             frecuencia[t] = frecuencia.get(t, 0) + 1
     umbral = max(4, min(n // 3, 15))
     repetidas = {t for t, c in frecuencia.items() if c >= umbral and len(t) > 6}
     out: list[Linea] = []
-    for i, p in enumerate(paginas, start=1):
-        for ln in p.splitlines():
+    for i, lp in enumerate(partidas, start=1):
+        bordes = _bordes(lp)
+        for k, ln in enumerate(lp):
             t = ln.rstrip()
             s = t.strip()
-            if s in repetidas or _NUM_PAGINA_RE.match(s):
+            if (k in bordes and s in repetidas) or _NUM_PAGINA_RE.match(s):
                 t = ""
             out.append(Linea(i, t))
     return out
@@ -341,6 +356,7 @@ _GRUPO_FILA_RE = re.compile(
 
 
 def grupo(nombre: str) -> str | None:
+    nombre = nombre[:1].upper() + nombre[1:]  # "socialista" en minúscula dentro de la frase
     for rx, sigla in _GRUPOS_RE:
         if rx.search(nombre):
             return sigla
@@ -809,8 +825,19 @@ def _prosa(texto: str) -> str:
 
 def frases(texto: str) -> list[str]:
     """Frases de un texto (separadas por punto final o por viñeta)."""
+    texto = texto.replace("\uf0b7", "\n§ ")  # viñeta de la fuente Symbol (2019 y 2021)
     t = _prosa(re.sub(r"(?m)^\s*(?:[•−‒]|-\s)", "\n§ ", texto))
-    trozos = re.split(r"(?<=[a-zà-ú\d)%”\"])\.\s+(?=[A-ZÀ-ÚÇ“\"(])|§", t)
+    # número de la lista siguiente pegado tras el punto: "... de 2023. 3. El grup"
+    t = re.sub(r"(?<=\.)\s+\d{1,2}\.(?=\s+[A-ZÀ-ÚÇ]|\s*$)", " ", t)
+    # enumeraciones "a) ... b) ..." tras punto, dos puntos o punto y coma
+    t = re.sub(r"(?<=[.:;])\s+(?=[a-h]\)\s)", " § ", t)
+    trozos = re.split(
+        r"(?<=[a-zà-ú\d)%”\"])\.\s+(?=[A-ZÀ-ÚÇ“\"(])"
+        r"|(?<=[A-Z]{2})\.\s+(?=[A-ZÀ-ÚÇ][a-zà-ú])"  # tras sigla: "LOREG. Sobre"
+        r"|(?<=\bS\.[AL])\.\s+(?=[A-ZÀ-ÚÇ][a-zà-ú]+\s)"  # tras forma jurídica: "S.L. Pel"
+        r"|§",
+        t,
+    )
     return [x.strip(" .;") + "." for x in trozos if len(x.strip()) > 15]
 
 
@@ -855,14 +882,27 @@ _INCIDENCIA_RE = re.compile(
     r"incompl|no ha complit|no han complit|no han remés|no ha remés|excedit|ha superat|"
     r"han superat|irregular|no justificad|insuficient|no s.ha|no consta|fora del termini|"
     r"fora de termini|pendents? de pagament|no es corresponen|no és correcte|inadequad|"
-    r"incorrect|no hem pogut|limitació|no ha presentat|no presenta|reducció de la subvenció",
+    r"incorrect|no hem pogut|limitació|no ha presentat|no presenta|reducció de la subvenció|"
+    # ampliación tras la verificación manual (diciembre de 2026)
+    r"no (?:degudament|prou) justificad|no s.han justificat|manquen de justificació|"
+    r"no consider\w* com a tals|no hem rebut informació|compte no electoral|"
+    r"no conté la indicació expressa|cap indicació expressa|\bno corresponen\b|"
+    r"despeses no electorals|després del termini|"
+    r"\bretard\b|s.haurien d.haver|hauria d.haver|s.ha detectat un error|"
+    r"pendents? de comptabilitzar|no ens consta|no es presenta|no compleix|"
+    r"no n.hi ha cap que complisca|cap compleix|no ha declarat cap despesa|"
+    r"^Cap de les \w+ empreses .*\bha complit|superior en [\d.]+ euros a la que resulta",
     re.I,
 )
 _NO_INCIDENCIA_RE = re.compile(
     r"^(?:De l.anàlisi efectuada es conclou que totes|Pel que fa a la centralització)|"
-    r"\bno (?:ha|han) superat\b|\bTampoc (?:ha|han) superat\b|\bCap formació política",
+    r"\bno (?:ha|han) superat\b|\bTampoc (?:ha|han) superat\b|\bCap formació política|"
+    r"\bno (?:ha|han) excedit\b|\bque és correcte\b|^L.única empresa .* ha complit",
     re.I,
 )
+# Frases que continúan la anterior ("En conseqüència, aquestes despeses no s'han
+# considerat...") y no se entienden solas.
+_CONTINUACION_RE = re.compile(r"^(?:En conseqüència|Per tant|Per això)\b")
 
 
 def _n_cat(t: str) -> int | None:
@@ -935,10 +975,21 @@ def entidades_apartado(ap: Apartado, moneda: str) -> list[Entidad]:
     return out
 
 
+def frases_unidas(texto: str) -> list[str]:
+    """``frases`` uniendo a la anterior las que solo la continúan ("En conseqüència...")."""
+    out: list[str] = []
+    for fr in frases(texto):
+        if out and _CONTINUACION_RE.match(fr):
+            out[-1] = out[-1] + " " + fr
+        else:
+            out.append(fr)
+    return out
+
+
 def incidencias_apartado(ap: Apartado) -> list[dict]:
     out = []
     for sub, txt in ap.subapartados.items():
-        for fr in frases(txt):
+        for fr in frases_unidas(txt):
             if _INCIDENCIA_RE.search(fr) and not _NO_INCIDENCIA_RE.search(fr):
                 out.append({"formacion": ap.formacion, "apartado": sub, "texto": anonimiza(fr)})
     return out
@@ -1237,6 +1288,15 @@ _GRUPO_MENCION_RE = re.compile(
 )
 
 
+_VINETA_GRUPO_RE = re.compile(
+    r"^Grup parlamentari (Socialista|Popular|Ciutadans|Compromís|Vox|Podemos-Podem|Unides Podem)"
+    r"\.?$"
+)
+_EJERCICIO_REFERIDO_RE = re.compile(
+    r"(?:subvencions (?:reintegrables )?de l.exercici|Intervenció de l.exercici) (\d{4})"
+)
+
+
 def incidencias_grupos(ls: list[Linea], ejercicio: int, fichero: str) -> list[dict]:
     """Frases de las secciones sobre subvenciones a grupos que mencionan a un grupo y
     describen una incidencia (fuera de plazo, no justificado, reintegro...)."""
@@ -1257,20 +1317,39 @@ def incidencias_grupos(ls: list[Linea], ejercicio: int, fichero: str) -> list[di
             for k in range(i + 1, j)
             if len(celdas(ls[k].texto)) < 3 and not re.match(r"^\s*(Quadre|Font)\b", ls[k].texto)
         )  # sin filas de cuadros
+        # viñetas encabezadas por "Grup parlamentari X." (2019): las frases siguientes
+        # ("aquest grup...") son de ese grupo hasta la próxima viñeta de grupo
+        ctx, resto_ctx = None, 0
         for fr in frases(texto):
-            if not re.search(r"grup|Grup", fr):
+            m_ctx = _VINETA_GRUPO_RE.match(fr)
+            if m_ctx:
+                ctx, resto_ctx = grupo(m_ctx.group(1)), 4
+                continue
+            resto_ctx -= 1
+            if resto_ctx < 0 or re.search(r"\bgrups\b", fr):  # vuelve a hablar de todos
+                ctx = None
+            if not re.search(r"grup|Grup|fitxes? de tercers", fr) and not ctx:
                 continue
             if not (_INCIDENCIA_RE.search(fr) or re.search(
                 r"reinteg|retard|termini|excedent|resultats? positi|no inclou|no desglossen|"
-                r"NIF|compte bancari|titular", fr, re.I)):  # fmt: skip
+                r"NIF|compte bancari|titular|"
+                # ampliación tras la verificación manual (diciembre de 2026)
+                r"fitxes? de tercers|\bexcepte\b|s.havien d.haver|no (?:els )?(?:va|han) presentat|"
+                r"no ha subscrit conveni|no coincideix|difereix|Desconeixem|aparcament, no\b",
+                fr, re.I)):  # fmt: skip
                 continue
             siglas = {grupo(m.group(1)) for m in _GRUPO_MENCION_RE.finditer(fr)} - {None}
+            if not siglas and ctx:
+                siglas = {ctx}
+            # el informe de un año comenta a veces las subvenciones del anterior
+            m_ej = _EJERCICIO_REFERIDO_RE.search(fr)
+            ej = int(m_ej.group(1)) if m_ej else ejercicio
             for s in sorted(siglas) or ["TODOS"]:
                 clave = (s, fr)
                 if clave in vistos:
                     continue
                 vistos.add(clave)
-                out.append({"ejercicio": ejercicio, "grupo": s, "texto": anonimiza(fr),
+                out.append({"ejercicio": ej, "grupo": s, "texto": anonimiza(fr),
                             "fichero": fichero, "pagina": ls[i].pagina})  # fmt: skip
         i = j
     return out
@@ -1307,6 +1386,8 @@ def resumen_grupos(filas: list[dict], incidencias: list[dict]) -> list[dict]:
         r[c] = round(v, 2) if isinstance(v, float) else v
     for inc in incidencias:
         k = (inc["ejercicio"], inc["grupo"])
+        if inc.get("es_incidencia") is False:  # descartada en la verificación manual
+            continue
         if k in out:
             out[k]["n_incidencias"] = out[k].get("n_incidencias", 0) + 1
     for r in out.values():
@@ -1336,13 +1417,74 @@ _APENDICES_MUN = {
 }  # fmt: skip
 
 
+_PLANTILLA_MUN_RE = re.compile(
+    r"\bLRBRL\b.*\bNIF\b.*;|^Es considera, per tant, necessari|necessari que aquest es complete"
+)  # recomendaciones de plantilla que enumeran lo que debería regularse
+
+
 def _tres_estados(frases_: list[str], tema: str, negacion: str) -> bool | None:
     """True/False según la primera frase que trata el tema (``tema``) y si la niega
-    (``negacion``); ``None`` si el informe no lo dice."""
+    (``negacion``, buscada antes de "encara que" o "si bé"); ``None`` si el informe no lo
+    dice."""
     for fr in frases_:
-        if re.search(tema, fr) and not re.search(r"\bLRBRL\b.*\bNIF\b.*;", fr):
-            return not re.search(negacion, fr)
+        if re.search(tema, fr) and not _PLANTILLA_MUN_RE.search(fr):
+            principal = re.split(r"\bencara que\b|\bsi bé\b", fr)[0]
+            return not re.search(negacion, principal)
     return None
+
+
+def _si_no(frases_: list[str], si: str, no: str) -> bool | None:
+    """True si alguna frase dice ``si``; si no, False si alguna dice ``no``; si no, None."""
+    validas = [fr for fr in frases_ if not _PLANTILLA_MUN_RE.search(fr)]
+    if any(re.search(si, fr) for fr in validas):
+        return True
+    if any(re.search(no, fr) for fr in validas):
+        return False
+    return None
+
+
+# Indicadores de control municipal (apéndice 1). Revisados contra el PDF en diciembre de 2026.
+_NIF_TEMA = (
+    r"(?:s.exigeix|exigència|exigeix)[^.]*?\bNIF\b|grups polítics disposen d.un NIF|"
+    r"exigeix aquesta obligació|grups polítics compten amb NIF"
+)
+_NIF_NO = r"(?<!Encara que )\bno s.exigeix|\bno exigeix"
+_PLE_SI = (
+    r"Ple de la corporació ha rebut|(?<!no )(?<!ni )\bha rebut la comptabilitat|"
+    r"(?<!no )s.han remés al Ple|"
+    r"(?:es va donar|[Ss].ha donat) compte al Ple (?:del compte|dels inf)|"
+    r"és remesa a aquest òrgan|comunicat al Ple"
+)
+_PLE_NO = (
+    r"\bPle(?: de la corporació)? no ha (?:sol·licitat|rebut)|no s.han remés al Ple|"
+    r"hauria de ser objecte d.aprovació expressa per part del Ple"
+)
+_INTERV_NO = r"Tampoc s.ha|\bno s.ha(?:n)? sotmés|no ha estat sotmés"
+_INTERV_SI = (
+    r"sí que (?:ha|s.ha|s.han) (?:estat )?sotmés|van ser fiscalitzats per la Intervenció|"
+    r"objecte de control per part de la Intervenció|La Intervenció municipal ha fiscalitzat|"
+    r"després de la fiscalització efectuada per la Intervenció|"
+    r"informe d.Intervenció sobre la valoració|revisió efectuada per la Intervenció|"
+    r"amb fiscalització prèvia (?:per part )?de la Intervenció|sotmetre a fiscalització|"
+    r"(?:sotmesos|sotmés) al control de la Intervenció"
+)
+_BDNS_TEMA = r"[Bb]ase de [Dd]ades (?:Nacional )?de [Ss]ubvencions"
+_BDNS_NO = (
+    r"\bno (?:es )?(?:publiquen|publica|ha publicat|s.han publicat)\b|"
+    r"\b(?:no|tampoc) (?:es )?va donar publicitat|\bTampoc (?:ha publicat|publica)\b|"
+    r"\btampoc publica\b"
+)
+
+
+def _control_intervencion(frases_: list[str]) -> bool | None:
+    """False si "Tampoc s'han sotmés al control..." salvo que otra frase diga que sí
+    ("sí que s'han sotmés", "fiscalització prèvia de la Intervenció"...)."""
+    validas = [fr for fr in frases_ if not _PLANTILLA_MUN_RE.search(fr)]
+    if any(re.search(r"\bsí que\b", fr) and re.search(_INTERV_SI, fr) for fr in validas):
+        return True
+    if any(re.search(_INTERV_NO, fr) for fr in validas):
+        return False
+    return _si_no(validas, _INTERV_SI, r"$^")
 
 
 def grupos_municipales(ls: list[Linea], ejercicio: int, fichero: str):
@@ -1404,19 +1546,10 @@ def grupos_municipales(ls: list[Linea], ejercicio: int, fichero: str):
         fr = frases(texto)
         control.append({
             "ayuntamiento": nombre, "ejercicio": ejercicio, "dotacion_global": dot,
-            "exige_nif_propio": _tres_estados(
-                fr, r"s.exigeix que els grups polítics disposen d.un NIF", r"\bno s.exigeix"),
-            "pleno_recibe_contabilidad": _tres_estados(
-                fr, r"Ple de la corporació (?:no )?ha (?:sol·licitat|rebut)",
-                r"Ple de la corporació no ha"),
-            "control_intervencion": _tres_estados(
-                fr, r"control de la Intervenció municipal|sotmesos al control|fiscalització "
-                r"(?:prèvia )?(?:per part de la|efectuada per la) Intervenció",
-                r"Tampoc s.ha|no s.ha(?:n)? sotmés|no ha estat sotmés"),
-            "publica_bdns": _tres_estados(
-                fr, r"Base de Dades Nacional de Subvencions",
-                r"\bno (?:es )?(?:publiquen|publica|ha publicat|s.han publicat)|\bno (?:es )?va "
-                r"donar publicitat|Tampoc ha publicat"),
+            "exige_nif_propio": _tres_estados(fr, _NIF_TEMA, _NIF_NO),
+            "pleno_recibe_contabilidad": _si_no(fr, _PLE_SI, _PLE_NO),
+            "control_intervencion": _control_intervencion(fr),
+            "publica_bdns": _tres_estados(fr, _BDNS_TEMA, _BDNS_NO),
             "publica_transparencia": publica.get(nombre),
             "fichero": fichero,
         })  # fmt: skip
@@ -1426,6 +1559,113 @@ def grupos_municipales(ls: list[Linea], ejercicio: int, fichero: str):
 # ---------------------------------------------------------------------------
 # Orquestación
 # ---------------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------------
+# Correcciones manuales (verificación contra los PDF, diciembre de 2026)
+# ---------------------------------------------------------------------------
+
+CORRECCIONES_PATH = SEMILLAS_DIR / "correcciones.json"
+_LARGO_CLAVE = 100  # caracteres del texto que identifican una frase
+
+
+def _norm_texto(t: str) -> str:
+    return re.sub(r"\s+", " ", t.replace("’", "'")).strip()
+
+
+def cargar_correcciones(path: Path | None = None) -> dict:
+    path = path or CORRECCIONES_PATH
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _corrige_incidencias(filas: list[dict], corr: list[dict], clave: str) -> list[dict]:
+    """Añade ``verificado``, ``es_incidencia``, ``gravedad`` y ``nota`` a cada frase.
+
+    ``clave`` es el campo de la entidad (``formacion`` o ``grupo``). Cada corrección se
+    identifica por el año (``eleccion`` o ``ejercicio``), la entidad y el comienzo del texto
+    (``texto_inicio``); puede cambiar la entidad (``<clave>_correcto``), el año
+    (``ejercicio_correcto``), el apartado (``apartado_correcto``) o eliminar la fila."""
+    anyo = "eleccion" if clave == "formacion" else "ejercicio"
+    idx: dict[tuple, list[dict]] = {}
+    for c in corr:
+        idx.setdefault((c[anyo], c[clave]), []).append(c)
+    out = []
+    for f in filas:
+        texto = _norm_texto(f["texto"])
+        c = next(
+            (
+                c
+                for c in idx.get((f[anyo], f[clave]), [])
+                if texto.startswith(_norm_texto(c["texto_inicio"])[:_LARGO_CLAVE])
+            ),
+            None,
+        )
+        if c and c.get("eliminar"):
+            continue
+        f = {**f, "verificado": c is not None,
+             "es_incidencia": c.get("es_incidencia") if c else None,
+             "gravedad": c.get("gravedad") if c else None,
+             "nota": c.get("nota") if c else None}  # fmt: skip
+        if c:
+            for campo in (clave, "ejercicio", "apartado"):
+                if f"{campo}_correcto" in c:
+                    f[campo] = c[f"{campo}_correcto"]
+        out.append(f)
+    return out
+
+
+def _corrige_filas(filas: list[dict], corr: list[dict], claves: tuple[str, ...]) -> list[dict]:
+    """Corrige campos de filas identificadas por ``claves`` (``campos``) o las elimina."""
+    idx = {tuple(c[k] for k in claves): c for c in corr}
+    out = []
+    for f in filas:
+        c = idx.get(tuple(f.get(k) for k in claves))
+        if c and c.get("eliminar"):
+            continue
+        if c:
+            f = {**f, **c.get("campos", {})}
+            if "nota" in c:
+                f["nota_verificacion"] = c["nota"]
+        out.append(f)
+    return out
+
+
+def aplica_correcciones(tablas: dict[str, list[dict]], corr: dict) -> dict[str, list[dict]]:
+    """Aplica ``correcciones.json`` a las tablas extraídas (antes de calcular el resumen)."""
+    if "electoral_incidencias" in tablas:
+        tablas["electoral_incidencias"] = _corrige_incidencias(
+            tablas["electoral_incidencias"], corr.get("electoral_incidencias", []), "formacion"
+        )
+    if "grupos_parlamentarios_incidencias" in tablas:
+        tablas["grupos_parlamentarios_incidencias"] = _corrige_incidencias(
+            tablas["grupos_parlamentarios_incidencias"],
+            corr.get("grupos_parlamentarios_incidencias", []),
+            "grupo",
+        )
+    if "electoral_formaciones" in tablas:
+        tablas["electoral_formaciones"] = _corrige_filas(
+            tablas["electoral_formaciones"],
+            corr.get("electoral_formaciones", []),
+            ("eleccion", "formacion"),
+        )
+    if "grupos_municipales_control" in tablas:
+        mc = corr.get("grupos_municipales_control", {})
+        verificados = set(mc.get("verificados", []))
+        filas = _corrige_filas(
+            tablas["grupos_municipales_control"], mc.get("filas", []), ("ayuntamiento",)
+        )
+        tablas["grupos_municipales_control"] = [
+            {**f, "verificado": f["ayuntamiento"] in verificados} for f in filas
+        ]
+    if "grupos_municipales" in tablas:
+        tablas["grupos_municipales"] = _corrige_filas(
+            tablas["grupos_municipales"],
+            corr.get("grupos_municipales", []),
+            ("ayuntamiento", "ejercicio", "concepto"),
+        )
+    return tablas
 
 
 def _escribe(nombre: str, filas: list[dict]) -> None:
@@ -1470,6 +1710,7 @@ def extraer(informes: list[Informe]) -> dict[str, int]:
                 else:
                     estado = "catalogado"
         catalogo.append({**asdict(inf), "estado": estado})
+    tablas = aplica_correcciones(tablas, cargar_correcciones())
     tablas["grupos_parlamentarios_resumen"] = resumen_grupos(
         tablas["grupos_parlamentarios"], tablas["grupos_parlamentarios_incidencias"]
     )

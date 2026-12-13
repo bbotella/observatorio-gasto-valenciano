@@ -133,9 +133,10 @@ def por_financiacion(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     pre = (f.dt.month == 12) | (f.dt.month <= 4) | ((f.dt.month == 5) & (f.dt.day <= 27))
     w = o[pre].assign(anio=anio[pre.to_numpy()])
     cuota = (
-        w.groupby(["anio", "financiacion"])["importe"].sum()
-        / w.groupby("anio")["importe"].sum()
-    ).rename("cuota_importe_pre").reset_index()
+        (w.groupby(["anio", "financiacion"])["importe"].sum() / w.groupby("anio")["importe"].sum())
+        .rename("cuota_importe_pre")
+        .reset_index()
+    )
     resumen = pd.concat(partes, ignore_index=True)
     return resumen, cuota
 

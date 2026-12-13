@@ -183,3 +183,169 @@ def test_municipal_apendices_y_control():
     assert alaquas["control_intervencion"] is False
     assert alaquas["publica_bdns"] is False
     assert alaquas["publica_transparencia"] is True
+
+
+# --- verificación manual (diciembre de 2026) ---------------------------------
+
+SEM = Path(__file__).parent.parent / "data" / "semillas" / "sindicatura_partidos"
+
+
+def test_frases_enumeraciones_siglas_y_vinetas():
+    t = (
+        "a) Despeses regulars: 28.225.434 pessetes. b) Despeses declarades com a electorals i "
+        "que manquen de justificació documental: 22.344 pessetes."
+    )
+    assert sp.frases(t) == [
+        "a) Despeses regulars: 28.225.434 pessetes.",
+        "b) Despeses declarades com a electorals i que manquen de justificació documental: "
+        "22.344 pessetes.",
+    ]
+    # tras sigla ("LOREG. Sobre") y tras forma jurídica ("S.L. Pel")
+    assert len(sp.frases("incompleix l'article 126.1 de la LOREG. Sobre la comptabilització")) == 2
+    assert len(sp.frases("refinançades per Artes Gráficas, S.L. Pel que fa a la pòlissa")) == 2
+    # viñeta  de la fuente Symbol y número de lista pegado ("... 2023. 3.")
+    t = "    Tots els grups han presentat els comptes.\n    El grup Popular no ha fet res. 3."
+    assert sp.frases(t) == [
+        "Tots els grups han presentat els comptes.",
+        "El grup Popular no ha fet res.",
+    ]
+
+
+def test_frases_unidas_y_nuevas_palabras_clave():
+    t = (
+        "S’han detectat despeses per import de 494 euros que no corresponen a despeses "
+        "relacionades amb les eleccions. En conseqüència, aquestes despeses no s’han considerat."
+    )
+    (fr,) = sp.frases_unidas(t)
+    assert "494 euros" in fr and "En conseqüència" in fr
+    ap = sp.Apartado("CS", "x", 0, 0, {"informacion_presentada": (
+        "Es va rebre la comptabilitat el 31 de maig de 2019, amb tres dies de retard respecte al "
+        "termini. Aquesta formació política no ha excedit el límit màxim de despeses electorals. "
+        "No s’ha comptabilitzat cap import, que és correcte ja que Cs no té dret a la subvenció."
+    )})  # fmt: skip
+    textos = [i["texto"] for i in sp.incidencias_apartado(ap)]
+    assert len(textos) == 1 and "retard" in textos[0]
+
+
+def test_lineas_no_borra_frases_de_plantilla_del_cuerpo():
+    cuerpo = "El Ple de la corporació no ha sol·licitat la comptabilitat específica."
+    relleno = "\n".join(f"línia de text {k}" for k in range(6))
+    paginas = [
+        f"Informe de control 2022\n\n{relleno}\n{cuerpo}\n{relleno}\npeu\n{i}" for i in range(20)
+    ]
+    ts = [ln.texto.strip() for ln in sp.lineas(paginas)]
+    assert "Informe de control 2022" not in ts  # cabecera repetida en el borde
+    assert ts.count(cuerpo) == 20  # frase repetida en el cuerpo: se conserva
+
+
+def test_indicadores_municipales_redacciones_variables():
+    assert sp._si_no(["Els comptes justificatius no s’han remés al Ple de la corporació."],
+                     sp._PLE_SI, sp._PLE_NO) is False  # fmt: skip
+    assert sp._si_no(["El Ple de la corporació no ha sol·licitat la comptabilitat.",
+                      "No obstant això, sí que s’han sotmés al control de la Intervenció "
+                      "municipal i posteriorment s’han remés al Ple de la corporació."],
+                     sp._PLE_SI, sp._PLE_NO) is True  # fmt: skip
+    assert sp._control_intervencion([
+        "Tampoc s’han sotmés al control de la Intervenció municipal els comptes.",
+    ]) is False  # fmt: skip
+    assert sp._control_intervencion([
+        "Sí que s’han sotmés al control de la Intervenció municipal els comptes.",
+    ]) is True  # fmt: skip
+    fr = [
+        "Encara que no s’exigeix en la normativa municipal, els grups polítics disposen d’un NIF."
+    ]
+    assert sp._tres_estados(fr, sp._NIF_TEMA, sp._NIF_NO) is True
+    fr = ["Publica les dotacions en la Base de Dades Nacional de Subvencions, encara que no ha "
+          "publicat la dels exercicis 2019 ni 2020."]  # fmt: skip
+    assert sp._tres_estados(fr, sp._BDNS_TEMA, sp._BDNS_NO) is True
+    fr = ["Tampoc publica les dotacions en la Base de Dades Nacional de Subvencions."]
+    assert sp._tres_estados(fr, sp._BDNS_TEMA, sp._BDNS_NO) is False
+
+
+def test_grupos_minuscula_vineta_y_ejercicio_referido():
+    assert sp.grupo("socialista") == "PSOE"
+    texto = (
+        "1. SUBVENCIONS ALS GRUPS PARLAMENTARIS\n"
+        "    Grup parlamentari Ciutadans. No és possible contrastar les xifres de la memòria "
+        "amb els comptes d’aquest grup, perquè no ha presentat comptes del primer període.\n"
+        "    Quant a les subvencions de l’exercici 2023, la Intervenció va declarar imports "
+        "reintegrables pels grups.\n"
+    )
+    inc = sp.incidencias_grupos(sp.lineas([texto]), 2024, "x.pdf")
+    assert [(i["ejercicio"], i["grupo"]) for i in inc] == [(2024, "CS"), (2023, "TODOS")]
+
+
+def test_aplica_correcciones():
+    tablas = {
+        "electoral_incidencias": [
+            {"eleccion": 2023, "formacion": "CS", "apartado": "gastos", "texto": "Frase A neutra."},
+            {"eleccion": 2023, "formacion": "CS", "apartado": "gastos", "texto": "Frase B."},
+        ],
+        "grupos_parlamentarios_incidencias": [
+            {"ejercicio": 2019, "grupo": "TODOS", "texto": "Aquest grup no ha presentat."},
+            {"ejercicio": 2019, "grupo": "PP", "texto": "Tots excepte el Popular."},
+        ],
+        "electoral_formaciones": [{"eleccion": 2019, "formacion": "PODEM", "anticipo": 1.0}],
+        "grupos_municipales_control": [{"ayuntamiento": "Onda", "publica_transparencia": False}],
+    }
+    corr = {
+        "electoral_incidencias": [{"eleccion": 2023, "formacion": "CS", "texto_inicio": "Frase A",
+                                   "es_incidencia": False, "gravedad": "neutra", "nota": "n"}],
+        "grupos_parlamentarios_incidencias": [
+            {"ejercicio": 2019, "grupo": "TODOS", "texto_inicio": "Aquest grup",
+             "es_incidencia": True, "gravedad": "salvedad", "nota": "n", "grupo_correcto": "CS"},
+            {"ejercicio": 2019, "grupo": "PP", "texto_inicio": "Tots excepte", "eliminar": True},
+        ],
+        "electoral_formaciones": [{"eleccion": 2019, "formacion": "PODEM", "eliminar": True}],
+        "grupos_municipales_control": {
+            "verificados": ["Onda"],
+            "filas": [{"ayuntamiento": "Onda", "campos": {"publica_transparencia": True},
+                       "nota": "apéndice 8 contradictorio"}],
+        },
+    }  # fmt: skip
+    t = sp.aplica_correcciones(tablas, corr)
+    a, b = t["electoral_incidencias"]
+    assert (a["verificado"], a["es_incidencia"], a["gravedad"]) == (True, False, "neutra")
+    assert (b["verificado"], b["es_incidencia"]) == (False, None)
+    (g,) = t["grupos_parlamentarios_incidencias"]
+    assert (g["grupo"], g["gravedad"]) == ("CS", "salvedad")
+    assert t["electoral_formaciones"] == []
+    (onda,) = t["grupos_municipales_control"]
+    assert onda["publica_transparencia"] is True and onda["verificado"] is True
+    # el resumen solo cuenta las incidencias reales
+    filas = [{"ejercicio": 2019, "grupo": "CS", "concepto": "subvencion_total", "importe": 1.0,
+              "valor_texto": None, "fichero": "x", "cuadro": "c"}]  # fmt: skip
+    inc = [{"ejercicio": 2019, "grupo": "CS", "es_incidencia": True},
+           {"ejercicio": 2019, "grupo": "CS", "es_incidencia": False}]  # fmt: skip
+    assert sp.resumen_grupos(filas, inc)[0]["n_incidencias"] == 1
+
+
+def _jsonl(nombre):
+    import json
+
+    with (SEM / f"{nombre}.jsonl").open(encoding="utf-8") as f:
+        return [json.loads(x) for x in f if x.strip()]
+
+
+def test_semillas_verificadas_y_coherentes():
+    for nombre in ("electoral_incidencias", "grupos_parlamentarios_incidencias"):
+        filas = _jsonl(nombre)
+        assert filas and all(f["verificado"] for f in filas), nombre
+        for f in filas:
+            assert f["gravedad"] in {"salvedad", "observacion", "neutra"}
+            assert (f["gravedad"] == "neutra") == (f["es_incidencia"] is False), f["texto"][:60]
+    control = {f["ayuntamiento"]: f for f in _jsonl("grupos_municipales_control")}
+    assert len(control) == 40 and all(f["verificado"] for f in control.values())
+
+    # totales de las notas resumen del informe (13, 17, 18 y 21)
+    def n_true(c):
+        return sum(f[c] is True for f in control.values())
+
+    assert n_true("exige_nif_propio") == 34
+    assert n_true("pleno_recibe_contabilidad") == 10
+    assert n_true("control_intervencion") == 14
+    assert n_true("publica_bdns") == 16
+    assert n_true("publica_transparencia") == 25
+    assert control["Calp"]["exige_nif_propio"] is False
+    form = {(f["eleccion"], f["formacion"]): f for f in _jsonl("electoral_formaciones")}
+    assert (2019, "PODEM") not in form and form[(2019, "UP-EUPV")]["anticipo"] == 108971

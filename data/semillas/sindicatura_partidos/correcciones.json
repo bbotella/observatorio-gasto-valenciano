@@ -1,0 +1,2486 @@
+{
+ "_descripcion": "Correcciones manuales de la verificación contra los PDF originales (diciembre de 2026). Las aplica ingest/sindicatura_partidos.py (aplica_correcciones) al final de la extracción. Ver docs/fuentes/sindicatura_partidos.md, sección 'Verificación manual (diciembre de 2026)'.",
+ "_gravedad": {
+  "salvedad": "incumplimiento atribuible a la formación o al grupo con efecto económico o legal (gastos excluidos, fuera de plazo, aportaciones sin identificar, exceso de límite, reintegros...)",
+  "observacion": "deficiencia formal o contable sin efecto directo, o incumplimiento de un tercero",
+  "neutra": "descripción, dato o método: no es una incidencia"
+ },
+ "electoral_incidencias": [
+  {
+   "eleccion": 1999,
+   "formacion": "PP",
+   "texto_inicio": "La informació presentada per aquest partit compleix amb el que es disposa en el decret 58/1987, d'11",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "PP",
+   "texto_inicio": "b) Despeses declarades com a electorals i no degudament justificades: 773.195 pessetes que correspon",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos declarados como electorales no admitidos por la Sindicatura (no justificados o no electorales)."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "PP",
+   "texto_inicio": "Cap de les tretze empreses que han facturat per despeses electorals imports superiors al milió de pe",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "PSOE",
+   "texto_inicio": "La informació presentada per aquest partit compleix amb el que es disposa en el decret 58/1987, d'11",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "PSOE",
+   "texto_inicio": "Despeses incorregudes i pendents de pagament a la data de presentació de la documentació davant d'aq",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "PSOE",
+   "texto_inicio": "b) Despeses declarades com a electorals i no considerades com a tals per aquesta Sindicatura: 1.327.",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos declarados como electorales no admitidos por la Sindicatura (no justificados o no electorales)."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "PSOE",
+   "texto_inicio": "Una empresa que ha facturat per despeses electorals un import superior al milió de pessetes, ha inco",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "EUPV",
+   "texto_inicio": "La informació presentada a la Sindicatura el 16 de juliol de 1999, tres dies després del termini est",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Contabilidad presentada fuera del plazo del art. 44.1 de la Ley Electoral Valenciana."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "EUPV",
+   "texto_inicio": "Pel que fa a aquests ingressos, s'ha d'indicar que no n'hi ha cap que complisca el requisit exigit e",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Aportaciones privadas sin los datos de identificación exigidos (art. 126 LOREG)."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "EUPV",
+   "texto_inicio": "L'import total de les despeses declarades és de 28.247.778 pessetes; queda pendent de pagament, a la",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "EUPV",
+   "texto_inicio": "Despeses pagades per mitjà d'un compte no electoral: 212.212 pessetes (assegurances socials d'abril ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Pagos desde una cuenta no electoral: excepción a la centralización de pagos del art. 125.1 LOREG."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "EUPV",
+   "texto_inicio": "Despeses incorregudes i pendents de pagament a la data a què es refereix la documentació presentada ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "EUPV",
+   "texto_inicio": "b) Despeses declarades com a electorals i que manquen de justificació documental: 22.344 pessetes.",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos declarados como electorales no admitidos por la Sindicatura (no justificados o no electorales)."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "EUPV",
+   "texto_inicio": "Quant a la pòlissa de crèdit subscrita que hem esmentat abans, cal indicar que aquesta formació polí",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No declara los intereses del crédito electoral."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "EUPV",
+   "texto_inicio": "Cap de les tres empreses que han facturat, per despeses electorals, imports superiors al milió de pe",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "UV",
+   "texto_inicio": "Cal indicar que aquests ingressos no compleixen els requisits exigits en l'article 126 de la Llei Or",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Aportaciones privadas sin los datos de identificación exigidos (art. 126 LOREG)."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "UV",
+   "texto_inicio": "L'import total de les despeses declarades s'eleva a 34.356.858 pessetes; en la data a què es referei",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "UV",
+   "texto_inicio": "Despeses incorregudes i pendents de pagament a la data de presentació de la documentació en aquesta ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "UV",
+   "texto_inicio": "Cap de les nou empreses que han facturat per despeses electorals imports superiors al milió de pesse",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "BNV",
+   "texto_inicio": "La informació presentada per aquesta coalició electoral compleix el que disposa el decret 58/1987, d",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "BNV",
+   "texto_inicio": "La informació presentada a la Sindicatura el 19 de juliol de 1999, sis dies després del termini esta",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Contabilidad presentada fuera del plazo del art. 44.1 de la Ley Electoral Valenciana."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "BNV",
+   "texto_inicio": "D'aquests ingressos cal dir que cap compleix el requisit exigit en l'article 126 de la Llei Orgànica",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Aportaciones privadas sin los datos de identificación exigidos (art. 126 LOREG)."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "BNV",
+   "texto_inicio": "Aquesta última operació podria incomplir el que estableix l'article 1r. del decret 58/87, que diu qu",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Uso transitorio de la cuenta electoral autonómica para un pago de la campaña municipal; el informe dice que 'podria incomplir' el decreto 58/1987."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "BNV",
+   "texto_inicio": "L'import total de les despeses declarades puja a 60.667.416 pessetes, de les quals figuren com a pen",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "BNV",
+   "texto_inicio": "Despeses incorregudes i pendents de pagament a la data de presentació de la documentació davant d'aq",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "BNV",
+   "texto_inicio": "b) Despeses declarades com a electorals i no justificades o no degudament justificades amb documents",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos declarados como electorales no admitidos por la Sindicatura (no justificados o no electorales)."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "BNV",
+   "texto_inicio": "c) Despeses no electorals: 11.812.920 pessetes, de les quals 3.812.920 pessetes corresponen a la par",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos no electorales (elecciones europeas y devolución de refinanciación de un proveedor)."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "BNV",
+   "texto_inicio": "Pel que fa a la pòlissa de crèdit subscrita, esmentada abans, cal indicar que aquesta formació polít",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No declara los intereses del crédito electoral."
+  },
+  {
+   "eleccion": 1999,
+   "formacion": "BNV",
+   "texto_inicio": "Cap de les cinc empreses que han facturat per despeses electorals imports superiors al milió de pess",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación. 'Cap de les cinc empreses ... ha complit' = ninguna de las cinco cumplió."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "PP",
+   "texto_inicio": "La comptabilitat i documentació presentada per aquesta formació política compleix la normativa vigen",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "PP",
+   "texto_inicio": "L'import total de les despeses declarades s'eleva a 993.597 euros i en queda pendent de pagament -a ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "PP",
+   "texto_inicio": "b) Despeses declarades com electorals, però cal no considerar com a tals, per import de 4.959 euros,",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos declarados como electorales no admitidos por la Sindicatura (no justificados o no electorales)."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "PP",
+   "texto_inicio": "De les dotze empreses que han facturat, per despeses electorals, imports superiors a 6.010,12 euros,",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "PP",
+   "texto_inicio": "La relació d'aquestes vuit empreses i dels imports totals que han facturat, l'IVA inclusivament, seg",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación. La frase arrastra el marcador del cuadro 7 (imagen): lo relevante es que el banco del crédito tampoco informó."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "PSOE",
+   "texto_inicio": "La comptabilitat i documentació presentada per aquesta formació política compleix la normativa vigen",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "PSOE",
+   "texto_inicio": "L'import total de les despeses declarades s'eleva a 659.973 euros i en queda pendent de pagament, a ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "PSOE",
+   "texto_inicio": "La liquidació d'aquestes despeses s'ha efectuat de la forma següent: · Despeses pagades a través del",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "PSOE",
+   "texto_inicio": "Però no hem rebut informació de l'entitat de crèdit que ha concertat les operacions amb aquesta form",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "EUPV",
+   "texto_inicio": "La comptabilitat i documentació presentada per aquesta formació política compleix la normativa vigen",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "EUPV",
+   "texto_inicio": "D'aquests ingressos no s'ha rebut la documentació amb els requisits exigits en l'article 126 de la L",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Aportaciones privadas sin los datos de identificación exigidos (art. 126 LOREG)."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "EUPV",
+   "texto_inicio": "L'import total de les despeses declarades s'eleva a 203.171 euros i en queda pendent de pagament, a ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "EUPV",
+   "texto_inicio": "a) Despeses regulars justificades: 197.380 euros, dels quals hi ha despeses per import de 19.084 eur",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Justificantes sin indicación del proceso electoral (19.084 euros); la Sindicatura los admite."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "EUPV",
+   "texto_inicio": "b) Despeses declarades com a electorals, però que no escau considerar com a tals perquè manquen de j",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos declarados como electorales no admitidos por la Sindicatura (no justificados o no electorales)."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "EUPV",
+   "texto_inicio": "En relació als crèdits bancaris, cal indicar que aquesta formació política no ha declarat cap despes",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No declara los intereses del crédito electoral."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "EUPV",
+   "texto_inicio": "Cap de les dues empreses que han facturat, per despeses electorals, imports superiors a 6.010,12 eur",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "EUPV",
+   "texto_inicio": "La relació d'aquestes empreses i els imports totals facturats per elles, l'IVA inclusivament, segons",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación. La frase arrastra el marcador del cuadro 9 (imagen): lo relevante es que los bancos tampoco informaron."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "BNV",
+   "texto_inicio": "La comptabilitat i documentació presentada per aquesta formació política compleix la normativa vigen",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "BNV",
+   "texto_inicio": "D'aquestes, n'hi ha un import total de 34.000 euros que no compleixen el requisit exigit en l'articl",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Aportaciones privadas sin los datos de identificación exigidos (art. 126 LOREG)."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "BNV",
+   "texto_inicio": "L'import total de les despeses declarades s'eleva a 72.637 euros, dels quals figuren com a pendents ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "BNV",
+   "texto_inicio": "A partir de l'anàlisi efectuada sobre les despeses declarades, s'observa que cap justificant d'aquei",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Ningún justificante indica el proceso electoral al que se refiere."
+  },
+  {
+   "eleccion": 2003,
+   "formacion": "BNV",
+   "texto_inicio": "De les dues empreses que han facturat, per despeses electorals, imports superiors a 6.010,12 euros, ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2007,
+   "formacion": "PP",
+   "texto_inicio": "La comptabilitat i documentació presentada per aquesta formació política acompleix la normativa vige",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2007,
+   "formacion": "PP",
+   "texto_inicio": "L’import total de les despeses declarades puja a 1.249.220 euros, i queda pendent de pagament -a la ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2007,
+   "formacion": "PP",
+   "texto_inicio": "Entre les despeses justificades, les corresponents a despeses de propaganda regulades en l’article 5",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Supera en 6.769 euros el límite de publicidad exterior (art. 55.3 LOREG). Único exceso de límite detectado en la serie."
+  },
+  {
+   "eleccion": 2007,
+   "formacion": "PP",
+   "texto_inicio": "De les 18 empreses que han facturat per despeses electorals imports superiors a 6.010,12 euros, 10 n",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2007,
+   "formacion": "PP",
+   "texto_inicio": "Aquesta formació política ha excedit el límit establit en l’article 55.3 de la LOREG en 6.769 euros,",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Supera en 6.769 euros el límite de publicidad exterior (art. 55.3 LOREG). Único exceso de límite detectado en la serie."
+  },
+  {
+   "eleccion": 2007,
+   "formacion": "PSOE",
+   "texto_inicio": "La comptabilitat i documentació presentada per aquesta formació política acompleix la normativa vige",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2007,
+   "formacion": "PSOE",
+   "texto_inicio": "L’import total de les despeses declarades puja a 999.919 euros, i queda pendent de pagament -a la da",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2007,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "La comptabilitat i documentació presentada per aquesta formació política acompleix la normativa vige",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2007,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "L’import total de les despeses declarades puja a 240.794 euros, i queden pendents de pagament -a la ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2007,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "De les 5 empreses que han facturat per despeses electorals imports superiors a 6.010,12 euros, 2 no ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2011,
+   "formacion": "PP",
+   "texto_inicio": "No presenta aquesta informació separada per candidatures provincials, ni ha obert un compte en entit",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2011,
+   "formacion": "PP",
+   "texto_inicio": "L’import total de les despeses declarades puja a 1.291.001 euros i, a la data a què es refereix la d",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2011,
+   "formacion": "PSOE",
+   "texto_inicio": "La comptabilitat i documentació presentades per aquesta formació política acompleix la normativa vig",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2011,
+   "formacion": "PSOE",
+   "texto_inicio": "L’import total de les despeses declarades puja a 956.849 euros i, a 21 de juny de 2011, queda penden",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2011,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "No presenta aquesta informació separada per candidatures provincials, ni ha obert un compte en entit",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2011,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "L’import total de les despeses presentades puja a 207.524 euros, i queden pendents de pagament, a la",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2011,
+   "formacion": "EUPV",
+   "texto_inicio": "No presenta aquesta informació separada per candidatures provincials, ni ha obert un compte en entit",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2011,
+   "formacion": "EUPV",
+   "texto_inicio": "L’import total de les despeses declarades puja a 179.467 euros i, a 8 de juliol de 2011, queda pende",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "PP",
+   "texto_inicio": "No es presenta aquesta informació separada per candidatures provincials ni s'ha obert un compte en e",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "PP",
+   "texto_inicio": "No s'ha obtingut evidència que aquesta formació política haja recorregut al confirmació bancària ban",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Descriptiva: no hay constancia de que el anticipo se cobrara mediante confirming. El texto 'confirmació bancària bancari' es literal del informe."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "PP",
+   "texto_inicio": "L'import total de les despeses declarades puja a 739.117 euros, i queda pendent de pagament, segons ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "PSOE",
+   "texto_inicio": "No presenta aquesta informació separada per candidatures provincials, ni ha obert un compte en entit",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "PSOE",
+   "texto_inicio": "L’import total de les despeses declarades puja a 668.510 euros i queda pendent de pagament la quanti",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "No presenta aquesta informació separada per candidatures provincials, ni ha obert un compte en entit",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "L’import total de les despeses declarades puja a 399.733 euros, i queden pendents de pagament, segon",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "CS",
+   "texto_inicio": "La comptabilitat i documentació requerides han sigut presentades el 26 de juny de 2015, amb dos dies",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Contabilidad presentada fuera del plazo del art. 44.1 de la Ley Electoral Valenciana."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "CS",
+   "texto_inicio": "Aquesta documentació, que acompleix la normativa vigent, no es presenta separada per candidatures pr",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "CS",
+   "texto_inicio": "No s'ha obert un compte bancari per a cadascuna de les circumscripcions, ja que tant la comptabilita",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "CS",
+   "texto_inicio": "L'entitat financera que ha concedit el crèdit a aquesta formació política no ho ha informat a aquest",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2015,
+   "formacion": "EUPV",
+   "texto_inicio": "Aquesta informació no es presenta separada per candidatures provincials, ni s'ha obert un compte ban",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PSOE",
+   "texto_inicio": "No obstant això, no es presenta aquesta informació separada per candidatures provincials, ja que la ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PSOE",
+   "texto_inicio": "El compte corrent associat al préstec té un saldo amb data 27 de maig de 2019 de 1.130 euros, i no s",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Saldo de la cuenta asociada al préstamo no ingresado en la cuenta electoral."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PSOE",
+   "texto_inicio": "El compte corrent associat al préstec té un saldo amb data 27 de maig de 2019 de 1.024 euros, i no s",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Saldo de la cuenta asociada al préstamo no ingresado en la cuenta electoral."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PSOE",
+   "texto_inicio": "De l’anàlisi efectuada de les despeses presentades, s’han detectat despeses justificades per import ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos excluidos de la subvención (no electorales según el art. 130 LOREG o no justificados)."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PSOE",
+   "texto_inicio": "De les onze empreses que han facturat despeses electorals per imports superiors a 10.000 euros, una ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PP",
+   "texto_inicio": "No obstant això, no es presenta aquesta informació separada per candidatures provincials, ja que la ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PP",
+   "texto_inicio": "No s’ha remés l’acta d’arqueig; no obstant això, s’ha comprovat que el saldo del compte corrent coin",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No se remitió el acta de arqueo; la Sindicatura comprobó el saldo por otra vía."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PP",
+   "texto_inicio": "No s’ha presentat relació de despeses electorals ordinàries contretes, si bé la informació necessàri",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No presentó la relación de gastos ordinarios; la información se obtuvo del mayor."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PP",
+   "texto_inicio": "L’import total de les despeses declarades puja a 698.141 euros, i en la data a què es refereix la do",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PP",
+   "texto_inicio": "Hem observat que hi ha despeses registrades com a publicitat en premsa i ràdio privades, per import ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Gastos de publicidad mal clasificados entre los límites de los arts. 55 y 58 LOREG, sin superarlos."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PP",
+   "texto_inicio": "De les quatre empreses que han facturat per despeses electorals imports superiors a 10.000 euros, du",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "CS",
+   "texto_inicio": "Es va rebre la comptabilitat i la documentació justificativa relativa a les eleccions a les Corts el",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Contabilidad presentada fuera del plazo del art. 44.1 de la Ley Electoral Valenciana."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "CS",
+   "texto_inicio": "Aquesta documentació no es presenta separada per candidatures provincials, ja que la comptabilitat é",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "CS",
+   "texto_inicio": "No s’ha remés l’acta d’arqueig; no obstant això, s’ha comprovat que el saldo del compte corrent coin",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No se remitió el acta de arqueo; la Sindicatura comprobó el saldo por otra vía."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "CS",
+   "texto_inicio": "L’import total de les despeses presentades puja a 567.284 euros, i segons la documentació facilitada",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "CS",
+   "texto_inicio": "De l’anàlisi efectuada de les despeses electorals presentades s’han detectat despeses justificades p",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos excluidos de la subvención (no electorales según el art. 130 LOREG o no justificados)."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "CS",
+   "texto_inicio": "De les catorze empreses que han facturat per despeses electorals imports superiors a 10.000 euros, u",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "No obstant això, no es presenta aquesta informació separada per candidatures provincials, ja que la ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "En el compte de resultats s’ha comptabilitzat únicament l’acompte de la subvenció per import de 168.",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Ingreso de la subvención pendiente de contabilizar total o parcialmente."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "L’import total de les despeses declarades puja a 625.429 euros, i queden pendent de pagament 2.364 e",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "De l’anàlisi efectuada de les despeses electorals presentades, s’han detectat despeses justificades ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos excluidos de la subvención (no electorales según el art. 130 LOREG o no justificados)."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "De les dotze empreses que han facturat per despeses electorals imports superiors a 10.000 euros, due",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "VOX",
+   "texto_inicio": "No obstant això, no es presenta aquesta informació separada per candidatures provincials, ja que la ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "VOX",
+   "texto_inicio": "No s’ha remés l’acta d’arqueig; no obstant això, s’ha comprovat que el saldo del compte corrent coin",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No se remitió el acta de arqueo; la Sindicatura comprobó el saldo por otra vía."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "VOX",
+   "texto_inicio": "No ens consta la comunicació a la Junta Electoral de la Comunitat Valenciana del compte obert per a ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No consta la comunicación a la Junta Electoral de la cuenta de recaudación."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "VOX",
+   "texto_inicio": "D’altra banda, està pendent de comptabilitzar l’ingrés corresponent a la subvenció per resultats ele",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Ingreso de la subvención pendiente de contabilizar total o parcialmente."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "VOX",
+   "texto_inicio": "L’import total de les despeses reflectides en el compte de resultats puja a 28.199 euros, i queden p",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "VOX",
+   "texto_inicio": "No obstant això, s’ha detectat un error i l’import de despeses electorals presentades puja a 29.166 ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Error de 967 euros entre el gasto presentado y el de la cuenta de resultados."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "VOX",
+   "texto_inicio": "De l’anàlisi efectuada de les despeses electorals presentades, s’han detectat despeses justificades ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos excluidos de la subvención (no electorales según el art. 130 LOREG o no justificados)."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "UP-EUPV",
+   "texto_inicio": "No obstant això, no es presenta aquesta informació separada per candidatures provincials, ja que la ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Excepción formal recurrente: contabilidad y cuenta bancaria únicas para toda la Comunitat, no separadas por candidatura provincial."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "UP-EUPV",
+   "texto_inicio": "No obstant això, l’import que li correspon en funció dels resultats obtinguts puja a 251.411 euros, ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Ingreso de la subvención pendiente de contabilizar total o parcialmente."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "UP-EUPV",
+   "texto_inicio": "Hem observat que hi ha despeses registrades com a publicitat en premsa i ràdio privades, per import ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Gastos de publicidad mal clasificados entre los límites de los arts. 55 y 58 LOREG, sin superarlos."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "UP-EUPV",
+   "texto_inicio": "L’import total de les despeses declarades puja a 279.345 euros, i queden pendents de pagament, segon",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "UP-EUPV",
+   "texto_inicio": "De l’anàlisi efectuada de les despeses electorals presentades s’han detectat despeses per import de ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos excluidos de la subvención (no electorales según el art. 130 LOREG o no justificados)."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "UP-EUPV",
+   "texto_inicio": "De les cinc empreses que han facturat per despeses electorals imports superiors a 10.000 euros, dues",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "PP",
+   "texto_inicio": "Una de les dues entitats financeres indicades en l’apartat 1.2 anterior no ha remés a la Sindicatura",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "PP",
+   "texto_inicio": "Huit dels tretze proveïdors que han facturat despeses electorals per import superior a 10.000 euros ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "PSOE",
+   "texto_inicio": "L’estimació del PSOE sobre els interessos meritats i no vençuts és superior en 9.111 euros a la que ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Intereses estimados superiores en 9.111 euros a los de la instrucción; no afecta al límite."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "PSOE",
+   "texto_inicio": "En el balanç de la comptabilitat electoral el deute amb aquesta entitat de crèdit s’ha classificat i",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Deuda bancaria clasificada como pasivo no corriente en vez de corriente."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "PSOE",
+   "texto_inicio": "La comptabilització d’aquest traspàs de fons no s’havia d’haver fet minorant en el passiu del balanç",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Contabilización incorrecta del traspaso de 182.200 euros de microcréditos a la cuenta del partido."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "PSOE",
+   "texto_inicio": "De l’anàlisi efectuada de les despeses electorals presentades s’han detectat despeses per import de ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos excluidos de la subvención (no electorales según el art. 130 LOREG o no justificados)."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "PSOE",
+   "texto_inicio": "Quatre dels 18 proveïdors que han facturat despeses electorals per import superior a 10.000 euros no",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "S’ha comptabilitzat com a ingrés en el compte de resultats per l’import de la bestreta de despeses e",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Contabilización incorrecta de la subvención electoral; sin efecto en el importe subvencionable."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "L’efecte d’aquesta comptabilització inadequada és que l’actiu del balanç s’hauria d’augmentar en 295",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Contabilización incorrecta de la subvención electoral; sin efecto en el importe subvencionable."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "Les despeses electorals declarades per COMPROMÍS ascendeixen a 626.224 euros, superiors en 166.787 e",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Consecuencia de la contabilización incorrecta de la subvención (desahorro que debería haber sido de 166.787 euros)."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "Al tancament de la comptabilitat electoral han quedat pendents de pagament 192.927 euros, tots de pr",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Pendiente de pago y de comprobar: 86.860 euros a proveedores."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "COMPROMIS",
+   "texto_inicio": "En l’anàlisi efectuada de les despeses electorals presentades s’han detectat despeses per import de ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos excluidos de la subvención (no electorales según el art. 130 LOREG o no justificados)."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "VOX",
+   "texto_inicio": "Tal com hem indicat en l’apartat 4 de l’Informe, la formació política VOX va presentar la seua compt",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Contabilidad presentada fuera del plazo del art. 44.1 de la Ley Electoral Valenciana."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "VOX",
+   "texto_inicio": "La documentació aportada per a acreditar la identificació dels aportants és insuficient respecte del",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Aportaciones privadas sin los datos de identificación exigidos (art. 126 LOREG)."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "VOX",
+   "texto_inicio": "S’ha comptabilitzat com a ingrés en el compte de resultats per l’import de la bestreta de despeses e",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Contabilización incorrecta de la subvención electoral; sin efecto en el importe subvencionable."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "VOX",
+   "texto_inicio": "L’efecte d’aquesta comptabilització inadequada és que l’actiu del balanç s’hauria d’augmentar en 135",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Contabilización incorrecta de la subvención electoral; sin efecto en el importe subvencionable."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "VOX",
+   "texto_inicio": "Al tancament de la comptabilitat electoral han quedat pendents de pagament 435 euros a les administr",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Dato descriptivo de gastos pendientes de pago a la fecha de presentación; el informe no lo califica como incumplimiento."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "UP-EUPV",
+   "texto_inicio": "Al tancament de la comptabilitat electoral han quedat pendents de pagament 68.458 euros, dels quals ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Pendiente de pago: 68.458 euros; la frase siguiente del informe añade que faltan por pagar y comprobar 61.369 euros a proveedores."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "UP-EUPV",
+   "texto_inicio": "De l’anàlisi efectuada de les despeses electorals presentades, s’han detectat despeses per import de",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Gastos excluidos de la subvención (no electorales según el art. 130 LOREG o no justificados)."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "UP-EUPV",
+   "texto_inicio": "Sis dels nou proveïdors que han facturat despeses electorals per import superior a 10.000 euros no h",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "CS",
+   "texto_inicio": "Les despeses electorals declarades per Cs ascendeixen a 170.219 euros i la seua quantia equival al d",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Falso positivo: descripción del resultado de Cs, sin incidencia."
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "CS",
+   "texto_inicio": "Un dels tres proveïdors que ha facturat per despeses electorals imports superiors a 10.000 euros no ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Incumplimiento de un tercero (proveedor o entidad financiera que no informa a la Sindicatura, art. 133 LOREG), no de la formación."
+  }
+ ],
+ "electoral_formaciones": [
+  {
+   "eleccion": 2019,
+   "formacion": "UP-EUPV",
+   "campos": {
+    "anticipo": 108971.0,
+    "anticipo_eur": 108971.0
+   },
+   "nota": "El anticipo del cuadro 4 (108.971 euros) se acordó a nombre de Podem, por sus resultados de 2015; en 2019 Podem concurrió en la coalición UP-EUPV, cuyo apartado del informe dice que ese anticipo estaba pendiente de cobro."
+  },
+  {
+   "eleccion": 2019,
+   "formacion": "PODEM",
+   "eliminar": true
+  },
+  {
+   "eleccion": 2023,
+   "formacion": "CS",
+   "nota": "Gastos declarados de 170.129 euros según los cuadros 1, 2 y 3, el balance y la cuenta de resultados; el texto del apartado 6.3 dice 170.219 euros (errata del informe)."
+  }
+ ],
+ "grupos_parlamentarios_incidencias": [
+  {
+   "ejercicio": 2016,
+   "grupo": "TODOS",
+   "texto_inicio": "Per al reintegrament de les despeses d’estacionament, el síndic ha de presentar les factures expedid",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Norma de justificación del aparcamiento; descripción normativa."
+  },
+  {
+   "ejercicio": 2017,
+   "grupo": "TODOS",
+   "texto_inicio": "Per al reintegrament, el síndic ha de presentar les factures expedides a nom del grup que representa",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Norma de justificación; descripción normativa."
+  },
+  {
+   "ejercicio": 2017,
+   "grupo": "TODOS",
+   "texto_inicio": "En la revisió efectuada sobre els quadres de comptes presentats, s’observa que cada grup parlamentar",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cada grupo calcula su propio excedente sin instrucciones generales de comprobación."
+  },
+  {
+   "ejercicio": 2017,
+   "grupo": "TODOS",
+   "texto_inicio": "Referent a això, las bases d’execució del pressupost de l’exercici 2019 preveuen una lleugera millor",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Mejora normativa en las bases de 2019; no es incidencia."
+  },
+  {
+   "ejercicio": 2018,
+   "grupo": "CS",
+   "texto_inicio": "En la revisió efectuada sobre els quadres de comptes presentats corresponents a la IX legislatura (2",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Ciudadanos devolvió sus excedentes de la IX legislatura: no es incidencia para CS."
+  },
+  {
+   "ejercicio": 2018,
+   "grupo": "PP",
+   "texto_inicio": "En la revisió efectuada sobre els quadres de comptes presentats corresponents a la IX legislatura (2",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "El grupo Popular compensó excedentes con pérdidas en vez de devolverlos (IX legislatura)."
+  },
+  {
+   "ejercicio": 2018,
+   "grupo": "UNIDES_PODEM",
+   "texto_inicio": "En la revisió efectuada sobre els quadres de comptes presentats corresponents a la IX legislatura (2",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Podem devolvió sus excedentes: no es incidencia para este grupo."
+  },
+  {
+   "ejercicio": 2018,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Per la seua part, els grups parlamentaris Socialista i Compromís no han tornat els excedents registr",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "No devolvió los excedentes al final de la IX legislatura y no se le requirió."
+  },
+  {
+   "ejercicio": 2018,
+   "grupo": "PSOE",
+   "texto_inicio": "Per la seua part, els grups parlamentaris Socialista i Compromís no han tornat els excedents registr",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "No devolvió los excedentes al final de la IX legislatura y no se le requirió."
+  },
+  {
+   "ejercicio": 2018,
+   "grupo": "TODOS",
+   "texto_inicio": "En aquest sentit, s’observa que cada grup parlamentari determina la devolució de l’excedent de la su",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Sin instrucciones generales para comprobar el excedente."
+  },
+  {
+   "ejercicio": 2018,
+   "grupo": "TODOS",
+   "texto_inicio": "Cal afegir que les bases d’execució del pressupost de l’exercici 2019 preveuen una lleugera millora ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Mejora normativa en las bases de 2019."
+  },
+  {
+   "ejercicio": 2018,
+   "grupo": "TODOS",
+   "texto_inicio": "Quant als pagaments efectuats de les subvencions concedides als grups parlamentaris durant l’exercic",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No se aportaron las fichas de terceros preceptivas para los pagos."
+  },
+  {
+   "ejercicio": 2018,
+   "grupo": "PSOE",
+   "texto_inicio": "En el cas del grup parlamentari socialista, el titular del compte bancari assenyalat no és el grup p",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Grupo mal asignado (TODOS): la cuenta bancaria del grupo Socialista es del partido. 'socialista' en minúscula no se reconoce."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "TODOS",
+   "texto_inicio": "En conseqüència, els expedients de la major part d’aquestes subvencions no tenen la documentació nec",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Limitación al alcance: los expedientes no permiten verificar el destino de las subvenciones (opinión con excepciones)."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "TODOS",
+   "texto_inicio": "Hem identificat les subvencions als grups parlamentaris (la seua gestió, control i comptabilització)",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuestión clave de auditoría que remite a la limitación al alcance; duplica la fila anterior."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "TODOS",
+   "texto_inicio": "I en el punt 6 indica que “en el supòsit que hi haja quantitats percebudes pels grups parlamentaris ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Cita de la norma (punto 6 de la DA 2.ª de las bases); frase pegada al pie de página."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "CS",
+   "texto_inicio": "La columna “Reintegraments” mostra els imports reintegrats pels grups Ciutadans i Podemos-Podem dura",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Describe reintegros ya hechos por Ciutadans: no es incidencia."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "UNIDES_PODEM",
+   "texto_inicio": "La columna “Reintegraments” mostra els imports reintegrats pels grups Ciutadans i Podemos-Podem dura",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Describe reintegros ya hechos por Podemos-Podem: no es incidencia."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "CS",
+   "texto_inicio": "Tots els grups, excepte Ciutadans, han presentat els seus comptes de l’exercici 2019.",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Ciutadans no había presentado las cuentas de 2019."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "CS",
+   "texto_inicio": "Tots els grups presenten comptes integrats per tres documents: el balanç, el compte de resultats i l",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Ciutadans solo presentó la cuenta de resultados (sin balance ni memoria)."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "CS",
+   "texto_inicio": "Tots els grups (excepte Ciutadans) indiquen en la nota de la memòria dedicada a les bases de present",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Ciutadans no indica que aplique el plan contable adaptado a las formaciones políticas."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "TODOS",
+   "texto_inicio": "No ens consta que les Corts hagen sol·licitat als grups els justificants i factures dels comptes pre",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Las Corts no pidieron a los grupos justificantes ni facturas (origen de la limitación al alcance)."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "PSOE",
+   "texto_inicio": "Tots els grups, excepte el Socialista, desglossen en les seues memòries les subvencions percebudes d",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El grupo Socialista no desglosa en la memoria las subvenciones de las Corts."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "UNIDES_PODEM",
+   "texto_inicio": "Els resultats de Vox i de Podemos-Podem són positius per 182 euros i 261 euros, respectivament, i el",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Resultados positivos de Vox y Podemos-Podem ya reintegrados; frase pegada con la siguiente viñeta."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "VOX",
+   "texto_inicio": "Els resultats de Vox i de Podemos-Podem són positius per 182 euros i 261 euros, respectivament, i el",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Vox reintegró su resultado positivo; no es incidencia."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "PSOE",
+   "texto_inicio": "Els comptes del grup Socialista assenyalen que comparteix el seu NIF amb el PSPV- PSOE.",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "El grupo Socialista comparte NIF con el PSPV-PSOE."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Tots els grups, excepte Ciutadans i Compromís, han presentat els seus comptes dins del termini previ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Compromís presentó las cuentas de 2019 fuera del plazo de las bases."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "CS",
+   "texto_inicio": "Tots els grups, excepte Ciutadans i Compromís, han presentat els seus comptes dins del termini previ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Ciutadans presentó las cuentas de 2019 fuera del plazo de las bases."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "PP",
+   "texto_inicio": "Els comptes anuals de les Corts es van elaborar inicialment el 4 de maig de 2020, data en la qual no",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "El grupo Popular se cita como el único con cuentas disponibles en mayo de 2020: no es incidencia.",
+   "eliminar": true
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "TODOS",
+   "texto_inicio": "Una, que es modifique la normativa reguladora d’aquestes subvencions (entre les modificacions s’haur",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Recomendación de modificar la normativa (plazo de rendición anterior al 1 de julio)."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "CS",
+   "texto_inicio": "No és possible contrastar les xifres de la memòria amb els comptes d’aquest grup, perquè no ha prese",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Ciutadans no presentó las cuentas del primer período de 2019."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "CS",
+   "texto_inicio": "A més, els comptes del segon període no inclouen el balanç ni la memòria.",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Las cuentas del segundo período de Ciutadans no incluyen balance ni memoria."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "CS",
+   "texto_inicio": "Atés que no consta la documentació justificativa, no podem opinar si aquesta partida és conforme al ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Aportaciones al partido de 38.154 euros sin documentación justificativa (Ciutadans)."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Per contra, l’import de l’aparcament no coincideix: 8.211 euros segons la memòria enfront de 9.580 e",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El aparcamiento de Compromís no coincide entre la memoria de las Corts y sus cuentas (8.211 frente a 9.580 euros)."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "VOX",
+   "texto_inicio": "L’import de l’aparcament, no: 2.614 euros en la memòria enfront de 3.049 euros en els comptes presen",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El aparcamiento de Vox no coincide entre la memoria de las Corts y sus cuentas (2.614 frente a 3.049 euros)."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "UNIDES_PODEM",
+   "texto_inicio": "L’import de la subvenció general difereix en 11.313 euros en incloure aquest grup una subvenció per ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "La subvención general de las cuentas de Podemos-Podem difiere en 11.313 euros de la de las Corts (incluye una subvención para intérpretes de lengua de signos)."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "TODOS",
+   "texto_inicio": "No s’han aportat les fitxes de tercers ni el poder de validació que requereixen la disposició addici",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No se aportaron las fichas de terceros ni el poder de validación de los pagos (deficiencia de control de las Corts, todos los grupos)."
+  },
+  {
+   "ejercicio": 2019,
+   "grupo": "PSOE",
+   "texto_inicio": "Els pagaments al grup parlamentari Socialista es realitzen en un compte bancari el titular del qual ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Las Corts pagan la subvención del grupo Socialista en una cuenta cuyo titular es el partido PSPV-PSOE."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "PP",
+   "texto_inicio": "Tots els grups, excepte el Socialista, desglossen en les seues memòries les subvencions percebudes d",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El grupo Popular, con el Socialista, no desglosa los gastos por servicios exteriores (nota al pie pegada a la frase)."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "PSOE",
+   "texto_inicio": "Tots els grups, excepte el Socialista, desglossen en les seues memòries les subvencions percebudes d",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El grupo Socialista no desglosa en la memoria las subvenciones de las Corts ni los servicios exteriores."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "PP",
+   "texto_inicio": "El grup Vox ha reintegrat el seu excés a la tresoreria de les Corts, d’acord amb el punt 1.4 de la d",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "No consta que el grupo Popular reintegrara su exceso de 8.975 euros de 2020."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "PSOE",
+   "texto_inicio": "El grup Vox ha reintegrat el seu excés a la tresoreria de les Corts, d’acord amb el punt 1.4 de la d",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "El grupo Socialista solo aparece en una nota al pie pegada (amplió información en alegaciones).",
+   "eliminar": true
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "VOX",
+   "texto_inicio": "El grup Vox ha reintegrat el seu excés a la tresoreria de les Corts, d’acord amb el punt 1.4 de la d",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Vox sí reintegró su exceso: no es incidencia para Vox."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "PP",
+   "texto_inicio": "Excepte els grups Socialista i el Popular, els altres grups indiquen les aportacions que han realitz",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El grupo Popular no informa de sus aportaciones al partido (art. 2.e LO 8/2017)."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "PSOE",
+   "texto_inicio": "Excepte els grups Socialista i el Popular, els altres grups indiquen les aportacions que han realitz",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El grupo Socialista no informa de sus aportaciones al partido (art. 2.e LO 8/2017)."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "PSOE",
+   "texto_inicio": "Els comptes del grup Socialista assenyalen que comparteix el seu NIF amb el PSPV- PSOE.",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "El grupo Socialista comparte NIF con el PSPV-PSOE."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "CS",
+   "texto_inicio": "Els grups Socialista, Ciutadans i Vox no han presentat els seus comptes amb anterioritat a l’1 de ju",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas de 2020 presentadas después del 1 de julio de 2021, plazo de las bases."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "PSOE",
+   "texto_inicio": "Els grups Socialista, Ciutadans i Vox no han presentat els seus comptes amb anterioritat a l’1 de ju",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas de 2020 presentadas fuera de plazo (19/07/2021)."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "VOX",
+   "texto_inicio": "Els grups Socialista, Ciutadans i Vox no han presentat els seus comptes amb anterioritat a l’1 de ju",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas de 2020 presentadas fuera de plazo (01/07/2021)."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "TODOS",
+   "texto_inicio": "La nostra limitació a l’abast de l’auditoria sobre les despeses per subvencions als grups parlamenta",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Limitación al alcance sobre las subvenciones a grupos de 2020 (frase truncada de una sublista)."
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "VOX",
+   "texto_inicio": "Cap grup, excepte Vox, ha aportat la fitxa de tercers que requereix la disposició addicional cinquen",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Ningún grupo salvo Vox aportó la ficha de terceros: la incidencia es de todos menos Vox.",
+   "grupo_correcto": "TODOS"
+  },
+  {
+   "ejercicio": 2020,
+   "grupo": "PSOE",
+   "texto_inicio": "Els pagaments al grup parlamentari Socialista es realitzen en un compte bancari el titular del qual ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Las Corts pagan la subvención del grupo Socialista en una cuenta cuyo titular es el partido PSPV-PSOE."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "TODOS",
+   "texto_inicio": "Acord de la Mesa de les Corts Valencianes número 1958/X, de 30 de desembre de 2021, pel qual s’aprov",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Cita de un acuerdo de la Mesa; descripción normativa."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Els grups Socialista, Popular i Compromís no han presentat els seus comptes amb anterioritat a l’1 d",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas de 2021 presentadas después del 1 de julio de 2022."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "PP",
+   "texto_inicio": "Els grups Socialista, Popular i Compromís no han presentat els seus comptes amb anterioritat a l’1 d",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas de 2021 presentadas después del 1 de julio de 2022."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "PSOE",
+   "texto_inicio": "Els grups Socialista, Popular i Compromís no han presentat els seus comptes amb anterioritat a l’1 d",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas de 2021 presentadas después del 1 de julio de 2022."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "TODOS",
+   "texto_inicio": "La nostra limitació a l’abast de l’auditoria sobre les despeses per subvencions als grups parlamenta",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Limitación al alcance sobre las subvenciones a grupos de 2021 (frase truncada de una sublista)."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "CS",
+   "texto_inicio": "Tots els grups, excepte Ciutadans, desglossen en les seues memòries les subvencions percebudes de le",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Ciutadans no desglosa en la memoria las subvenciones de las Corts."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "PP",
+   "texto_inicio": "Excepte els grups Socialista i Popular, els altres grups inclouen un desglossament de les despeses p",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El grupo Popular no desglosa los gastos por servicios exteriores."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "PSOE",
+   "texto_inicio": "Excepte els grups Socialista i Popular, els altres grups inclouen un desglossament de les despeses p",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El grupo Socialista no desglosa los gastos por servicios exteriores."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "CS",
+   "texto_inicio": "Els comptes dels grups Socialista, Ciutadans i Vox mostren resultats negatius, si bé els de Ciutadan",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Ciutadans no incluye todas las subvenciones: resultado positivo de 990 euros, reintegrable."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "PSOE",
+   "texto_inicio": "Els comptes dels grups Socialista, Ciutadans i Vox mostren resultats negatius, si bé els de Ciutadan",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "El grupo Socialista solo se cita por tener resultado negativo.",
+   "eliminar": true
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "VOX",
+   "texto_inicio": "Els comptes dels grups Socialista, Ciutadans i Vox mostren resultats negatius, si bé els de Ciutadan",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Vox no incluye todas las subvenciones: resultado positivo de 1.071 euros, reintegrable."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Els comptes dels grups Popular i Compromís presenten resultats positius de 27.019 euros i 2.763 euro",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Resultado positivo de 2.763 euros sin reintegrar."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "PP",
+   "texto_inicio": "Els comptes dels grups Popular i Compromís presenten resultats positius de 27.019 euros i 2.763 euro",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Resultado positivo de 27.019 euros sin reintegrar."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "PP",
+   "texto_inicio": "Excepte els grups Socialista i Popular, els altres grups indiquen les aportacions que han realitzat ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El grupo Popular no informa de sus aportaciones al partido (art. 2.e LO 8/2017)."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "PSOE",
+   "texto_inicio": "Excepte els grups Socialista i Popular, els altres grups indiquen les aportacions que han realitzat ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "El grupo Socialista no informa de sus aportaciones al partido (art. 2.e LO 8/2017)."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "PSOE",
+   "texto_inicio": "Els comptes del grup Socialista assenyalen que comparteix el seu NIF amb el PSPV- PSOE. D’altra band",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "El grupo Socialista comparte NIF con el PSPV-PSOE (la frase arrastra otra sobre los diputados no adscritos)."
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "VOX",
+   "texto_inicio": "Cap grup, excepte Vox, ha aportat la fitxa de tercers que requereix la disposició addicional cinquen",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Ningún grupo salvo Vox aportó la ficha de terceros: la incidencia es de todos menos Vox.",
+   "grupo_correcto": "TODOS"
+  },
+  {
+   "ejercicio": 2021,
+   "grupo": "PSOE",
+   "texto_inicio": "Els pagaments al grup parlamentari Socialista es realitzen en un compte bancari el titular del qual ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Las Corts pagan la subvención del grupo Socialista en una cuenta cuyo titular es el partido PSPV-PSOE."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PP",
+   "texto_inicio": "Els grups parlamentaris Popular i Socialista no van presentar els seus comptes anuals de l’exercici ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "No presentó las cuentas anuales de 2022 en plazo."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PSOE",
+   "texto_inicio": "Els grups parlamentaris Popular i Socialista no van presentar els seus comptes anuals de l’exercici ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "No presentó las cuentas anuales de 2022 en plazo (solo la memoria)."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PP",
+   "texto_inicio": "Aquests dos grups han presentat els seus comptes anuals amb més d’un any de retard: el Socialista, l",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas de 2022 presentadas con más de un año de retraso (09/05/2024)."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PSOE",
+   "texto_inicio": "Aquests dos grups han presentat els seus comptes anuals amb més d’un any de retard: el Socialista, l",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas de 2022 presentadas con más de un año de retraso (11/04/2024)."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Cap grup parlamentari, excepte Compromís, ha presentat el certificat de trobar-se al corrent de les ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Ningún grupo salvo Compromís presentó el certificado de estar al corriente con Hacienda y la Seguridad Social: la incidencia es de todos menos Compromís.",
+   "grupo_correcto": "TODOS"
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "TODOS",
+   "texto_inicio": "Les bases d’execució del pressupost de 2022, aprovades per mitjà de l’Acord 1811/X, de 28 d’octubre ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Descripción de las bases de ejecución."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "UNIDES_PODEM",
+   "texto_inicio": "Si aquests resultats s’ajustaren amb les subvencions a reintegrar quantificades en els informes de c",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Resultado positivo ajustado de 2.946 euros que debe reintegrarse."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "VOX",
+   "texto_inicio": "Si aquests resultats s’ajustaren amb les subvencions a reintegrar quantificades en els informes de c",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Resultado positivo ajustado de 2.910 euros que debe reintegrarse."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "CS",
+   "texto_inicio": "Els comptes anuals de l’exercici 2022 presentats pels grups Unides Podem i Ciutadans presenten resul",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Resultados acumulados positivos de 32.688 euros que debían haberse reintegrado (lo dice la frase siguiente, que el parser no capta)."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "UNIDES_PODEM",
+   "texto_inicio": "Els comptes anuals de l’exercici 2022 presentats pels grups Unides Podem i Ciutadans presenten resul",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Resultados acumulados positivos de 6.561 euros que debían haberse reintegrado."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PP",
+   "texto_inicio": "Quant als grups Popular i Socialista, els seus comptes anuals de l’exercici 2022 mostren saldos posi",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Saldo positivo de 57.595 euros que debía haberse reintegrado."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PSOE",
+   "texto_inicio": "Quant als grups Popular i Socialista, els seus comptes anuals de l’exercici 2022 mostren saldos posi",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Saldo positivo de 1.167 euros que debía haberse reintegrado."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "TODOS",
+   "texto_inicio": "Acord de la Mesa de les Corts Valencianes número 1958/X, de 30 de desembre de 2021, pel qual s’aprov",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Cita de un acuerdo de la Mesa; descripción normativa."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "En aquesta nota s’informa que durant l’exercici 2023 s’han produït reintegraments per un total de 62",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Reintegro de la subvención de 2022 en fase de aclaración tras desestimarse sus alegaciones."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "CS",
+   "texto_inicio": "En aquesta nota s’informa que durant l’exercici 2023 s’han produït reintegraments per un total de 62",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Reintegros de subvenciones de 2022 hechos en 2024."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PP",
+   "texto_inicio": "En aquesta nota s’informa que durant l’exercici 2023 s’han produït reintegraments per un total de 62",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Reintegros de subvenciones de 2022 hechos en 2024."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PSOE",
+   "texto_inicio": "En aquesta nota s’informa que durant l’exercici 2023 s’han produït reintegraments per un total de 62",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Reintegros de subvenciones de 2022 hechos en 2023."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "UNIDES_PODEM",
+   "texto_inicio": "En aquesta nota s’informa que durant l’exercici 2023 s’han produït reintegraments per un total de 62",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Reintegros de subvenciones de 2022 hechos en 2023."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "VOX",
+   "texto_inicio": "En aquesta nota s’informa que durant l’exercici 2023 s’han produït reintegraments per un total de 62",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Reintegros de subvenciones de 2022 hechos en 2023."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "CS",
+   "texto_inicio": "Presentació de comptes anuals i documentació justificativa Ciutadans és l’únic grup que ha presentat",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Ciutadans es el único grupo que presentó en plazo; el retraso de los demás está en frases que el parser no capta."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "TODOS",
+   "texto_inicio": "Presentació de comptes justificatius trimestrals El pla anual de control financer de les subvencions",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Descripción del plan de control financero (rótulo pegado)."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "En aquest sentit s’ha d’assenyalar que tots els grups han presentat els seus comptes trimestrals de ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas trimestrales de 2022 fuera de plazo en casi todos los trimestres (afecta a todos los grupos; Compromís cumplió el 2.º y el 3.º)."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "CS",
+   "texto_inicio": "En aquest sentit s’ha d’assenyalar que tots els grups han presentat els seus comptes trimestrals de ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas trimestrales de 2022 fuera de plazo salvo el 2.º trimestre."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Els grups Popular, Ciutadans i Compromís no desglossen en les seues memòries les subvencions percebu",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "La memoria no desglosa las subvenciones por tipo e importe."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "CS",
+   "texto_inicio": "Els grups Popular, Ciutadans i Compromís no desglossen en les seues memòries les subvencions percebu",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "La memoria no desglosa las subvenciones por tipo e importe."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PP",
+   "texto_inicio": "Els grups Popular, Ciutadans i Compromís no desglossen en les seues memòries les subvencions percebu",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "La memoria no desglosa las subvenciones por tipo e importe."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PP",
+   "texto_inicio": "Els grups Socialista i Popular no inclouen en les seues memòries un desglossament de les despeses pe",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "La memoria no desglosa los servicios exteriores."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PSOE",
+   "texto_inicio": "Els grups Socialista i Popular no inclouen en les seues memòries un desglossament de les despeses pe",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "La memoria no desglosa los servicios exteriores."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "PP",
+   "texto_inicio": "El grup Popular no ha subscrit conveni amb el seu partit polític.",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "El grupo Popular no ha suscrito convenio con su partido para las aportaciones."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "TODOS",
+   "texto_inicio": "Els informes de control financer de la Intervenció assenyalen que aquest grup ha presentat justifica",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Grupo mal asignado: 'aquest grup' es el Socialista (justificantes que superan el convenio en 43.339 euros; hay que reintegrar).",
+   "grupo_correcto": "PSOE"
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "El grup Compromís presenta una diferència de 26.979 euros entre l’aportació comptabilitzada en els s",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Diferencia de 26.979 euros con el convenio; modificación rechazada por la Intervención."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Si bé la normativa de les Corts no estableix un termini per a presentar aquests comptes, s’ha de des",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas del 1.er período de 2023 con mucho retraso (sin plazo normativo)."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "PP",
+   "texto_inicio": "Si bé la normativa de les Corts no estableix un termini per a presentar aquests comptes, s’ha de des",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas del 1.er período de 2023 con mucho retraso (sin plazo normativo)."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "UNIDES_PODEM",
+   "texto_inicio": "Si bé la normativa de les Corts no estableix un termini per a presentar aquests comptes, s’ha de des",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas del 1.er período de 2023 con mucho retraso (sin plazo normativo)."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "A més, els comptes dels grups Socialista, Compromís i Vox eren incomplets o amb errors, la qual cosa",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas incompletas o con errores, rectificadas después (ambos períodos)."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "PSOE",
+   "texto_inicio": "A més, els comptes dels grups Socialista, Compromís i Vox eren incomplets o amb errors, la qual cosa",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas incompletas o con errores, rectificadas después."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "VOX",
+   "texto_inicio": "A més, els comptes dels grups Socialista, Compromís i Vox eren incomplets o amb errors, la qual cosa",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas incompletas o con errores, rectificadas después."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Els grups Popular, Socialista i Compromís van presentar inicialment uns comptes amb molt de retard r",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas del 2.º período de 2023 presentadas con mucho retraso respecto al 15/02/2024."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "PP",
+   "texto_inicio": "Els grups Popular, Socialista i Compromís van presentar inicialment uns comptes amb molt de retard r",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas del 2.º período de 2023 con mucho retraso; destaca el grupo Popular."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "PSOE",
+   "texto_inicio": "Els grups Popular, Socialista i Compromís van presentar inicialment uns comptes amb molt de retard r",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas del 2.º período de 2023 presentadas con mucho retraso."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "PP",
+   "texto_inicio": "Els altres grups els han presentat fora de termini, en què destaquen els retards dels grups Popular,",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Certificados tributarios y de la Seguridad Social presentados fuera de plazo."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "PSOE",
+   "texto_inicio": "Els altres grups els han presentat fora de termini, en què destaquen els retards dels grups Popular,",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Certificados tributarios y de la Seguridad Social presentados fuera de plazo."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "VOX",
+   "texto_inicio": "Els altres grups els han presentat fora de termini, en què destaquen els retards dels grups Popular,",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Certificados tributarios y de la Seguridad Social presentados fuera de plazo."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Només dos grups, Vox i Compromís, han observat els terminis de presentació.",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Compromís cumplió los plazos trimestrales: no es incidencia."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "VOX",
+   "texto_inicio": "Només dos grups, Vox i Compromís, han observat els terminis de presentació.",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Vox cumplió los plazos trimestrales: no es incidencia."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "PP",
+   "texto_inicio": "Els grups Popular, Socialista i Unides Podem només van complir el termini en un dels trimestres de 2",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Solo cumplió el plazo trimestral en un trimestre de 2023 (con un '3.' de la lista pegado al final)."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "PSOE",
+   "texto_inicio": "Els grups Popular, Socialista i Unides Podem només van complir el termini en un dels trimestres de 2",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Solo cumplió el plazo trimestral en un trimestre de 2023."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "UNIDES_PODEM",
+   "texto_inicio": "Els grups Popular, Socialista i Unides Podem només van complir el termini en un dels trimestres de 2",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Solo cumplió el plazo trimestral en un trimestre de 2023."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "TODOS",
+   "texto_inicio": "El fet que els grups parlamentaris no presenten en forma i termini tant els seus comptes anuals i ce",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Conclusión general: los retrasos impiden a la Intervención ejecutar el control financiero."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "TODOS",
+   "texto_inicio": "En la nota 8.14.B de la memòria figuren dos quadres que detallen els imports a reintegrar per cada g",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Descripción de la nota 8.14.B de la memoria."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "TODOS",
+   "texto_inicio": "No obstant això, i tal com s’indica en aquesta nota, la determinació d’altres imports a reintegrar, ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "No se pudieron determinar otros reintegros porque algún grupo no remitió las cuentas al cierre de la X legislatura."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "TODOS",
+   "texto_inicio": "Presentació de comptes justificatius trimestrals Els plans anuals de control financer de les subvenc",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Descripción de los planes de control financiero (rótulo pegado)."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "El detall de la rendició d’aquests comptes es mostra en el quadre següent: Tots els grups han presen",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Compromís cumplió todos los plazos trimestrales de 2023."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "PP",
+   "texto_inicio": "El detall de la rendició d’aquests comptes es mostra en el quadre següent: Tots els grups han presen",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas trimestrales fuera de plazo salvo el 4.º trimestre."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "PSOE",
+   "texto_inicio": "El detall de la rendició d’aquests comptes es mostra en el quadre següent: Tots els grups han presen",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas trimestrales fuera de plazo salvo el 2.º trimestre."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "UNIDES_PODEM",
+   "texto_inicio": "El detall de la rendició d’aquests comptes es mostra en el quadre següent: Tots els grups han presen",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas trimestrales fuera de plazo salvo el 2.º trimestre."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "VOX",
+   "texto_inicio": "El detall de la rendició d’aquests comptes es mostra en el quadre següent: Tots els grups han presen",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Vox cumplió todos los plazos trimestrales de 2023."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "TODOS",
+   "texto_inicio": "Tot això mitjançant el compliment dels tràmits contractuals i administratius que siguen procedents, ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Cita de un acuerdo sobre indemnizaciones laborales de los grupos; normativa, no incidencia."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Els grups Socialista i Compromís els han presentat fora de termini amb un cert retard, el 7 de maig ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas anuales de 2024 fuera de plazo (04/06/2025)."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "PSOE",
+   "texto_inicio": "Els grups Socialista i Compromís els han presentat fora de termini amb un cert retard, el 7 de maig ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas anuales de 2024 fuera de plazo (07/05/2025)."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "PP",
+   "texto_inicio": "El grup Popular els ha presentat el 30 de gener de 2026, amb quasi un any de retard, i no han pogut ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Cuentas anuales de 2024 presentadas el 30/01/2026, con casi un año de retraso; sin control financiero."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Els grups Socialista i Compromís els han presentat fora de termini amb un cert retard, el 24 d’abril",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Certificados tributarios y de la Seguridad Social fuera de plazo (29/05/2025)."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "PSOE",
+   "texto_inicio": "Els grups Socialista i Compromís els han presentat fora de termini amb un cert retard, el 24 d’abril",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Certificados tributarios y de la Seguridad Social fuera de plazo (24/04/2025)."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "L’Acord de la Mesa de les Corts 478/XI, de 27 de febrer de 2024, pel qual s’aprova el pla de control",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Descripción del plan de control financiero de 2024."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "Al respecte, s’ha observat que cap grup ha complit en tots els trimestres els terminis i els han pre",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Ningún grupo cumplió los plazos trimestrales en todos los trimestres."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "COMPROMIS",
+   "texto_inicio": "Així, els grups Popular, Compromís i Vox han presentat els comptes justificatius trimestrals fora de",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas trimestrales fuera de plazo en 2 de 4 trimestres."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "PP",
+   "texto_inicio": "Així, els grups Popular, Compromís i Vox han presentat els comptes justificatius trimestrals fora de",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas trimestrales fuera de plazo en 2 de 4 trimestres."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "PSOE",
+   "texto_inicio": "Així, els grups Popular, Compromís i Vox han presentat els comptes justificatius trimestrals fora de",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas trimestrales fuera de plazo en 3 de 4 trimestres."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "VOX",
+   "texto_inicio": "Així, els grups Popular, Compromís i Vox han presentat els comptes justificatius trimestrals fora de",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Cuentas trimestrales fuera de plazo en 2 de 4 trimestres."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "PP",
+   "texto_inicio": "A més, s’ha observat que no sempre els grups completen l’adequada justificació de les despeses amb o",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Completa la justificación de gastos objetados fuera del trámite, en la fase de reintegro."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "Els dos punts anteriors posen de manifest que el fet que els grups parlamentaris no presenten en for",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Conclusión general: los retrasos impiden el control financiero y retrasan el Compte General."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "Subvencions a reintegrar pels grups parlamentaris En la nota 8.14.B de la memòria dels comptes anual",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Descripción de la nota 8.14.B (rótulo pegado)."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "PP",
+   "texto_inicio": "Com a resultat final, la Intervenció de les Corts conclou que es deriva un dret de cobrament per a l",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Subvenciones reintegrables de 2024: 279.879 euros del grupo Popular."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "VOX",
+   "texto_inicio": "Com a resultat final, la Intervenció de les Corts conclou que es deriva un dret de cobrament per a l",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Subvenciones reintegrables de 2024: 865 euros de Vox."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "Les subvencions reintegrables dels grups parlamentaris figuren comptabilitzades en el compte 441, “D",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Saldo de la cuenta 441; dato contable descriptivo."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "El moviment d’aquest compte durant 2024 figura en un quadre de la nota 8.20 de la memòria, que despl",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Descripción normativa (norma novena), pegada a la cabecera de un cuadro."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "L’evolució dels drets de cobrament en concepte de subvencions reintegrables pels grups parlamentaris",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Frase introductoria de una lista."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "La columna de saldos a 1 de gener de 2024 detalla les quantitats pendents d’ingressar pels grups en ",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Reintegros pendientes al 1/1/2024: 79.815 euros de 2022 y 410.633 euros de 2023 (subvenciones de ejercicios anteriores)."
+  },
+  {
+   "ejercicio": 2022,
+   "grupo": "TODOS",
+   "texto_inicio": "La columna de baixes mostra la comptabilització en 2024 d’anul·lacions de drets de cobrament a conse",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Bajas por alegaciones estimadas (control financiero de 2022); descriptivo."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "PP",
+   "texto_inicio": "La columna d’addicions detalla els imports a reintegrar pels grups parlamentaris Popular i Vox de le",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Altas de reintegros de 2024 (repite el importe de la fila 122)."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "VOX",
+   "texto_inicio": "La columna d’addicions detalla els imports a reintegrar pels grups parlamentaris Popular i Vox de le",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Altas de reintegros de 2024 (repite el importe de la fila 123)."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "La columna de saldos a 31 de desembre de 2024 detalla el total de les quantitats pendents d’ingressa",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Pendiente de reintegro al 31/12/2024: 280.744 euros de 2024 y 400.905 euros de 2023."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "PP",
+   "texto_inicio": "Respecte al pendent de reintegrament de l’exercici 2024, el grup Popular ha ingressat durant 2025 la",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "El grupo Popular ingresó 210.000 euros en 2025 del reintegro de 2024 (cobro parcial; la incidencia es la fila 122)."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "TODOS",
+   "texto_inicio": "Quant a les subvencions de l’exercici 2023, els informes finals de control financer emesos per la In",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Reintegrables de las subvenciones de 2023 (410.633 euros); el informe de 2024 habla del ejercicio 2023."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "Els grups han realitzat ingressos parcials o totals dels deutes i aportat determinada informació en ",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Frase introductoria de un cuadro (ejercicio 2023).",
+   "ejercicio_correcto": 2023
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "TODOS",
+   "texto_inicio": "La columna de saldos a 31 de desembre de 2024 detalla les quantitats a ingressar pels grups en la tr",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Describe la columna de saldos del cuadro de reintegros de 2023."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "TODOS",
+   "texto_inicio": "La columna de baixes mostra les anul·lacions de drets de cobrament derivades dels acords adoptats en",
+   "es_incidencia": false,
+   "gravedad": "neutra",
+   "nota": "Bajas por alegaciones estimadas en 2025 (control de 2023); descriptivo."
+  },
+  {
+   "ejercicio": 2023,
+   "grupo": "TODOS",
+   "texto_inicio": "En resum, dels 410.633 euros a reintegrar de subvencions de l’exercici 2023 determinats per la Inter",
+   "es_incidencia": true,
+   "gravedad": "observacion",
+   "nota": "Resumen: de 410.633 euros reintegrables de 2023 se ingresaron 365.280 y se anularon 45.352."
+  },
+  {
+   "ejercicio": 2024,
+   "grupo": "TODOS",
+   "texto_inicio": "Aquest criteri comptable implica que les provisions dotades pels grups no haurien d’acceptar-se com ",
+   "es_incidencia": true,
+   "gravedad": "salvedad",
+   "nota": "Según la Sindicatura, las provisiones laborales no deberían financiarse con la subvención y serían reintegrables (PSOE, VOX, PP y Compromís)."
+  }
+ ],
+ "grupos_municipales_control": {
+  "_nota": "Todos los ayuntamientos se revisaron contra el apéndice 1 (texto de cada ayuntamiento), el apéndice 8 y las notas resumen 13, 17, 18 y 21 del informe. Solo se corrigen aquí los valores que el parser no puede obtener: contradicciones del propio informe.",
+  "verificados": [
+   "Alaquàs",
+   "Alboraia",
+   "Aldaia",
+   "Alfafar",
+   "Algemesí",
+   "Almassora",
+   "Almoradí",
+   "Altea",
+   "Alzira",
+   "Asp",
+   "Benicarló",
+   "Burjassot",
+   "Calp",
+   "Carcaixent",
+   "Catarroja",
+   "Crevillent",
+   "Cullera",
+   "Ibi",
+   "Llíria",
+   "Manises",
+   "Mislata",
+   "Montcada",
+   "Mutxamel",
+   "Novelda",
+   "Oliva",
+   "Onda",
+   "Ontinyent",
+   "Paiporta",
+   "Picassent",
+   "Quart de Poblet",
+   "Riba-roja de Túria",
+   "Sueca",
+   "Vinaròs",
+   "Xirivella",
+   "Xàtiva",
+   "el Campello",
+   "la Pobla de Vallbona",
+   "la Vall d’Uixó",
+   "la Vila Joiosa",
+   "l’Alfàs del Pi"
+  ],
+  "filas": [
+   {
+    "ayuntamiento": "Calp",
+    "campos": {
+     "exige_nif_propio": false
+    },
+    "nota": "El Acuerdo de Pleno de 2019 lo prevé, pero no se exigió durante el mandato 2019-2023 (sí desde 2023); nota 13 del informe."
+   },
+   {
+    "ayuntamiento": "Onda",
+    "campos": {
+     "publica_transparencia": true
+    },
+    "nota": "Contradicción: el apéndice 8 marca 'No publiquen', pero el apartado del ayuntamiento ('ha publicat l'import') y la nota 18 (25 ayuntamientos) dicen que publica. Se sigue el texto."
+   },
+   {
+    "ayuntamiento": "la Vila Joiosa",
+    "campos": {
+     "publica_bdns": false
+    },
+    "nota": "Contradicción del informe: el apartado del ayuntamiento dice que publica en la BDNS, pero no figura entre los 16 de la nota 21. Se sigue la nota 21."
+   }
+  ]
+ },
+ "grupos_municipales": []
+}

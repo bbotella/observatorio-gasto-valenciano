@@ -535,11 +535,7 @@ def parse_entry(entry) -> dict[str, Any]:
         "modificaciones": _modificaciones(cfs) if cfs is not None else [],
         "criterios": _criterios(cfs) if cfs is not None else [],
         "financiacion_ue": sorted(
-            {
-                x.text
-                for x in cfs.iter(f"{{{NS['cbc']}}}FundingProgramCode")
-                if x.text
-            }
+            {x.text for x in cfs.iter(f"{{{NS['cbc']}}}FundingProgramCode") if x.text}
         )
         if cfs is not None
         else [],
