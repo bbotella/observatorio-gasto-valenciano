@@ -36,7 +36,20 @@ Nueve combinaciones de ayuntamiento y partido figuran en la BDNS con el NIF del 
 - Calp, Almoradí, Ibi, Nules, Pinoso y Callosa d'en Sarrià;
 - con el PSOE en seis casos y el PP y EUPV en el resto.
 
-El Tribunal de Cuentas (informe n.º 1.554) pide NIF y cuenta propios del grupo para que la dotación no financie al partido. Puede ser un error de registro en la BDNS. Para confirmarlo, hay que consultar los decretos de pago.
+El Tribunal de Cuentas (informe n.º 1.554 y moción n.º 1.620) pide NIF y cuenta propios del grupo para que la dotación no financie al partido.
+
+**Comprobación (13-12-2026).** Fuentes: los decretos y acuerdos que los ayuntamientos adjuntan a las convocatorias en la BDNS (API pública) y el informe de la Sindicatura de Comptes sobre los grupos municipales de 2022. Las sedes electrónicas (`*.sedelectronica.es`) y el BOP de Alicante las prohíben a los agentes automáticos en su robots.txt, así que no se han consultado.
+
+| Ayuntamiento y partido | Resultado |
+|---|---|
+| Calp, PSOE | **Confirmado.** Cinco decretos de autorización, disposición y reconocimiento de la obligación (2022-2023) tienen como tercero el NIF G28477727. Los demás grupos cobran con NIF propio. La Sindicatura confirma que no se exigió el NIF de grupo en el mandato 2019-2023. Desde 2024, el grupo cobra con NIF propio. |
+| Nules, PSOE | **Confirmado** para el 1.er trimestre de 2023: el decreto 2023-0891 tiene como tercero el NIF del partido, y los demás grupos tienen NIF propio. Una concesión de la convocatoria «Ejercicio 2025» sigue con el NIF del partido. |
+| Almoradí, PSOE y EUPV | Sin decreto de pago accesible. La Sindicatura dice que no se exigía NIF ni cuenta propios. Tras la modificación de las bases (BOP n.º 73, de 17-4-2024), los dos grupos cobran con NIF propio. |
+| Ibi, PP y PSOE | Sin decreto de pago accesible. La Sindicatura dice que no se exigía NIF propio. El beneficiario del PSOE es la agrupación local del partido. |
+| Pinoso, PP | Probable **error de registro**: la BDNS duplica la dotación (NIF del partido y NIF del grupo), y el decreto la concede una sola vez. |
+| Pinoso, PSOE, y Callosa d'en Sarrià, PSOE | No verificable: los decretos y acuerdos no citan el NIF. |
+
+No se ha podido ver ninguna orden de pago ni el titular de la cuenta. Las cuentas de los partidos solo están fiscalizadas por el Tribunal de Cuentas hasta 2020, así que no cubren estos años. Para cerrar los casos habría que pedir a cada ayuntamiento, por transparencia, las órdenes de pago y la ficha del tercero. La documentación descargada está en `data/raw/decretos_dotaciones/`, que es privado.
 
 ## 4. Proveedores de campaña que contratan con la administración
 
@@ -58,7 +71,7 @@ Ver `docs/analisis/ciclo_electoral.md`:
 ## Pendiente
 - ~~Verificar los reintegros de Ciudadanos y de Unides Podem-EUPV.~~ Hecho: reintegrados (ver sección 1).
 - Pedir por transparencia la relación de proveedores de campaña de más de 10.000 € (art. 133 de la LOREG) a la Sindicatura (Les Corts) y al Tribunal de Cuentas (locales).
-- Comprobar en los decretos de pago las dotaciones pagadas al NIF del partido.
+- ~~Comprobar en los decretos de pago las dotaciones pagadas al NIF del partido.~~ Hecho en parte (ver sección 3). Faltan las órdenes de pago y el titular de la cuenta.
 
 ## 7. Indicios de financiación irregular (diciembre de 2026)
 

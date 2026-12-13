@@ -87,7 +87,41 @@ def proveedores_contratistas(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     ).df()
 
 
+# Comprobación documental (13-12-2026): decretos y acuerdos adjuntos a las convocatorias de
+# la BDNS e informe de la Sindicatura sobre los grupos políticos municipales (2022).
+COMPROBACION_NIF_PARTIDO = {
+    ("03047", "PSOE"): "Confirmado: los decretos de reconocimiento de la obligación (2022-2023) "
+    "tienen como tercero el NIF del partido. Desde 2024, el grupo cobra con NIF propio.",
+    ("12082", "PSOE"): "Confirmado para el 1.er trimestre de 2023: el decreto 2023-0891 tiene "
+    "como tercero el NIF del partido; los demás grupos, NIF propio.",
+    ("03015", "PSOE"): "Sin decreto de pago accesible. La Sindicatura constata que el "
+    "ayuntamiento no exigía NIF ni cuenta propios; desde la reforma de las bases de 2024, "
+    "el grupo cobra con NIF propio.",
+    ("03015", "EUPV"): "Sin decreto de pago accesible. La Sindicatura constata que el "
+    "ayuntamiento no exigía NIF ni cuenta propios; desde noviembre de 2023, el grupo cobra "
+    "con NIF propio.",
+    ("03079", "PP"): "Sin decreto de pago accesible. La Sindicatura constata que el "
+    "ayuntamiento no exigía NIF ni cuenta propios.",
+    ("03079", "PSOE"): "Sin decreto de pago accesible; el beneficiario registrado es la "
+    "agrupación local del partido. La Sindicatura constata que no se exigía NIF propio.",
+    ("03105", "PSOE"): "No verificable: el decreto solo cita «Grupo PSOE».",
+    ("03105", "PP"): "Probable error de registro: la BDNS duplica la dotación del PP (una con "
+    "el NIF del partido y otra con el del grupo); el decreto la concede una sola vez.",
+    ("03048", "PSOE"): "No verificable: los acuerdos de la Junta de Gobierno citan «Grup "
+    "PSOE» sin NIF.",
+}
+
+
 def grupos_nif_partido(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    d = _grupos_nif_partido(con)
+    d["comprobacion"] = [
+        COMPROBACION_NIF_PARTIDO.get((a, p))
+        for a, p in zip(d["administracion"], d["partido"], strict=True)
+    ]
+    return d
+
+
+def _grupos_nif_partido(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     return con.execute(
         """SELECT s.administracion, coalesce(s.nivel3, s.nivel2) AS concedente,
                   r.siglas AS partido, s.beneficiario_nif AS nif_partido,

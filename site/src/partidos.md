@@ -213,14 +213,22 @@ display(Inputs.table(locales, {
 ### Dotaciones pagadas al NIF del partido
 
 El Tribunal de Cuentas pide que los grupos tengan NIF y cuenta propios, distintos de los del partido, para que la dotación
-no acabe financiando al partido. Estas concesiones de ayuntamientos figuran en la BDNS con el **NIF del partido**:
+no acabe financiando al partido. Estas concesiones de ayuntamientos figuran en la BDNS con el **NIF del partido**.
+
+Se han comprobado con los decretos y acuerdos que los propios ayuntamientos adjuntan en la BDNS y con el informe de la Sindicatura de Comptes sobre los grupos municipales (diciembre de 2026):
+- En **Calp** y **Nules** el pago al NIF del partido está **confirmado** por los decretos.
+- En **Almoradí** e **Ibi** la Sindicatura constata que no se exigía al grupo NIF ni cuenta propios.
+- El caso del PP en **Pinoso** parece un registro duplicado.
+- Los demás no se pueden verificar sin el decreto de pago.
+
+No consta a quién pertenece la cuenta bancaria. Pagar al NIF del partido no prueba que el dinero se gastara fuera del grupo, pero hace que la dotación pública llegue directamente al partido, algo que el Tribunal de Cuentas considera inadmisible.
 
 ```js
 display(Inputs.table(nifPartido, {
-  columns: ["concedente", "partido", "beneficiario", "concesiones", "importe", "desde", "hasta"],
-  header: {concedente: "Ayuntamiento", partido: "Partido", beneficiario: "Beneficiario", concesiones: "Concesiones", importe: "Importe", desde: "Desde", hasta: "Hasta"},
-  format: {importe: euros, desde: String, hasta: String},
-  width: {concedente: 200, partido: 60, beneficiario: 240, concesiones: 100, importe: 80, desde: 50, hasta: 50}, rows: 10, select: false
+  columns: ["concedente", "partido", "importe", "desde", "hasta", "comprobacion", "beneficiario", "concesiones"],
+  header: {concedente: "Ayuntamiento", partido: "Partido", beneficiario: "Beneficiario", concesiones: "Concesiones", importe: "Importe", desde: "Desde", hasta: "Hasta", comprobacion: "Comprobación"},
+  format: {importe: euros, desde: String, hasta: String, comprobacion: (d) => d ?? "—"},
+  width: {concedente: 200, partido: 60, beneficiario: 240, concesiones: 100, importe: 80, desde: 50, hasta: 50, comprobacion: 420}, rows: 10, select: false
 }));
 ```
 
