@@ -88,7 +88,7 @@ Se aplican las reglas del resto del observatorio:
 5. DOGV: órdenes y resoluciones de subvenciones electorales.
 6. Página «Partidos» en el portal, con datos agregados por formación y por administración y sin personas físicas.
 
-## Ideas añadidas tras una conversación con un antiguo miembro de una comisión de finanzas de un partido (13-12-2026)
+## Ideas añadidas a partir de un comentario externo (13-12-2026)
 
 El comentario no aporta casos concretos; muchos estarían prescritos. Sí aporta **dónde mirar**:
 
