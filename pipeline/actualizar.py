@@ -233,6 +233,7 @@ def construir() -> list[str]:
         "analysis.conflictos",  # cargos públicos ↔ BORME ↔ contratos (no se publica)
         "analysis.redes",  # empresas vinculadas por administradores comunes
         "analysis.medios",  # publicidad institucional y ayudas a medios
+        "analysis.medios_audiencias",  # dinero frente a audiencia (datos a mano, local)
         "analysis.modelo_contratos",  # pesos ajustados a la Sindicatura (comparación)
         "analysis.ciclo_electoral",  # gasto municipal antes de las elecciones locales
         "analysis.partidos",  # financiación de los partidos (semillas de partidos)

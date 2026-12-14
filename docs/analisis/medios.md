@@ -67,3 +67,42 @@
 - **Fechas de los contratos.** Son las de adjudicación o formalización, no las de emisión.
 - **Clasificación por denominación.** Puede fallar; la tabla de receptores del portal permite revisarla.
 - **Ayudas.** La BDNS solo cubre desde 2022.
+
+## Dinero frente a audiencia (`analysis/medios_audiencias.py`, 14-12-2026)
+
+### Datos de audiencia
+- **Origen.** Las audiencias se recogieron a mano de fuentes públicas en `data/raw/audiencias/`:
+  - `audiencias.csv`: 280 cifras, cada una con su URL;
+  - `empresas_medios.csv`: la empresa titular de cada cabecera o emisora;
+  - `fuentes.md`: las fuentes, los sitios excluidos por robots.txt y los huecos;
+  - `build_audiencias.py`: el script que genera los dos CSV.
+- **Cobertura en la CV:**
+  - prensa: lectores del EGM en 2022–2023 (Levante-EMV, Las Provincias, Información, Mediterráneo, Superdeporte);
+  - radio: oyentes del EGM en 2023–2025 (SER, COPE, Onda Cero, RNE, À Punt Ràdio);
+  - digitales: GfK DAM en 2025–2026;
+  - À Punt TV: cuota de pantalla de 2019–2025.
+- **Huecos.**
+  - Faltan los diarios en 2019–2021 y 2024–2026, y la radio en 2019–2022.
+  - Avante Medios publica un informe del EGM de la CV para cada ola, pero pide nombre y correo para descargarlo. Si lo descarga una persona, se cubren casi todos los huecos.
+
+### Método
+- **Qué dinero cuenta.** Los contratos directos con medios (`medios_contratos`, tipo `medio`), sin suscripciones ni compra de ejemplares.
+  - Se excluyen las ayudas, que no buscan audiencia.
+  - Se excluyen los medios públicos (À Punt y RTVE).
+- **Periodos.** El dinero se mide como media anual de 2020–2022 y de 2024–2026; 2023 queda fuera por mezclar los dos gobiernos. La audiencia es la media de los años con dato.
+- **Comparación.** Solo entre medios del mismo tipo. Cada empresa se compara una sola vez, con su tipo principal: prensa, si no radio, si no digital.
+- **Medidas:**
+  - razón = parte del dinero / parte de la audiencia;
+  - euros al año por cada 1.000 lectores u oyentes.
+- **Ámbito.** Solo se publica la comparación de la Generalitat. Los ayuntamientos anuncian en medios de su zona, y la audiencia de toda la CV no sirve para ellos.
+
+### Resultados
+- **Radio, 2020–2022.**
+  - La SER recibió el 83 % del dinero directo de la Generalitat a radios (189.000 € al año), con el 46 % de la audiencia (razón 1,8).
+  - La mayor parte son **patrocinios del «Congreso del Bienestar» de la Cadena SER**: Presidencia de la Generalitat, 300.000 € en dos contratos; Turisme, 175.000 €.
+  - COPE, con el 34 % de la audiencia, recibió el 3 % (razón 0,1).
+- **Radio, 2024–2026.** El reparto es proporcional (SER 0,7; COPE 1,05; Onda Cero 1,7), pero solo son unos 14.000 € al año entre las tres.
+- **Prensa.** El reparto es proporcional en ambos periodos (razón 0,5–1,6), con unos 125.000 € al año antes y 30.000 € después.
+  - El aparente aumento de Información era la compra de ejemplares y suscripciones de la Universidad de Alicante (86.000 € en 2024 y en 2026), que ya no cuenta.
+- **Digitales.** Las cantidades directas son insignificantes.
+- **Conclusión.** Lo que la Generalitat contrata directamente con medios no muestra un reparto desproporcionado después de 2023. Antes de 2023 destaca la SER por los patrocinios de su congreso. Para saber si la publicidad por agencia se reparte en proporción a la audiencia hace falta el desglose por medio (solicitudes 10 y 11).

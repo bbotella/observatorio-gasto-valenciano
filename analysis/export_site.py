@@ -1026,6 +1026,15 @@ def _exporta_medios(con, t: set[str]) -> None:
         "medios_periodo_electoral.parquet",
     )
     _parquet(con, "SELECT * FROM medios_concentracion", "medios_concentracion.parquet")
+    if "medios_dinero_audiencia" in t:
+        _parquet(
+            con,
+            """SELECT tipo_medio, periodo, empresa, grupo, medios, audiencia, anios_audiencia,
+                      euros_anual, euros_por_mil, cuota_dinero, cuota_audiencia, ratio,
+                      medios_comparados
+               FROM medios_dinero_audiencia WHERE via = 'gva'""",
+            "medios_dinero_audiencia.parquet",
+        )
 
 
 def _exporta_cruces(con, t: set[str]) -> None:

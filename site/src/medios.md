@@ -30,6 +30,7 @@ const convs = FileAttachment("data/medios_ayudas_convocatorias.parquet").parquet
 const mensual = FileAttachment("data/medios_mensual.parquet").parquet();
 const electoral = FileAttachment("data/medios_periodo_electoral.parquet").parquet();
 const concentracion = FileAttachment("data/medios_concentracion.parquet").parquet();
+const dineroAud = FileAttachment("data/medios_dinero_audiencia.parquet").parquet();
 ```
 
 ```js
@@ -228,6 +229,47 @@ display(Inputs.table(busquedaEl, {
 ```
 
 <p class="muted">En la convocatoria de las autonómicas y locales de 2023, Turisme Comunitat Valenciana adjudicó el 26-4-2023 cuatro contratos de compra de medios (Havas, Zenith y Mediterránea de Medios, 1,2 M€) para difundir «valores» y cursos de la entidad. Por agregados, el peso de abril–mayo de 2023 en la publicidad de la Generalitat no destaca frente a otros años: en 2021 y 2025 fue mayor.</p>
+
+## Dinero frente a audiencia (Generalitat)
+
+Lo que la Generalitat y su sector público pagan **directamente** a cada medio por publicidad, comparado con su audiencia en la Comunitat Valenciana.
+Solo se comparan medios del mismo tipo:
+- **prensa:** lectores diarios del EGM, 2022–2023;
+- **radio:** oyentes diarios del EGM, 2023–2025;
+- **digitales:** usuarios únicos de GfK DAM, 2025–2026.
+
+Una **razón** de 1 significa que el medio recibe la misma parte del dinero que de la audiencia; 2, el doble.
+
+<div class="note" label="Límites importantes">
+
+- **Solo es una parte del dinero.** La mayor parte de la publicidad de la Generalitat se compra a través de agencias y no sabemos a qué medio va. Aquí solo entra lo contratado directamente con el medio, que desde 2023 es muy poco.
+- **Qué se excluye.** Las suscripciones y compras de ejemplares, que no son publicidad. También À Punt y RTVE, cuya financiación no depende de la audiencia.
+- **Audiencias con huecos.** Las cifras públicas son incompletas: faltan años y, para los diarios, solo hay datos de toda la Comunitat en 2022–2023. Se usa la media de los años con dato. Las fuentes están en `data/raw/audiencias/fuentes.md`.
+- **Los ayuntamientos no se comparan.** Anuncian en los medios de su zona, y haría falta la audiencia de cada comarca.
+</div>
+
+```js
+const da = Array.from(dineroAud, (d) => ({...d, periodo: d.periodo === "antes" ? "2020–2022" : "2024–2026", tipo: {prensa: "Prensa", radio: "Radio", digital: "Digital", television: "Televisión"}[d.tipo_medio]}));
+const periodoDA = view(Inputs.radio(["2020–2022", "2024–2026"], {value: "2020–2022", label: "Periodo"}));
+```
+
+```js
+display(Inputs.table(da.filter((d) => d.periodo === periodoDA), {
+  columns: ["tipo", "medios", "empresa", "audiencia", "anios_audiencia", "euros_anual", "euros_por_mil", "cuota_dinero", "cuota_audiencia", "ratio"],
+  header: {tipo: "Tipo", medios: "Medio", empresa: "Empresa", audiencia: "Audiencia diaria en la CV", anios_audiencia: "Años con dato", euros_anual: "Euros al año", euros_por_mil: "€ por 1.000 de audiencia", cuota_dinero: "Parte del dinero", cuota_audiencia: "Parte de la audiencia", ratio: "Razón"},
+  format: {audiencia: num, euros_anual: meur, euros_por_mil: (d) => d == null ? "—" : nf.format(Math.round(d)), cuota_dinero: (d) => d == null ? "—" : pct.format(d), cuota_audiencia: pct.format, ratio: (d) => d == null || !isFinite(d) ? "—" : d.toFixed(1).replace(".", ",")},
+  width: {tipo: 70, medios: 130, empresa: 240},
+  sort: "tipo", rows: 20, select: false
+}));
+```
+
+**Lo que dicen los datos.**
+- **Radio, 2020–2022.** La SER se llevó el 83 % de lo que la Generalitat pagó directamente a radios (189.000 € al año), con el 46 % de la audiencia.
+  - La mayor parte son **patrocinios del «Congreso del Bienestar» de la propia Cadena SER**: 300.000 € de Presidencia y 175.000 € de Turisme.
+  - COPE, segunda en audiencia (34 %), recibió el 3 %.
+- **Radio, desde 2024.** El reparto se ajusta a la audiencia (SER 31 %, COPE 36 %, Onda Cero 33 %), pero sobre cantidades pequeñas: unos 14.000 € al año entre las tres.
+- **Prensa.** Lo que reciben los diarios es proporcional a su audiencia en los dos periodos (razón entre 0,5 y 1,6). La cantidad cae de unos 125.000 € a unos 30.000 € al año.
+- **Digitales.** Las cantidades directas son casi nulas.
 
 ## Concentración
 

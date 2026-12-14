@@ -280,7 +280,12 @@ def nombre_normalizado(nombre: str | None) -> str:
     """Denominación sin tildes, puntuación ni forma social, para juntar variantes."""
     import unicodedata
 
-    n = unicodedata.normalize("NFKD", nombre or "").encode("ascii", "ignore").decode().upper()
+    n = (
+        unicodedata.normalize("NFKD", nombre if isinstance(nombre, str) else "")
+        .encode("ascii", "ignore")
+        .decode()
+        .upper()
+    )
     n = re.sub(r"[^A-Z0-9 ]", " ", n)
     n = re.sub(_FORMAS, " ", n)
     return re.sub(r"\s+", " ", n).strip()
