@@ -956,6 +956,78 @@ def _exporta_redes(con, t: set[str]) -> None:
         )
 
 
+def _exporta_medios(con, t: set[str]) -> None:
+    """Financiación de medios: publicidad institucional, patrocinios y ayudas. Sin nombres de
+    personas físicas (autónomos que venden publicidad o reciben ayudas)."""
+    if "medios_contratos" not in t:
+        return
+    dni = "regexp_matches(coalesce({c}, ''), '^[0-9XYZKLMxyzklm][0-9]{{7}}[A-Za-z]$')"
+    rec = "CASE WHEN " + dni.format(c="nif") + " THEN '[persona física]' ELSE receptor END"
+    _parquet(
+        con,
+        """SELECT 'contratos' AS via, ambito, anio, tipo_receptor, count(*) AS n,
+                  sum(importe) AS importe
+           FROM medios_contratos WHERE anio IS NOT NULL GROUP BY ALL
+           UNION ALL
+           SELECT 'ayudas', ambito, anio,
+                  CASE WHEN convocatoria_medios THEN 'ayuda_medios' ELSE 'ayuda_otra' END,
+                  count(*), sum(importe)
+           FROM medios_ayudas GROUP BY ALL""",
+        "medios_resumen.parquet",
+    )
+    _parquet(
+        con,
+        f"""SELECT fuente, fecha, anio, ambito, organo, objeto, {rec} AS receptor,
+                   tipo_receptor, importe, feed, procedimiento, alertas, link
+            FROM medios_contratos
+            WHERE tipo_receptor IN ('agencia', 'medio', 'exterior', 'patrocinio')
+            ORDER BY fecha DESC""",
+        "medios_contratos.parquet",
+    )
+    _parquet(
+        con,
+        f"""SELECT ambito, any_value({rec}) AS receptor, any_value(tipo_receptor) AS tipo_receptor,
+                   sum(contratos) AS contratos, sum(ayudas) AS ayudas, sum(total) AS total,
+                   min(anio) AS desde, max(anio) AS hasta
+            FROM (SELECT r.*, NULL AS nif FROM medios_receptores_anual r)
+            WHERE tipo_receptor IN ('agencia', 'medio', 'exterior')
+               OR ayudas > 0
+            GROUP BY ambito, clave
+            HAVING NOT bool_or(regexp_matches(clave, '^[0-9XYZKLM][0-9]{{7}}[A-Z]$'))
+            ORDER BY total DESC""",
+        "medios_receptores.parquet",
+    )
+    _parquet(
+        con,
+        """SELECT receptor, tipo_receptor, base_anual, estudio_anual, cuota_base,
+                  cuota_estudio, dif_cuota, cambio, contratos_base, contratos_estudio
+           FROM medios_cambio_gobierno
+           WHERE NOT regexp_matches(clave, '^[0-9XYZKLM][0-9]{7}[A-Z]$')
+             AND (base_anual > 0 OR estudio_anual > 0)""",
+        "medios_cambio_gobierno.parquet",
+    )
+    _parquet(
+        con,
+        """SELECT anio, num_convocatoria, convocatoria, concedente,
+                  CASE WHEN persona_fisica THEN '[persona física]' ELSE receptor END
+                    AS receptor,
+                  beneficiario_publico, importe, cuota, beneficiarios_convocatoria
+           FROM medios_ayudas_convocatorias""",
+        "medios_ayudas_convocatorias.parquet",
+    )
+    _parquet(con, "SELECT * FROM medios_mensual", "medios_mensual.parquet")
+    _parquet(
+        con,
+        f"""SELECT eleccion, fecha, ambito, organo, objeto, {rec} AS receptor, tipo_receptor,
+                   importe, link
+            FROM medios_periodo_electoral
+            WHERE tipo_receptor IN ('agencia', 'medio', 'exterior')
+            ORDER BY importe DESC""",
+        "medios_periodo_electoral.parquet",
+    )
+    _parquet(con, "SELECT * FROM medios_concentracion", "medios_concentracion.parquet")
+
+
 def _exporta_cruces(con, t: set[str]) -> None:
     """Cruces PLACSP × TED, REGCON × PLACSP y estudio de cambio de gobierno."""
     if "placsp_sara_ted" in t:
@@ -1219,6 +1291,7 @@ def main() -> None:
         _exporta_cruces(con, t)
         _exporta_dana(con, t)
         _exporta_redes(con, t)
+        _exporta_medios(con, t)
         _exporta_anomalias(con, t)
         _exporta_calidad(con, t)
         _exporta_entidades(con, t)

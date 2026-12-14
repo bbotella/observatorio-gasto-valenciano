@@ -1,0 +1,69 @@
+# Financiación pública de los medios de comunicación
+
+- **Código:** `analysis/medios.py`.
+- **Tablas:** `medios_contratos`, `medios_ayudas`, `medios_receptores_anual`, `medios_cambio_gobierno`, `medios_ayudas_convocatorias`, `medios_mensual`, `medios_periodo_electoral` y `medios_concentracion`.
+- **Portal:** Financiación de medios (`site/src/medios.md`).
+- **Tests:** `tests/test_medios.py`.
+
+## Vías de financiación
+1. **Publicidad institucional, difusión y patrocinios** mediante contratos:
+   - PLACSP para todas las administraciones;
+   - el REGCON para la Generalitat. Recoge más del doble de publicidad autonómica que PLACSP. Los contratos que están en ambas fuentes se cuentan una vez: mismo NIF, mismo importe redondeado y menos de 90 días de diferencia.
+2. **Ayudas** (BDNS, desde 2022):
+   - la línea de fomento del valenciano en los medios;
+   - las nominativas y los convenios con la Corporació Valenciana de Mitjans de Comunicació y su sociedad;
+   - los convenios con RTVE para el Benidorm Fest, de 1,5 M€ al año;
+   - las ayudas a medios en otras convocatorias.
+
+## Clasificación
+- **Qué contratos cuentan.** Los que tienen un CPV de publicidad (79340, 79341, 793422) o de radio y televisión (9221, 9222), y los que tienen un objeto de publicidad: inserciones, cuñas, campañas, compra de medios, plan de medios, etc.
+  - Antes de buscar en el objeto se quita la expresión «sin publicidad» (procedimiento negociado).
+  - Se excluyen las vacunas («cuñas» dentro de «vacunas») y las empresas de inserción.
+- **Tipo de receptor.** Se deduce de la denominación:
+  - agencias de medios conocidas;
+  - publicidad exterior;
+  - medios (editoras, radios, televisiones, digitales), con una lista de falsos amigos como radiología, radiotaxi o telecomunicaciones;
+  - patrocinios, cuando el objeto lo es;
+  - otros.
+  - La agencia que no está en la lista se reconoce por el objeto (compra de espacios o planificación de medios).
+- **Contratos con medios sin CPV de publicidad.** Se suman a los medios cuando su objeto es difusión pagada: suscripciones, coberturas, espacios, patrocinios.
+- **Receptor.** Se identifica por el NIF. Se corrigen los NIF con la letra cambiada y las denominaciones sin NIF se juntan por su forma normalizada.
+
+## Resultados (14-12-2026, adjudicado sin IVA, 2019–2026)
+- **Generalitat y sector público autonómico:**
+  - 82 M€ en agencias de medios;
+  - 12 M€ en publicidad exterior;
+  - 10,7 M€ en patrocinios;
+  - 3,3 M€ directamente a medios;
+  - 66 M€ en otros: creatividad, eventos, marketing digital y campañas con aerolíneas del aeropuerto de Castellón.
+  - El reparto por medio de lo que pagan las agencias no es público.
+  - El informe de 2023 de la Ley 12/2018 (17,4 M€ según Valencia Plaza, 30-12-2024) se publicó en GVA Oberta, que este proyecto no consulta.
+- **Entidades locales:** 38 M€ en agencias, 8,5 M€ directamente a medios (más de 4.100 contratos, casi todos menores) y 14,5 M€ en patrocinios.
+- **Cambio de gobierno (Generalitat):**
+  - Zenith BR Media sigue siendo la primera agencia, con el 17 % antes y el 16 % después.
+  - Havas Media baja del 14 % al 4 %.
+  - Entran Media Diamond, T2O Admedia y NF Agencia de Medios.
+  - Lo que reciben directamente los medios cae (la SER pasa de 152.000 €/año a 5.000 €/año), salvo Información (Editorial Prensa Alicantina).
+- **Ayudas en valenciano:**
+  - 2022: 2,7 M€ a 57 medios;
+  - 2023: 2,15 M€ a 46;
+  - 2024: 2,08 M€ a 51, más 0,6 M€ en marzo a 32. La Corporació Valenciana de Mitjans de Comunicació deja de recibir las nominativas de 250.000–350.000 €;
+  - **2025: sin convocatoria.**
+  - 2026: convocatoria de 1,75 M€ (BDNS 879718, extracto en el DOGV del 13-1-2026) que cubre los gastos del 20-7-2024 al 31-12-2025. A 14-12-2026 no tiene concesiones en la BDNS.
+  - Según elDiario.es (31-7-2026 y 9-11-2026), hubo requerimientos y una propuesta de resolución anulada y repetida. No está verificado con fuentes oficiales.
+- **Periodo electoral:**
+  - Turisme Comunitat Valenciana adjudicó el 26-4-2023, en plena convocatoria de las autonómicas, cuatro compras de medios (Havas, Zenith y Mediterránea de Medios, 1,2 M€) para difundir sus «valores» y cursos.
+  - En agregado, el peso de abril–mayo de 2023 no destaca: en 2021 y 2025 fue mayor.
+  - El análisis municipal está en `ciclo_electoral.py`: la categoría de publicidad no sube de forma significativa en 2023.
+- **Fraccionamiento con medios locales:** 830 contratos con medios tienen la alerta de fraccionamiento. Los casos con más importe:
+  - Vila-real, con Mediterráneo y Radio Castellón;
+  - Borriana, con 81 menores a Mediterráneo;
+  - Alzira, con 224 cuñas a Onda Cero;
+  - Mislata y Torrent, con Levante-EMV.
+
+## Límites y pendientes
+- **No se sabe a qué medio va el dinero que pagan las agencias.** Falta el informe anual de la Ley 12/2018 y las facturas de las agencias por medio y campaña. La solicitud de acceso está en `data/raw/solicitudes/10_publicidad_institucional.md`.
+- **Faltan las audiencias** (EGM y OJD) para comparar el dinero con la difusión.
+- **Fechas de los contratos.** Son las de adjudicación o formalización, no las de emisión.
+- **Clasificación por denominación.** Puede fallar; la tabla de receptores del portal permite revisarla.
+- **Ayudas.** La BDNS solo cubre desde 2022.

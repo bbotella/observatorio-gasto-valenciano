@@ -338,8 +338,10 @@ def lotes_vinculadas(con: duckdb.DuckDBPyConnection) -> None:
                      WHERE adjudicatario_nombre IS NOT NULL)"""
         )
         partes.append(
+            # imp_adjud_sin_iva es el total del contrato, repetido en cada lote
             f"""SELECT 'regcon', r.organo || ' | ' || r.expediente, r.concepto,
-                       r.imp_adjud_sin_iva, g.grupo_id, g.hoja, g.empresa
+                       coalesce(r.importe_lote_sin_iva, r.imp_adjud_sin_iva), g.grupo_id,
+                       g.hoja, g.empresa
                 FROM regcon r JOIN _rk k ON k.nombre = r.adjudicatario_nombre
                 JOIN cruce_empresas x ON x.clave = k.clave
                 JOIN {g} g ON g.hoja = x.hoja

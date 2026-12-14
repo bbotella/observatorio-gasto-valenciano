@@ -1,0 +1,277 @@
+---
+title: Financiación de medios
+toc: true
+---
+
+# Financiación pública de los medios de comunicación
+
+<div class="warning" label="Cómo leer esta página">
+Las administraciones pagan a los medios sobre todo con <strong>publicidad institucional</strong>, comprada casi siempre a través de una <strong>agencia de medios</strong>.
+El contrato dice qué agencia cobra, pero <strong>no qué periódico, radio o televisión recibe el dinero</strong>. Ese reparto está en el informe anual
+de publicidad institucional (Ley 12/2018 de la Generalitat), que no se publica como dato abierto. Aquí se muestra lo que sí es público:
+contratos (PLACSP y Registro de Contratos de la Generalitat) y ayudas (Base de Datos Nacional de Subvenciones, desde 2022).
+Ningún dato de esta página prueba un trato de favor: son patrones que merecen revisión.
+</div>
+
+<style>
+.viz-root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --rule: #888888; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --rule: #9c9c9c; }
+}
+</style>
+
+```js
+import {nf, pct, pct1, meur, ejeEur, fecha, num, enlace, pctSigno} from "./components/fmt.js";
+const resumen = FileAttachment("data/medios_resumen.parquet").parquet();
+const contratos = FileAttachment("data/medios_contratos.parquet").parquet();
+const receptores = FileAttachment("data/medios_receptores.parquet").parquet();
+const cambio = FileAttachment("data/medios_cambio_gobierno.parquet").parquet();
+const convs = FileAttachment("data/medios_ayudas_convocatorias.parquet").parquet();
+const mensual = FileAttachment("data/medios_mensual.parquet").parquet();
+const electoral = FileAttachment("data/medios_periodo_electoral.parquet").parquet();
+const concentracion = FileAttachment("data/medios_concentracion.parquet").parquet();
+```
+
+```js
+const TIPOS = ["agencia", "medio", "exterior", "patrocinio", "otro"];
+const ETQ = {agencia: "Agencias de medios", medio: "Medios (prensa, radio, TV, digitales)", exterior: "Publicidad exterior", patrocinio: "Patrocinios", otro: "Otros (creatividad, eventos, promoción)"};
+const COLOR = {domain: TIPOS.map((t) => ETQ[t]), range: ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)"]};
+const AMB = {autonomica: "Generalitat y sector público autonómico", local: "Entidades locales", estatal_en_cv: "Órganos estatales en la CV"};
+const res = Array.from(resumen, (d) => ({...d, anio: Number(d.anio), importe: Number(d.importe), n: Number(d.n)}));
+```
+
+## Cuánto y a quién
+
+```js
+const ambitoSel = view(Inputs.select(new Map([["Generalitat y sector público autonómico", "autonomica"], ["Entidades locales", "local"], ["Todas", null]]), {label: "Administración"}));
+```
+
+```js
+const cont = res.filter((d) => d.via === "contratos" && (ambitoSel == null || d.ambito === ambitoSel) && d.anio >= 2019 && d.anio <= 2026);
+const porTipo = d3.rollups(cont, (v) => d3.sum(v, (d) => d.importe), (d) => d.tipo_receptor);
+const tot = d3.sum(porTipo, (d) => d[1]);
+const ag = porTipo.find((d) => d[0] === "agencia")?.[1] ?? 0;
+const me = porTipo.find((d) => d[0] === "medio")?.[1] ?? 0;
+```
+
+<div class="grid grid-cols-3">
+  <div class="card"><h2>Publicidad, difusión y patrocinios (2019–2026)</h2><span class="big">${meur(tot)}</span></div>
+  <div class="card"><h2>A través de agencias de medios</h2><span class="big">${meur(ag)}</span> <span class="muted">${pct.format(ag / tot)} del total</span></div>
+  <div class="card"><h2>Directamente a medios</h2><span class="big">${meur(me)}</span> <span class="muted">${pct.format(me / tot)} del total</span></div>
+</div>
+
+<div class="card viz-root">
+
+```js
+const barras = d3.rollups(cont, (v) => d3.sum(v, (d) => d.importe), (d) => d.anio, (d) => d.tipo_receptor)
+  .flatMap(([anio, xs]) => xs.map(([tipo, importe]) => ({anio, tipo: ETQ[tipo], orden: TIPOS.indexOf(tipo), importe})));
+display(Plot.plot({
+  marginLeft: 70, height: 320,
+  x: {label: null, tickFormat: (d) => String(d)},
+  y: {label: "Importe adjudicado (sin IVA)", tickFormat: ejeEur, grid: true},
+  color: {...COLOR, legend: true},
+  marks: [
+    Plot.barY(barras, {x: "anio", y: "importe", fill: "tipo", order: (d) => d.orden, inset: 1, tip: {format: {importe: (d) => meur(d), orden: false}}}),
+    Plot.ruleY([0])
+  ]
+}));
+```
+
+<p class="muted">Importe adjudicado por año y tipo de receptor. 2019 está incompleto: PLACSP no recoge todos los contratos menores de ese año. 2026 llega hasta la última actualización.</p>
+
+</div>
+
+**Lo que dicen los datos.** La Generalitat y su sector público gastan unos 10–15 M€ al año en agencias de medios (sobre todo Turisme Comunitat Valenciana y Presidencia).
+Lo que reciben directamente los medios es poco (unos cientos de miles de euros al año), salvo en los ayuntamientos, que contratan con la prensa y las radios locales mediante contratos menores.
+Una parte de lo clasificado como «otros» son campañas de promoción con aerolíneas (aeropuerto de Castellón), estrategias de marketing y producción de eventos.
+
+En los ayuntamientos se repite un patrón: **decenas de contratos menores al mismo medio cada año** que, sumados, superan el límite del contrato menor (15.000 € en servicios). Algunos ejemplos:
+- Vila-real: con Mediterráneo (Promociones y Ediciones Culturales) y con Radio Castellón;
+- Borriana: más de 80 menores con Mediterráneo;
+- Alzira: más de 200 cuñas con Onda Cero (Uniprex);
+- Mislata y Torrent: con Levante-EMV.
+
+Puede ser una necesidad recurrente que debería licitarse (LCSP art. 99 y 118) o simplemente la forma de comprar anuncios sueltos; se ven en la tabla final con el filtro «Solo con alertas».
+
+### Principales receptores
+
+```js
+const rec = Array.from(receptores, (d) => ({...d, ambito: AMB[d.ambito] ?? d.ambito, tipo: ETQ[d.tipo_receptor] ?? d.tipo_receptor}));
+const busquedaRec = view(Inputs.search(rec, {placeholder: "Buscar medio o agencia…", columns: ["receptor"], format: (n) => `${nf.format(n)} receptores`}));
+```
+
+```js
+display(Inputs.table(busquedaRec, {
+  columns: ["receptor", "tipo", "ambito", "contratos", "ayudas", "total", "desde", "hasta"],
+  header: {receptor: "Receptor", tipo: "Tipo", ambito: "Administración que paga", contratos: "Contratos", ayudas: "Ayudas", total: "Total", desde: "Desde", hasta: "Hasta"},
+  format: {contratos: meur, ayudas: meur, total: meur, desde: String, hasta: String},
+  width: {receptor: 300, tipo: 200, ambito: 220},
+  sort: "total", reverse: true, rows: 15, select: false
+}));
+```
+
+## Antes y después del cambio de gobierno (Generalitat)
+
+Media anual de lo adjudicado a cada receptor entre julio de 2019 y junio de 2023 y desde julio de 2023, y su cuota sobre el total de la Generalitat.
+Un cambio de cuota no implica favoritismo: cambian las campañas, las agencias se adjudican por concurso y los contratos de varios años se registran de una vez.
+
+```js
+const cam = Array.from(cambio, (d) => ({...d, tipo: ETQ[d.tipo_receptor] ?? d.tipo_receptor}));
+const soloMedios = view(Inputs.toggle({label: "Solo agencias y medios", value: true}));
+```
+
+```js
+display(Inputs.table(cam.filter((d) => !soloMedios || ["agencia", "medio"].includes(d.tipo_receptor)), {
+  columns: ["receptor", "tipo", "base_anual", "estudio_anual", "cuota_base", "cuota_estudio", "dif_cuota", "cambio"],
+  header: {receptor: "Receptor", tipo: "Tipo", base_anual: "Media anual antes", estudio_anual: "Media anual después", cuota_base: "Cuota antes", cuota_estudio: "Cuota después", dif_cuota: "Cambio de cuota", cambio: "Situación"},
+  format: {base_anual: meur, estudio_anual: meur, cuota_base: pct1.format, cuota_estudio: pct1.format, dif_cuota: (d) => `${d > 0 ? "+" : ""}${pct1.format(d)}`},
+  width: {receptor: 230, tipo: 150, base_anual: 105, estudio_anual: 105, cuota_base: 80, cuota_estudio: 80, dif_cuota: 80, cambio: 80},
+  layout: "auto",
+  sort: "estudio_anual", reverse: true, rows: 15, select: false
+}));
+```
+
+## Ayudas a medios de comunicación
+
+La Generalitat convoca ayudas para el **fomento del valenciano en los medios de comunicación** (prensa, digitales, radio y televisión): hasta 2024 desde la Conselleria de Educación y, desde la convocatoria de 2026, desde la Conselleria de Presidencia.
+Las ayudas nominativas a la Corporació Valenciana de Mitjans de Comunicació (À Punt) y el convenio con su sociedad aparecen también aquí.
+La Base de Datos Nacional de Subvenciones solo cubre desde 2022.
+
+<div class="note" label="2025: sin convocatoria; 2026: sin resolver (a 14-12-2026)">
+
+- **Las convocatorias.** Hubo una en 2022, otra en 2023 y dos en 2024. **En 2025 no se convocó ninguna.**
+- **La de 2026.** Se aprobó el 30 de diciembre de 2025, con bases nuevas (Orden 25/2025) y la línea ya en la Conselleria de Presidencia:
+  - importe de 1,75 M€ (en 2024 fueron 2,28 M€);
+  - cubre los gastos del 20-7-2024 al 31-12-2025, es decir, el año 2025 sin convocatoria;
+  - en la Base de Datos Nacional de Subvenciones todavía no aparece ninguna concesión.
+- **Según la prensa** (pendiente de verificar con documentos oficiales): hubo varios requerimientos a los medios y una propuesta de resolución que se anuló y se volvió a dictar. Está en litigio el criterio que puntúa la normativa lingüística.
+- **Fuentes:** [convocatoria en la BDNS (879718)](https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/879718), [extracto en el DOGV](https://dogv.gva.es/va/resultat-dogv?signatura=2026/721), [bases](https://dogv.gva.es/es/resultat-dogv?signatura=2025/44022).
+</div>
+
+```js
+const cv = Array.from(convs, (d) => ({...d, anio: Number(d.anio), importe: Number(d.importe)}));
+const porConv = d3.rollups(cv, (v) => ({anio: v[0].anio, convocatoria: v[0].convocatoria, concedente: v[0].concedente, beneficiarios: v.length, importe: d3.sum(v, (d) => d.importe), max: d3.max(v, (d) => d.cuota)}), (d) => d.num_convocatoria)
+  .map(([num, o]) => ({num, ...o})).sort((a, b) => a.anio - b.anio || b.importe - a.importe);
+display(Inputs.table(porConv, {
+  columns: ["anio", "convocatoria", "beneficiarios", "importe", "max"],
+  header: {anio: "Año", convocatoria: "Convocatoria", beneficiarios: "Beneficiarios", importe: "Importe", max: "Mayor cuota de un beneficiario"},
+  format: {anio: String, importe: meur, max: pct.format, beneficiarios: num},
+  width: {anio: 60, convocatoria: 520}, rows: 12, select: false
+}));
+```
+
+```js
+const busquedaCv = view(Inputs.search(cv, {placeholder: "Buscar beneficiario…", columns: ["receptor", "convocatoria"], format: (n) => `${nf.format(n)} concesiones`}));
+```
+
+```js
+display(Inputs.table(busquedaCv, {
+  columns: ["anio", "receptor", "importe", "cuota", "convocatoria"],
+  header: {anio: "Año", receptor: "Beneficiario", importe: "Importe", cuota: "Cuota en la convocatoria", convocatoria: "Convocatoria"},
+  format: {anio: String, importe: meur, cuota: pct1.format},
+  width: {anio: 60, receptor: 280, convocatoria: 420},
+  sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
+
+## Publicidad en periodo electoral
+
+Desde la convocatoria de unas elecciones hasta la votación, la LOREG (art. 50.2) prohíbe los actos financiados por los poderes públicos que aludan a sus logros,
+y la Ley 29/2005 (art. 10) y la Ley 12/2018 de la Generalitat limitan la publicidad institucional en ese periodo.
+Los contratos se muestran por su fecha de adjudicación o formalización: **no sabemos cuándo se emitió la campaña**, que puede ser anterior o posterior.
+El gráfico muestra la publicidad (agencias, medios y exterior) por mes; las franjas son los periodos electorales.
+
+<div class="card viz-root">
+
+```js
+const ELEC = [["2019-03-05", "2019-05-26", "Abr.–may. 2019"], ["2019-09-24", "2019-11-10", "Nov. 2019"], ["2023-04-04", "2023-07-23", "May.–jul. 2023"], ["2024-04-16", "2024-06-09", "Jun. 2024"]]
+  .map(([a, b, t]) => ({a: new Date(a), b: new Date(b), t}));
+const ambitoMes = view(Inputs.radio(new Map([["Generalitat", "autonomica"], ["Entidades locales", "local"]]), {value: "autonomica", label: "Administración"}));
+```
+
+```js
+const mes = d3.rollups(Array.from(mensual).filter((d) => d.ambito === ambitoMes && ["agencia", "medio", "exterior"].includes(d.tipo_receptor)), (v) => d3.sum(v, (d) => Number(d.importe)), (d) => +d.mes)
+  .map(([m, importe]) => ({mes: new Date(m), importe})).filter((d) => d.mes >= new Date("2019-01-01")).sort((a, b) => a.mes - b.mes);
+display(Plot.plot({
+  marginLeft: 70, height: 280,
+  x: {label: null, type: "utc"},
+  y: {label: "Importe por mes (sin IVA)", tickFormat: ejeEur, grid: true},
+  marks: [
+    Plot.rectX(ELEC, {x1: "a", x2: "b", fill: "var(--rule)", fillOpacity: 0.15}),
+    Plot.text(ELEC, {x: "a", frameAnchor: "top", text: "t", dx: 2, textAnchor: "start", fill: "currentColor", fontSize: 10}),
+    Plot.rectY(mes, {x: "mes", interval: "month", y: "importe", fill: "var(--s1)", inset: 1}),
+    Plot.ruleY([0]),
+    Plot.tip(mes, Plot.pointerX({x: "mes", y: "importe", title: (d) => `${d.mes.toLocaleDateString("es-ES", {month: "long", year: "numeric"})}\n${meur(d.importe)}`}))
+  ]
+}));
+```
+
+</div>
+
+```js
+const el = Array.from(electoral, (d) => ({...d, ambito: AMB[d.ambito] ?? d.ambito, tipo: ETQ[d.tipo_receptor]}));
+const busquedaEl = view(Inputs.search(el, {placeholder: "Buscar órgano, receptor u objeto…", columns: ["organo", "receptor", "objeto", "eleccion"], format: (n) => `${nf.format(n)} contratos`}));
+```
+
+```js
+display(Inputs.table(busquedaEl, {
+  columns: ["eleccion", "fecha", "organo", "receptor", "importe", "objeto", "link"],
+  header: {eleccion: "Elecciones", fecha: "Fecha", organo: "Órgano", receptor: "Receptor", importe: "Importe", objeto: "Objeto", link: "Ficha"},
+  format: {fecha, importe: meur, link: (d) => enlace(d)},
+  width: {eleccion: 200, fecha: 85, organo: 220, receptor: 220, objeto: 320, link: 70},
+  sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
+
+<p class="muted">En la convocatoria de las autonómicas y locales de 2023, Turisme Comunitat Valenciana adjudicó el 26-4-2023 cuatro contratos de compra de medios (Havas, Zenith y Mediterránea de Medios, 1,2 M€) para difundir «valores» y cursos de la entidad. Por agregados, el peso de abril–mayo de 2023 en la publicidad de la Generalitat no destaca frente a otros años: en 2021 y 2025 fue mayor.</p>
+
+## Concentración
+
+Cuota del primer receptor y del primer grupo de comunicación (empresas con administradores o socios comunes en el BORME) sobre lo que paga cada administración en el año.
+El índice de Herfindahl (IHH) va de 0 (gasto muy repartido) a 1 (un solo receptor).
+
+```js
+display(Inputs.table(Array.from(concentracion, (d) => ({...d, ambito: AMB[d.ambito] ?? d.ambito, tipo: ETQ[d.tipo_receptor]})), {
+  columns: ["ambito", "anio", "tipo", "receptores", "importe", "primero", "cuota_primero", "cuota_primer_grupo", "hhi"],
+  header: {ambito: "Administración", anio: "Año", tipo: "Tipo", receptores: "Receptores", importe: "Importe", primero: "Primer receptor", cuota_primero: "Su cuota", cuota_primer_grupo: "Cuota del primer grupo", hhi: "IHH"},
+  format: {anio: String, importe: meur, cuota_primero: pct.format, cuota_primer_grupo: pct.format, hhi: (d) => d.toFixed(2), receptores: num},
+  width: {ambito: 220, primero: 280}, rows: 12, select: false
+}));
+```
+
+## Contratos con medios y agencias
+
+Todos los contratos con agencias de medios, medios, publicidad exterior y patrocinios, con las alertas de los indicadores de contratos
+(por ejemplo, <em>fraccionamiento</em>: varios contratos menores al mismo medio que en 12 meses superan el límite legal).
+
+```js
+const ct = Array.from(contratos, (d) => ({...d, ambito: AMB[d.ambito] ?? d.ambito, tipo: ETQ[d.tipo_receptor], fuente: d.fuente === "regcon" ? "Registro GVA" : "PLACSP"}));
+const conAlertas = view(Inputs.toggle({label: "Solo con alertas", value: false}));
+```
+
+```js
+const ctF = conAlertas ? ct.filter((d) => d.alertas) : ct;
+const busquedaCt = view(Inputs.search(ctF, {placeholder: "Buscar órgano, receptor u objeto…", columns: ["organo", "receptor", "objeto"], format: (n) => `${nf.format(n)} contratos`}));
+```
+
+```js
+display(Inputs.table(busquedaCt, {
+  columns: ["fecha", "organo", "receptor", "tipo", "importe", "objeto", "alertas", "fuente", "link"],
+  header: {fecha: "Fecha", organo: "Órgano", receptor: "Receptor", tipo: "Tipo", importe: "Importe", objeto: "Objeto", alertas: "Alertas", fuente: "Fuente", link: "Ficha"},
+  format: {fecha, importe: meur, link: (d) => enlace(d), alertas: (d) => d ?? ""},
+  width: {fecha: 85, organo: 220, receptor: 220, tipo: 160, objeto: 320, alertas: 200, fuente: 90, link: 70},
+  rows: 15, select: false
+}));
+```
+
+## Método y límites
+
+- **Qué se cuenta.** Contratos con código CPV de publicidad o radio y televisión, o con un objeto de publicidad (inserciones, cuñas, campañas, compra de medios).
+  A los medios se les suman los contratos de difusión pagada (suscripciones, coberturas, espacios, patrocinios).
+- **Tipo de receptor.** Se deduce de la denominación (agencias conocidas, editoras, radios, televisiones) y, en las agencias que no están en la lista, del objeto del contrato.
+  Puede haber errores; la tabla de receptores permite comprobarlos.
+- **Fuentes.** PLACSP para todas las administraciones y el Registro de Contratos de la Generalitat (REGCON) para la Generalitat. Los contratos que están en ambas se cuentan una vez
+  (mismo adjudicatario e importe con menos de 90 días de diferencia).
+- **Lo que falta.** El reparto de la publicidad institucional por medio (informe anual de la Ley 12/2018 y facturas de las agencias), las audiencias para comparar
+  el dinero con la difusión real y las ayudas anteriores a 2022.
+- **Privacidad.** No se muestran nombres de personas físicas (autónomos que venden publicidad o reciben ayudas).
