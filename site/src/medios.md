@@ -85,13 +85,17 @@ display(Plot.plot({
 Lo que reciben directamente los medios es poco (unos cientos de miles de euros al año), salvo en los ayuntamientos, que contratan con la prensa y las radios locales mediante contratos menores.
 Una parte de lo clasificado como «otros» son campañas de promoción con aerolíneas (aeropuerto de Castellón), estrategias de marketing y producción de eventos.
 
-En los ayuntamientos se repite un patrón: **decenas de contratos menores al mismo medio cada año** que, sumados, superan el límite del contrato menor (15.000 € en servicios). Algunos ejemplos:
-- Vila-real: con Mediterráneo (Promociones y Ediciones Culturales) y con Radio Castellón;
-- Borriana: más de 80 menores con Mediterráneo;
-- Alzira: más de 200 cuñas con Onda Cero (Uniprex);
-- Mislata y Torrent: con Levante-EMV.
+En los ayuntamientos se repite un patrón: **decenas de contratos menores al mismo medio cada año**. Revisados a mano los tres casos de más importe:
 
-Puede ser una necesidad recurrente que debería licitarse (LCSP art. 99 y 118) o simplemente la forma de comprar anuncios sueltos; se ven en la tabla final con el filtro «Solo con alertas».
+- **Vila-real (2020–2022).** Hasta 262.000 € al año en menores con medios, sobre todo Mediterráneo y Radio Castellón:
+  - cada «campaña de comunicación» con nombre propio es un contrato distinto;
+  - 18 contratos se quedan justo por debajo de 15.000 € con IVA;
+  - hay días con ocho a dieciséis adjudicaciones juntas (27-12-2021: 74.600 €).
+  - Es un servicio continuado de publicidad institucional repartido en menores. Desde 2023 apenas constan contratos con medios y no aparece una licitación que los sustituya.
+- **Borriana.** Unos 60.000–85.000 € al año, repartidos entre los medios locales en contratos pequeños por actos (fiestas, Navidad, efemérides), igual con el gobierno de antes y el de después de 2023. Una parte son anuncios que la ley obliga a publicar en prensa. Lo indicado sería un acuerdo marco por lotes.
+- **Alzira (2020–2022).** Cientos de cuñas de radio de 50–300 € (Onda Cero, Ribera TV). Destaca en parte porque Alzira publica hasta las compras más pequeñas. En 2023 y 2024 casi no publica contratos menores.
+
+Ninguno de estos casos prueba una irregularidad: es una forma de contratar que debería ser un contrato anual licitado (LCSP art. 99.2 y 118.2). El detalle está en la tabla final, con el filtro «Solo con alertas».
 
 ### Principales receptores
 
