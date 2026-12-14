@@ -936,6 +936,24 @@ def _exporta_redes(con, t: set[str]) -> None:
                FROM redes_organos ORDER BY importe DESC""",
             "redes_organos.parquet",
         )
+    if "lotes_vinculadas" in t:
+        _parquet(
+            con,
+            """SELECT fuente, organo_nombre, objeto, fecha, procedimiento, empresas,
+                      empresas_del_grupo, lotes_del_grupo, n_lotes, ofertas_max,
+                      solo_ofertas_del_grupo, importe, link
+               FROM lotes_vinculadas ORDER BY solo_ofertas_del_grupo DESC, importe DESC""",
+            "lotes_vinculadas.parquet",
+        )
+    if "subvenciones_vinculadas" in t:
+        _parquet(
+            con,
+            """SELECT convocatoria, concedente, empresas, empresas_del_grupo, concesiones,
+                      importe, total_convocatoria, beneficiarios_convocatoria, cuota,
+                      concesion_directa, financiero, desde, hasta
+               FROM subvenciones_vinculadas ORDER BY importe DESC""",
+            "subvenciones_vinculadas.parquet",
+        )
 
 
 def _exporta_cruces(con, t: set[str]) -> None:

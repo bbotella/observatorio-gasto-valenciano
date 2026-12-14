@@ -15,6 +15,18 @@ Tablas:
   12 meses a empresas del mismo grupo que **juntas** superan el umbral del contrato menor
   (LCSP art. 118) aunque ninguna por separado lo haga. Es la forma de fraccionamiento que
   el indicador por adjudicatario no ve.
+- ``lotes_vinculadas``: licitaciones (PLACSP por contrato, REGCON por órgano y expediente)
+  en las que **dos o más empresas del mismo grupo** ganan lotes o puestos distintos.
+  ``solo_ofertas_del_grupo`` marca las que no recibieron en ningún lote más ofertas que
+  empresas del grupo adjudicatarias: la competencia pudo ser solo aparente.
+- ``subvenciones_vinculadas``: convocatorias en las que dos o más empresas vinculadas
+  (grafo propio de beneficiarios) reciben ayudas, con la cuota del grupo sobre el total.
+  Puede servir para superar el límite por beneficiario de las bases o del *minimis*, que
+  suele contar el grupo como una sola empresa.
+- ``conflictos_segundo_grado`` (**no se publica**): empresas vinculadas, por **otra
+  persona**, a una sociedad en la que figura un alto cargo o diputado
+  (``coincidencias_borme``), que reciben contratos o ayudas de la Generalitat durante el
+  cargo o en los dos años siguientes.
 
 Solo cuentan cargos de control (administradores, consejeros, presidentes, socios
 fundadores): los apoderados encadenan empresas sin relación. Se descartan las personas que
@@ -40,6 +52,10 @@ from warehouse.build import connect
 MAX_EMPRESAS_PERSONA = 8
 V1_DIAS = 60  # gemelas PLACSP-REGCON: días de diferencia entre sus fechas
 MAX_TAMANO_GRUPO = 30  # grupos mayores: cadenas de vínculos poco significativas
+ANIOS_TRAS_CESE = 2  # como ``conflictos.ANIOS_PUERTA_GIRATORIA``
+# Además de ``conflictos.PUBLICO``: empresas mixtas y públicas, donde el cargo es consejero en
+# representación de la administración (EMIMET, Aigües d'Elx, Geonet, Fira Alacant).
+PUBLICO_EXTRA = "|MIXTA|EMPRESA PUBLICA|GEONET|FIRA ALACANT|SOCIETAT VALENCIANA"
 MENOR_OBRAS = 40_000
 MENOR_OTROS = 15_000
 # Solo cargos de control: administradores, consejeros, presidentes y socios fundadores. Los
@@ -225,6 +241,11 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     for t in ("_gr", "_adjh"):
         con.unregister(t)
     marcar_concentrado(con)
+    lotes_vinculadas(con)
+    if _tabla(con, "subvenciones"):
+        subvenciones_vinculadas(con)
+    if _tabla(con, "coincidencias_borme"):
+        conflictos_segundo_grado(con)
     # Las alertas de PLACSP entran en la puntuación de los contratos (peso 0,55).
     if _tabla(con, "alertas_contratos") and _tabla(con, "indicadores_def"):
         ic.actualizar_vinculadas(con)
@@ -279,10 +300,204 @@ def marcar_concentrado(con: duckdb.DuckDBPyConnection) -> None:
     con.unregister("_fv")
 
 
+def _nif_hoja(con: duckdb.DuckDBPyConnection, nombre: str, sql: str) -> None:
+    """Tabla temporal ``nombre`` (nif, hoja): cada NIF con la hoja registral de su
+    denominación más frecuente. ``sql`` devuelve (nif, nombre)."""
+    con.execute(
+        f"""CREATE OR REPLACE TEMP TABLE {nombre} AS
+            WITH n AS (SELECT nif, nombre, count(*) AS k FROM ({sql})
+                       WHERE nif IS NOT NULL AND nombre IS NOT NULL GROUP BY 1, 2),
+            n1 AS (SELECT nif, first(nombre ORDER BY k DESC, nombre) AS nombre
+                   FROM n GROUP BY 1)
+            SELECT n1.nif, x.hoja FROM n1
+            JOIN cruce_empresas x ON x.clave = clave_empresa(n1.nombre)"""
+    )
+
+
+def lotes_vinculadas(con: duckdb.DuckDBPyConnection) -> None:
+    """Licitaciones con lotes o puestos ganados por dos o más empresas del mismo grupo."""
+    empresas.registrar_udf(con)
+    _nif_hoja(
+        con,
+        "_nh",
+        "SELECT adjudicatario_nif AS nif, adjudicatario_nombre AS nombre FROM adjudicaciones",
+    )
+    g = f"""(SELECT grupo_id, hoja, empresa FROM redes_grupos
+             WHERE tamano_grupo <= {MAX_TAMANO_GRUPO})"""
+    partes = [
+        f"""SELECT 'placsp' AS fuente, r.contrato_id AS licitacion, r.lote::VARCHAR AS lote,
+                   r.importe_sin_iva AS importe, g.grupo_id, g.hoja, g.empresa
+            FROM resultados r JOIN _nh ON _nh.nif = r.adjudicatario_nif
+            JOIN {g} g USING (hoja)"""
+    ]
+    if _tabla(con, "regcon"):
+        con.execute(
+            """CREATE OR REPLACE TEMP TABLE _rk AS
+               SELECT nombre, clave_empresa(nombre) AS clave
+               FROM (SELECT DISTINCT adjudicatario_nombre AS nombre FROM regcon
+                     WHERE adjudicatario_nombre IS NOT NULL)"""
+        )
+        partes.append(
+            f"""SELECT 'regcon', r.organo || ' | ' || r.expediente, r.concepto,
+                       r.imp_adjud_sin_iva, g.grupo_id, g.hoja, g.empresa
+                FROM regcon r JOIN _rk k ON k.nombre = r.adjudicatario_nombre
+                JOIN cruce_empresas x ON x.clave = k.clave
+                JOIN {g} g ON g.hoja = x.hoja
+                WHERE r.expediente IS NOT NULL AND r.adjudicatario_nombre IS NOT NULL"""
+        )
+    con.execute(
+        f"""CREATE OR REPLACE TEMP TABLE _lv AS
+            SELECT fuente, licitacion, grupo_id,
+                   count(DISTINCT hoja) AS empresas_del_grupo,
+                   count(DISTINCT lote) AS lotes_del_grupo,
+                   string_agg(DISTINCT empresa, ' · ') AS empresas, sum(importe) AS importe
+            FROM ({" UNION ALL ".join(partes)})
+            GROUP BY ALL HAVING count(DISTINCT hoja) >= 2"""
+    )
+    sel = [
+        """SELECT v.*, c.organo_nombre, c.objeto, c.fecha_ref AS fecha, c.tipo_contrato,
+                  c.procedimiento, c.n_lotes, c.n_ofertas_max AS ofertas_max, c.link
+           FROM _lv v JOIN contratos c ON c.id = v.licitacion WHERE v.fuente = 'placsp'"""
+    ]
+    if _tabla(con, "regcon"):
+        sel.append(
+            """SELECT v.*, any_value(r.organo), any_value(r.objeto),
+                      min(r.fecha_adjudicacion)::DATE, any_value(r.clase_de_contrato),
+                      any_value(r.procedimiento), max(r.numero_de_lotes),
+                      max(r.num_licitadores), any_value(r.url_licitacion)
+               FROM _lv v JOIN regcon r ON r.organo || ' | ' || r.expediente = v.licitacion
+               WHERE v.fuente = 'regcon' GROUP BY ALL"""
+        )
+    con.execute(
+        f"""CREATE OR REPLACE TABLE lotes_vinculadas AS
+            -- los menores de PLACSP declaran casi siempre una oferta: no cuentan
+            SELECT *, coalesce(ofertas_max <= empresas_del_grupo
+                               AND NOT procedimiento ILIKE '%menor%', FALSE)
+                        AS solo_ofertas_del_grupo
+            FROM ({" UNION ALL ".join(sel)}) ORDER BY importe DESC"""
+    )
+
+
+def subvenciones_vinculadas(con: duckdb.DuckDBPyConnection) -> None:
+    """Convocatorias con ayudas a dos o más empresas vinculadas entre sí."""
+    empresas.registrar_udf(con)
+    _nif_hoja(
+        con,
+        "_bh",
+        """SELECT beneficiario_nif AS nif, beneficiario_nombre AS nombre FROM subvenciones
+           WHERE NOT coalesce(persona_fisica, FALSE)""",
+    )
+    hojas = {h for (h,) in con.execute("SELECT DISTINCT hoja FROM _bh").fetchall()}
+    gs = grupos(vinculos(con, hojas))
+    con.register("_gs", gs)
+    con.execute(
+        f"""CREATE OR REPLACE TABLE subvenciones_vinculadas AS
+        WITH tot AS (SELECT num_convocatoria, sum(importe) AS total_convocatoria,
+                            count(DISTINCT beneficiario_nif) AS beneficiarios_convocatoria
+                     FROM subvenciones GROUP BY 1),
+        s AS (SELECT s.num_convocatoria, s.convocatoria, s.nivel3, s.concesion_directa,
+                     s.financiero, s.dana, s.importe, s.fecha_concesion, g.grupo_id, g.hoja,
+                     coalesce(e.denominacion, s.beneficiario_nombre) AS empresa
+              FROM subvenciones s JOIN _bh ON _bh.nif = s.beneficiario_nif
+              JOIN _gs g USING (hoja) LEFT JOIN empresas e USING (hoja)
+              WHERE g.tamano_grupo <= {MAX_TAMANO_GRUPO})
+        SELECT s.num_convocatoria, any_value(s.convocatoria) AS convocatoria,
+               any_value(s.nivel3) AS concedente, s.grupo_id,
+               count(DISTINCT s.hoja) AS empresas_del_grupo,
+               string_agg(DISTINCT s.empresa, ' · ') AS empresas, count(*) AS concesiones,
+               sum(s.importe) AS importe, min(s.fecha_concesion) AS desde,
+               max(s.fecha_concesion) AS hasta,
+               bool_or(s.concesion_directa) AS concesion_directa,
+               bool_or(s.financiero) AS financiero, bool_or(s.dana) AS dana,
+               any_value(t.total_convocatoria) AS total_convocatoria,
+               any_value(t.beneficiarios_convocatoria) AS beneficiarios_convocatoria,
+               sum(s.importe) / nullif(any_value(t.total_convocatoria), 0) AS cuota
+        FROM s JOIN tot t USING (num_convocatoria)
+        GROUP BY s.num_convocatoria, s.grupo_id
+        HAVING count(DISTINCT s.hoja) >= 2 AND sum(s.importe) > 0
+        ORDER BY importe DESC"""
+    )
+    con.unregister("_gs")
+
+
+def conflictos_segundo_grado(con: duckdb.DuckDBPyConnection) -> None:
+    """Empresas vinculadas por otra persona a una sociedad de un cargo público que reciben
+    contratos (REGCON) o ayudas (Generalitat) durante el cargo o tras el cese. Interno: lleva
+    nombres de personas y no se exporta."""
+    from analysis.conflictos import PUBLICO, _clave_persona
+
+    publico = PUBLICO + PUBLICO_EXTRA
+    empresas.registrar_udf(con)
+    gasto = []
+    if _tabla(con, "regcon"):
+        gasto.append(
+            """SELECT 'contrato' AS tipo, adjudicatario_nombre AS nombre,
+                      fecha_adjudicacion::DATE AS fecha, imp_adjud_sin_iva AS importe,
+                      organo, objeto
+               FROM regcon WHERE adjudicatario_nombre IS NOT NULL"""
+        )
+    if _tabla(con, "subvenciones_gva"):
+        gasto.append(
+            """SELECT 'subvencion', beneficiario_nombre, fecha_concesion, importe,
+                      conselleria, convocatoria
+               FROM subvenciones_gva
+               WHERE NOT coalesce(persona_fisica, FALSE) AND beneficiario_nombre IS NOT NULL"""
+        )
+    if not gasto:
+        return
+    con.execute(
+        f"""CREATE OR REPLACE TABLE conflictos_segundo_grado AS
+        WITH c AS (
+            SELECT DISTINCT persona, cargo_publico, ambito, desde, hasta, hoja,
+                   empresa AS empresa_cargo, {_clave_persona("persona")} AS clave_cargo
+            FROM coincidencias_borme
+            WHERE NOT nombre_repetido AND NOT consejo_publico
+              AND NOT regexp_matches(coalesce(empresa, ''), '{publico}')),
+        p AS (
+            SELECT DISTINCT hoja, nombre AS enlace, {_clave_persona("nombre")} AS clave
+            FROM borme_cargos
+            WHERE tipo = 'nombramientos' AND regexp_matches(cargo, '{CARGOS_CONTROL}')
+              AND nombre IS NOT NULL),
+        f AS (SELECT clave FROM p GROUP BY 1
+              HAVING count(DISTINCT hoja) BETWEEN 2 AND {MAX_EMPRESAS_PERSONA}),
+        v AS (
+            -- B comparte con la empresa del cargo una persona que no es el propio cargo
+            SELECT c.*, a.enlace, b.hoja AS hoja_vinculada
+            FROM c JOIN p a ON a.hoja = c.hoja JOIN f ON f.clave = a.clave
+            JOIN p b ON b.clave = a.clave AND b.hoja <> c.hoja
+            WHERE a.clave <> c.clave_cargo
+              AND NOT EXISTS (SELECT 1 FROM coincidencias_borme d
+                              WHERE d.hoja = b.hoja AND d.persona = c.persona)),
+        g0 AS ({" UNION ALL ".join(gasto)}),
+        k AS (SELECT nombre, clave_empresa(nombre) AS clave_e
+              FROM (SELECT DISTINCT nombre FROM g0)),
+        g AS (SELECT g0.*, k.clave_e FROM g0 JOIN k USING (nombre))
+        SELECT v.persona, v.cargo_publico, v.ambito, v.desde, v.hasta, v.empresa_cargo,
+               string_agg(DISTINCT v.enlace, ' · ') AS personas_enlace,
+               e.denominacion AS empresa_vinculada, g.tipo, g.fecha, g.importe, g.organo,
+               g.objeto,
+               CASE WHEN g.fecha BETWEEN v.desde AND v.hasta THEN 'durante'
+                    ELSE 'tras_cese' END AS momento
+        FROM v JOIN cruce_empresas x ON x.hoja = v.hoja_vinculada
+        JOIN g ON g.clave_e = x.clave
+        LEFT JOIN empresas e ON e.hoja = v.hoja_vinculada
+        WHERE g.fecha BETWEEN v.desde AND v.hasta + INTERVAL {ANIOS_TRAS_CESE} YEAR
+          AND NOT regexp_matches(coalesce(e.denominacion, ''), '{publico}')
+        GROUP BY ALL"""
+    )
+
+
 def main() -> None:
     with connect() as con:
         build(con)
-        for t in ("redes_grupos", "redes_organos", "fraccionamiento_vinculadas"):
+        for t in (
+            "redes_grupos",
+            "redes_organos",
+            "fraccionamiento_vinculadas",
+            "lotes_vinculadas",
+            "subvenciones_vinculadas",
+            "conflictos_segundo_grado",
+        ):
             if _tabla(con, t):
                 print(t, con.execute(f"SELECT count(*) FROM {t}").fetchall()[0][0])
 

@@ -19,6 +19,8 @@ const organos = FileAttachment("data/organos.parquet").parquet();
 const contratos = FileAttachment("data/contratos_alertas.parquet").parquet();
 const fracVinc = FileAttachment("data/fraccionamiento_vinculadas.parquet").parquet();
 const redesOrg = FileAttachment("data/redes_organos.parquet").parquet();
+const lotesVinc = FileAttachment("data/lotes_vinculadas.parquet").parquet();
+const subvVinc = FileAttachment("data/subvenciones_vinculadas.parquet").parquet();
 const benford = FileAttachment("data/benford.parquet").parquet();
 const anomalias = FileAttachment("data/anomalias_contratos.parquet").parquet();
 ```
@@ -200,6 +202,64 @@ display(Inputs.table(busquedaRO, {
 ```
 
 <p class="muted">Solo se muestran empresas: por privacidad no se publican las personas que las vinculan. Los vínculos se deducen por coincidencia de nombre en el BORME (registros de la Comunitat desde 2019) y pueden incluir homónimos.</p>
+
+</div>
+
+<div class="card">
+
+## Lotes de una misma licitación ganados por empresas vinculadas
+
+Licitaciones en las que **dos o más empresas del mismo grupo** (administradores, consejeros o socios fundadores comunes) ganan lotes distintos
+o son adjudicatarias a la vez. Puede ser legítimo: cada empresa del grupo se presenta a un lote distinto, o es un acuerdo marco con varios adjudicatarios.
+Se resaltan las licitaciones en las que **ningún lote recibió más ofertas que empresas del grupo adjudicatarias**: la competencia pudo ser solo aparente
+(las ofertas de empresas de un mismo grupo tienen reglas propias, LCSP art. 149.3 y RGLCAP art. 86, y los indicios de colusión deben comunicarse a la CNMC, art. 132.3). No se cuentan aquí los contratos menores, que en PLACSP declaran casi siempre una sola oferta.
+
+```js
+const lv = Array.from(lotesVinc, (d) => ({...d, fuente: d.fuente === "regcon" ? "Registro GVA" : "PLACSP", aviso: d.solo_ofertas_del_grupo ? "Solo ofertas del grupo" : ""}));
+const soloGrupo = view(Inputs.toggle({label: "Solo las que no tuvieron más ofertas que empresas del grupo", value: false}));
+```
+
+```js
+const lvF = soloGrupo ? lv.filter((d) => d.solo_ofertas_del_grupo) : lv;
+display(html`<p class="muted">${lvF.length.toLocaleString("es-ES")} licitaciones · ${meur(d3.sum(lvF, (d) => d.importe))} adjudicados a las empresas del grupo.</p>`);
+display(Inputs.table(lvF, {
+  columns: ["aviso", "fecha", "organo_nombre", "objeto", "empresas", "importe", "lotes_del_grupo", "n_lotes", "ofertas_max", "procedimiento", "link"],
+  header: {aviso: "", fecha: "Fecha", organo_nombre: "Órgano", objeto: "Objeto", empresas: "Empresas del grupo", importe: "Importe del grupo", lotes_del_grupo: "Lotes del grupo", n_lotes: "Lotes", ofertas_max: "Máx. ofertas por lote", procedimiento: "Procedimiento", link: "Ficha"},
+  format: {fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), importe: meur, lotes_del_grupo: num, n_lotes: (d) => d == null ? "—" : num(d), ofertas_max: (d) => d == null ? "—" : num(d),
+    link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>Ficha ↗</a>` : "—"},
+  width: {aviso: 150, fecha: 85, organo_nombre: 220, objeto: 260, empresas: 300, importe: 100, lotes_del_grupo: 90, n_lotes: 60, ofertas_max: 110, procedimiento: 150, link: 70},
+  rows: 12, select: false
+}));
+```
+
+</div>
+
+<div class="card">
+
+## Ayudas de una misma convocatoria a empresas vinculadas
+
+Convocatorias de la Base de Datos Nacional de Subvenciones en las que **dos o más empresas vinculadas** entre sí reciben ayudas.
+Muchas bases limitan la ayuda por beneficiario, y las normas de ayudas de Estado (*minimis*, definición de pyme) cuentan como una sola empresa a las que tienen
+el mismo control. Presentarse con varias sociedades del grupo puede servir para superar esos límites. «Cuota» es la parte del total de la convocatoria
+que se lleva el grupo. Tener varias sociedades premiadas no es irregular por sí mismo: hay que leer las bases de cada convocatoria.
+
+```js
+const sv = Array.from(subvVinc, (d) => ({...d, tipo: d.financiero ? "Préstamo o garantía" : d.concesion_directa ? "Concesión directa" : "Concurrencia"}));
+const busquedaSV = view(Inputs.search(sv, {format: (n) => `${n.toLocaleString("es-ES")} convocatorias y grupos`, placeholder: "Buscar por convocatoria, concedente o empresa…", columns: ["convocatoria", "concedente", "empresas"]}));
+```
+
+```js
+display(Inputs.table(busquedaSV, {
+  columns: ["convocatoria", "concedente", "empresas", "importe", "cuota", "empresas_del_grupo", "beneficiarios_convocatoria", "tipo", "desde", "hasta"],
+  header: {convocatoria: "Convocatoria", concedente: "Concedente", empresas: "Empresas del grupo", importe: "Ayuda al grupo", cuota: "Cuota", empresas_del_grupo: "Nº de empresas", beneficiarios_convocatoria: "Beneficiarios de la convocatoria", tipo: "Tipo", desde: "Desde", hasta: "Hasta"},
+  format: {importe: meur, cuota: (d) => d == null ? "—" : pct.format(d), empresas_del_grupo: num, beneficiarios_convocatoria: num,
+    desde: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), hasta: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES")},
+  width: {convocatoria: 320, concedente: 200, empresas: 300, importe: 100, cuota: 70, empresas_del_grupo: 90, beneficiarios_convocatoria: 120, tipo: 130, desde: 85, hasta: 85},
+  sort: "importe", reverse: true, rows: 12, select: false
+}));
+```
+
+<p class="muted">Los grupos de beneficiarios se calculan con el mismo método que los de adjudicatarios, pero sobre las empresas que reciben ayudas. Solo se muestran empresas: nunca las personas que las vinculan.</p>
 
 </div>
 
