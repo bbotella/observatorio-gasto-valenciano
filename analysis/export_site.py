@@ -1026,6 +1026,17 @@ def _exporta_medios(con, t: set[str]) -> None:
         "medios_periodo_electoral.parquet",
     )
     _parquet(con, "SELECT * FROM medios_concentracion", "medios_concentracion.parquet")
+    if "pi_medios" in t:
+        _parquet(
+            con,
+            """SELECT anio, sector, organismo, tipo, medio, cabecera, grupo, importe
+               FROM pi_medios ORDER BY anio, importe DESC""",
+            "pi_medios.parquet",
+        )
+        _parquet(con, "SELECT * FROM pi_grupos_anual", "pi_grupos_anual.parquet")
+        _parquet(con, "SELECT * FROM pi_tipos_anual", "pi_tipos_anual.parquet")
+        if "pi_audiencia" in t:
+            _parquet(con, "SELECT * FROM pi_audiencia", "pi_audiencia.parquet")
     if "medios_dinero_audiencia" in t:
         _parquet(
             con,

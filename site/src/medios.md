@@ -7,9 +7,9 @@ toc: true
 
 <div class="warning" label="Cómo leer esta página">
 Las administraciones pagan a los medios sobre todo con <strong>publicidad institucional</strong>, comprada casi siempre a través de una <strong>agencia de medios</strong>.
-El contrato dice qué agencia cobra, pero <strong>no qué periódico, radio o televisión recibe el dinero</strong>. Ese reparto está en el informe anual
-de publicidad institucional (Ley 12/2018 de la Generalitat), que no se publica como dato abierto. Aquí se muestra lo que sí es público:
-contratos (PLACSP y Registro de Contratos de la Generalitat) y ayudas (Base de Datos Nacional de Subvenciones, desde 2022).
+El contrato dice qué agencia cobra, pero <strong>no qué periódico, radio o televisión recibe el dinero</strong>. Ese reparto está en los informes anuales
+de publicidad institucional (Ley 12/2018 de la Generalitat), que se publican en PDF en GVA Oberta; aquí se han convertido en datos para 2019–2024.
+También se muestran los contratos (PLACSP y Registro de Contratos de la Generalitat) y las ayudas (Base de Datos Nacional de Subvenciones, desde 2022).
 Ningún dato de esta página prueba un trato de favor: son patrones que merecen revisión.
 </div>
 
@@ -31,6 +31,9 @@ const mensual = FileAttachment("data/medios_mensual.parquet").parquet();
 const electoral = FileAttachment("data/medios_periodo_electoral.parquet").parquet();
 const concentracion = FileAttachment("data/medios_concentracion.parquet").parquet();
 const dineroAud = FileAttachment("data/medios_dinero_audiencia.parquet").parquet();
+const piMedios = FileAttachment("data/pi_medios.parquet").parquet();
+const piGrupos = FileAttachment("data/pi_grupos_anual.parquet").parquet();
+const piAud = FileAttachment("data/pi_audiencia.parquet").parquet();
 ```
 
 ```js
@@ -114,6 +117,90 @@ display(Inputs.table(busquedaRec, {
   sort: "total", reverse: true, rows: 15, select: false
 }));
 ```
+
+## Reparto por medio de la publicidad de la Generalitat (2019–2024)
+
+Los informes anuales de publicidad institucional desglosan, para cada conselleria y entidad del sector público, lo pagado a **cada medio**
+(cabecera, emisora, cadena, web, red social o soporte exterior), sin IVA. Incluye lo comprado a través de agencias.
+Total: 12,5 M€ en 2019, 13,7 M€ en 2020, 14,1 M€ en 2021, 19,1 M€ en 2022, 17,4 M€ en 2023 y 16,6 M€ en 2024.
+2023 mezcla los dos gobiernos (el Consell cambió en julio) y el informe no separa por fechas.
+
+```js
+const gr = Array.from(piGrupos, (d) => ({...d, anio: Number(d.anio)}));
+const anios = [...new Set(gr.map((d) => d.anio))].sort();
+const grupos = d3.rollups(gr, (v) => d3.sum(v, (d) => d.importe), (d) => d.grupo).sort((a, b) => b[1] - a[1]).map((d) => d[0]);
+const tablaGr = grupos.map((g) => Object.fromEntries([["grupo", g], ...anios.map((a) => [a, gr.find((d) => d.grupo === g && d.anio === a)?.cuota ?? null])]));
+display(Inputs.table(tablaGr, {
+  columns: ["grupo", ...anios],
+  header: Object.fromEntries([["grupo", "Grupo de comunicación"], ...anios.map((a) => [a, String(a)])]),
+  format: Object.fromEntries(anios.map((a) => [a, (d) => d == null ? "—" : pct1.format(d)])),
+  width: {grupo: 240}, rows: 22, select: false
+}));
+```
+
+<p class="muted">Parte de cada grupo en el total del año. «Otros» reúne cientos de medios pequeños (prensa comarcal, televisiones locales, revistas, medios extranjeros de las campañas de turismo).</p>
+
+### Dinero frente a audiencia, por soporte
+
+Cada audiencia se compara con el dinero del mismo soporte que da el informe:
+- **prensa en papel**, con los lectores diarios del EGM en la Comunitat (2022–2023);
+- **radio**, con los oyentes del EGM (2023–2025);
+- **prensa digital**, con los usuarios únicos de GfK DAM en la Comunitat (2025–2026).
+
+La **razón** es la parte del dinero dividida por la parte de la audiencia dentro del grupo comparado: 1 es proporcional, 2 el doble. Las audiencias son de años concretos y se aplican a todo el periodo. Las cifras de audiencia y sus fuentes están en `data/raw/audiencias/`.
+
+```js
+const pa = Array.from(piAud, (d) => ({...d, anio: Number(d.anio)}));
+const TIPOS_AUD = new Map([["Radio (oyentes EGM)", "radio"], ["Prensa en papel (lectores EGM)", "prensa"], ["Prensa digital (usuarios GfK DAM)", "digital"]]);
+const tipoAud = view(Inputs.radio(TIPOS_AUD, {value: "radio", label: "Soporte"}));
+```
+
+```js
+const paT = pa.filter((d) => d.tipo === tipoAud);
+const cabs = [...new Set(paT.map((d) => d.cabecera))];
+const aniosA = [...new Set(paT.map((d) => d.anio))].sort();
+const filasA = cabs.map((c) => {
+  const v = paT.filter((d) => d.cabecera === c);
+  return Object.fromEntries([["cabecera", c], ["audiencia", v[0].audiencia], ["cuota_audiencia", v[0].cuota_audiencia], ["anios_audiencia", v[0].anios_audiencia],
+    ...aniosA.map((a) => [`r${a}`, v.find((d) => d.anio === a)?.ratio ?? null]), ...aniosA.map((a) => [`e${a}`, v.find((d) => d.anio === a)?.importe ?? null])]);
+}).sort((a, b) => b.audiencia - a.audiencia);
+const fmtR = (d) => d == null || !isFinite(d) ? "—" : d.toFixed(1).replace(".", ",");
+display(Inputs.table(filasA, {
+  columns: ["cabecera", "audiencia", "cuota_audiencia", ...aniosA.map((a) => `r${a}`), ...aniosA.map((a) => `e${a}`)],
+  header: Object.fromEntries([["cabecera", "Medio"], ["audiencia", "Audiencia diaria en la CV"], ["cuota_audiencia", "Parte de la audiencia"], ...aniosA.map((a) => [`r${a}`, `Razón ${a}`]), ...aniosA.map((a) => [`e${a}`, `€ ${a}`])]),
+  format: Object.fromEntries([["audiencia", num], ["cuota_audiencia", pct.format], ...aniosA.map((a) => [`r${a}`, fmtR]), ...aniosA.map((a) => [`e${a}`, meur])]),
+  width: {cabecera: 220}, rows: 20, select: false
+}));
+```
+
+**Lo que dicen los datos.**
+- **Grandes medios.** En conjunto reciben en proporción a su audiencia: la razón suele estar entre 0,7 y 1,5 en todos los años.
+- **Cambios de 2024** respecto de 2019–2022:
+  - **Radio.** La SER pasa de una razón de 0,9–1,2 a 0,8 y Onda Cero sube a 1,4; COPE se mantiene en 1,0.
+  - **Prensa en papel.** Las Provincias sube de 1,0–1,3 a 1,6. Mediterráneo (0,6) e Información (0,7) bajan.
+  - **Digitales.**
+    - ESdiario ya recibía 3–5 veces su parte de audiencia y en 2024 llega a 12 veces (172.000 €, sobre todo de Presidencia, Sanidad y Educación).
+    - OKDiario pasa de nada en 2022 a 171.000 € en 2024 (razón 1,0).
+    - elDiario.es cae de 151.000 € en 2022 a 20.000 € en 2024 (razón 0,14).
+    - El Grupo Plaza recibe de forma sostenida más de lo que le correspondería por audiencia (razón 2–4).
+- **Límites.** Las audiencias digitales son de 2025–2026 y las de prensa de 2022–2023, así que la comparación de cada año es aproximada. Una razón alta no prueba favoritismo: hay campañas dirigidas a públicos concretos, y los informes no explican los criterios de reparto (Ley 12/2018, art. 8).
+
+```js
+const pm = Array.from(piMedios, (d) => ({...d, anio: Number(d.anio), sector: d.sector === "sector_publico" ? "Sector público" : "Consellerias"}));
+const busquedaPM = view(Inputs.search(pm, {placeholder: "Buscar medio, conselleria o entidad…", columns: ["medio", "cabecera", "grupo", "organismo"], format: (n) => `${nf.format(n)} líneas`}));
+```
+
+```js
+display(Inputs.table(busquedaPM, {
+  columns: ["anio", "organismo", "tipo", "medio", "grupo", "importe"],
+  header: {anio: "Año", organismo: "Conselleria o entidad", tipo: "Tipo", medio: "Medio (como figura en el informe)", grupo: "Grupo", importe: "Importe sin IVA"},
+  format: {anio: String, importe: meur},
+  width: {anio: 55, organismo: 280, tipo: 110, medio: 260, grupo: 150},
+  sort: "importe", reverse: true, rows: 15, select: false
+}));
+```
+
+<p class="muted">Fuente: informes de publicidad y promoción institucional de la Generalitat (GVA Oberta), «Desglose de los expedientes por departamento / por entidades del sector público instrumental, tipo de medio, medio de comunicación e importe sin IVA», 2019–2024, convertidos de PDF a datos. Pueden quedar errores de lectura en filas sueltas.</p>
 
 ## Antes y después del cambio de gobierno (Generalitat)
 

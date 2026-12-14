@@ -106,3 +106,69 @@
   - El aparente aumento de Información era la compra de ejemplares y suscripciones de la Universidad de Alicante (86.000 € en 2024 y en 2026), que ya no cuenta.
 - **Digitales.** Las cantidades directas son insignificantes.
 - **Conclusión.** Lo que la Generalitat contrata directamente con medios no muestra un reparto desproporcionado después de 2023. Antes de 2023 destaca la SER por los patrocinios de su congreso. Para saber si la publicidad por agencia se reparte en proporción a la audiencia hace falta el desglose por medio (solicitudes 10 y 11).
+
+## Reparto por medio de la publicidad institucional (`ingest/publicidad_institucional.py`, `analysis/publicidad_institucional.py`, 14-12-2026)
+
+### Fuente
+Los informes anuales de la Ley 12/2018 publicados en GVA Oberta. Cada año hay cuatro PDF:
+- desglose por departamento, tipo de medio, medio e importe sin IVA;
+- el mismo desglose para el sector público instrumental;
+- coste por campaña de departamentos;
+- coste por campaña del sector público.
+
+Se descargaron a mano los de 2019 a 2024. Están en `data/raw/publicidad_institucional/`, fuera de git.
+
+### Lectura de los PDF
+- Se usa `pdfplumber`, por franjas:
+  - las columnas salen de los bordes verticales de cada página;
+  - las filas, de los bordes horizontales que cruzan la columna del medio.
+- Así no importa que falte el borde entre el medio y el importe. Leído celda a celda, `find_tables` juntaba esas dos celdas y perdía un tercio de las filas.
+- El organismo sale del título de cada sección («… TRAMITATS PER X - EXERCICI …»).
+- El tipo de medio es una celda combinada: su etiqueta se busca en el tramo que delimitan las líneas de esa columna.
+
+### Comprobación
+- En los años con desglose completo, el total cuadra con el de las campañas:
+  - 2021: 8,56 M€ frente a 8,57 M€ (departamentos);
+  - 2022: 8,39 frente a 8,33;
+  - 2023: 7,34 frente a 7,45;
+  - 2024: 7,52 frente a 7,57.
+- 2023 suma 17,4 M€, igual que la cifra publicada por Valencia Plaza.
+- **Excepciones:**
+  - los costes por campaña de 2019 se leen mal (otra maquetación);
+  - quedan filas sueltas con texto superpuesto ilegible (por ejemplo, unos 220.000 € en 2022);
+  - algunas filas no tienen tipo de medio.
+
+### Normalización
+- Los nombres de medio se agrupan por cabecera y grupo de comunicación (lista `CABECERAS`), por ejemplo `LEVANTE`, `LEVANTE.COM` → Levante-EMV, del grupo Prensa Ibérica.
+- «Otros» reúne el 21–40 % de cada año: prensa comarcal, televisiones locales, revistas y medios extranjeros de las campañas de turismo.
+
+### Totales
+| Año | Importe |
+|---|---|
+| 2019 | 12,5 M€ |
+| 2020 | 13,7 M€ |
+| 2021 | 14,1 M€ |
+| 2022 | 19,1 M€ |
+| 2023 | 17,4 M€ (año de transición: el informe no separa por fechas) |
+| 2024 | 16,6 M€ |
+
+### Dinero frente a audiencia (`pi_audiencia`)
+Cada audiencia se compara con el dinero del mismo soporte según el informe:
+- lectores del EGM en la CV (2022–2023) con prensa escrita;
+- oyentes del EGM (2023–2025) con radio;
+- usuarios de GfK DAM en la CV (2025–2026) con prensa digital.
+
+Resultados:
+- **Grandes medios:** reparto en general proporcional (razón 0,7–1,5).
+- **Radio en 2024:** la SER baja a 0,8 (antes 0,9–1,25), Onda Cero sube a 1,4 y COPE se queda en 1,0.
+- **Prensa en papel en 2024:** Las Provincias sube a 1,6 (antes 1,0–1,4). Mediterráneo (0,6) e Información (0,7) bajan.
+- **Digitales:**
+  - ESdiario recibe entre 3 y 5 veces su parte de audiencia en 2020–2023, y 12 veces en 2024 (172.000 €).
+  - OKDiario pasa de 0 € en 2022 a 171.000 € en 2024 (razón 1,0).
+  - elDiario.es baja de 151.000 € en 2022 a 20.000 € en 2024 (razón 0,14).
+  - El Grupo Plaza está entre 2 y 4 en todo el periodo.
+
+Límites:
+- Las audiencias son de años concretos y no siempre coinciden con los del dinero.
+- Una razón alta no prueba favoritismo.
+- Los informes no explican los criterios de reparto, aunque el art. 8 de la Ley 12/2018 exige que sean objetivos. Esto se pide en la solicitud 10.

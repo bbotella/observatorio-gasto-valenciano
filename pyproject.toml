@@ -10,6 +10,7 @@ dependencies = [
     "odfpy>=1.4.1",
     "openpyxl>=3.1.5",
     "pandas>=3.1.2",
+    "pdfplumber>=0.11.11",
     "polars>=2.2.0",
     "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
