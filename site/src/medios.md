@@ -177,12 +177,12 @@ display(Inputs.table(filasA, {
 - **Grandes medios.** En conjunto reciben en proporción a su audiencia: la razón suele estar entre 0,7 y 1,5 en todos los años.
 - **Cambios de 2024** respecto de 2019–2022:
   - **Radio.** La SER pasa de una razón de 0,9–1,2 a 0,8 y Onda Cero sube a 1,4; COPE se mantiene en 1,0.
-  - **Prensa en papel.** Las Provincias sube de 1,0–1,3 a 1,6. Mediterráneo (0,6) e Información (0,7) bajan.
+  - **Prensa en papel.** Las Provincias sube de 1,0–1,4 a 1,8. Mediterráneo (0,7) e Información (0,7) bajan.
   - **Digitales.**
-    - ESdiario ya recibía 3–5 veces su parte de audiencia y en 2024 llega a 12 veces (172.000 €, sobre todo de Presidencia, Sanidad y Educación).
-    - OKDiario pasa de nada en 2022 a 171.000 € en 2024 (razón 1,0).
-    - elDiario.es cae de 151.000 € en 2022 a 20.000 € en 2024 (razón 0,14).
-    - El Grupo Plaza recibe de forma sostenida más de lo que le correspondería por audiencia (razón 2–4).
+    - ESdiario ya recibía 3–5 veces su parte de audiencia y en 2024 llega a 11 veces (172.000 €, sobre todo de Presidencia, Sanidad y Educación).
+    - OKDiario pasa de nada en 2022 a 171.000 € en 2024 (razón 0,9).
+    - elDiario.es cae de 151.000 € en 2022 a 20.000 € en 2024 (razón 0,1).
+    - El Grupo Plaza recibe de forma sostenida más de lo que le correspondería por audiencia (razón 3–4 hasta 2023; 1,8 en 2024).
 - **Límites.** Las audiencias digitales son de 2025–2026 y las de prensa de 2022–2023, así que la comparación de cada año es aproximada. Una razón alta no prueba favoritismo: hay campañas dirigidas a públicos concretos, y los informes no explican los criterios de reparto (Ley 12/2018, art. 8).
 
 ```js
@@ -200,7 +200,7 @@ display(Inputs.table(busquedaPM, {
 }));
 ```
 
-<p class="muted">Fuente: informes de publicidad y promoción institucional de la Generalitat (GVA Oberta), «Desglose de los expedientes por departamento / por entidades del sector público instrumental, tipo de medio, medio de comunicación e importe sin IVA», 2019–2024, convertidos de PDF a datos. Pueden quedar errores de lectura en filas sueltas.</p>
+<p class="muted">Fuente: informes de publicidad y promoción institucional de la Generalitat (GVA Oberta), «Desglose de los expedientes por departamento / por entidades del sector público instrumental, tipo de medio, medio de comunicación e importe sin IVA», 2019–2024, convertidos de PDF a datos y comprobados contra los totales de campañas. Lo que queda sin leer son unos pocos miles de euros.</p>
 
 ## Antes y después del cambio de gobierno (Generalitat)
 

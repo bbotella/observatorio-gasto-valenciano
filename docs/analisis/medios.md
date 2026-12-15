@@ -121,34 +121,41 @@ Se descargaron a mano los de 2019 a 2024. Están en `data/raw/publicidad_institu
 ### Lectura de los PDF
 - Se usa `pdfplumber`, por franjas:
   - las columnas salen de los bordes verticales de cada página;
-  - las filas, de los bordes horizontales que cruzan la columna del medio.
+  - las filas, de los bordes horizontales que cruzan la columna del medio. Si un borde está dibujado en varios trozos, se unen; si aun así una franja tiene varios importes, se divide entre ellos.
 - Así no importa que falte el borde entre el medio y el importe. Leído celda a celda, `find_tables` juntaba esas dos celdas y perdía un tercio de las filas.
-- El organismo sale del título de cada sección («… TRAMITATS PER X - EXERCICI …»).
-- El tipo de medio es una celda combinada: su etiqueta se busca en el tramo que delimitan las líneas de esa columna.
+- Cada celda se queda con los caracteres cuyo centro cae dentro. En algunos PDF (las campañas de 2019) las letras sobresalen de su fila y un recorte normal las mezclaba con la vecina.
+- Si el nombre del medio invade la columna del importe («… VALENCIA**N** 81.799,84 €»), se separa el importe del final y el resto vuelve al nombre.
+- El organismo sale del título de cada sección («… EXPEDIENTS DE PUBLICITAT TRAMITATS PER X - EXERCICI …»), con sus variantes («PEL», «TRAMITAT», «TRAMITAS», «DEL PALAU DE LES ARTS», títulos cortados). Después se unifica el nombre: las entidades del sector público por su nombre común (IVC, L'IVC, INSTITUT VALENCIÀ DE CULTURA -(IVC)…) y las consellerias corrigiendo solo la escritura (no los cambios de nombre reales). El nombre tal como figura queda en `organismo_informe`.
+- El tipo de medio es una celda combinada: su etiqueta se busca en el tramo que delimitan las líneas de esa columna. Si la celda empieza al final de una página y su etiqueta está en la siguiente, se toma de allí.
 
 ### Comprobación
-- En los años con desglose completo, el total cuadra con el de las campañas:
-  - 2021: 8,56 M€ frente a 8,57 M€ (departamentos);
-  - 2022: 8,39 frente a 8,33;
-  - 2023: 7,34 frente a 7,45;
-  - 2024: 7,52 frente a 7,57.
+- El total de medios cuadra con el de las campañas (M€):
+
+  | Año | Departamentos: medios / campañas | Sector público: medios / campañas |
+  |---|---|---|
+  | 2019 | 5,18 / 5,28 | 7,47 / 7,60 |
+  | 2020 | 10,73 / 11,39 | 3,28 / 3,69 |
+  | 2021 | 8,57 / 8,57 | 5,80 / 4,77 |
+  | 2022 | 8,39 / 8,39 | 10,84 / 10,84 |
+  | 2023 | 7,34 / 7,45 | 10,10 / 10,36 |
+  | 2024 | 7,55 / 7,57 | 9,08 / 9,11 |
+
+  Las campañas pueden incluir costes que no van a ningún medio (producción). Las diferencias mayores están en los propios informes, no en la lectura: Turisme 2021 declara 3,39 M€ en medios y 2,36 M€ en campañas; Educació 2020, 1,13 frente a 1,73.
 - 2023 suma 17,4 M€, igual que la cifra publicada por Valencia Plaza.
-- **Excepciones:**
-  - los costes por campaña de 2019 se leen mal (otra maquetación);
-  - quedan filas sueltas con texto superpuesto ilegible (por ejemplo, unos 220.000 € en 2022);
-  - algunas filas no tienen tipo de medio.
+- Comprobación página a página de los importes del texto frente a las filas leídas: lo que queda sin leer son unos pocos miles de euros (filas al pie de página sin borde inferior).
+- 55 filas (0,7 M€) no tienen tipo de medio, casi todas de Turisme 2024, cuya tabla deja esa columna en blanco. Para ellas se usa el tipo de la cabecera.
 
 ### Normalización
 - Los nombres de medio se agrupan por cabecera y grupo de comunicación (lista `CABECERAS`), por ejemplo `LEVANTE`, `LEVANTE.COM` → Levante-EMV, del grupo Prensa Ibérica.
-- «Otros» reúne el 21–40 % de cada año: prensa comarcal, televisiones locales, revistas y medios extranjeros de las campañas de turismo.
+- «Otros» reúne el 21–39 % de cada año: prensa comarcal, televisiones locales, revistas y medios extranjeros de las campañas de turismo.
 
 ### Totales
 | Año | Importe |
 |---|---|
-| 2019 | 12,5 M€ |
-| 2020 | 13,7 M€ |
-| 2021 | 14,1 M€ |
-| 2022 | 19,1 M€ |
+| 2019 | 12,6 M€ |
+| 2020 | 14,0 M€ |
+| 2021 | 14,4 M€ |
+| 2022 | 19,2 M€ |
 | 2023 | 17,4 M€ (año de transición: el informe no separa por fechas) |
 | 2024 | 16,6 M€ |
 
@@ -161,12 +168,12 @@ Cada audiencia se compara con el dinero del mismo soporte según el informe:
 Resultados:
 - **Grandes medios:** reparto en general proporcional (razón 0,7–1,5).
 - **Radio en 2024:** la SER baja a 0,8 (antes 0,9–1,25), Onda Cero sube a 1,4 y COPE se queda en 1,0.
-- **Prensa en papel en 2024:** Las Provincias sube a 1,6 (antes 1,0–1,4). Mediterráneo (0,6) e Información (0,7) bajan.
+- **Prensa en papel en 2024:** Las Provincias sube a 1,8 (antes 1,0–1,4). Mediterráneo (0,7) e Información (0,7) bajan.
 - **Digitales:**
-  - ESdiario recibe entre 3 y 5 veces su parte de audiencia en 2020–2023, y 12 veces en 2024 (172.000 €).
-  - OKDiario pasa de 0 € en 2022 a 171.000 € en 2024 (razón 1,0).
-  - elDiario.es baja de 151.000 € en 2022 a 20.000 € en 2024 (razón 0,14).
-  - El Grupo Plaza está entre 2 y 4 en todo el periodo.
+  - ESdiario recibe entre 3 y 5 veces su parte de audiencia en 2020–2023, y 11 veces en 2024 (172.000 €).
+  - OKDiario pasa de 0 € en 2022 a 171.000 € en 2024 (razón 0,9).
+  - elDiario.es baja de 151.000 € en 2022 a 20.000 € en 2024 (razón 0,1).
+  - El Grupo Plaza está entre 3 y 4 en 2019–2023 y baja a 1,8 en 2024.
 
 Límites:
 - Las audiencias son de años concretos y no siempre coinciden con los del dinero.

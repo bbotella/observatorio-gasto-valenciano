@@ -166,7 +166,7 @@ TIPO_NORM = {
     "premsa escrita": "prensa", "prensa escrita": "prensa", "premsa digital": "prensa digital",
     "prensa digital": "prensa digital", "radio": "radio", "ràdio": "radio", "rádio": "radio",
     "televisió i cinema": "televisión", "televisión y cine": "televisión",
-    "televisió": "televisión",
+    "televisió": "televisión", "tellevisió i cinema": "televisión",
     "tv": "televisión", "publicitat exterior": "exterior", "publicidad exterior": "exterior",
     "exterior": "exterior", "xarxes socials": "redes sociales", "redes sociales": "redes sociales",
     "xarses socials": "redes sociales", "xarxes cocials": "redes sociales",

@@ -75,16 +75,87 @@ def tipo_fichero(nombre: str) -> tuple[str, str] | None:
     return clase, sector
 
 
+# Título de sección: «RELACIÓ … DELS EXPEDIENTS DE PUBLICITAT TRAMITATS PER X - EXERCICI».
+# La redacción varía entre años y entidades: «TRAMITAT», «TRAMITAS», «PEL», «PERL», «DEL
+# PALAU DE LES ARTS TRAMITATS PER LA CONSELLERIA …», «TRAMITATS» sin preposición.
 RE_TITULO = re.compile(
-    r"(?is)(?:TRAMITATS|TRAMITADOS)\s+PER\s+(?:LA\s+|EL\s+|L')?(.+?)\s*[-–]?\s*EXERCICI"
+    r"(?is)(?:EXPEDIENTS|EXPEDIENTES)\s+DE\s+PUBLICI(?:TAT|DAD)\s+(.+?)\s*[-–]?\s*(?:EXERCICI|\Z)"
 )
-RE_CIFRA = re.compile(r"(-?\d{1,3}(?:\.\d{3})*,\d{2})\s*€?")
+RE_TITULO_PREFIJO = re.compile(
+    r"(?i)^(?:(?:TRAMITA\w*|TRAMITADOS)\s+)?(?:(?:PERL?|PEL|POR|DEL|DE)\s+)?"
+    r"(?:(?:LA|EL)\s+|L\s*['’´]\s*)?"
+)
+RE_TITULO_TRAMITADO = re.compile(r"(?i)\s+TRAMITA\w*\s+(?:PERL?|PEL|POR)\s+.*$")
 
 
 def organismo_titulo(texto: str) -> str | None:
-    """«RELACIÓ … TRAMITATS PER PRESIDÈNCIA- EXERCICI 2019» → «PRESIDÈNCIA»."""
+    """«RELACIÓ … TRAMITATS PER PRESIDÈNCIA- EXERCICI 2019» → «PRESIDÈNCIA»; «… DEL PALAU
+    DE LES ARTS TRAMITATS PER LA CONSELLERIA … – EXERCICI» → «PALAU DE LES ARTS»."""
     m = RE_TITULO.search(texto or "")
-    return _limpia(m.group(1)) if m else None
+    if not m:
+        return None
+    org = RE_TITULO_PREFIJO.sub("", _limpia(m.group(1)) or "")
+    org = RE_TITULO_TRAMITADO.sub("", org)
+    return _limpia(org.strip(" -–"))
+
+
+# Nombre único de cada entidad del sector público: los informes escriben el mismo organismo de
+# muchas formas («IVC», «L’IVC», «INSTITUT VALENCIÀ DE CULTURA -(IVC)»…).
+ENTIDADES = [
+    (r"TURISME", "Turisme Comunitat Valenciana"),
+    (r"CIUTAT DE LES ARTS|CACSA", "Ciutat de les Arts i les Ciències (CACSA)"),
+    (
+        r"PROJECTES TEM|TRAN\w*FORMACI|SPTCV",
+        "Societat de Projectes Temàtics / Transformació Digital (SPTCV)",
+    ),
+    (r"PALAU DE LES ARTS", "Palau de les Arts"),
+    (r"RICARDO TORMO|CIRCUIT DEL MOTOR", "Circuit Ricardo Tormo"),
+    (r"CONSORCI DE MUSEUS", "Consorci de Museus (CMCV)"),
+    (r"HABITATGE I S[OÒ]L|EVHA", "Entitat Valenciana d'Habitatge i Sòl (EVHA)"),
+    (r"FERROCARRILS|\bFGV\b", "Ferrocarrils de la Generalitat Valenciana (FGV)"),
+    (r"ART MODERN|\bIVAM\b", "Institut Valencià d'Art Modern (IVAM)"),
+    (r"COMPETI|\bIVACE\b", "Institut Valencià de Competitivitat i Innovació (IVACE)"),
+    (r"INSTITUT VALENCI[AÀ] DE CULTURA|\bIVC\b", "Institut Valencià de Cultura (IVC)"),
+    (r"FINANCES|\bIVF\b", "Institut Valencià de Finances (IVF)"),
+    (r"LABORA|OCUPACI[OÓ] I FORMACI", "Labora"),
+    (r"AG[EÈ]NCIA VALENCIANA DE LA INNOVACI|\bAVI\b", "Agència Valenciana de la Innovació (AVI)"),
+    (r"AEROCAS|AEROPORT DE CASTELL", "Aeroport de Castelló (AEROCAS)"),
+    (r"MISTERI D.ELX", "Patronat del Misteri d'Elx"),
+    (r"VAERSA|APROVECHAMIENTO ENERG", "VAERSA"),
+]
+# Departamentos: solo se corrigen variantes de escritura; los cambios de nombre reales (cada
+# gobierno reorganiza las consellerias) se mantienen.
+CORRECCIONES = [
+    (r"\s*\(COFINAN[^)]*\)", ""),
+    (r"\s+,", ","),
+    (r"\bY\b", "I"),
+    (r"^CONSELLERIA (?!D[E'])", "CONSELLERIA DE "),
+    (r"^CONSELLERIA DE (?=[AEIOUÀÈÉÍÒÓÚ])", "CONSELLERIA D'"),
+    (r"HISENDA ECONOM[IÍ]A", "HISENDA, ECONOMIA"),
+    (r"SERVICIS", "SERVEIS"),
+    (r"VICEPRESID[EÈ]NCIA PRIMERA I", "VICEPRESIDÈNCIA I"),
+    (r"UNIVERSITATS I ESPORT", "UNIVERSITATS I OCUPACIÓ"),
+    (r"^CONSELLERIA D'IGUALTAT I POL[IÍ]TIQUES INCLUSIVES.*",
+     "VICEPRESIDÈNCIA I CONSELLERIA D'IGUALTAT I POLÍTIQUES INCLUSIVES"),
+    (r"ADMINISTRACIONS P[UÚ]BLIQUES", "ADMINISTRACIÓ PÚBLICA"),
+]  # fmt: skip
+
+
+def organismo_canonico(nombre: str | None, sector: str) -> str | None:
+    """Nombre único del organismo: entidades del sector público por su nombre común;
+    consellerias con la escritura corregida (comillas, espacios, «Y» por «I»…)."""
+    if not nombre:
+        return None
+    n = re.sub(r"[´’`]", "'", _nfc(nombre)).upper()
+    n = re.sub(r"\s+", " ", n).strip()
+    if sector == "sector_publico":
+        for patron, canonico in ENTIDADES:
+            if re.search(patron, n):
+                return canonico
+        return n
+    for patron, sust in CORRECCIONES:
+        n = re.sub(patron, sust, n)
+    return n
 
 
 def _agrupa(xs: list[float], tol: float = 3) -> list[float]:
@@ -109,16 +180,85 @@ def _columnas(page) -> list[float] | None:
     return top
 
 
+def _cubre(tramos: list[tuple[float, float]], ini: float, fin: float) -> bool:
+    """¿Cubren los tramos [x0, x1] (unidos) todo el intervalo [ini, fin]?"""
+    x = ini
+    for a, b in sorted(tramos):
+        if a > x + 1:
+            return False
+        x = max(x, b)
+        if x >= fin:
+            return True
+    return x >= fin
+
+
+def _bordes_y(page, x_ini: float, x_fin: float) -> list[float]:
+    """Alturas de los bordes horizontales que cruzan [x_ini, x_fin]. Algunos PDF dibujan
+    cada borde en varios trozos: se unen los que están a la misma altura."""
+    claves = _agrupa([e["top"] for e in page.horizontal_edges], tol=1.5)
+    if not claves:
+        return []
+    por_y: dict[float, list[tuple[float, float]]] = {y: [] for y in claves}
+    for e in page.horizontal_edges:
+        y = min(claves, key=lambda k: abs(k - e["top"]))
+        por_y[y].append((e["x0"], e["x1"]))
+    return [y for y in claves if _cubre(por_y[y], x_ini + 3, x_fin - 3)]
+
+
 def _bandas(page, x_ini: float, x_fin: float) -> list[tuple[float, float]]:
-    ys = _agrupa(
-        [e["top"] for e in page.horizontal_edges if e["x0"] <= x_ini + 3 and e["x1"] >= x_fin - 3],
-        tol=1.5,
-    )
+    """Filas delimitadas por los bordes horizontales que cruzan [x_ini, x_fin]."""
+    ys = _bordes_y(page, x_ini, x_fin)
     return [(a, b) for a, b in zip(ys, ys[1:], strict=False) if b - a > 4]
 
 
+RE_FIN_IMPORTE = re.compile(r"(-?\d[\d. ]*,\s?\d{2})\s*€?\s*$")
+
+
+def _parte_importe(texto: str | None) -> tuple[str, str | None]:
+    """«N 81.799,84 €» → («N», «81.799,84 €»): a veces el nombre del medio invade la
+    columna del importe."""
+    if not texto:
+        return "", None
+    m = RE_FIN_IMPORTE.search(texto)
+    if not m:
+        return texto, None
+    return texto[: m.start()].strip(), m.group(0).strip()
+
+
+def _divide(page, bandas, x_imp0: float, x_imp1: float) -> list[tuple[float, float]]:
+    """Si a una banda le falta un borde interior y contiene varios importes, la divide a
+    medio camino entre las líneas de cada importe."""
+    finales = [
+        w
+        for w in page.extract_words()
+        if x_imp0 < (w["x0"] + w["x1"]) / 2 < x_imp1 and re.search(r",\d{2}$", w["text"])
+    ]
+    out = []
+    for a, b in bandas:
+        ys = sorted(
+            {round((w["top"] + w["bottom"]) / 2, 1) for w in finales
+             if a < (w["top"] + w["bottom"]) / 2 < b}
+        )  # fmt: skip
+        if len(ys) < 2:
+            out.append((a, b))
+            continue
+        cortes = [a] + [(y0 + y1) / 2 for y0, y1 in zip(ys, ys[1:], strict=False)] + [b]
+        out.extend(zip(cortes, cortes[1:], strict=False))
+    return out
+
+
 def _texto(page, x0: float, y0: float, x1: float, y1: float) -> str | None:
-    return _limpia(page.crop((x0 + 0.5, y0 + 0.3, x1 - 0.5, y1 - 0.3)).extract_text())
+    """Texto de la celda: los caracteres cuyo centro cae dentro. Un recorte normal se
+    quedaría también con los que solo la rozan (en algunos PDF las letras sobresalen un
+    punto de su fila y se mezclarían con las de la fila vecina)."""
+
+    def dentro(o) -> bool:
+        if o.get("object_type") != "char":
+            return False
+        cx, cy = (o["x0"] + o["x1"]) / 2, (o["top"] + o["bottom"]) / 2
+        return x0 < cx < x1 and y0 < cy < y1
+
+    return _limpia(page.filter(dentro).extract_text())
 
 
 def filas_pdf(ruta: Path, clase: str) -> list[list[str | None]]:
@@ -136,12 +276,13 @@ def filas_pdf(ruta: Path, clase: str) -> list[list[str | None]]:
     filas: list[list[str | None]] = []
     organismo: str | None = None
     tipo_prev: str | None = None
+    pendientes: list[int] = []  # filas cuya celda de tipo sigue en la página siguiente
     with pdfplumber.open(ruta) as pdf:
         for page in pdf.pages:
             X = _columnas(page)
             if X is None:
                 continue
-            bandas = _bandas(page, X[2], X[3])
+            bandas = _divide(page, _bandas(page, X[2], X[3]), X[3], X[4])
             # títulos: bandas cuyo texto a todo lo ancho contiene «TRAMITAT»
             eventos = []
             for y0, y1 in bandas:
@@ -150,11 +291,13 @@ def filas_pdf(ruta: Path, clase: str) -> list[list[str | None]]:
                 if org:
                     eventos.append(("titulo", y0, y1, org))
                     continue
-                imp = _texto(page, X[3], y0, X[4], y1)
+                resto, imp = _parte_importe(_texto(page, X[3], y0, X[4], y1))
                 if importe(imp) is None:
                     continue
                 c1 = _texto(page, X[1], y0, X[2], y1)
                 c2 = _texto(page, X[2], y0, X[3], y1)
+                if resto:  # final del nombre que invade la columna del importe
+                    c2 = f"{c2 or ''}{resto}"
                 eventos.append(("fila", y0, y1, [c1, c2, imp]))
             if clase == "campanas":
                 for tipo, _, _, v in eventos:
@@ -164,11 +307,7 @@ def filas_pdf(ruta: Path, clase: str) -> list[list[str | None]]:
                         filas.append([organismo, v[0], v[1], v[2]])
                 continue
             palabras = [w for w in page.extract_words() if X[1] - 1 <= w["x0"] < X[2] - 1]
-            bordes = [
-                e["top"]
-                for e in page.horizontal_edges
-                if e["x0"] <= X[1] + 3 and e["x1"] >= X[2] - 3
-            ]
+            bordes = _bordes_y(page, X[1], X[2])
             secciones: list[list] = [[]]
             for ev in eventos:
                 if ev[0] == "titulo":
@@ -194,11 +333,20 @@ def filas_pdf(ruta: Path, clase: str) -> list[list[str | None]]:
                         and not re.match(r"(?i)^(tipus|tipo)$", w["text"])
                     ]
                     etiquetas.append(" ".join(w["text"] for w in ws) or None)
+                continua = not nueva  # la sección viene de la página anterior
+                if nueva:
+                    pendientes = []  # la celda combinada anterior acabó sin etiqueta
+                elif pendientes and etiquetas and etiquetas[0]:
+                    # la etiqueta de la celda que empezó en la página anterior está aquí
+                    for i in pendientes:
+                        filas[i][1] = etiquetas[0]
+                    pendientes = []
+                sigue_pendiente = continua and bool(pendientes) and not etiquetas[0]
                 for k in range(len(segs)):
                     if etiquetas[k] is None:
-                        if k == 0 and not nueva:
+                        if k == 0 and continua and not pendientes:
                             etiquetas[k] = tipo_prev
-                        else:
+                        elif not (k == 0 and sigue_pendiente):
                             etiquetas[k] = next((e for e in etiquetas[k + 1 :] if e), None)
                 for _, y0, y1, v in filas_sec:
                     y = (y0 + y1) / 2
@@ -206,6 +354,10 @@ def filas_pdf(ruta: Path, clase: str) -> list[list[str | None]]:
                     tipo = etiquetas[k] if k is not None else tipo_prev
                     if tipo:
                         tipo_prev = tipo
+                    elif k is not None and (k == len(segs) - 1 or (k == 0 and sigue_pendiente)):
+                        # celda combinada sin etiqueta en esta página: puede tenerla en la
+                        # siguiente
+                        pendientes.append(len(filas))
                     filas.append([organismo, tipo, v[1], v[2]])
     return filas
 
@@ -232,6 +384,8 @@ def leer(ruta: Path) -> pd.DataFrame | None:
     if not out:
         return None
     df = pd.DataFrame(out)
+    df["organismo_informe"] = df["organismo"]
+    df["organismo"] = df["organismo"].map(lambda o: organismo_canonico(o, sector))
     return df.assign(anio=anio, sector=sector, clase=clase, fichero=_nfc(ruta.name))
 
 
