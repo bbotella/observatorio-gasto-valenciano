@@ -1,6 +1,7 @@
+import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 
-const marca = `<svg width="37" height="37" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+const marca = `<svg xmlns="http://www.w3.org/2000/svg" width="37" height="37" viewBox="0 0 40 40" fill="none" aria-hidden="true">
   <circle cx="20" cy="20" r="20" fill="#103f38"/>
   <path d="M10 28V18h5v10zm8 0V12h5v16zm8 0V8h5v20z" fill="#faf7ec"/>
   <circle cx="12.5" cy="12.5" r="2.8" fill="#ff865b"/>
@@ -73,5 +74,6 @@ export default {
   search: true,
   pager: false,
   toc: { label: "En esta página" },
-  head: `<script>${readFileSync(new URL("./navegacion.js", import.meta.url), "utf8")}</script>`,
+  head: `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${Buffer.from(marca).toString("base64")}">
+    <script>${readFileSync(new URL("./navegacion.js", import.meta.url), "utf8")}</script>`,
 };
