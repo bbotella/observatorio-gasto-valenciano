@@ -1,4 +1,4 @@
-import { dinero, hay, suma, unicos, agrupar } from "./modelo.js";
+import { dia, dinero, hay, suma, unicos, agrupar } from "./modelo.js";
 import { consulta, el, indicadores, leve, nota, oficial, tabla, vacio } from "./ui.js";
 
 const previsto = (id) => (id === "CORTS" ? "Presupuesto" : id === "DIP03" ? "Abonado" : "Asignado");
@@ -52,8 +52,30 @@ function detalle(filas, partido) {
   ];
 }
 
+function lecturaBoletin(b) {
+  const extra = b.extraordinaria;
+  return nota(
+    "Contraste documental del " + dia(b.fecha) + " · ",
+    oficial(b.url + "#page=" + b.primera, b.boletin + " de " + dia(b.publicado) + ", pp. " + b.paginas),
+    ". Las previsiones de funcionamiento suman " +
+      dinero(Object.values(b.funcionamiento).reduce((a, v) => a + v, 0)) +
+      ". ",
+    extra && [
+      "El ",
+      oficial(b.url + "#page=" + b.segunda, "apartado de subvenciones extraordinarias"),
+      " reserva otros " +
+        dinero(extra.euros) +
+        " al " +
+        extra.grupo +
+        " para " +
+        extra.concepto +
+        ". Esa ayuda queda fuera del reparto ordinario.",
+    ],
+  );
+}
+
 /** No mezclar denominadores entre mandatos o entre instituciones. */
-export function reparto(anuales, tramos, corts, partido) {
+export function reparto(anuales, tramos, corts, partido, boletines = []) {
   const serie = tramos
     .filter((d) => (d.administracion === "CORTS") === corts)
     .map((d) => ({ ...d, anio: d.ejercicio }));
@@ -100,6 +122,7 @@ export function reparto(anuales, tramos, corts, partido) {
           "Las justificaciones y los reintegros se muestran en el informe que los recoge. Pueden corresponder a asignaciones anteriores.",
         ),
       id === "DIP03" && leve("El abono ya descuenta los reintegros de las cantidades solicitadas."),
+      ...boletines.filter((b) => b.ejercicio === seleccion[0].anio).map(lecturaBoletin),
       ...periodos.flat(),
       el(
         "details",

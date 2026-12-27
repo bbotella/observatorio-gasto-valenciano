@@ -25,6 +25,7 @@ GRUPOS = (
     "encargos_alicante",
     "caja_dip",
     "sindicatura",
+    "saldo",
     "deuda",
     "deuda_provincial",
     "compensaciones",
@@ -93,7 +94,8 @@ def revisar(fuentes, descargas):
             else:
                 rutas = gestores[k].archivos(descargas)
             comprobaciones[k] = contrastar([recibo(path) for path in rutas], referencia[k])
-            print(f"{k} · {len(rutas)} documentos idénticos", flush=True)
+            unidad = "documento idéntico" if len(rutas) == 1 else "documentos idénticos"
+            print(f"{k} · {len(rutas)} {unidad}", flush=True)
         except Exception as exc:
             print(f"{k} · falta verificar · {exc}", flush=True)
     return comprobaciones
@@ -119,7 +121,8 @@ def main():
     if args.registrar:
         previo = control.leer(control.VERIFICACIONES)
         escribir_json(control.VERIFICACIONES, previo | verificado)
-    print(sum(x["documentos"] for x in verificado.values()), "documentos comprobados")
+    total = sum(x["documentos"] for x in verificado.values())
+    print(total, "documento comprobado" if total == 1 else "documentos comprobados")
 
 
 if __name__ == "__main__":

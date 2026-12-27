@@ -8,6 +8,7 @@ import json
 import re
 import time
 import zipfile
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -78,6 +79,16 @@ def comprobar(path: Path, tipo: str) -> None:
         raise ValueError("Documento JSON vacío")
 
 
+def espera_servidor(valor: str, ahora: dt.datetime) -> float:
+    """Retry-After puede indicar segundos o una fecha HTTP."""
+    try:
+        if valor.strip().isascii() and valor.strip().isdigit():
+            return float(valor)
+        return max(0.0, (parsedate_to_datetime(valor) - ahora).total_seconds())
+    except (ValueError, TypeError, OverflowError):
+        return 0.0
+
+
 class Descargas:
     """Una sesión para los formularios ASP.NET. Solo se persisten datos y metadatos públicos."""
 
@@ -92,25 +103,45 @@ class Descargas:
             follow_redirects=True,
         )
         self.ultimas = {}
+        self.aplazadas = {}
 
     def _pedir(self, url, datos=None, *, headers=None):
         host = urlsplit(url).hostname
         if not host or urlsplit(url).scheme != "https":
             raise ValueError("Se requiere HTTPS")
-        for intento in range(3):
+        if host in self.aplazadas:
+            hasta, respuesta = self.aplazadas[host]
+            if time.monotonic() < hasta:
+                respuesta.raise_for_status()
+            del self.aplazadas[host]
+        # Los índices y libros de Hacienda pueden alternar 503 y 200 durante
+        # varios minutos. Espaciar las lecturas sin repetir formularios extra.
+        maximo = 5 if host == "www.hacienda.gob.es" and not datos else 3
+        for intento in range(maximo):
             pausa = 10.1 if host == "www.alicante.es" else 1.1
             time.sleep(max(0, self.ultimas.get(host, 0) + pausa - time.monotonic()))
             self.ultimas[host] = time.monotonic()
+            espera = 3 * 2**intento
             try:
                 r = self.sesion.request(
                     "POST" if datos else "GET", url, data=datos, headers=headers
                 )
-                if r.status_code not in (429, 500, 502, 503, 504) or intento == 2:
+                if r.status_code not in (429, 500, 502, 503, 504):
+                    return r
+                if "retry-after" in r.headers:
+                    minimo = espera_servidor(r.headers["retry-after"], dt.datetime.now(dt.UTC))
+                    # En una parada larga, continuar con otros organismos y
+                    # reservar el próximo intento para cuando pueda atenderlo.
+                    if minimo > 60 or (minimo > 0 and intento + 1 == maximo):
+                        self.aplazadas[host] = (time.monotonic() + minimo, r)
+                        return r
+                    espera = max(espera, minimo)
+                if intento + 1 == maximo:
                     return r
             except httpx.TransportError:
-                if intento == 2:
+                if intento + 1 == maximo:
                     raise
-            time.sleep(3 * (intento + 1))
+            time.sleep(espera)
         raise RuntimeError("Sin respuesta")
 
     def pagina(self, url, datos=None, opcional=False):

@@ -30,6 +30,38 @@ TABLAS = [
 ]
 
 
+def ficha_simulada(carpeta, anio):
+    nif = "B12345678"
+    directorio = pl.read_parquet(DATOS / "directorio.parquet").filter(pl.col("nif") != nif)
+    inventada = pl.DataFrame({"nif": [nif], "nombre": ["Simulación anual"]})
+    pl.concat([directorio, inventada], how="diagonal_relaxed").write_parquet(
+        carpeta / "directorio.parquet"
+    )
+    filas = [
+        {
+            "fuente": f,
+            "ambito": ambito,
+            "nif": nif,
+            "fecha": f"{a}-01-02",
+            "importe": i * 100.0,
+            "referencia": f"REFERENCIA-{i}",
+            "identificador": f"ID{i}",
+            "organo": "Organismo de prueba",
+            "clase": "Prueba",
+        }
+        for i, (f, ambito, a) in enumerate(
+            (
+                ("PLACSP", "local", anio),
+                ("PLACSP", "autonomica", anio),
+                ("PLACSP", "local", anio - 2),
+                ("BDNS", None, anio - 2),
+            ),
+            1,
+        )
+    ]
+    pl.DataFrame(filas).write_parquet(carpeta / f"ficha_{int(nif[1:8]) % 16:02d}.parquet")
+
+
 def preparar(carpeta):
     """Duplicar un ejercicio y dejar un hueco. No se debe ofrecer el año intermedio."""
     meta = json.loads((DATOS / "meta.json").read_bytes())
@@ -49,6 +81,14 @@ def preparar(carpeta):
         )
         + 2
     )
+    estado = json.loads((DATOS / "estado.json").read_bytes())
+    # Distinguir las revisiones del mismo día y no inventar un año sin actividad.
+    estado["historial"] = [
+        {"fecha": f"{a}-01-02", "cambios": [{"id": k, "tipo": "datos", "delta": 1}]}
+        for a, k in ((anio, "deuda"), (anio, "cesel"), (anio - 2, "pmp"))
+    ]
+    (carpeta / "estado.json").write_text(json.dumps(estado))
+    ficha_simulada(carpeta, anio)
     for nombre, datos in grupos.items():
         recorte = datos.filter(
             pl.col("ejercicio") == pl.col("ejercicio").max().over("administracion")
@@ -116,6 +156,7 @@ def preparar(carpeta):
     meta["cobertura_contratos"] = antes + adicionales
     (carpeta / "meta.json").write_text(json.dumps(meta))
     resumen = json.loads((DATOS / "resumen.json").read_bytes())
+    resumen["regcon"]["reparto_lotes"] = True  # Clasificación simulada
     resumen["actualizado"] = f"{anio}-01-05"
     (carpeta / "resumen.json").write_text(json.dumps(resumen))
     return {

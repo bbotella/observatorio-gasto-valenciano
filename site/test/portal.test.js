@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { resumenElectoral } from "../src/components/proveedoresElectorales.js";
-import { DESTINOS } from "../src/components/estado.js";
+import { cambiosPorRevision, DESTINOS } from "../src/components/estado.js";
 
 import {
   coincidencias,
@@ -170,8 +170,14 @@ test("DANA por año y línea excluye convenios dudosos y diputaciones", () => {
 
 test("los proveedores de campaña se separan por NIF, registro y elección", () => {
   const modelo = {
-    nombre: "Imprenta", proceso: "Corts 2019", registro: "REGCON", nifs_adjudicatario: "B12345678",
-    anio: 2030, importe: 50, contratos: 1, sin_importe: 0,
+    nombre: "Imprenta",
+    proceso: "Corts 2019",
+    registro: "REGCON",
+    nifs_adjudicatario: "B12345678",
+    anio: 2030,
+    importe: 50,
+    contratos: 1,
+    sin_importe: 0,
   };
   const serie = resumenElectoral([
     modelo,
@@ -185,4 +191,27 @@ test("los proveedores de campaña se separan por NIF, registro y elección", () 
   assert.equal(serie[0].importe, 50);
   assert.equal(serie[0].sin_importe, 1);
   assert.equal(serie[0].contratos, 2);
+});
+
+test("las revisiones del mismo día son distinguibles incluso con saltos de año", () => {
+  const cambio = { id: "deuda", tipo: "datos", delta: 1 };
+  const fuentes = [{ id: "deuda", nombre: "Deuda viva" }];
+  const historial = [
+    { fecha: "2032-01-02", cambios: [cambio, { ...cambio, tipo: "alta" }] },
+    { fecha: "2032-01-02", cambios: [cambio] },
+    { fecha: "2030-12-29", cambios: [cambio] },
+  ];
+  const filas = cambiosPorRevision({ fuentes, historial });
+  assert.deepEqual(
+    filas.map((f) => f.revision),
+    [1, 1, 2, 3],
+  );
+  assert.deepEqual(
+    filas.map((f) => f.anio),
+    [2032, 2032, 2032, 2030],
+  );
+  assert.equal(filas[1].fechaVisible, "02/01/2032 · 2 de 2");
+  assert.equal(filas[2].fechaVisible, "02/01/2032 · 1 de 2");
+  assert.equal(filas[3].fechaVisible, "29/12/2030");
+  assert.equal(filas[0].nombre, "Deuda viva");
 });

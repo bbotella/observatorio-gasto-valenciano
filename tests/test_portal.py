@@ -535,3 +535,124 @@ def test_clasificacion_y_contadores_respetan_el_ambito(tmp_path):
     control.escribir_json(panel, {"cobertura_contratos": otro.to_dicts()})
     with pytest.raises(control.PerdidaCobertura, match="ámbitos"):
         control.comprobar_clasificacion(tmp_path)
+
+
+def test_fichas_reproducen_la_clasificacion_sin_deducir_el_ambito(tmp_path, monkeypatch):
+    monkeypatch.setattr(control, "PARTES", 1)
+    origen = pl.DataFrame(
+        {
+            "fuente": ["PLACSP"] * 2 + ["BDNS"],
+            "nif": ["B12345678"] * 3,
+            "fecha": ["2030-01-03", "2030-10-12", "2030-10-30"],
+            "adm": [None, None, "GVA"],
+            "ambito": ["local", "local", None],
+            "importe": [132.55, None, 1_000.0],
+        }
+    )
+    archivo = tmp_path / "ficha_00.parquet"
+    origen.write_parquet(archivo)
+    top = pl.DataFrame(
+        {
+            "anio": [2030, 2030, None, None],
+            "ambito": ["local", None, "local", None],
+        }
+    ).with_columns(
+        fuente=pl.lit("placsp"),
+        nif=pl.lit("B12345678"),
+        contratos=pl.lit(2),
+        sin_importe=pl.lit(1),
+        importe=pl.lit(132.55),
+    )
+    top.write_parquet(tmp_path / "contratos_adjudicatarios.parquet")
+    menciones = pl.DataFrame(
+        {
+            "nifs_adjudicatario": ["B12345678"],
+            "registro": ["PLACSP"],
+            "anio": [2030],
+            "contratos": [1],
+            "sin_importe": [0],
+            "importe": [132.55],
+        }
+    )
+    campanas = tmp_path / "partidos_proveedores_contratistas.parquet"
+    menciones.write_parquet(campanas)
+    control.contrastar_proveedores(tmp_path)
+    for error in (
+        origen.with_columns(ambito=pl.lit("estatal_en_cv")),
+        origen.with_columns(importe=pl.col("importe").fill_null(0.0)),
+        origen.with_columns(importe=pl.col("importe") + 0.01),
+        origen.filter(pl.col("importe").is_not_null()),
+        origen.with_columns(fecha=pl.lit("2031-02-01")),
+    ):
+        error.write_parquet(archivo)
+        with pytest.raises(control.PerdidaCobertura, match="fichas"):
+            control.contrastar_proveedores(tmp_path)
+    origen.write_parquet(archivo)
+    for cambio in [
+        {"anio": 2031},
+        {"registro": "REGCON"},
+        {"importe": 132.56},
+        {"contratos": 2},
+        {"sin_importe": 1},
+    ]:
+        menciones.with_columns(**{k: pl.lit(v) for k, v in cambio.items()}).write_parquet(campanas)
+        with pytest.raises(control.PerdidaCobertura, match="menciones electorales"):
+            control.contrastar_proveedores(tmp_path)
+
+
+def test_lectura_de_hacienda_respeta_las_pausas_del_servidor(monkeypatch, tmp_path):
+    import httpx
+
+    from ingest import publicos
+
+    reloj = [1000.0]
+    pausas = []
+
+    def avanzar(segundos):
+        reloj[0] += segundos
+        if segundos:
+            pausas.append(segundos)
+
+    monkeypatch.setattr(publicos.time, "sleep", avanzar)
+    monkeypatch.setattr(publicos.time, "monotonic", lambda: reloj[0])
+    estados = [(503, "9"), (503, None), (503, None), (503, None), (200, None), (429, "180")]
+
+    def servidor(peticion):
+        if peticion.url.host == "example.org":
+            return httpx.Response(200, content=b"<html/>")
+        estado, pausa = estados.pop(0)
+        return httpx.Response(
+            estado,
+            headers={"Retry-After": pausa} if pausa else {},
+            content=b"a,b\n1,2",
+        )
+
+    recursos = publicos.Descargas(tmp_path)
+    recursos.sesion.close()
+    url = "https://www.hacienda.gob.es/"
+    with httpx.Client(transport=httpx.MockTransport(servidor)) as sesion:
+        recursos.sesion = sesion
+        destino = recursos.archivo("datos.csv", url + "datos.csv")
+        assert pausas == [9, 6, 12, 24]
+        with pytest.raises(httpx.HTTPStatusError):
+            recursos.archivo("datos.csv", url + "datos.csv", dias=0)
+        assert not estados
+        assert destino.read_bytes() == b"a,b\n1,2"
+        with pytest.raises(httpx.HTTPStatusError):
+            recursos.pagina(url + "otra")
+        assert recursos.pagina("https://example.org/") is not None
+        avanzar(181)
+        estados.append((404, None))
+        with pytest.raises(httpx.HTTPStatusError) as fallo:
+            recursos.pagina(url + "otra")
+        assert fallo.value.response.status_code == 404
+        assert not estados
+
+
+def test_retry_after_admite_fecha_http_y_descarta_fechas_pasadas():
+    from ingest.publicos import espera_servidor
+
+    ahora = dt.datetime(2030, 1, 1, 12, tzinfo=dt.UTC)
+    assert espera_servidor("Tue, 01 Jan 2030 12:00:35 GMT", ahora) == 35
+    for valor in ("Tue, 01 Jan 2030 10:00:00 GMT", "-8", "incorrecta", ""):
+        assert espera_servidor(valor, ahora) == 0

@@ -1,0 +1,44 @@
+[
+  {
+    "ejercicio": 2025,
+    "boletin": "BOCV 101",
+    "publicado": "2024-11-08",
+    "fecha": "2026-12-27",
+    "url": "https://www.cortsvalencianes.es/sites/default/files/page/doc/Subvenciones%20GGPP_extracto%20bases%20ejecuci%C3%B3n%202025.pdf",
+    "primera": 1,
+    "segunda": 2,
+    "paginas": "370–371",
+    "funcionamiento": {
+      "PP": 1364400,
+      "PSOE": 1085760,
+      "Compromís": 590400,
+      "Vox": 528480
+    },
+    "extraordinaria": {
+      "grupo": "Grupo Socialista",
+      "concepto": "asistencia personal",
+      "euros": 57648
+    }
+  },
+  {
+    "ejercicio": 2026,
+    "boletin": "BOCV 177",
+    "publicado": "2025-10-29",
+    "fecha": "2026-12-27",
+    "url": "https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf",
+    "primera": 13,
+    "segunda": 14,
+    "paginas": "84–85",
+    "funcionamiento": {
+      "PP": 1364400,
+      "PSOE": 1085760,
+      "Compromís": 590400,
+      "Vox": 528480
+    },
+    "extraordinaria": {
+      "grupo": "Grupo Socialista",
+      "concepto": "asistencia personal",
+      "euros": 57648
+    }
+  }
+]

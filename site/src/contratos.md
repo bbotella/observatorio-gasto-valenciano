@@ -5,6 +5,11 @@ toc: true
 
 # Contratos públicos
 
+```js
+const revisandoLotes = !(await FileAttachment("data/resumen.json").json()).regcon?.reparto_lotes;
+if (revisandoLotes) display(htl.html`<div class="warning"><strong>Proveedores de la Generalitat en revisión.</strong> En contratos de REGCON con varios adjudicatarios se ha podido asignar todo el importe a una sola empresa. Estamos recalculando el reparto. Evita usar por ahora los importes de REGCON por proveedor. Las cifras de PLACSP se calculan por separado.</div>`);
+```
+
 Consulta los expedientes, los procedimientos y los importes adjudicados por la Generalitat, las diputaciones y los ayuntamientos de la Comunitat Valenciana.
 
 ```js
@@ -23,7 +28,7 @@ display(bloqueEnlaces("ogv",relacionados(["./explorar", "Buscar un expediente �
 </style>
 
 ```js
-import {enlace, param, direccion} from "./components/ui.js";
+import {adjudicatario, param, direccion} from "./components/ui.js";
 import {meur, nf, pct, pct1, fecha, num, filas, aniosDisponibles, periodoAnual} from "./components/fmt.js";
 const anual = filas(await leerParquet(FileAttachment("data/contratos_anual.parquet")));
 const adjudicatarios = filas(await leerParquet(FileAttachment("data/contratos_adjudicatarios.parquet")));
@@ -159,17 +164,16 @@ Los contratos **menores** (hasta 15.000 € en servicios y suministros y 40.000 
 Hasta 300 personas jurídicas por importe adjudicado. ${alcance}. Cuando hay varios adjudicatarios, solo se asignan las cuantías de los lotes si coinciden los NIF y los importes cuadran con el expediente. «Sin importe» cuenta los contratos que se muestran sin atribuirles una cuantía. El importe se divide entre la **línea base** (enero de 2019 – junio de 2023) y el **periodo de estudio** (desde julio de 2023).
 
 ```js
-const adjFuente = adjudicatarios.filter((d) => d.fuente === fuente && d.anio === ejercicio && d.ambito === ambito);
+const pausarRegcon = fuente === "gva" && revisandoLotes;
+if (pausarRegcon) display(htl.html`<p><b>Clasificación temporalmente retirada mientras se comprueba el importe de los lotes de REGCON.</b> Puedes consultar la clasificación de PLACSP en el selector de fuente.</p>`);
+const adjFuente = pausarRegcon ? [] : adjudicatarios.filter((d) => d.fuente === fuente && d.anio === ejercicio && d.ambito === ambito);
 const busquedaAdj = view(Inputs.search(adjFuente, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar empresa o NIF…", columns: ["nombre", "nif"]}));
 ```
 
 ```js
-const fichaAdj = (nif, nombre) => {
-  const filtro = new URLSearchParams({nif, fuente: fuente === "gva" ? "REGCON" : "PLACSP"});
-  if (ejercicio != null) filtro.set("anio", ejercicio);
-  if (ambito) filtro.set("ambito", ambito);
-  return enlace("./explorar?" + filtro, nombre || nif);
-};
+const fichaAdj = (nif, nombre) =>
+  adjudicatario(nif, nombre, fuente === "gva" ? "REGCON" : "PLACSP", ejercicio, ambito);
+
 display(Inputs.table(busquedaAdj, {
   columns: ["nombre", "importe", "importe_base", "importe_estudio", "contratos", "sin_importe", "organos", "nif"],
   header: {nombre: "Adjudicatario", sin_importe:"Sin importe", nif: "NIF", contratos: "Contratos", organos: "Órganos que contratan", importe: "Importe total", importe_base: "2019 – jun. 2023", importe_estudio: "Desde jul. 2023"},
@@ -226,7 +230,7 @@ display(Inputs.table(otrasF, {
 ## Contratos de un millón de euros o más
 
 ```js
-const grandesF = grandes.filter((d) => d.fuente === fuente &&
+const grandesF = (pausarRegcon ? grandes.map((d) => ({...d, adjudicatarios: 'En revisión'})) : grandes).filter((d) => d.fuente === fuente &&
   (!ambito || d.ambito === ambito) &&
   (!ejercicio || d.anio === ejercicio));
 display(htl.html`<p class="muted">${alcance}</p>`);

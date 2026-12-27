@@ -190,3 +190,26 @@ def test_periodos_reproducen_el_historico_y_sus_fuentes(tmp_path):
         cambio.write_parquet(archivo)
         with pytest.raises(control.PerdidaCobertura, match=razon):
             control.comprobar_periodos(tmp_path, fuentes)
+
+
+def test_el_cotejo_de_un_boletin_solo_ampara_su_ejercicio_y_sus_grupos():
+    datos = pl.DataFrame(
+        {
+            "ejercicio": [2030, 2030, 2031],
+            "partido": ["A", "B", "A"],
+            "importe": [51.0, 49.0, 52.0],
+        }
+    )
+    boletin = {
+        "ejercicio": 2030,
+        "funcionamiento": {"A": 51, "B": 49},
+        "url": "https://www.cortsvalencianes.es/sites/boletin.pdf",
+    }
+    control.comprobar_boletines(datos, [boletin])
+    for cambio in [
+        {"ejercicio": 2031},
+        {"url": "https://example.org/boletin.pdf"},
+        {"funcionamiento": {"A": 50, "B": 50}},
+    ]:
+        with pytest.raises(control.PerdidaCobertura, match="boletín"):
+            control.comprobar_boletines(datos, [boletin | cambio])

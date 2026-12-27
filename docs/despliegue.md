@@ -42,6 +42,8 @@ La [caché de Actions](https://docs.github.com/en/actions/reference/workflows-an
 | Elecciones y relación de municipios de la DANA | Cargas completas |
 | [Series adicionales](../analysis/portal/catalogo.py) | En cada actualización ordinaria. Cada descarga tiene su propio plazo y un recibo con fecha, URL y huella cuando la fuente lo permite |
 
+Ante un fallo temporal, el [lector de series adicionales](../ingest/publicos.py) separa los intentos y respeta el tiempo de espera que indique el organismo. Para los libros e índices de Hacienda admite hasta cinco peticiones de lectura. Si el servidor pide más de un minuto, se aplazan las consultas a ese dominio y se sigue con el resto de fuentes.
+
 Una **selección parcial** como `--fuentes bdns ted` limita la descarga de fuentes principales. Reutiliza las series adicionales que ya tienen los ficheros y columnas necesarios para los cruces. Si falta una de esas tablas o la última copia tiene un esquema incompatible, vuelve a solicitarla antes de recalcular los cruces. `--sin-construir` sirve para preparar la entrada, sin publicar.
 
 ## Qué se valida antes de publicar
@@ -87,7 +89,7 @@ Si el ejecutor de GitHub no llega a Hacienda, a la Sindicatura o a la Diputació
 ```sh
 uv run python -m pipeline.verificar_series
 uv run python -m pipeline.verificar_series --fuentes planifica campanas ligate encargos_alicante caja_dip dotaciones_DIP03
-uv run python -m pipeline.verificar_series --fuentes deuda deuda_provincial compensaciones
+uv run python -m pipeline.verificar_series --fuentes saldo deuda deuda_provincial compensaciones
 uv run python -m pipeline.verificar_series --registrar
 ```
 
@@ -104,7 +106,7 @@ Los límites superiores de las series anuales dependen del reloj de la carga. Lo
 las etiquetas de la web salen de los ejercicios y meses de los ficheros exportados. Publicar
 la web sin actualizar los datos conserva la cobertura de la última exportación.
 
-En Contratos se recalcula la clasificación de los 300 primeros adjudicatarios por fuente, ejercicio y ámbito. También se calcula para la serie completa y para cada combinación sin filtro de año o de ámbito. La clasificación global puede omitir proveedores importantes en un ejercicio. Los enlaces conservan la selección al recargar la página.
+En Contratos se recalcula la clasificación de los 300 primeros adjudicatarios por fuente, ejercicio y ámbito. También se calcula para la serie completa y para cada combinación sin filtro de año o de ámbito. Los enlaces a las fichas de proveedor conservan los filtros. Cada publicación rehace esas clasificaciones desde las operaciones de las fichas, usando el ámbito que figura en la contratación. La ausencia de código municipal por sí sola no determina el ámbito. Se comprueban los expedientes, las operaciones sin importe y la suma atribuible, respetando los empates al céntimo en el último puesto.
 
 Al empezar el año pueden faltar catálogos y cierres. REGCON admite que aún no exista el
 catálogo del año corriente si hay histórico y no se había descargado ese ejercicio. La
@@ -132,4 +134,4 @@ no requieren editar estos cortes. Las pruebas de regresión cubren la
 [carga y exportación](../tests/test_cambio_anio.py), los [calendarios](../tests/test_festivos.py)
 y las [etiquetas y listas de ejercicios](../site/test/periodos.test.js).
 
-La [prueba de navegación](../site/test/navegacion.js) de CI abre el portal en Chrome a 390 y 1.430 píxeles. Simula enero de un [ejercicio dos años posterior al último disponible](../site/test/ejercicios.py) y deja el intermedio sin registros. Comprueba los filtros de Presupuestos, Indicadores, Contratos, Subvenciones, Fondo provincial, Tesorería, Partidos, Fondos europeos, Ayudas estatales por la DANA y Mapa. El control de Contratos compara también los adjudicatarios y las grandes operaciones al cambiar de fuente y administración. La prueba de Partidos cambia de registro y comprueba que la URL descarta el año del contrato si deja de existir, sin afectar a los ejercicios de las dotaciones. Usa archivos temporales y un origen de prueba sin conexiones externas. Se puede repetir desde `site` con `npm ci && npm run build && npm run test:portal` teniendo instalado Google Chrome, Node y uv.
+La [prueba de navegación](../site/test/navegacion.js) de CI abre el portal en Chrome a 390 y 1.430 píxeles. Simula enero de un [ejercicio dos años posterior al último disponible](../site/test/ejercicios.py) y deja el intermedio sin registros. Comprueba los filtros de Presupuestos, Indicadores, Contratos, Subvenciones, Fondo provincial, Tesorería, Partidos, Fondos europeos, Ayudas estatales por la DANA, Mapa y Estado. Incluye dos revisiones de la misma fecha y distingue la fecha de la actualización del ejercicio de los datos. El control de Contratos compara también los adjudicatarios y las grandes operaciones al cambiar de fuente y administración. La prueba de Partidos cambia de registro y comprueba que la URL descarta el año del contrato si deja de existir, sin afectar a los ejercicios de las dotaciones. Usa archivos temporales y un origen de prueba sin conexiones externas. Se puede repetir desde `site` con `npm ci && npm run build && npm run test:portal` teniendo instalado Google Chrome, Node y uv.

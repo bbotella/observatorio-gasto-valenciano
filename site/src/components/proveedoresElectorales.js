@@ -1,6 +1,6 @@
 import { num } from "./fmt.js";
 import { agrupar, dinero, suma, unicos } from "./modelo.js";
-import { badge, consulta, div, leve, receptor, tabla, vacio } from "./ui.js";
+import { adjudicatario, badge, consulta, div, leve, tabla, vacio } from "./ui.js";
 
 const clase = (v) => ({ proveedor: "Proveedor", entidad_financiera: "Banco o entidad financiera" })[v] ?? v;
 
@@ -21,58 +21,46 @@ export function resumenElectoral(filas) {
 
 export function proveedoresElectorales(filas, proceso = String, partido = String) {
   if (!filas.length) return vacio("Sin coincidencias en el corte publicado.");
-  const desglosado = filas.every((r) => r.registro && r.anio);
-  const enlazar = (s, r) =>
-    s
-      ? div(
-          "enlaces",
-          ...s.split(/,\s*/).map((n) => receptor(n, n)),
-          r.posibles > 1 && badge(num(r.posibles) + " NIF posibles", "aviso"),
-        )
-      : "—";
-  const resultado = (datos) =>
+  const resultado = (datos, { anio }) =>
     tabla(
-      desglosado ? resumenElectoral(datos) : datos,
+      resumenElectoral(datos),
       [
         ["nombre", "Mención en el informe", null, "ancha"],
-        ["nifs_adjudicatario", "NIF en contratos", enlazar],
+        [
+          "nifs_adjudicatario",
+          "NIF en contratos",
+          (nif, r) =>
+            div(
+              "enlaces",
+              adjudicatario(nif, nif, r.registro, anio),
+              r.posibles > 1 && badge(num(r.posibles) + " NIF posibles", "aviso"),
+            ),
+        ],
         ["formacion", "Formación", partido],
         ["proceso", "Elecciones", proceso],
         ["tipo", "Relación", clase],
-        ["contratos", "Contratos", num, "derecha"],
+        ["contratos", "Contratos con ese nombre", num, "derecha"],
         ["importe", "Importe atribuible", dinero, "derecha"],
-        ...(desglosado
-          ? [
-              ["sin_importe", "Sin importe", num, "derecha"],
-              ["registro", "Registro"],
-              ["ejercicios", "Años con contratos", null, "ancha"],
-            ]
-          : [
-              ["desde", "Desde"],
-              ["hasta", "Hasta"],
-            ]),
+        ["sin_importe", "Sin importe", num, "derecha"],
+        ["registro", "Registro"],
+        ["ejercicios", "Años con contratos", null, "ancha"],
         ["fuente", "Informe"],
       ],
       {
         nombre: "Proveedores de campañas",
         orden: ["importe", -1],
         limite: 8,
-        extra: desglosado ? [["posibles", "NIF posibles"]] : [],
+        extra: [["posibles", "NIF posibles"]],
       },
     );
-  if (!desglosado)
-    return div(
-      "ogv",
-      leve("Serie histórica de PLACSP pendiente del desglose anual por registro."),
-      resultado(filas),
-    );
+
   return div(
     "ogv",
     leve(
-      "El ejercicio corresponde al contrato. La elección identifica el informe. Un contrato puede aparecer en varios informes y en ambos registros. Evita sumar las filas.",
+      "El ejercicio corresponde al contrato y la elección al informe. La tabla cuenta solo los contratos que coinciden por nombre. Al abrir el NIF puedes ver más contratos si el proveedor usó otras denominaciones.",
     ),
     leve(
-      "«NIF posibles» cuenta las entidades con el mismo nombre normalizado en todo el histórico de ambos registros. Cuando hay varias, se muestran por separado y quedan fuera del análisis sectorial. Solo se suma la parte del contrato que puede atribuirse al NIF.",
+      "«NIF posibles» cuenta las entidades con el mismo nombre normalizado en todo el histórico. Cuando hay varias, quedan fuera del análisis sectorial. Un contrato puede aparecer en varios informes y en ambos registros. Evita sumar las filas.",
     ),
     consulta(
       filas,

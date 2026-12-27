@@ -71,6 +71,15 @@ const claveEntidad = (v) => /^(\d{5}|DIP(03|12|46))$/.test(v);
 const nombreAmbito = (k) =>
   ({ autonomica: "Autonómica", local: "Entidades locales", estatal_en_cv: "Estatal en la CV" })[k] ?? k;
 
+function clasificacion(fuente, anio, ambito) {
+  const filtro = new URLSearchParams({ fuente: fuente === "REGCON" ? "gva" : "placsp" });
+  if (anio) filtro.set("anio", anio);
+  if (fuente === "PLACSP" && ambito) filtro.set("ambito", ambito);
+  const alcance = ["Ver clasificación", fuente, anio || "Todos los años"];
+  if (fuente === "PLACSP") alcance.push(ambito ? nombreAmbito(ambito) : "Todas las administraciones");
+  return enlace("./contratos?" + filtro + "#principales-adjudicatarios", alcance.join(" · ") + " →");
+}
+
 function listaOperaciones(filas) {
   return consulta(
     filas,
@@ -81,7 +90,7 @@ function listaOperaciones(filas) {
       ["organo", "Órgano"],
       ["clase", "Procedimiento o tipo"],
     ],
-    (v, { fuente }) => {
+    (v, { fuente, anio, ambito }) => {
       if (!v.length) return vacio();
       const ayuda = fuente === "BDNS" || fuente === "GVA",
         gva = fuente === "GVA";
@@ -160,7 +169,12 @@ function listaOperaciones(filas) {
             ? "El cruce comprende todas las concesiones del mismo NIF y código BDNS, incluso de otros años. La cantidad del otro registro se repite por fila y no se suma."
             : "Los importes sin reparto corresponden a adjudicaciones sin una cuantía individual verificable. Un enlace común identifica el expediente y puede comprender varios lotes.",
         ),
-        div("enlaces", oficial(url, titulo), enlace("./fondos", "Cómo se siguen las operaciones →")),
+        div(
+          "enlaces",
+          !ayuda && clasificacion(fuente, anio, ambito),
+          oficial(url, titulo),
+          enlace("./fondos", "Cómo se siguen las operaciones →"),
+        ),
       ];
     },
   );
@@ -365,11 +379,14 @@ export async function fichaJuridica(nif) {
       leve("Denominación principal en el directorio. La ficha agrupa las variantes por NIF."),
       contexto,
     ),
+    h2("Histórico completo por registro"),
     porRegistro(hechos),
     nota(
       "Los registros pueden solaparse. PLACSP y REGCON documentan contratos. BDNS y GVA Oberta describen ayudas. El importe pagado es una fase de la operación. Evita sumar las cuatro columnas.",
     ),
     h2("Contratos y ayudas"),
+    hechos.length > 0 &&
+      leve("Los filtros se aplican al detalle. El histórico superior conserva todos los ejercicios."),
     hechos.length
       ? listaOperaciones(hechos)
       : vacio("Sin operaciones identificadas en los cuatro registros principales."),

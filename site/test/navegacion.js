@@ -45,6 +45,7 @@ async function probar(browser, width) {
     ["subvenciones", 1],
     ["contratos?anio=" + anio, 1],
     ["partidos?institucion=46250&ejercicioCampana=" + anio, 3],
+    ["estado?anioRevision=" + anio, 1],
     ["europa?vista=programas&corte=" + (anio - 1) + "-01", 0],
     ["fondos?vista=provincial&anio=" + anio, 1],
     ["tesoreria?serie=Caja+fija&anio=" + anio, 1],
@@ -94,7 +95,10 @@ async function probar(browser, width) {
           has: page.getByRole("heading", { name: encabezado }),
         });
         const fila = tarjeta.locator("tbody tr").first();
-        await fila.getByText("Simulado " + marca, { exact: true }).first().waitFor({ state: "attached" });
+        await fila
+          .getByText("Simulado " + marca, { exact: true })
+          .first()
+          .waitFor({ state: "attached" });
       };
       const principales = "Principales adjudicatarios";
       const grandes = "Contratos de un millón de euros o más";
@@ -131,18 +135,42 @@ async function probar(browser, width) {
       assert.equal(await corte.inputValue(), anio + "-01", paso);
       assert.equal(params.get("programa"), "FSE+", paso);
       assert.equal(params.get("corte"), anio + "-01", paso);
+    } else if (url.startsWith("estado")) {
+      const revisiones = page.getByLabel("Revisión", { exact: true });
+      const cambios = page.locator('table[aria-label="Novedades de los datos"] tbody');
+      assert.equal(await cambios.locator("tr").count(), 2, paso);
+      await revisiones.selectOption("2");
+      assert.match(await cambios.textContent(), /1 de 2/, paso);
+      assert.equal(await cambios.locator("tr").count(), 1, paso);
+      await selectores.first().selectOption(String(anio - 2));
+      assert.equal(await revisiones.inputValue(), "", paso);
+      assert.equal(new URL(page.url()).searchParams.get("anioRevision"), String(anio - 2), paso);
+      assert((await cambios.textContent()).includes(String(anio - 2)), paso);
     } else if (url.startsWith("partidos")) {
       const ejercicio = page.getByLabel("Ejercicio del contrato", { exact: true });
       const tabla = page.locator('table[aria-label="Proveedores de campañas"]');
+      const destino = async () => {
+        const href = await tabla.locator("tbody tr a").first().getAttribute("href");
+        return new URL(href, page.url()).searchParams;
+      };
       assert.match(await tabla.textContent(), /Simulación PLACSP/, paso);
+      const desdePlacsp = await destino();
+      assert.equal(desdePlacsp.get("nif"), "B12345678", paso);
+      assert.equal(desdePlacsp.get("fuente"), "PLACSP", paso);
+      assert.equal(desdePlacsp.get("anio"), String(anio), paso);
       await page.getByLabel("Registro de contratación", { exact: true }).selectOption("REGCON");
       assert.equal(await ejercicio.inputValue(), "", paso);
       const params = new URL(page.url()).searchParams;
       assert.equal(params.get("registroCampana"), "REGCON", paso);
       assert.equal(params.has("ejercicioCampana"), false, paso);
       assert.match(await tabla.textContent(), /Simulación REGCON/, paso);
+      const desdeRegcon = await destino();
+      assert.equal(desdeRegcon.get("fuente"), "REGCON", paso);
+      assert.equal(desdeRegcon.has("anio"), false, paso);
       const local = page.getByLabel("Ejercicio local", { exact: true });
       const corts = page.getByLabel("Ejercicio de Les Corts", { exact: true });
+      const grupos = page.locator(".consulta").filter({ has: corts });
+      assert(!(await grupos.textContent()).includes("Contraste documental"), paso);
       await local.selectOption({ index: 1 });
       assert.notEqual(await local.inputValue(), String(anio), paso);
       assert.equal(await corts.inputValue(), String(anio), paso);
@@ -168,6 +196,34 @@ async function probar(browser, width) {
     }
     console.log("OK", paso);
   }
+  await page.goto(raiz + "explorar?nif=B12345678&fuente=PLACSP&ambito=local&anio=" + anio, {
+    waitUntil: "networkidle",
+  });
+  const registro = page.getByLabel("Registro", { exact: true }).first();
+  const ficha = page.locator("main .consulta").filter({ has: registro });
+  const retorno = ficha.getByRole("link", { name: /Ver clasificación/ });
+  await retorno.waitFor();
+  assert.equal(await retorno.textContent(), "Ver clasificación · PLACSP · " + anio + " · Entidades locales →");
+  const enlace = new URL(await retorno.getAttribute("href"), page.url());
+  assert.equal(enlace.searchParams.get("anio"), String(anio));
+  assert.equal(enlace.searchParams.get("ambito"), "local");
+  assert.equal(enlace.searchParams.get("fuente"), "placsp");
+  assert.equal(enlace.hash, "#principales-adjudicatarios");
+  assert.equal(await ficha.locator("tbody tr").count(), 1);
+  assert.match(await ficha.locator("tbody").textContent(), /REFERENCIA-1/);
+  const admin = ficha.getByLabel("Administración", { exact: true });
+  await admin.selectOption("autonomica");
+  assert.match(await ficha.locator("tbody").textContent(), /REFERENCIA-2/);
+  assert.match(await retorno.textContent(), /Autonómica/);
+  await registro.selectOption("BDNS");
+  assert.equal(await admin.count(), 0);
+  assert.equal(await retorno.count(), 0);
+  const actual = new URL(page.url()).searchParams;
+  assert.equal(actual.has("ambito"), false);
+  assert.equal(actual.has("anio"), false);
+  assert.match(await ficha.locator("tbody").textContent(), /REFERENCIA-4/);
+  assert.deepEqual(await page.locator(".observablehq--error").allTextContents(), []);
+  console.log("OK", width, "px · ficha por ejercicio, ámbito y registro");
   await page.goto(raiz + "explorar", { waitUntil: "networkidle" });
   const entrada = page.locator("main input[type=search]").first();
   const panel = page.locator(".coincidencias");

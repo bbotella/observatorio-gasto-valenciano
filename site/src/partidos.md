@@ -5,6 +5,11 @@ toc: true
 
 # Financiación de los partidos
 
+```js
+const revisandoLotes = !(await FileAttachment("data/resumen.json").json()).regcon?.reparto_lotes;
+if (revisandoLotes) display(htl.html`<div class="warning"><strong>Proveedores de la Generalitat en revisión.</strong> En contratos de REGCON con varios adjudicatarios se ha podido asignar todo el importe a una sola empresa. Estamos recalculando el reparto. Evita usar por ahora los importes de REGCON por proveedor. Las cifras de PLACSP se calculan por separado.</div>`);
+```
+
 <div class="warning" label="Cómo leer esta página">
 Reúne el dinero público que reciben los partidos y sus grupos en la Comunitat Valenciana y lo que dicen de sus cuentas
 la Sindicatura de Comptes y el Tribunal de Cuentas. Son <strong>indicios para revisar, no acusaciones</strong>: casi todo lo que
@@ -109,9 +114,7 @@ display(Plot.plot({
 Cada grupo recibe una parte fija y otra por diputado. La Sindicatura revisa su justificación dentro del informe de las
 cuentas de Les Corts.
 
-Las bases de ejecución indican lo previsto para el funcionamiento de los grupos. La Sindicatura recoge las cantidades justificadas en sus informes.
-
-En el [proyecto de presupuesto de 2026](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf#page=13) las cuatro dotaciones ordinarias suman **3.569.040 €**. El [apartado de subvenciones extraordinarias](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf#page=14) reserva otros 57.648 € al Grupo Socialista para asistencia personal. Esa partida queda fuera del reparto ordinario.
+Las bases de ejecución recogen las previsiones de funcionamiento. Cuando se ha cotejado un boletín, el desglose del ejercicio enlaza las páginas revisadas y separa las ayudas extraordinarias.
 
 ```js
 display(cortesGrupos(fuentesDotaciones, true));
@@ -120,7 +123,8 @@ display(cortesGrupos(fuentesDotaciones, true));
 **Asignación de cada grupo**
 
 ```js
-display(reparto(dotaciones, tramosGrupos, true, partido));
+const boletinesCorts = fuentesDotaciones.fuentes.find((s) => s.id === "dotaciones_CORTS")?.boletines;
+display(reparto(dotaciones, tramosGrupos, true, partido, boletinesCorts));
 ```
 
 **Lo que dice la Sindicatura de su justificación**

@@ -36,6 +36,12 @@ export const ficha = (ine, nombre) =>
   ine ? enlace("./entidad?ine=" + encodeURIComponent(ine), nombre ?? ine) : (nombre ?? "—");
 export const receptor = (nif, nombre) =>
   nif ? enlace("./explorar?nif=" + encodeURIComponent(nif), nombre ?? nif) : "—";
+export function adjudicatario(nif, nombre, registro, anio, ambito) {
+  const filtro = new URLSearchParams({ nif, fuente: registro });
+  if (anio) filtro.set("anio", anio);
+  if (ambito && registro === "PLACSP") filtro.set("ambito", ambito);
+  return enlace("./explorar?" + filtro, nombre || nif);
+}
 export const convocatoria = (ref) =>
   /^\d+$/.test(ref)
     ? oficial("https://www.infosubvenciones.es/bdnstrans/GE/es/convocatoria/" + ref, ref)

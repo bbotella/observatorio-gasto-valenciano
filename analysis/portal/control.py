@@ -17,6 +17,7 @@ from ingest.http import ROOT
 from ingest.publicos import escribir_json
 
 VERIFICACIONES = ROOT / "data" / "semillas" / "verificacion_fuentes.json"
+BOLETINES = ROOT / "data/semillas/financiacion_publica_partidos/contrastes_bocv.json"
 
 # Nada de mensajes de excepción originales en la web. Pueden incluir valores o rutas privadas.
 PERSONAL = r"(?i)\b(?:[xyz][0-9]{7}|[0-9]{8})[a-z]\b|[\w.+-]+@[\w.-]+\.[\w.-]+"
@@ -352,6 +353,99 @@ def comprobar_clasificacion(base):
         raise PerdidaCobertura("La clasificación no cuadra con los importes o expedientes")
 
 
+def comprobar_menciones(menciones, anuales):
+    """Una mención puede recoger solo una de las razones sociales de un NIF.
+
+    Cada informe se comprueba por separado. Una misma adjudicación puede
+    aparecer en varios procesos electorales y no se debe acumular entre ellos.
+    """
+    clave = ["fuente", "nif", "anio"]
+    m = menciones.with_columns(
+        pl.col("nifs_adjudicatario").alias("nif"),
+        pl.col("registro").replace({"PLACSP": "placsp", "REGCON": "gva"}).alias("fuente"),
+    ).join(anuales, on=clave, how="left", suffix="_ficha")
+    conocidos = pl.col("contratos") - pl.col("sin_importe")
+    disponibles = pl.col("contratos_ficha") - pl.col("sin_importe_ficha")
+    if not m.height or m.filter(
+        ~pl.col("registro").is_in(["PLACSP", "REGCON"])
+        | pl.col("contratos").is_null()
+        | pl.col("sin_importe").is_null()
+        | pl.col("contratos_ficha").is_null()
+        | (pl.col("contratos") <= 0)
+        | (pl.col("sin_importe") < 0)
+        | (pl.col("sin_importe") > pl.col("sin_importe_ficha"))
+        | (conocidos < 0)
+        | (conocidos > disponibles)
+        | ((conocidos == 0) != pl.col("importe").is_null())
+        | (
+            (conocidos == disponibles)
+            & ((pl.col("importe") - pl.col("importe_ficha")).abs() >= 0.005)
+        )
+    ).height:
+        raise PerdidaCobertura("Las menciones electorales no cuadran con las fichas anuales")
+
+
+def contrastar_proveedores(base):
+    """Rehacer los recuentos con las operaciones que realmente se pueden abrir.
+
+    La ficha conserva el ámbito de PLACSP. La ausencia de código municipal
+    no es suficiente para clasificar el órgano como estatal.
+    """
+    top = pl.read_parquet(base / "contratos_adjudicatarios.parquet")
+    operaciones = (
+        pl.scan_parquet([base / f"ficha_{i:02d}.parquet" for i in range(PARTES)])
+        .select("fuente", "nif", "fecha", "ambito", "importe")
+        .filter(pl.col("fuente").is_in(["PLACSP", "REGCON"]))
+        .with_columns(
+            pl.col("fuente").replace({"PLACSP": "placsp", "REGCON": "gva"}),
+            pl.col("fecha").str.slice(0, 4).cast(pl.Int32).alias("anio"),
+        )
+        .collect()
+    )
+    if operaciones["ambito"].null_count() or operaciones["anio"].null_count():
+        raise PerdidaCobertura("Faltan años o ámbitos en las adjudicaciones de las fichas")
+
+    for corte in ([], ["anio"], ["ambito"], ["anio", "ambito"]):
+        grupos = ["fuente", *corte]
+        claves = [*grupos, "nif"]
+        publicados = top.filter(pl.col(k).is_not_null() == (k in corte) for k in ("anio", "ambito"))
+        totales = operaciones.group_by(claves).agg(
+            pl.len().alias("contratos"),
+            pl.col("importe").null_count().alias("sin_importe"),
+            pl.when(pl.col("importe").count() > 0)
+            .then(pl.col("importe").sum())
+            .alias("importe"),
+        )
+        if corte == ["anio"]:
+            comprobar_menciones(
+                pl.read_parquet(base / "partidos_proveedores_contratistas.parquet"), totales
+            )
+        filas = (
+            # En el límite de 300 respetar los empates al céntimo. Dos motores
+            # pueden acumular los mismos decimales en órdenes diferentes.
+            totales.join(
+                publicados.select(claves).with_columns(visible=pl.lit(True)), on=claves, how="left"
+            )
+            .sort(pl.col("importe").round(2), "visible", descending=True, nulls_last=True)
+            .group_by(grupos)
+            .head(300)
+        )
+        unidos = publicados.join(filas, on=claves, suffix="_ficha")
+        if (
+            unidos.height != publicados.height
+            or unidos.height != filas.height
+            or unidos.filter(
+                (pl.col("contratos") != pl.col("contratos_ficha"))
+                | (pl.col("sin_importe") != pl.col("sin_importe_ficha"))
+                | (pl.col("importe").is_null() != pl.col("importe_ficha").is_null())
+                | ((pl.col("importe") - pl.col("importe_ficha")).abs() >= 0.005)
+            ).height
+        ):
+            raise PerdidaCobertura(
+                f"Las fichas no reproducen la clasificación por {', '.join(grupos)}"
+            )
+
+
 def comprobar_publicacion(base):
     """Comprobar también las salidas antiguas y los ficheros recuperados de Git.
 
@@ -543,6 +637,9 @@ def series_dotaciones(consultadas=True):
             "importe_ultimo": s["euros"],
             "fuentes_ultimo": s["fuentes"],
         }
+        if s["id"] == dotaciones.CORTS:
+            # Una lectura de los apartados del boletín no acredita un PDF descargado.
+            r["boletines"] = leer(BOLETINES)
         if s["estado"] == "conservada":
             r["aviso"] = "Se mantiene el último reparto tras no poder validar la publicación"
         yield r
@@ -592,6 +689,22 @@ def comprobar_documento(doc):
         raise PerdidaCobertura("Documento sin enlace público o huella válida")
 
 
+def comprobar_boletines(reparto, boletines):
+    """Contrastar únicamente ejercicios en los que se ha revisado el boletín."""
+    origen = urlsplit(dotaciones.INDICES[dotaciones.CORTS]).netloc
+    for b in boletines:
+        f = reparto.filter(pl.col("ejercicio") == b["ejercicio"])
+        reales = dict(f.select("partido", pl.col("importe").round(2)).iter_rows())
+        if (
+            not enlace_publico(b["url"])
+            or urlsplit(b["url"]).netloc != origen
+            or not f.height
+            or f.height != len(reales)
+            or reales != b["funcionamiento"]
+        ):
+            raise PerdidaCobertura("El reparto de Les Corts no coincide con el boletín revisado")
+
+
 def comprobar_periodos(base, fuentes):
     """Cada suma de periodos debe reproducir el grupo y ejercicio del histórico."""
     series = {
@@ -625,6 +738,11 @@ def comprobar_periodos(base, fuentes):
 
     if not comparar(sumas).equals(comparar(anuales)):
         raise PerdidaCobertura("Las dotaciones por periodo no reproducen los totales anuales")
+    if dotaciones.CORTS in series:
+        comprobar_boletines(
+            detalle.filter(pl.col("administracion") == dotaciones.CORTS),
+            series[dotaciones.CORTS].get("boletines", []),
+        )
 
 
 def comprobar_dana(base):
@@ -701,6 +819,7 @@ def comprobar_manifiesto(base):
     comprobar_periodos(base, fuentes)
     if "placsp" in ids:
         comprobar_clasificacion(base)
+        contrastar_proveedores(base)
     if "dana_estado" in ids:
         comprobar_dana(base)
     indices = next(s for s in fuentes if s["id"] == "indices")

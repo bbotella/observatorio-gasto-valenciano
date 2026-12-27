@@ -5,6 +5,11 @@ toc: true
 
 # Financiación pública de los medios de comunicación
 
+```js
+const revisandoLotes = !(await FileAttachment("data/resumen.json").json()).regcon?.reparto_lotes;
+if (revisandoLotes) display(htl.html`<div class="warning"><strong>Proveedores de la Generalitat en revisión.</strong> En contratos de REGCON con varios adjudicatarios se ha podido asignar todo el importe a una sola empresa. Estamos recalculando el reparto. Evita usar por ahora los importes de REGCON por proveedor. Las cifras de PLACSP se calculan por separado.</div>`);
+```
+
 <div class="warning" label="Cómo leer esta página">
 Las administraciones pagan a los medios sobre todo con <strong>publicidad institucional</strong>, comprada casi siempre a través de una <strong>agencia de medios</strong>.
 El reparto por medio se documenta por separado. Aquí se han convertido en datos los informes anuales de la Generalitat publicados en GVA Oberta.

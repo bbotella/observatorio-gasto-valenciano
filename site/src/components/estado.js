@@ -93,13 +93,23 @@ const ESTADOS = {
   conservada: "Copia anterior",
 };
 const actividad = (s) => badge(ESTADOS[s] || s, s === "ok" ? "" : s === "sin consultar" ? "neutro" : "aviso");
-const comprobacion = (f) =>
-  f.verificacion_externa
-    ? " · " +
-      num(f.documentos.length) +
-      " documentos idénticos al volver a descargarlos el " +
+const boletinReciente = (f) => f.boletines?.find((b) => String(b.ejercicio) === f.hasta);
+function comprobacion(f) {
+  if (f.verificacion_externa) {
+    const n = f.documentos.length;
+    return (
+      " · " +
+      (n === 1
+        ? "Un documento idéntico al descargarlo de nuevo"
+        : num(n) + " documentos idénticos al volver a descargarlos") +
+      " el " +
       dia(f.verificacion_externa)
-    : "";
+    );
+  }
+  const b = boletinReciente(f);
+  return b ? " · Cifras de " + b.ejercicio + " cotejadas el " + dia(b.fecha) + " con el " + b.boletin : "";
+}
+
 const explorar = (nombre, d) => (DESTINOS[d.id] ? enlace("./" + DESTINOS[d.id], nombre) : nombre);
 const periodo = (d) =>
   [dia(d.desde), dia(d.hasta)]
@@ -154,7 +164,14 @@ export function cortesGrupos(estado, parlamentarios) {
       ...f,
       magnitud:
         f.id === "dotaciones_CORTS" ? "Presupuesto" : f.id === "dotaciones_DIP03" ? "Abonado" : "Asignado",
-      lectura: f.estado === "conservada" ? "Copia anterior" : dia(f.verificado),
+      lectura:
+        f.estado === "conservada"
+          ? boletinReciente(f)
+            ? "Cotejo manual · " + dia(boletinReciente(f).fecha)
+            : f.verificacion_externa
+              ? "Cotejo adicional · " + dia(f.verificacion_externa)
+              : "Copia anterior"
+          : dia(f.verificado),
     }));
   return div(
     "ogv",
@@ -233,12 +250,22 @@ export function listado(estado) {
       ),
   );
 }
-export function ultimosCambios(estado) {
+export function cambiosPorRevision(estado) {
   const dic = new Map(estado.fuentes.map((s) => [s.id, s]));
-  const filas = estado.historial.flatMap((h) =>
-    h.cambios.map((c) => ({
+  const total = new Map();
+  for (const h of estado.historial) total.set(h.fecha, (total.get(h.fecha) ?? 0) + 1);
+  const pendientes = new Map(total);
+  return estado.historial.flatMap((h, i) => {
+    const n = pendientes.get(h.fecha);
+    pendientes.set(h.fecha, n - 1);
+    const fechaVisible =
+      dia(h.fecha) + (total.get(h.fecha) > 1 ? " · " + n + " de " + total.get(h.fecha) : "");
+    return h.cambios.map((c) => ({
       ...c,
+      anio: Number(h.fecha.slice(0, 4)),
+      revision: i + 1,
       fecha: h.fecha,
+      fechaVisible,
       nombre: dic.get(c.id)?.nombre ?? c.id,
       cambio:
         c.tipo === "alta"
@@ -248,32 +275,46 @@ export function ultimosCambios(estado) {
             : c.delta
               ? "Cambio de volumen"
               : "Revisión de la fuente",
-    })),
-  );
+    }));
+  });
+}
+export function ultimosCambios(estado) {
+  const filas = cambiosPorRevision(estado);
+  const etiqueta = new Map(filas.map((f) => [f.revision, f.fechaVisible]));
+  const formato = (n) => etiqueta.get(n) + (n === 1 ? " · Última con cambios" : "");
+  const campos = [];
+  if (new Set(filas.map((f) => f.anio)).size > 1)
+    campos.push(["anio", "Año de actualización", { url: "anioRevision", reiniciar: ["revision"] }]);
+  if (etiqueta.size > 1) campos.push(["revision", "Revisión", { formato, todos: "Todas" }]);
+  campos.push(["cambio", "Tipo de cambio"]);
   return div(
     "ogv",
-    tabla(
-      filas,
-      [
-        ["fecha", "Ejecución", dia, "derecha"],
-        ["nombre", "Serie", explorar],
-        ["cambio", "Cambio"],
-        ["delta", "Variación neta", (v) => (v ? signo(v) : "—"), "derecha"],
-        ["desde", "Corte anterior", dia],
-        ["hasta", "Nuevo corte", dia],
-      ],
-      {
-        nombre: "Novedades de los datos",
-        limite: 8,
-        placeholder: "Filtrar novedades…",
-        mensaje: "Todavía no hay dos lecturas para comparar.",
-      },
+    consulta(filas, campos, (vista) =>
+      tabla(
+        vista,
+        [
+          ["fecha", "Ejecución", (_, r) => r.fechaVisible, "derecha"],
+          ["nombre", "Serie", explorar],
+          ["cambio", "Cambio"],
+          ["delta", "Variación neta", (v) => (v ? signo(v) : "—"), "derecha"],
+          ["desde", "Corte anterior", dia],
+          ["hasta", "Nuevo corte", dia],
+        ],
+        {
+          nombre: "Novedades de los datos",
+          limite: 8,
+          placeholder: "Filtrar novedades…",
+          mensaje: "Todavía no hay dos lecturas para comparar.",
+          extra: [["fechaVisible", "Revisión del día"]],
+        },
+      ),
     ),
     leve(
-      "La variación es la diferencia en filas o apuntes entre dos ejecuciones. Una fuente puede corregir registros antiguos. El historial conserva hasta 36 ejecuciones con cambios.",
+      "La variación es la diferencia en filas o apuntes entre dos ejecuciones. Una fuente puede corregir registros antiguos. Se conservan las últimas 36 revisiones con cambios. Si hay varias del mismo día, se numeran de la más antigua a la más reciente.",
     ),
   );
 }
+
 export function documentos(estado) {
   const filas = estado.fuentes.flatMap((f) =>
     (f.documentos ?? []).map((d) => ({

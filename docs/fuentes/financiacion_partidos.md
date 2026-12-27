@@ -38,6 +38,10 @@ Se aplican las reglas del resto del observatorio:
 
 La [consulta del Observatorio](https://bbotella.github.io/observatorio-gasto-valenciano/partidos#grupos-parlamentarios-de-les-corts) separa las previsiones de Les Corts, las asignaciones municipales y los abonos provinciales. Conservamos el periodo del documento para distinguir los semestres y los cambios de mandato. La razón por representante se refiere al importe y a la composición de ese mismo periodo. Un reintegro que recoge un informe puede corresponder a ejercicios anteriores.
 
+Los [cotejos documentales de las bases](../../data/semillas/financiacion_publica_partidos/contrastes_bocv.json) enlazan a las páginas de cada ejercicio. La web muestra el resultado solo al elegir ese año. Se comprueba cada importe por grupo y se mantiene el estado de la descarga automática por separado. Un ejercicio nuevo puede incorporarse sin cotejo manual.
+
+El [BOCV 101 de 8 de noviembre de 2024, pp. 370 y 371](https://www.cortsvalencianes.es/sites/default/files/page/doc/Subvenciones%20GGPP_extracto%20bases%20ejecuci%C3%B3n%202025.pdf#page=1) recoge para 2025 la misma distribución ordinaria que la tabla siguiente. La [asignación extraordinaria](https://www.cortsvalencianes.es/sites/default/files/page/doc/Subvenciones%20GGPP_extracto%20bases%20ejecuci%C3%B3n%202025.pdf#page=2) de 57.648 € al Grupo Socialista se mantiene aparte.
+
 Comprobación manual del proyecto de 2026 en la disposición adicional segunda del [BOCV 177 de 29 de octubre de 2025, pp. 84 y 85](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf#page=13). El apartado primero, punto 1.1, prevé 10.500 € mensuales por grupo y 2.580 € por diputado y mes. El cálculo de doce meses reproduce los importes publicados.
 
 | Grupo | Diputados | Parte fija | Parte variable | Total ordinario |
