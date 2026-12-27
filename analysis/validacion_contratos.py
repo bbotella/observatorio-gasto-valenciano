@@ -3,7 +3,8 @@
 Etiquetas: contratos concretos revisados en los informes de fiscalización de la Sindicatura
 de Comptes (``ingest.sindicatura_contratacion``), con o sin incidencias y con la categoría
 de cada incidencia. Se emparejan con los contratos de PLACSP por expediente normalizado
-(sin sufijos de lote) y ejercicio (±1 año).
+(sin sufijos de lote) y ejercicio (±1 año). Se exige
+un órgano compatible en la tabla de equivalencias y relación uno a uno entre cuadro y anuncio.
 
 Pruebas:
 
@@ -33,6 +34,7 @@ from statsmodels.stats.multitest import multipletests
 from statsmodels.stats.proportion import proportion_confint
 
 from ingest.http import RAW_DIR
+from ingest.semilla_fiscalizacion import ORGANOS
 from warehouse.build import connect
 
 FUENTE = RAW_DIR / "sindicatura" / "contratacion" / "incidencias.jsonl"
@@ -54,50 +56,82 @@ def _norm_sql(col: str) -> str:
 
 
 def emparejar(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
-    """Un registro por contrato de la Sindicatura emparejado con PLACSP, con sus alertas."""
-    # Una caché del runner puede contener una extracción parcial o más antigua.
-    # El proceso de descarga renueva esta copia solo tras validar ambos informes.
+    """Una relación 1:1, independiente tanto de la puntuación como del resultado.
+
+    La misma referencia aparece en contratos de administraciones distintas. Los
+    informes también pueden revisar un mismo expediente en varias ocasiones.
+    Conservar los descartes para medir la cobertura y explicar cada caso.
+    """
     path = SEMILLA if SEMILLA.is_file() else FUENTE
     con.execute(
         """CREATE OR REPLACE TEMP TABLE _sind AS
             SELECT row_number() OVER () AS iid, *
-            FROM read_json(?, format='newline_delimited', union_by_name=true,
-                           sample_size=-1)""",
+            FROM read_json(?, format='newline_delimited', union_by_name=true, sample_size=-1)""",
         [str(path)],
     )
-    return con.execute(
-        f"""
+    con.execute(
+        """CREATE OR REPLACE TEMP TABLE _sind_pares AS
+           SELECT DISTINCT fiscalizado, organo_placsp FROM read_csv(?, delim=';', header=true)""",
+        [str(ORGANOS)],
+    )
+    # Si faltan los campos de identificación en una copia histórica, no
+    # asignar la referencia a un órgano a partir del código por sí solo.
+    for nombre, tipo in (("fiscalizado", "VARCHAR"), ("en_muestra", "BOOLEAN")):
+        con.execute(f"ALTER TABLE _sind ADD COLUMN IF NOT EXISTS {nombre} {tipo}")
+    con.execute(f"""
+        CREATE OR REPLACE TEMP TABLE _sind_cruce AS
         WITH s AS (
-            SELECT iid, informe, tipo_informe, ejercicio, con_incidencia, tipo_incidencia,
-                   {_norm_sql("expediente")} AS e
-            FROM _sind WHERE expediente IS NOT NULL),
-        m AS (
-            SELECT s.*, c.id AS contrato_id
-            FROM s JOIN contratos c
+            SELECT iid, ejercicio, fiscalizado, en_muestra, expediente,
+                   {_norm_sql("expediente")} AS e FROM _sind
+        ), candidatos AS (
+            SELECT s.iid, c.id AS contrato_id, c.organo_nombre, c.link,
+                 p.organo_placsp IS NOT NULL AS mismo_organo
+            FROM s JOIN (SELECT * FROM contratos SEMI JOIN riesgo_contratos r
+                         ON r.contrato_id=contratos.id) c
               ON regexp_replace(upper(c.expediente), '[^A-Z0-9]', '', 'g') = s.e
-             AND length(s.e) >= 5 AND abs(year(c.fecha_ref) - s.ejercicio) <= 1)
-        -- Si el expediente casa con varios contratos (lotes), se toma el de mayor puntuación
-        -- con sus propias alertas (antes: la puntuación máxima y la unión de las alertas de
-        -- todos, que no casaban en 20 contratos; docs/analisis/revision_pesos_fable.md).
-        , pc AS (
-            SELECT m.iid, m.contrato_id, coalesce(r.puntuacion, 0) AS puntuacion,
-                   coalesce(list(DISTINCT a.indicador ORDER BY a.indicador)
-                            FILTER (WHERE a.indicador IS NOT NULL), []) AS alertas
-            FROM m
-            LEFT JOIN riesgo_contratos r ON r.contrato_id = m.contrato_id
-            LEFT JOIN alertas_contratos a ON a.contrato_id = m.contrato_id
-            GROUP BY m.iid, m.contrato_id, r.puntuacion)
-        SELECT m.iid, any_value(m.informe) AS informe, any_value(m.tipo_informe) AS tipo_informe,
-               any_value(m.ejercicio) AS ejercicio,
-               any_value(m.con_incidencia)::INT AS incidencia,
-               coalesce(any_value(m.tipo_incidencia), []) AS categorias,
-               list(DISTINCT m.contrato_id) AS contratos,
-               max(pc.puntuacion) AS puntuacion,
-               arg_max(pc.alertas, (pc.puntuacion, pc.contrato_id)) AS alertas
-        FROM m JOIN pc ON pc.iid = m.iid AND pc.contrato_id = m.contrato_id
-        GROUP BY m.iid
-        """
-    ).df()
+             AND length(s.e) >= 5 AND abs(year(c.fecha_ref) - s.ejercicio)<=1
+            LEFT JOIN _sind_pares p
+              ON s.fiscalizado=p.fiscalizado AND c.organo_nombre=p.organo_placsp
+        ), posibles AS (
+            SELECT iid, count(*) AS referencias,
+                   count(DISTINCT organo_nombre) AS organos,
+                   count(*) FILTER(WHERE mismo_organo) AS coinciden,
+                   CASE WHEN coinciden=1 THEN max(contrato_id) FILTER(WHERE mismo_organo)
+                   END AS contrato_id,
+                   CASE WHEN coinciden=1 THEN max(organo_nombre) FILTER(WHERE mismo_organo)
+                   END AS organo,
+                   CASE WHEN coinciden=1 THEN max(link) FILTER(WHERE mismo_organo)
+                   END AS link
+            FROM candidatos GROUP BY iid
+        ), cotejo AS (
+            SELECT s.iid, s.en_muestra,s.expediente,s.fiscalizado,
+                   coalesce(p.referencias,0) AS referencias,coalesce(p.organos,0) AS organos,
+                   coalesce(p.coinciden,0) AS coinciden,p.contrato_id,p.organo,p.link,
+                   count(*) FILTER(WHERE en_muestra) OVER(PARTITION BY contrato_id) AS veces
+            FROM s LEFT JOIN posibles p USING(iid)
+        )
+        SELECT *, CASE WHEN expediente IS NULL THEN 'Sin expediente'
+          WHEN referencias=0 THEN 'Sin referencia en PLACSP'
+          WHEN NOT coalesce(en_muestra,false) THEN 'Solo texto, fuera del cuadro'
+          WHEN fiscalizado IS NULL THEN 'Órgano por verificar'
+          WHEN coinciden=0 THEN 'No coincide el órgano'
+          WHEN coinciden>1 THEN 'Varios candidatos del órgano'
+          WHEN veces>1 THEN 'Contrato revisado varias veces'
+          ELSE 'Cruce único' END AS cruce
+        FROM cotejo
+    """)
+    return con.execute("""
+        SELECT s.iid, s.informe, s.tipo_informe, s.ejercicio, s.con_incidencia::INT AS incidencia,
+               coalesce(s.tipo_incidencia,[]) AS categorias,[m.contrato_id] AS contratos,
+               coalesce(r.puntuacion,0) AS puntuacion,
+               coalesce(list(DISTINCT a.indicador ORDER BY a.indicador)
+                 FILTER(WHERE a.indicador IS NOT NULL),[]) AS alertas
+        FROM _sind s JOIN _sind_cruce m USING(iid)
+        LEFT JOIN riesgo_contratos r ON r.contrato_id=m.contrato_id
+        LEFT JOIN alertas_contratos a ON a.contrato_id=m.contrato_id
+        WHERE m.cruce='Cruce único'
+        GROUP BY ALL ORDER BY s.iid
+    """).df()
 
 
 def _conjunto(v) -> set:
@@ -163,7 +197,10 @@ def por_categoria(d: pd.DataFrame) -> pd.DataFrame:
                     "p_fisher": p,
                 }
             )
-    return pd.DataFrame(filas)
+    resultado = pd.DataFrame(filas)
+    if filas:
+        resultado["q_bh"] = multipletests(resultado.p_fisher, method="fdr_bh")[1]
+    return resultado
 
 
 def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
@@ -191,7 +228,6 @@ def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
         "pagina_tabla": "INTEGER",
         "pagina": "INTEGER",
         "pagina_codigo": "INTEGER",
-        "en_muestra": "BOOLEAN",
     }.items():
         con.execute(f"ALTER TABLE _sind ADD COLUMN IF NOT EXISTS {campo} {tipo}")
     con.register("_vinculados", d[["iid"]])
@@ -199,10 +235,14 @@ def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
         muestra = con.sql("""
            SELECT s.titulo_informe AS informe, s.tipo_informe, s.ejercicio, s.url,
                   s.num, s.expediente, s.pagina_tabla, s.pagina, s.pagina_codigo,
-                  s.en_muestra, s.con_incidencia,
+                  s.en_muestra, s.con_incidencia, s.fiscalizado,
+                  c.cruce, c.referencias, c.organos, c.coinciden,
+                  CASE WHEN e.iid IS NOT NULL THEN c.organo END AS organo,
+                  CASE WHEN e.iid IS NOT NULL AND starts_with(
+                      c.link,'https://contrataciondelestado.es/') THEN c.link END AS link,
                   array_to_string(s.tipo_incidencia, ' · ') AS categorias,
                   e.iid IS NOT NULL AS emparejado
-           FROM _sind s LEFT JOIN _vinculados e ON e.iid=s.iid
+           FROM _sind s JOIN _sind_cruce c USING (iid) LEFT JOIN _vinculados e ON e.iid=s.iid
            ORDER BY ejercicio DESC, informe, pagina_tabla, num, expediente
         """).df()
     finally:

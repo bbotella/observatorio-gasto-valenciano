@@ -94,9 +94,9 @@ SELECT *,
          ELSE 'estudio' END AS periodo,
     CASE WHEN poblacion IS NULL THEN NULL
          WHEN poblacion < 1000 THEN 'a <1.000'
-         WHEN poblacion < 5000 THEN 'b 1.000-5.000'
-         WHEN poblacion < 20000 THEN 'c 5.000-20.000'
-         WHEN poblacion < 50000 THEN 'd 20.000-50.000'
+         WHEN poblacion <= 5000 THEN 'b 1.000-5.000'
+         WHEN poblacion <= 20000 THEN 'c 5.001-20.000'
+         WHEN poblacion <= 50000 THEN 'd 20.001-50.000'
          ELSE 'e >50.000' END AS tramo,
     cap2 / nullif(poblacion, 0) AS cap2_pc,
     CASE WHEN anio_ant = anio - 1 AND cap2_ant >= {BASE_MINIMA} THEN cap2 / cap2_ant - 1 END

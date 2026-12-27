@@ -10,6 +10,17 @@ def adjudicaciones(con):
     resultados parciales o con varios adjudicatarios por lote no permiten
     desagregar el contrato. La comparación de importes se hace al céntimo.
     """
+    if not con.execute("SELECT 1 FROM duckdb_tables() WHERE table_name='resultados'").fetchone():
+        # Almacenes reducidos sin resultados por lote. Solo se puede asociar un
+        # importe a una adjudicación individual, nunca al resto de participantes.
+        con.execute("""
+            CREATE OR REPLACE TEMP TABLE _reparto AS
+            SELECT a.contrato_id, a.adjudicatario_nif AS nif, a.adjudicatario_nombre AS nombre,
+                   CASE WHEN count(*) OVER(PARTITION BY a.contrato_id)=1
+                        THEN c.importe_adjudicacion_sin_iva END AS importe
+            FROM adjudicaciones a JOIN contratos c ON c.id=a.contrato_id
+        """)
+        return
     con.execute("""
         CREATE OR REPLACE TEMP TABLE _reparto AS
         WITH base AS (

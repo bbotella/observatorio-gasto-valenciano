@@ -20,6 +20,7 @@ import yaml
 from analysis.indicadores import festivos
 from analysis.indicadores import modificaciones as M
 from analysis.indicadores import reglas as R
+from analysis.reparto import adjudicaciones as repartir_importes
 
 ROOT = Path(__file__).resolve().parents[2]
 U = yaml.safe_load((ROOT / "config" / "umbrales_legales.yaml").read_text())
@@ -1333,59 +1334,75 @@ def build_puntuacion(con: duckdb.DuckDBPyConnection) -> None:
             LEFT JOIN (SELECT DISTINCT contrato_id, indicador FROM alertas_contratos) a
                    ON a.contrato_id = c.id
             LEFT JOIN indicadores_def d USING (indicador)
-            WHERE c.fecha_ref BETWEEN DATE '2000-01-01' AND current_date + 366
+            WHERE c.fecha_ref BETWEEN DATE '{P["linea_base"]["inicio"]}' AND current_date
             GROUP BY ALL"""
     )
 
-    # Indicadores por órgano y periodo.
+    # Recalcular cocientes y cuotas en cada conjunto de expedientes. En el año
+    # de cambio de periodo se puede consultar el año entero o solo una de sus partes.
+    repartir_importes(con)
     con.execute(
-        """CREATE OR REPLACE TABLE alertas_organos AS
-        WITH lic AS (
-            -- Sin los contratos basados en acuerdos marco o SDA: PLACSP los publica con el
-            -- procedimiento del acuerdo y una sola empresa posible (revision_procedimientos).
-            SELECT r.organo_id, r.periodo,
-                   count(*) FILTER (WHERE c.procedimiento IN
-                       ('Abierto', 'Abierto simplificado', 'Restringido')
-                       AND c.n_ofertas_max IS NOT NULL) AS n_competitivos,
-                   count(*) FILTER (WHERE c.procedimiento IN
-                       ('Abierto', 'Abierto simplificado', 'Restringido')
-                       AND c.n_ofertas_max = 1) AS n_oferta_unica
-            FROM riesgo_contratos r JOIN contratos c ON c.id = r.contrato_id
+        """CREATE OR REPLACE TABLE alertas_organos_filtros AS
+        WITH r AS (
+            SELECT x.contrato_id, x.feed, x.organo_id, x.organo_nombre, x.ambito,
+                   x.provincia, x.codigo_ine, x.importe_adjudicacion_sin_iva, x.puntuacion,
+                   x.indicadores IS NOT NULL AS alerta, f.periodo, f.anio
+            FROM riesgo_contratos x,
+                 LATERAL (VALUES (x.periodo,0), ('todos',0),
+                                 (x.periodo,year(x.fecha_ref)), ('todos',year(x.fecha_ref)))
+                   AS f(periodo,anio)
+        ), lic AS (
+            -- Excluir contratos basados en acuerdos marco o SDA de las tasas de oferta única.
+            SELECT r.organo_id,r.ambito,r.periodo,r.anio,
+                   count(*) FILTER (WHERE c.n_ofertas_max IS NOT NULL) AS n_competitivos,
+                   count(*) FILTER (WHERE c.n_ofertas_max=1) AS n_oferta_unica
+            FROM r JOIN contratos c ON c.id = r.contrato_id
             WHERE coalesce(c.sistema_contratacion_code, '') NOT IN ('3', '4')
+              AND c.procedimiento IN ('Abierto', 'Abierto simplificado', 'Restringido')
             GROUP BY ALL),
         imp AS (
-            SELECT r.organo_id, r.periodo, a.adjudicatario_nif AS nif,
-                   sum(coalesce(r.importe_adjudicacion_sin_iva, 0)) AS importe
-            FROM riesgo_contratos r JOIN adjudicaciones a ON a.contrato_id = r.contrato_id
-            WHERE a.adjudicatario_nif IS NOT NULL
+            SELECT r.organo_id,r.ambito,r.periodo,r.anio,a.nif,sum(a.importe) AS importe
+            FROM r JOIN _reparto a ON a.contrato_id=r.contrato_id
+            WHERE a.importe>0 AND a.nif IS NOT NULL
+              AND right(a.nif,8) NOT IN ('00000000','99999999')
             GROUP BY ALL),
         cuotas AS (
-            SELECT organo_id, periodo,
-                   importe / nullif(sum(importe) OVER (PARTITION BY organo_id, periodo), 0)
+            SELECT organo_id,ambito,periodo,anio,importe,
+                   importe / sum(importe) OVER (PARTITION BY organo_id,ambito,periodo,anio)
                      AS cuota
             FROM imp),
         conc AS (
-            SELECT organo_id, periodo, count(*) AS n_adjudicatarios,
-                   sum(cuota * cuota) AS hhi,  -- índice Herfindahl-Hirschman (0-1)
-                   max(cuota) AS cuota_mayor
-            FROM cuotas GROUP BY organo_id, periodo),
+            SELECT organo_id,ambito,periodo,anio,count(*) AS n_adjudicatarios,
+                   sum(cuota * cuota) AS hhi, max(cuota) AS cuota_mayor,
+                   sum(importe) AS atribuido
+            FROM cuotas GROUP BY ALL),
         base AS (
-            SELECT organo_id, any_value(organo_nombre) AS organo_nombre,
-                   any_value(ambito) AS ambito, any_value(provincia) AS provincia,
-                   any_value(codigo_ine) AS codigo_ine, periodo,
+            SELECT organo_id,mode(organo_nombre ORDER BY organo_nombre) AS organo_nombre,
+                   ambito,mode(provincia ORDER BY provincia) AS provincia,
+                   mode(codigo_ine ORDER BY codigo_ine) AS codigo_ine,periodo,anio,
                    count(*) AS n_contratos,
                    count(*) FILTER (WHERE feed = 'menores') AS n_menores,
                    sum(coalesce(importe_adjudicacion_sin_iva, 0)) AS importe,
-                   sum(coalesce(importe_adjudicacion_sin_iva, 0)) FILTER (WHERE feed = 'menores')
-                     AS importe_menores,
+                   sum(importe_adjudicacion_sin_iva)
+                     FILTER (WHERE importe_adjudicacion_sin_iva>0) AS positivo,
+                   sum(CASE WHEN feed='menores' THEN coalesce(importe_adjudicacion_sin_iva,0)
+                            ELSE 0 END) AS importe_menores,
                    avg(puntuacion) AS puntuacion_media,
-                   count(*) FILTER (WHERE puntuacion > 0) AS n_con_alertas
-            FROM riesgo_contratos GROUP BY organo_id, periodo)
-        SELECT b.*, l.n_competitivos, l.n_oferta_unica,
+                   count(*) FILTER (WHERE alerta) AS n_con_alertas
+            FROM r GROUP BY ALL)
+        SELECT b.* EXCLUDE(positivo),
+               coalesce(l.n_competitivos,0) AS n_competitivos,
+               coalesce(l.n_oferta_unica,0) AS n_oferta_unica,
                l.n_oferta_unica / nullif(l.n_competitivos, 0) AS tasa_oferta_unica,
                b.importe_menores / nullif(b.importe, 0) AS cuota_menores,
-               c.n_adjudicatarios, c.hhi, c.cuota_mayor
+               c.n_adjudicatarios,c.hhi,c.cuota_mayor,
+               coalesce(c.atribuido,0) / b.positivo AS cobertura_importe
         FROM base b
-        LEFT JOIN lic l USING (organo_id, periodo)
-        LEFT JOIN conc c USING (organo_id, periodo)"""
+        LEFT JOIN lic l USING (organo_id,ambito,periodo,anio)
+        LEFT JOIN conc c USING (organo_id,ambito,periodo,anio)"""
     )
+    con.execute("""
+        CREATE OR REPLACE TABLE alertas_organos AS
+        SELECT * EXCLUDE(anio) FROM alertas_organos_filtros
+        WHERE anio=0 AND periodo<>'todos'
+    """)

@@ -13,6 +13,7 @@ DIP = "https://abierta.diputacionalicante.es/informacion-economica-presupuestari
 ALICANTE = DIP + "contratacion/"
 ENCARGOS = DIP + "encomiendas-de-gestion/"
 CAJA = DIP + "gastos-caja-fija/"
+PUBLICIDAD = "https://www.alicante.es/es/contenidos/coste-campanas-publicidad-y-promocion"
 VALENCIA = "https://opendata.vlci.valencia.es/dataset/"
 VALENCIANOS = {
     "ejecucion-gastos": "0874772f-62d0-4e1d-b42f-133089ec1733",
@@ -28,10 +29,9 @@ def recursos(pagina, base, formato):
     for a in pagina.xpath("//a[@href]"):
         u = urljoin(base, a.get("href"))
         ruta = urlsplit(u)
-        if (
-            ruta.scheme != "https"
-            or (ruta.hostname or "").removeprefix("www.") != urlsplit(base).hostname
-        ):
+        if ruta.scheme != "https" or (ruta.hostname or "").removeprefix("www.") != urlsplit(
+            base
+        ).hostname.removeprefix("www."):
             continue
         if not ruta.path.lower().endswith(formato):
             continue
@@ -124,3 +124,24 @@ def valencia(d, nombre):
     if len(urls) != 1:
         raise ValueError("El catálogo municipal ha cambiado la publicación de " + nombre)
     return d.archivo("valencia-" + nombre + ".csv", urls.pop(), dias=3)
+
+
+def publicidad_alicante(d: Descargas):
+    """El título del enlace contiene el trimestre incluso en los nombres como «32024»."""
+    enlaces = {}
+    for pagina, _, titulo in recursos(d.pagina(PUBLICIDAD), PUBLICIDAD, ""):
+        if not (m := re.fullmatch(r"Campañas publicidad institucional año (20\d\d)", titulo, re.I)):
+            continue
+        anio = int(m[1])
+        if anio < PRIMER_ANIO:
+            continue
+        for url, _, nombre in recursos(d.pagina(pagina), PUBLICIDAD, (".ods", ".xlsx", ".xls")):
+            n = re.search(r"([1-4])\S* +trimestre +(20\d\d)", nombre, re.I)
+            if not n or int(n[2]) != anio or not urlsplit(url).path.lower().endswith(".ods"):
+                raise ValueError("Revisar el trimestre o formato de publicidad municipal")
+            k = f"campana-alc-{anio}-{n[1]}.ods"
+            if enlaces.setdefault(k, url) != url or url in (
+                v for t, v in enlaces.items() if t != k
+            ):
+                raise ValueError("Dos referencias para un trimestre de publicidad municipal")
+    return [d.archivo(k, u, dias=14) for k, u in sorted(enlaces.items())]

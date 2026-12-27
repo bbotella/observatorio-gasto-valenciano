@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import shutil
 import subprocess
 import sys
 import time
@@ -144,19 +143,12 @@ def festivos(completo: bool) -> None:
 
 
 def hacienda(completo: bool) -> None:
-    """Presupuestos y liquidaciones de entidades locales (CONPREL). Idempotente: solo
-    descarga los ejercicios aún no extraídos; borra después el Access nacional."""
+    """Ediciones provisionales y definitivas, sin mezclar versiones del mismo año."""
     from ingest import hacienda_eell as h
 
-    for tipo in ("Liquidaciones", "Presupuestos"):
-        for anio in h.ejercicios_disponibles(tipo):
-            if anio < PRIMER_ANIO or (h.RAW / f"{tipo}{anio}_cv" / "_ok").exists():
-                continue
-            h.extraer_cv(anio, tipo)
-            print(f"  CONPREL {tipo} {anio}")
-    for p in h.RAW.iterdir():
-        if p.suffix == ".zip" or (p.is_dir() and p.name[:3] in ("liq", "pre")):
-            shutil.rmtree(p) if p.is_dir() else p.unlink()
+    for (tipo, anio), avance in sorted(h.publicaciones().items()):
+        if anio >= PRIMER_ANIO and h.actualizar_edicion(anio, tipo, avance):
+            print(f"  CONPREL {tipo} {anio} · {avance or 'definitivo'}")
 
 
 SEMILLA_SINDICATURA = RAW_DIR.parent / "semillas" / "sindicatura" / "control_intern.csv"
@@ -221,12 +213,13 @@ def construir() -> list[str]:
     fallos = []
     for estudio in (
         "analysis.politica",
-        "analysis.validacion",
-        "analysis.validacion_contratos",  # contratos revisados por la Sindicatura
         "analysis.verificaciones",  # TED y PLACSP: comprueba las listas de cruces
         "analysis.pagos",  # convocatorias con más pagado que concedido
         "analysis.conflictos",  # cargos públicos ↔ BORME ↔ contratos (no se publica)
+        # Redes vuelve a puntuar tras detectar adjudicaciones vinculadas.
         "analysis.redes",  # empresas vinculadas por administradores comunes
+        "analysis.validacion",
+        "analysis.validacion_contratos",  # contratos revisados por la Sindicatura
         "analysis.medios",  # publicidad institucional y ayudas a medios
         "analysis.medios_audiencias",  # dinero frente a audiencia (datos a mano, local)
         "ingest.publicidad_institucional",  # informes GVA de publicidad (PDF a mano, local)
@@ -294,12 +287,17 @@ def main(argv: list[str] | None = None) -> int:
         marca = RAW_DIR.parent / "logs" / "portal.validado"
         marca.unlink(missing_ok=True)
         anterior = control.leer(DATA / "resumen.json")
+        volumen = control.volumen_anual(DATA)
         print("== almacén, indicadores y exportación", flush=True)
         fallos += construir()
+        control.comprobar_panel(DATA, volumen)
+        control.comprobar_fiscalizacion(DATA, fallos)
         print("== series municipales, tesorería, investigaciones e índices", flush=True)
         conservadas = publicar.construir(
             DATA, elegidas=elegidas, avisos=fallos, red=not a.fuentes, antes=anterior
         )
+        print("== verificar los ficheros públicos", flush=True)
+        control.comprobar_publicacion(DATA)
         marca.parent.mkdir(exist_ok=True, parents=True)
         marca.write_text(HOY.isoformat())
         fallos += conservadas

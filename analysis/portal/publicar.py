@@ -16,11 +16,21 @@ from tempfile import TemporaryDirectory
 import httpx
 import polars as pl
 
-from analysis.portal import canales, compras, control, estudios, operaciones, perfiles, regimenes
+from analysis.portal import (
+    campanas,
+    canales,
+    compras,
+    control,
+    estudios,
+    operaciones,
+    perfiles,
+    regimenes,
+    transferencias,
+)
 from analysis.portal.catalogo import catalogo
 from analysis.portal.comun import DATA, municipios, poblaciones
 from analysis.portal.identidad import razones
-from ingest.publicos import Descargas, recibo
+from ingest.publicos import Descargas, escribir_json, recibo
 from ingest.semilla_fiscalizacion import DESTINO, META
 from warehouse.build import connect
 
@@ -57,7 +67,11 @@ def renovar(f, d, base, anterior, local):
             "movimientos": "movimientos_mes",
             "caja": "caja_mes",
         }.get(f.id, next(iter(tablas)))
-        principal = {k: v for k, v in info[clave].items() if k != "periodos"}
+        principal = {
+            k: v
+            for k, v in info[clave].items()
+            if k not in {"periodos", "apuntes_por_periodo", "trimestres"}
+        }
         res = {
             "id": f.id,
             "nombre": f.nombre,
@@ -98,6 +112,9 @@ def indices(con, base, nombres, anterior):
     operaciones.preparar(con)
     directorio = operaciones.indice(con, nombres)
     claves = [
+        "fcm",
+        "transferencias_aa",
+        "creditos_aa",
         "deporte_registro",
         "docentes_titulares",
         "cooperativas",
@@ -113,7 +130,11 @@ def indices(con, base, nombres, anterior):
         "encargos_alicante",
         "emp",
         "cpm",
+        "campanas_alc",
         "compras_sanidad",
+        "cohesion",
+        "fse_mas",
+        "cordis",
         "ayudasestado",
         "minimis",
     ]
@@ -147,6 +168,10 @@ def indices(con, base, nombres, anterior):
         "nominativas_bdns": perfiles.nominativas(con, tablas["vlc_nominativas"]),
         "encargos_contraste": canales.alicante(tablas["encargos_alicante"], tablas["emp"]),
         "regimen_contraste": regimenes.contrastar(con, tablas),
+        "campanas_alc_contraste": campanas.contratos(con, tablas["campanas_alc"]),
+        "seguimiento_fcm": transferencias.cotejar(
+            tablas["fcm"], tablas["transferencias_aa"], tablas["creditos_aa"]
+        ),
         "compras_contraste": compras.contraste(con, tablas["compras_sanidad"]),
     }
     info = control.publicar_grupo(base, resumen, anterior.get("tablas", {}))
@@ -187,6 +212,48 @@ def indices(con, base, nombres, anterior):
     }
 
 
+def portada(base, fuentes):
+    """Un solo JSON de vista previa. La portada no necesita cargar un lector de Parquet."""
+
+    def tabla(nombre):
+        archivo = base / (nombre + ".parquet")
+        return pl.read_parquet(archivo if archivo.exists() else DATA / archivo.name)
+
+    geo = tabla("municipios_mapa").select("ine", "d", "ancho", "alto", "x", "y")
+    nombres = tabla("eell_entidades").select(ine="codigo_ine", nombre="nombre")
+    caps = tabla("eell_capitulos").filter(
+        pl.col("reconocido").is_not_null() & (pl.col("poblacion") > 0)
+    )
+    anio = caps["anio"].max()
+    gastos = (
+        caps.filter(pl.col("anio") == anio)
+        .group_by("codigo_ine")
+        .agg((pl.col("reconocido").sum().round(2) / pl.col("poblacion").first()).alias("valor"))
+        .rename({"codigo_ine": "ine"})
+    )
+    municipios = (
+        nombres.join(geo, on="ine", validate="1:1")
+        .join(gastos, on="ine", how="left", validate="1:1")
+        .sort("ine")
+    )
+    if municipios.height != nombres.height or municipios.height != geo.height or not gastos.height:
+        raise ValueError("No cuadra la base de municipios de portada")
+    ediciones = next(f for f in fuentes if f["id"] == "eell").get("ediciones", [])
+    avance = next(
+        (e["avance"] for e in ediciones if e["anio"] == anio and e["tipo"] == "Liquidaciones"), None
+    )
+    escribir_json(
+        base / "portada.json",
+        {
+            "anio": anio,
+            "avance": avance,
+            "municipios": municipios.to_dicts(),
+            "con_datos": gastos.height,
+            "avisos": sum(s["estado"] in ("parcial", "conservada") for s in fuentes),
+        },
+    )
+
+
 def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=True, antes=None):
     base.mkdir(exist_ok=True, parents=True)
     dia = dt.date.today().isoformat()
@@ -201,14 +268,13 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
             previo = {s["id"]: s for s in anteriores}
     fuentes = list(control.basicas(resumen, previo, avisos, elegidas))
     if fiscalizacion := control.leer(DESTINO / META):
-        fiscalizacion["estado"] = (
-            "conservada"
-            if "sindicatura" in avisos
-            else "ok"
-            if "sindicatura" in elegidas
-            else "sin consultar"
+        fiscalizacion["estado"] = control.situacion(
+            previo.get("sindicatura", {}),
+            "sindicatura" in elegidas,
+            "sindicatura" in avisos,
+            "conservada",
         )
-        if "sindicatura" in avisos:
+        if fiscalizacion["estado"] == "conservada":
             fiscalizacion["aviso"] = (
                 "Se han utilizado los informes de la última revisión verificada"
             )
@@ -220,11 +286,12 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
             for f in catalogo(municipios(), poblaciones(), nombres):
                 anterior = previo.get(f.id, {})
                 if not red and anterior:
-                    fuentes.append(anterior)
+                    fuentes.append(anterior | {"estado": control.situacion(anterior, False, False)})
                     continue
                 fuentes.append(renovar(f, d, base, anterior, local))
             if not solo_series:
                 fuentes.append(indices(con, base, nombres, previo.get("indices", {})))
+                portada(base, fuentes)
     finally:
         d.sesion.close()
     control.publicar_estado(base, viejo, fuentes, dia, avisos)

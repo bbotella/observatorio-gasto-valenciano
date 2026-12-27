@@ -80,17 +80,33 @@ def build_presupuestos(con: duckdb.DuckDBPyConnection) -> None:
     from ingest import hacienda_eell
 
     partes = []
+    ediciones = []
     for d in sorted((RAW / "hacienda_eell").glob("*_cv")):
         if not (d / "_ok").exists():
             continue
         tipo = "Liquidaciones" if d.name.startswith("Liquidaciones") else "Presupuestos"
         anio = int(d.name.removeprefix(tipo).removesuffix("_cv"))
-        partes.append(hacienda_eell.normalizar(hacienda_eell.cargar_tablas(d), anio, tipo))
+        datos = hacienda_eell.normalizar(hacienda_eell.cargar_tablas(d), anio, tipo)
+        ficha = hacienda_eell.edicion(d)
+        ediciones.append(
+            {
+                "tipo": tipo,
+                "anio": anio,
+                "avance": ficha.get("avance"),
+                "fecha": ficha.get("fecha"),
+                "sha256": ficha.get("sha256"),
+                "url": hacienda_eell.url_access(anio, tipo),
+                "municipios": hacienda_eell.contar_ayuntamientos(datos, tipo),
+            }
+        )
+        partes.append(datos)
     if not partes:
         print("  (sin extractos de Hacienda)")
         return
     pres = pl.concat(partes, how="diagonal_relaxed")  # noqa: F841
     con.execute("CREATE OR REPLACE TABLE presupuestos_eell AS SELECT * FROM pres")
+    cortes = pl.DataFrame(ediciones, infer_schema_length=None)  # noqa: F841
+    con.execute("CREATE OR REPLACE TABLE ediciones_conprel AS SELECT * FROM cortes")
 
 
 # ---------------------------------------------------------------------------

@@ -18,15 +18,21 @@ padrón y código DIR3).
 
 from __future__ import annotations
 
+import datetime as dt
+import hashlib
 import io
+import json
+import re
 import shutil
 import subprocess
 import zipfile
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import polars as pl
+from lxml import html
 
-from ingest.http import RAW_DIR, download, get_json
+from ingest.http import RAW_DIR, download, get, get_json
 from pipeline.periodos import ejercicios_cerrados
 
 CONPREL_BASE = "https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL"
@@ -196,12 +202,13 @@ def extraer_cv(
     provincias=PROVINCIAS_CV,
     accdb: Path | None = None,
     motor: str | None = None,
+    destino: Path | None = None,
 ) -> Path:
     """Extrae del Access nacional las tablas filtradas a la CV y las guarda en parquet.
 
     Devuelve el directorio ``data/raw/hacienda_eell/{tipo}{anio}_cv/``. Idempotente.
     """
-    outdir = RAW / f"{tipo}{anio}_cv"
+    outdir = (destino or RAW) / f"{tipo}{anio}_cv"
     marker = outdir / "_ok"
     if marker.exists():
         return outdir
@@ -474,4 +481,111 @@ def entidades_cv(anio_padron: int | None = None) -> pl.DataFrame:
         mun.join(dir3, on="codigo_ine", how="left")
         .with_columns(pl.lit(anio_padron).alias("anio_padron"))
         .sort("codigo_ine")
+    )
+
+
+def avances(pagina: bytes) -> dict[tuple[str, int], str]:
+    """Los avances de Access se anuncian fuera del selector de años definitivos."""
+    doc = html.fromstring(pagina, parser=html.HTMLParser(encoding="UTF-8"))
+    accesos = {}
+    for a in doc.xpath("//a[@onclick]"):
+        accion = a.get("onclick", "")
+        if "DescargarFicheroAccess" not in accion:
+            continue
+        enlace = re.search(
+            r"""DescargarFicheroAccess\(\s*['"](20\d\d)['"]\s*,\s*['"](Presupuestos|Liquidaciones)['"]\s*\)""",
+            accion,
+        )
+        fecha = re.search(r"\b\d{1,2}/\d{1,2}/20\d\d\b", a.text_content())
+        # Hay otro botón de acceso general para las ediciones definitivas.
+        if not enlace and not re.search(r"20\d\d", accion):
+            continue
+        if not enlace or not fecha:
+            raise ValueError("Ha cambiado el formato de los avances CONPREL")
+        clave = enlace[2], int(enlace[1])
+        corte = dt.datetime.strptime(fecha[0], "%d/%m/%Y").date().isoformat()
+        if accesos.setdefault(clave, corte) != corte:
+            raise ValueError("Dos avances de un mismo ejercicio en CONPREL")
+    if not accesos and "datos avance" in doc.text_content().lower():
+        raise ValueError("No se pudieron identificar los anuncios de avance CONPREL")
+    return accesos
+
+
+def publicaciones():
+    """Una sola edición por fase y año. None identifica la definitiva."""
+    publicadas = avances(get(CONPREL_BASE + "/", cache=False))
+    for tipo in TIPOS:
+        cerrados = ejercicios_disponibles(tipo)
+        if not cerrados:
+            raise ValueError("Hacienda no ha devuelto los ejercicios definitivos")
+        for anio in cerrados:
+            publicadas[tipo, anio] = None
+    return publicadas
+
+
+def edicion(directorio: Path):
+    archivo = directorio / "edicion.json"
+    return json.loads(archivo.read_text()) if archivo.exists() else {}
+
+
+def necesita_renovacion(directorio: Path, avance: str | None):
+    if not (directorio / "_ok").exists():
+        return True
+    anterior = edicion(directorio).get("avance")
+    if avance and anterior and avance < anterior:
+        raise ValueError("El corte publicado por Hacienda ha retrocedido")
+    # Los extractos anteriores a edicion.json vienen del selector definitivo.
+    if avance and not anterior:
+        return False
+    return avance != anterior
+
+
+def actualizar_edicion(anio: int, tipo: str, avance: str | None):
+    """Actualizar tras verificar el Access. Durante la transición no se suman ediciones."""
+    RAW.mkdir(exist_ok=True, parents=True)
+    actual = RAW / f"{tipo}{anio}_cv"
+    if not necesita_renovacion(actual, avance):
+        return False
+    with TemporaryDirectory(dir=RAW) as tmp:
+        base = Path(tmp)
+        accdb = descargar_conprel(anio, tipo, base)
+        nuevo = extraer_cv(anio, tipo, accdb=accdb, destino=base)
+        datos = normalizar(cargar_tablas(nuevo), anio, tipo)
+        volumen = contar_ayuntamientos(datos, tipo)
+        previo = edicion(actual).get("municipios", 0)
+        if not volumen or volumen < previo * 0.9:
+            raise ValueError("Descenso de municipios en CONPREL")
+        with (base / f"{tipo}{anio}.zip").open("rb") as f:
+            huella = hashlib.file_digest(f, "sha256").hexdigest()
+        ficha = {
+            "avance": avance,
+            "municipios": volumen,
+            "sha256": huella,
+            "fecha": dt.date.today().isoformat(),
+            "url": url_access(anio, tipo),
+        }
+        (nuevo / "edicion.json").write_text(json.dumps(ficha, sort_keys=True))
+        anterior = base / "anterior"
+        if actual.exists():
+            actual.rename(anterior)
+        try:
+            nuevo.rename(actual)
+        except OSError:
+            if anterior.exists():
+                anterior.rename(actual)
+            raise
+    return True
+
+
+def contar_ayuntamientos(datos, tipo):
+    return (
+        datos.filter(
+            (pl.col("tipo") == "gasto")
+            & (pl.col("nivel") == 1)
+            & (pl.col("clasificacion") == "economica")
+            & pl.col("entidad_codigo").str.ends_with("AA000")
+            & (pl.col("fase") == ("inicial" if tipo == "Presupuestos" else "reconocido"))
+        )["codigo_ine"]
+        .drop_nulls()
+        .n_unique()
     )

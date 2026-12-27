@@ -12,6 +12,7 @@ from pathlib import Path
 import polars as pl
 
 from analysis.conciliacion_fondo import PROV, _anexo, _bdns, _unico
+from analysis.portal import transferencias
 from analysis.portal.comun import clave, marco, unico
 from analysis.portal.finanzas import TOPONIMOS
 from ingest.fondos import convocatorias
@@ -206,4 +207,9 @@ def fondo(base: Path, municipios):
         ),
         "bdns",
         "dir3",
+    ).join(
+        transferencias.convocatorias(base, {r["numeroConvocatoria"] for r in convocadas}),
+        on="bdns",
+        how="left",
+        validate="m:1",
     )

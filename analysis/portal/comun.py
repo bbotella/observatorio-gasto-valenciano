@@ -60,7 +60,12 @@ def poblaciones(data: Path = DATA) -> pl.DataFrame:
     capitulos = pl.read_parquet(data / "eell_capitulos.parquet")
     return (
         capitulos.group_by("codigo_ine", "anio")
-        .agg(pl.col("poblacion").max(), pl.col("reconocido").sum().alias("obligaciones"))
+        .agg(
+            pl.col("poblacion").max(),
+            pl.when(pl.col("reconocido").is_not_null().any())
+            .then(pl.col("reconocido").sum())
+            .alias("obligaciones"),
+        )
         .rename({"codigo_ine": "ine"})
         .with_columns(pl.col("anio").cast(pl.Int64))
     )

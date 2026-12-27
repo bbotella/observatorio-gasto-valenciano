@@ -1,60 +1,82 @@
-# Actualización automática y publicación
+# Actualización y publicación
 
-Tres workflows de GitHub Actions mantienen el portal al día:
+[Estado por fuente](https://bbotella.github.io/observatorio-gasto-valenciano/estado) · [Ejecuciones](https://github.com/bbotella/observatorio-gasto-valenciano/actions) · [Catálogo de series](../analysis/portal/catalogo.py)
 
-| Workflow | Cuándo | Qué hace |
+| Flujo | Cuándo se ejecuta | Resultado |
 |---|---|---|
-| `publicar.yml` (Publicar web) | Al cambiar `site/` en `main`, a mano o llamado por los otros dos | Construye el portal y lo publica en GitHub Pages |
-| `actualizar.yml` (Actualizar datos) | Lunes y jueves, 03:17 UTC, o a mano | Descarga lo nuevo, reconstruye almacén e indicadores, sube `site/src/data` a `main` y publica |
-| `carga_inicial.yml` (Carga inicial de datos) | A mano, una vez | Descarga el histórico completo en paralelo y deja los datos en la caché |
-
-`ci.yml` sigue ejecutando ruff y pytest en cada push y pull request.
+| [Publicar web](../.github/workflows/publicar.yml) | Cuando cambia `site/` en `main`, a mano o desde Actualizar datos | Compila con Node y Observable Framework. Publica `site/dist` en GitHub Pages |
+| [Actualizar datos](../.github/workflows/actualizar.yml) | Lunes y jueves a las 03:17 UTC o a mano | Recupera el histórico, descarga las novedades, reconstruye el almacén, contrasta y valida las salidas. En `main` conserva la copia cifrada y publica si hay cambios |
+| [Carga inicial de datos](../.github/workflows/carga_inicial.yml) | A mano en `main`, para arrancar o recuperar el histórico | Descarga en paralelo lotes anuales de PLACSP y las fuentes de base, combina los resultados cifrados y llama a Actualizar datos |
+| [CI](../.github/workflows/ci.yml) | Al enviar a `main` o abrir una propuesta de cambios | Ruff, pruebas de Python y pruebas de JavaScript |
 
 ## Puesta en marcha
 
-1. Subir el repositorio a GitHub.
-2. En *Settings → Pages*, elegir **GitHub Actions** como origen.
-3. En *Settings → Actions → General*, dar a `GITHUB_TOKEN` permiso de **lectura y escritura**, porque «Actualizar datos» hace commit en `main`. Si `main` está protegida, permitir el push a GitHub Actions o publicar los datos en otra rama.
-4. Lanzar **Carga inicial de datos** desde la pestaña *Actions*. Tarda varias horas. Ejecuta en paralelo un trabajo de PLACSP por año desde 2019 y uno por cada una de las demás fuentes. Al terminar lanza una actualización y publica la web.
+1. Elegir **GitHub Actions** como origen en *Settings → Pages*. Para servir la copia del repositorio basta con ejecutar **Publicar web**. No requiere acceso al histórico.
+2. Para actualizar, permitir a `GITHUB_TOKEN` escribir en la rama de datos y publicar en Pages. El flujo declara los permisos necesarios. Revisar las protecciones de la rama y del entorno `github-pages`.
+3. En una instalación nueva, generar una clave aleatoria de uso exclusivo para este archivo y guardarla como secreto de Actions `OGV_CACHE_KEY`. La clave no debe escribirse en el terminal, el historial ni el repositorio. El siguiente comando sirve para una instalación **sin clave previa**. Si se cambia, las copias anteriores requerirán la clave anterior.
 
-Para publicar la web por primera vez sin datos nuevos basta con lanzar **Publicar web**: los ficheros de `site/src/data` ya están en el repositorio.
+   ```sh
+   openssl rand -base64 48 | gh secret set OGV_CACHE_KEY --app actions
+   ```
+4. Ejecutar **Carga inicial de datos**. Para una instalación con histórico válido se usa **Actualizar datos**. `completo` repasa el histórico de las fuentes principales. Se mantienen los plazos de reutilización de cada fichero auxiliar y los periodos cerrados. No implica volver a solicitar cada URL.
 
-## Dónde se guardan los datos
+## Tratamiento del histórico
 
-- **Datos brutos** (`data/raw`, unos 3 GB sin comprimir): solo en la **caché de GitHub Actions**, con clave `raw-<id de ejecución>`. Cada ejecución restaura la última y guarda una nueva, y GitHub borra las antiguas cuando se superan los 10 GB. La caché no es descargable públicamente. Esto importa porque los datos brutos contienen datos personales publicados por las fuentes oficiales: nombres y DNI de beneficiarios de ayudas, administradores en el BORME y adjudicatarios que son personas físicas. Se excluyen los ZIP de PLACSP.
-- **Caducidad:** GitHub borra una caché que lleva 7 días sin usarse. Por eso la actualización corre dos veces por semana. Si se pierde la caché, «Actualizar datos» falla con un aviso y hay que volver a lanzar la carga inicial.
-- **Artefactos de la carga inicial:** los trabajos paralelos se pasan los datos como artefactos con **1 día de retención**.
-- **Repositorio:** solo los ficheros del portal (`site/src/data`), que contienen únicamente agregados y personas jurídicas.
-- **Almacén DuckDB:** se reconstruye en cada ejecución y no se guarda.
+La [caché de Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) puede estar al alcance de ejecuciones de otras ramas, incluidas propuestas de cambios. Las fuentes en bruto contienen información personal. El límite de acceso de la caché no sirve como medida de confidencialidad.
 
-## Qué descarga cada ejecución (`pipeline/actualizar.py`)
+- Cada ejecutor procesa `data/raw` en su disco efímero. [archivo.sh](../pipeline/archivo.sh) excluye los ZIP de PLACSP, empaqueta con tar y Zstandard y cifra con GnuPG antes de guardar. La comprobación de GnuPG debe completarse antes de extraer el contenido.
+- La clave de caché `cifrada-v1-…` identifica una copia, **no es la contraseña**. El secreto se pasa únicamente a los pasos que necesitan abrir o guardar el archivo. Los lotes de arranque se transfieren cifrados y se solicita un día de retención. El almacén DuckDB se reconstruye en cada ejecución.
+- La actualización filtra el registro público y solo envía al repositorio las salidas de `site/src/data` y las tablas de referencia revisadas. No se deben adjuntar datos en bruto, registros de depuración ni la base de datos a una incidencia.
+- Si la caché caduca o desaparece, la web sigue disponible. El proceso de actualización se detiene y se recupera mediante **Carga inicial de datos**. Una fuente con ventana móvil puede haber retirado ediciones antiguas. Hay que contrastar la cobertura antes de sustituir la publicación.
 
-| Fuente | Cada ejecución | Además |
-|---|---|---|
-| PLACSP | Mes en curso y dos anteriores (rehace el anterior, que se descargó incompleto) | |
-| BDNS | Concesiones y convocatorias de los dos últimos meses, detalles nuevos | |
-| BORME | Días posteriores al último descargado | |
-| TED | Los tres últimos meses | |
-| GVA Oberta: subvenciones | Meses nuevos y los dos últimos | |
-| GVA Oberta · REGCON y REGIA | Año en curso y contratos DANA | También el año anterior en enero y febrero. REGCON se reconstruye desde los CSV |
-| Ejecución presupuestaria GVA (NEFIS) | El año en curso y el anterior si aún falta diciembre | El almacén busca ejercicios ausentes desde 2024 |
-| Normativa (BOE, DOGV) y decretos DANA | Todo (es pequeño) | |
-| Hacienda (CONPREL) | | En la primera ejecución de cada mes: ejercicios nuevos |
-| Sindicatura (control interno) | | En la primera ejecución de cada mes |
-| Registros de fundaciones, asociaciones y cooperativas | | En la primera ejecución de cada mes |
-| Elecciones | | Solo en la carga completa |
+## Frecuencias
 
-Si una fuente falla, las demás siguen y se construye con lo que haya. El workflow termina en rojo para avisar, pero publica igualmente.
+| Fuente | Periodo consultado |
+|---|---|
+| PLACSP, TED, concesiones y convocatorias BDNS | Mes actual y dos anteriores. BDNS completa también fichas de convocatorias |
+| BORME | Fechas pendientes desde la última descarga, con repaso de huecos recientes |
+| GVA Oberta | Meses recientes de subvenciones y revisiones detectadas. REGCON revisa el ejercicio en curso y también el anterior en enero y febrero |
+| Ejecución NEFIS | Ejercicio en curso y anterior si falta diciembre. El almacén busca ejercicios ausentes desde el inicio de la serie |
+| BOE, DOGV y decretos DANA | Revisión de documentos y versiones |
+| Festivos, CONPREL, Sindicatura, registros, inventario BDGEL | Durante los siete primeros días del mes y en las cargas completas |
+| Elecciones y relación de municipios de la DANA | Cargas completas |
+| [Series adicionales](../analysis/portal/catalogo.py) | En cada actualización ordinaria. Cada descarga tiene su propio plazo y un recibo con fecha, URL y huella cuando la fuente lo permite |
 
-Desde la línea de comandos:
+Una **selección parcial** como `--fuentes bdns ted` limita la descarga de fuentes principales. Reutiliza las series adicionales ya exportadas y recalcula los cruces. `--sin-construir` sirve para preparar la entrada, sin publicar.
+
+## Qué se valida antes de publicar
+
+1. [La carga](../pipeline/actualizar.py) conserva los errores por fuente y sigue con las demás. Reconstruye DuckDB, los indicadores y los estudios.
+2. [Los controles](../analysis/portal/control.py) revisan cobertura por año, series y entidades, coherencia entre totales y fichas, correspondencia entre expedientes y alertas, tamaño de las muestras y posibles identificadores personales. Son controles preventivos que complementan la selección de campos.
+3. Una serie adicional se sustituye como grupo. Si falla, se utiliza la copia pública anterior con su fecha, su aviso y sus documentos. Si falta una copia válida, si se rompe un control de publicación o si no se completa la exportación, se bloquea la entrega.
+4. Solo se puede enviar una actualización con `data/logs/portal.validado` generado en esa ejecución. Un resultado parcial válido se publica con aviso y detalle en **Estado**. El código de salida local es 1 cuando se ha conservado una fuente por un fallo. Conviene distinguir este caso de la ausencia de la marca.
+5. Para comprobar un cambio de ingestión antes de publicarlo se puede lanzar **Actualizar datos** en una rama de trabajo del propio repositorio. Hace un commit de los datos válidos en esa rama. La publicación y el guardado del siguiente histórico están limitados a `main`.
+
+## Reproducción local
+
+Se necesitan `uv`, Node, `mdbtools` para Access y Poppler para los informes de la Sindicatura. Los comandos de actualización requieren el histórico. Una instalación solo con el repositorio permite probar la web y ejecutar las pruebas sin descargar ese histórico.
 
 ```sh
-uv run python -m pipeline.actualizar                     # actualización semanal
-uv run python -m pipeline.actualizar --fuentes bdns ted  # solo algunas fuentes
-uv run python -m pipeline.actualizar --completo          # todo el histórico (horas)
+uv sync --locked
+uv run ruff check .
+uv run pytest -q
+node --test site/test/*.test.js
+(cd site && npm ci && npm run build)
 ```
 
-En local, las liquidaciones de Hacienda necesitan `mdbtools` (`brew install mdbtools`).
+```sh
+uv run python -m pipeline.actualizar
+uv run python -m pipeline.actualizar --fuentes bdns ted
+uv run python -m pipeline.actualizar --completo
+```
+
+Para trabajar sin red en las series adicionales se necesita el almacén completo y una copia de las descargas previas. Usar un directorio de pruebas separado evita mezclar una muestra de desarrollo con los datos del portal.
+
+```sh
+salida=$(mktemp -d)
+cp -R site/src/data/. "$salida"
+uv run python -m analysis.portal.publicar --local --salida "$salida"
+```
 
 ## Cambio de año
 
@@ -68,6 +90,8 @@ catálogo del año corriente si hay histórico y no se había descargado ese eje
 Cuenta General tiene prioridad para cada ejercicio cerrado. En su ausencia se muestra el
 último acumulado NEFIS, con su mes, sin sumar las dos fuentes. Se reintentan los ejercicios
 sin semilla.
+
+CONPREL anuncia por separado las ediciones provisionales y definitivas. Se sigue la fecha del avance y se reemplaza el ejercicio entero al aparecer la versión definitiva. Un avance posterior nunca debe desplazar un definitivo. El presupuesto inicial, la liquidación y la población de referencia se comparan por año. La falta de liquidación deja la ejecución en blanco.
 
 La carga mensual de `festivos` consulta el [índice de calendarios laborales](https://administracion.gob.es/informacion/calendarios/laborales)
 en la franja de visita del portal (01:00–06:45 UTC). Incorpora las resoluciones nuevas
@@ -84,8 +108,3 @@ su contenido antes de atribuir importes o gobiernos. Los cambios de ejercicio po
 no requieren editar estos cortes. Las pruebas de regresión cubren la
 [carga y exportación](../tests/test_cambio_anio.py), los [calendarios](../tests/test_festivos.py)
 y las [etiquetas y listas de ejercicios](../site/test/periodos.test.js).
-
-## Límites conocidos
-
-- **Duración:** en local, la actualización semanal tarda unos 4 minutos (prueba del 11-12-2026: las descargas 3 minutos, almacén e indicadores 1 minuto). En Actions será algo más lenta, sobre todo al restaurar y guardar la caché. El límite de un trabajo es de 6 horas.
-- **Coste:** en repositorios públicos los minutos de Actions son gratuitos. En uno privado cuentan para la cuota del plan, y GitHub Pages necesita un plan de pago.

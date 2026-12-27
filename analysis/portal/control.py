@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -98,6 +99,16 @@ def cobertura(df):
             hasta=periodos.item(-1, 0),
             periodos=dict(periodos.iter_rows()),
         )
+        if "apuntes" in df.columns:
+            volumen = df.group_by(serie.alias("periodo")).agg(pl.sum("apuntes"))
+            info["apuntes_por_periodo"] = dict(
+                volumen.drop_nulls("periodo").sort("periodo").iter_rows()
+            )
+        if "anio" in df.columns and "trimestre" in df.columns:
+            cortes = df.group_by(
+                pl.concat_str(["anio", "trimestre"], separator="-T").alias("corte")
+            ).len()
+            info["trimestres"] = dict(cortes.drop_nulls("corte").sort("corte").iter_rows())
     return info
 
 
@@ -122,6 +133,7 @@ def comprobar(actual, anterior, tabla=""):
         "caja_repeticiones",
         "caja_entidades",
         "movimientos_entidades",
+        "transferencias_aa",
         "sectores_terceros",
     }:
         return
@@ -136,6 +148,13 @@ def comprobar(actual, anterior, tabla=""):
     for periodo, n in previos.items():
         if nuevos.get(periodo, 0) < n * 0.8:
             raise PerdidaCobertura(f"Pérdida de cobertura por periodo · {tabla}")
+    for campo in ("trimestres", "apuntes_por_periodo"):
+        # La reconciliación contiene solo el último acumulado de cada año.
+        if tabla == "ejecucion_pagos":
+            continue
+        for periodo, n in anterior.get(campo, {}).items():
+            if actual.get(campo, {}).get(periodo, 0) < n * 0.8:
+                raise PerdidaCobertura(f"Pérdida de {campo} · {tabla} · {periodo}")
 
 
 def recuperar_saldos(base, tablas, anterior):
@@ -209,8 +228,131 @@ def proteger_resumen(antes, despues):
         for k in ("n", "entidades", "normas"):
             if original.get(k, 0) and nueva.get(k, 0) < original[k] * 0.95:
                 raise ValueError(f"Pérdida de cobertura en {id_}")
-        if id_ == "presupuesto_gva" and nueva.get("anio", 0) < original.get("anio", 0):
-            raise ValueError("La ejecución ha retrocedido de ejercicio")
+        if id_ == "eell":
+            cortes = {(e["tipo"], e["anio"]): e for e in nueva.get("ediciones", [])}
+            for ed in original.get("ediciones", []):
+                actual = cortes.get((ed["tipo"], ed["anio"]))
+                if (
+                    not actual
+                    or actual["municipios"] < ed["municipios"] * 0.9
+                    or (not ed["avance"] and actual["avance"])
+                ):
+                    raise PerdidaCobertura("Falta o retrocede una edición de Hacienda")
+        if id_ == "presupuesto_gva":
+            if (nueva.get("anio", 0), nueva.get("mes", 0)) < (
+                original.get("anio", 0),
+                original.get("mes", 0),
+            ):
+                raise PerdidaCobertura("La ejecución ha retrocedido de mes o ejercicio")
+
+
+def volumen_anual(base):
+    """Un crecimiento en otro año u otra plataforma no compensa la pérdida de un ejercicio."""
+    series = {}
+    for nombre in ("contratos_anual", "subv_bdns_anual", "subv_gva_anual", "ted_anual"):
+        ruta = base / (nombre + ".parquet")
+        if not ruta.exists():
+            continue
+        df = pl.read_parquet(ruta)
+        if "fuente" not in df.columns:
+            df = df.with_columns(fuente=pl.lit(nombre))
+        for fuente, anio, filas in df.group_by("fuente", "anio").agg(pl.sum("n")).iter_rows():
+            if anio is not None:
+                series[fuente, anio] = filas
+    return series
+
+
+def comprobar_panel(base, anterior):
+    actual = volumen_anual(base)
+    for (fuente, anio), n in anterior.items():
+        if actual.get((fuente, anio), 0) < n * 0.8:
+            raise PerdidaCobertura(f"Falta parte de la serie de {fuente} de {anio}")
+
+    por_anio = {}
+    for fila in leer(base / "meta.json")["cobertura_contratos"]:
+        a = fila["anio"]
+        por_anio[a] = por_anio.get(a, 0) + fila["n"]
+    contratos = {a: n for (f, a), n in actual.items() if f == "placsp"}
+    if not contratos or por_anio != contratos:
+        raise PerdidaCobertura("El panel de indicadores no cubre los expedientes de PLACSP")
+    alertas = pl.read_parquet(base / "contratos_alertas.parquet", columns=["contrato_id", "anio"])
+    resumen = leer(base / "resumen.json")
+    if (
+        alertas.height != alertas["contrato_id"].n_unique()
+        or alertas.height != resumen["contratos_con_alertas"]
+        or not set(alertas["anio"]).issubset(contratos)
+        or sum(contratos.values()) != resumen["placsp"]["n"]
+    ):
+        raise PerdidaCobertura("El detalle de alertas no cuadra con el resumen")
+
+
+def comprobar_publicacion(base):
+    """Comprobar también las salidas antiguas y los ficheros recuperados de Git.
+
+    Nunca registrar el contenido que disparó la alerta, ni siquiera en un error.
+    No sustituye a la selección de campos y la anonimización en cada extracción.
+    """
+    for path in sorted(base.glob("*.json")):
+        if re.search(PERSONAL, path.read_text()):
+            raise ValueError(f"Posible identificador personal en {path.name}")
+    for path in sorted(base.glob("*.parquet")):
+        columnas = pl.read_parquet_schema(path)
+        texto = [k for k, t in columnas.items() if t == pl.String]
+        if not texto:
+            continue
+        df = pl.read_parquet(path, columns=texto)
+        if any(df.select(pl.col(texto).str.contains(PERSONAL).any()).row(0)):
+            raise ValueError(f"Posible identificador personal en {path.name}")
+        for campo in texto:
+            if not (
+                campo in {"nif", "nifs_adjudicatario"}
+                or campo.endswith("_nif")
+                or campo.startswith("nif_")
+            ):
+                continue
+            identificadores = df[campo].drop_nulls()
+            if campo == "nifs_adjudicatario":
+                identificadores = identificadores.str.split(", ").explode()
+            verificar_personas(pl.DataFrame({"nif": identificadores}))
+
+
+def comprobar_fiscalizacion(base, fallos):
+    """Un modelo anterior y una muestra recién cambiada no son comparables."""
+    if {"analysis.modelo_contratos", "analysis.validacion_contratos"}.intersection(fallos):
+        raise PerdidaCobertura("Falta recalcular la validación con la Sindicatura")
+
+    def leer_tabla(nombre):
+        return pl.read_parquet(base / (nombre + ".parquet"))
+
+    muestra = leer_tabla("validacion_contratos_muestra")
+    unicos = muestra.filter(pl.col("emparejado"))
+    n = unicos.height
+    estimaciones = leer_tabla("modelo_contratos_auc")
+    auc = leer_tabla("modelo_contratos_etiquetas")
+    alertas = leer_tabla("validacion_contratos_indicadores")
+    if (
+        not n
+        or not alertas.height
+        or (unicos["coinciden"] != 1).any()
+        or not unicos["en_muestra"].all()
+        or set(estimaciones["n_contratos"]) != {n}
+        or set(estimaciones["n_con_incidencia"]) != {unicos["con_incidencia"].sum()}
+        or set(auc["n"]) != {n}
+        or set(alertas["n_con_alerta"] + alertas["n_sin_alerta"]) != {n}
+        or leer(base / "resumen.json")["validacion_contratos"]["n"] != n
+    ):
+        raise PerdidaCobertura("No coinciden las muestras de fiscalización y validación")
+
+
+def situacion(previa, consultada, error, tipo="parcial"):
+    """Un día sin consulta no subsana una descarga fallida."""
+    if error:
+        return tipo
+    if consultada:
+        return "ok"
+    if previa.get("estado") in {"conservada", "parcial"}:
+        return previa["estado"]
+    return "sin consultar"
 
 
 def basicas(resumen, previo, errores, elegidas):
@@ -221,8 +363,24 @@ def basicas(resumen, previo, errores, elegidas):
         hasta = f.get("hasta")
         if "mes" in f:
             hasta = f"{f['anio']}-{f['mes']:02d}"
-        estado = "parcial" if si in errores else "ok" if si in elegidas else "sin consultar"
+        estado = situacion(previo.get(key, {}), si in elegidas, si in errores)
+        extras = {}
+        if key == "eell" and "ediciones" in f:
+            extras["ediciones"] = f["ediciones"]
+            extras["documentos"] = [
+                {
+                    "archivo": e["tipo"] + str(e["anio"]) + ".zip",
+                    "fecha": e["fecha"],
+                    "url": e["url"],
+                    "sha256": e["sha256"],
+                }
+                for e in f["ediciones"]
+                if e["sha256"]
+            ]
+            # Detectar actualizaciones de una misma edición, aunque no varíe el número de entes.
+            extras["huella"] = "|".join(e["sha256"] for e in f["ediciones"] if e["sha256"])
         yield {
+            **extras,
             "id": key,
             "nombre": titulo,
             "organismo": editor,
@@ -246,7 +404,11 @@ def novedades(antes, fuentes, fecha):
         if not vieja:
             cambios.append({"id": f["id"], "tipo": "alta", "hasta": f.get("hasta")})
             continue
-        if f["estado"] != vieja["estado"]:
+        # Los turnos semanales y mensuales se alternan sin que cambie la salud de la serie.
+        if f["estado"] != vieja["estado"] and {f["estado"], vieja["estado"]} != {
+            "ok",
+            "sin consultar",
+        }:
             cambios.append({"id": f["id"], "tipo": "estado", "estado": f["estado"]})
         if f["estado"] not in ("ok", "parcial"):
             continue

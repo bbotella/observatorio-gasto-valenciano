@@ -101,7 +101,7 @@ def benford(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                     AS organo_nombre, administracion, importe_adjudicacion_sin_iva AS importe
            FROM contratos
            WHERE feed = 'licitaciones' AND importe_adjudicacion_sin_iva >= 10
-             AND year(fecha_ref) >= 2019"""
+             AND fecha_ref BETWEEN DATE '2019-01-01' AND current_date"""
     ).df()
     filas = []
     for org, g in df.groupby("organo_id"):
@@ -145,7 +145,7 @@ def atipicos(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                   n_lotes, tramitacion_code, fecha_ref, link
            FROM contratos
            WHERE feed = 'licitaciones' AND importe_adjudicacion_sin_iva > 0
-             AND year(fecha_ref) >= 2019
+             AND fecha_ref BETWEEN DATE '2019-01-01' AND current_date
              AND tipo_contrato IN ('Obras', 'Servicios', 'Suministros')"""
     ).df()
     df["log_importe"] = np.log10(df["importe"])

@@ -2,8 +2,8 @@
 
 La puntuación del observatorio suma pesos fijados con la precisión de cada indicador en
 revisiones manuales (``docs/analisis/reevaluacion_contratos.md``). Este módulo la compara
-con modelos ajustados a las etiquetas de la Sindicatura de Comptes (340 contratos
-fiscalizados emparejados, 41 informes):
+con modelos ajustados a las etiquetas de la Sindicatura de Comptes, con coincidencias
+útiles del mismo órgano y sin reutilizar un contrato:
 
 - ``puntuacion``: la puntuación publicada (sin ajuste);
 - ``logit_l2``: regresión logística con L2 sobre las alertas (0/1);
@@ -45,7 +45,7 @@ from warehouse.build import connect
 PARTICIONES = 5
 REPETICIONES = 20
 BOOTSTRAP = 2000
-SEMILLA = 2026
+SEMILLA = 2026  # Semilla aleatoria fija para comparar muestras y mantener reproducibilidad.
 C_L2 = 0.5  # regularización: muestra pequeña, coeficientes encogidos
 MIN_ALERTAS = 5  # indicadores presentes en menos contratos: fuera del modelo
 # Categorías de incidencia que los indicadores pretenden detectar (fijadas a priori).
@@ -101,7 +101,7 @@ def validacion_cruzada(d: pd.DataFrame, x: pd.DataFrame) -> pd.DataFrame:
         for tr, te in GroupKFold(n_splits=PARTICIONES).split(xn, y, gg):
             preds = {"puntuacion": base[te]}
             if len(np.unique(y[tr])) == 2:
-                m = LogisticRegression(C=C_L2, max_iter=2000).fit(xn[tr], y[tr])
+                m = LogisticRegression(alpha=1 / C_L2, max_iter=2000).fit(xn[tr], y[tr])
                 preds["logit_l2"] = m.decision_function(xn[te])
                 preds["logit_no_negativo"] = _no_negativo(xn[tr], y[tr])(xn[te])
             for nombre, z in preds.items():
@@ -164,7 +164,7 @@ def por_etiqueta(d: pd.DataFrame) -> pd.DataFrame:
 def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
     d, x = datos(con)
     y = d["incidencia"].to_numpy().astype(int)
-    m = LogisticRegression(C=C_L2, max_iter=2000).fit(x, y)
+    m = LogisticRegression(alpha=1 / C_L2, max_iter=2000).fit(x, y)
     coef = pd.DataFrame(
         {
             "indicador": x.columns,

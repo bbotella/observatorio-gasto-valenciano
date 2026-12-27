@@ -176,6 +176,35 @@ def otras_referencias(tablas):
                 "nif",
             )
         )
+    for k, etiqueta in (("cohesion", "FEDER"), ("fse_mas", "FSE+")):
+        referencias.append(
+            tablas[k]
+            .filter(pl.col("codigo").is_not_null())
+            .select(
+                pl.col("codigo").alias("referencia"),
+                pl.lit(etiqueta).alias("fuente"),
+                (pl.col("organismo") if k == "fse_mas" else pl.lit("Programa regional")).alias(
+                    "organo"
+                ),
+                pl.col("inicio").alias("fecha"),
+                pl.col("coste").alias("importe"),
+                pl.lit(None).alias("enlace"),
+                (pl.col("objetivo") if k == "fse_mas" else pl.col("cci")).alias("clase"),
+                pl.lit(None).alias("nif"),
+            )
+        )
+    referencias.append(
+        tablas["cordis"].select(
+            pl.col("proyecto").alias("referencia"),
+            pl.lit("CORDIS").alias("fuente"),
+            pl.col("acronimo").alias("organo"),
+            pl.col("firma").alias("fecha"),
+            pl.col("neta").alias("importe"),
+            pl.lit(None).alias("enlace"),
+            pl.col("programa").alias("clase"),
+            "nif",
+        )
+    )
     return pl.concat(referencias, how="vertical_relaxed")
 
 
@@ -186,7 +215,9 @@ def preparar_expedientes(con, tablas=None):
         con.register("_portal_otros", otras_referencias(tablas))
         otros = f"""
             UNION ALL
-            SELECT {_referencia("referencia")},fuente,organo,fecha::DATE,importe,enlace,clase,nif
+            SELECT CASE WHEN fuente='FEDER' AND regexp_full_match(referencia,'20F[A-Z0-9_-]+')
+                        THEN referencia ELSE {_referencia("referencia")} END,
+                   fuente,organo,fecha::DATE,importe,enlace,clase,nif
             FROM _portal_otros
         """
     con.execute(f"""
@@ -200,14 +231,14 @@ def preparar_expedientes(con, tablas=None):
                 SELECT contrato_id, count(*) AS n, min(adjudicatario_nif) AS nif
                 FROM adjudicaciones GROUP BY contrato_id
             ) a ON a.contrato_id=c.id
-            WHERE year(c.fecha_ref) BETWEEN {PRIMER_ANIO} AND year(current_date)
+            WHERE c.fecha_ref BETWEEN DATE '{PRIMER_ANIO}-01-01' AND current_date
             UNION ALL
             SELECT {_referencia("r.expediente")}, 'REGCON',
-                   {_sin_personas("r.organo")}, r.fecha_adjudicacion::DATE,
+                   {_sin_personas("r.organo")}, c.fecha_ref,
                    r.imp_adjud_sin_iva, {_enlace("r.url_placsp")}, r.registro_id,
                    CASE WHEN {_pj("r.adjudicatario_nif")} THEN r.adjudicatario_nif END
-            FROM regcon r WHERE year(r.fecha_adjudicacion::DATE) BETWEEN {PRIMER_ANIO}
-                               AND year(current_date)
+            FROM regcon r JOIN contratos_regcon c ON c.id=r.registro_id
+            WHERE c.fecha_ref BETWEEN DATE '{PRIMER_ANIO}-01-01' AND current_date
             UNION ALL
             SELECT c.num_convocatoria, 'BDNS', concat_ws(' · ', c.nivel2, c.nivel3),
                    c.fecha_recepcion::DATE, c.presupuesto_total, NULL, 'Convocatoria', NULL
@@ -234,5 +265,9 @@ def expedientes(con, parte):
 
 def verificar_personas(df):
     if "nif" in df.columns and df["nif"].drop_nulls().len():
-        if not df["nif"].drop_nulls().str.contains(PATRON_PJ).all():
+        ids = df["nif"].drop_nulls()
+        if (
+            not ids.str.contains(PATRON_PJ).all()
+            or ids.str.contains("^[A-Z](00000000|99999999)$").any()
+        ):
             raise ValueError("Identificador de persona física o sin validar")

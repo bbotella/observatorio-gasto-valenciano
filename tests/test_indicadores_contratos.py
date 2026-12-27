@@ -91,7 +91,7 @@ def con():
         )
     c.execute(
         """CREATE TABLE adjudicaciones AS SELECT id AS contrato_id, 'X' AS adjudicatario_nombre,
-           'B00000000' AS adjudicatario_nif_raw, 'B00000000' AS adjudicatario_nif FROM contratos"""
+           'B12345674' AS adjudicatario_nif_raw, 'B12345674' AS adjudicatario_nif FROM contratos"""
     )
     c.execute(
         """CREATE TABLE modificaciones (contrato_id VARCHAR, importe_modificacion_sin_iva DOUBLE,
@@ -809,7 +809,8 @@ def test_familia_de_menores_con_tope():
              importe_adjudicacion_sin_iva, fecha_ref, link, sistema_contratacion_code,
              n_ofertas_max)"""
     )
-    c.execute("CREATE TABLE adjudicaciones (contrato_id VARCHAR, adjudicatario_nif VARCHAR)")
+    c.execute("""CREATE TABLE adjudicaciones (contrato_id VARCHAR, adjudicatario_nif VARCHAR,
+        adjudicatario_nombre VARCHAR)""")
     c.execute("CREATE TABLE indicadores_def (indicador VARCHAR, peso DOUBLE)")
     c.execute(
         """INSERT INTO indicadores_def VALUES ('menor_cerca_umbral', 0.4),
@@ -825,3 +826,56 @@ def test_familia_de_menores_con_tope():
     assert c.execute("SELECT puntuacion FROM riesgo_contratos").fetchone()[0] == pytest.approx(
         ic.TOPE_FAMILIA_MENORES + 1.0
     )
+
+
+def test_ventana_y_filtros_anuales_en_el_cambio_de_periodo():
+    """Un expediente se cuenta una vez en cada selección y el año no cambia el periodo."""
+    c = construir(
+        [
+            {"id": "antes", "fecha_ref": "2018-12-31"},
+            {"id": "inicio", "fecha_ref": "2019-01-01"},
+            {"id": "junio", "fecha_ref": "2023-06-30"},
+            {"id": "julio", "fecha_ref": "2023-07-01"},
+            {"id": "actual", "fecha_ref": "2032-01-01"},
+            {"id": "manana", "fecha_ref": "2032-01-02"},
+        ],
+        antes=["CREATE TEMP MACRO current_date() AS DATE '2032-01-01'"],
+    )
+    from analysis.export_site import _cobertura_contratos
+
+    filas = _cobertura_contratos(c)
+    assert sum(d["n"] for d in filas) == 4
+    assert {d["anio"] for d in filas} == {2019, 2023, 2032}
+    assert max(d["hasta"] for d in filas) == "2032-01-01"
+    por_periodo = dict(
+        c.execute("""
+            SELECT periodo,n_contratos FROM alertas_organos_filtros WHERE anio=2023
+        """).fetchall()
+    )
+    assert por_periodo == {"todos": 2, "linea_base": 1, "estudio": 1}
+
+
+def test_cuotas_recalculadas_con_lotes_y_cobertura_del_importe():
+    c = construir(
+        [
+            {"id": "unico", "importe_adjudicacion_sin_iva": 100.0},
+            {"id": "lotes", "importe_adjudicacion_sin_iva": 100.0},
+            {"id": "sin_desglosar", "importe_adjudicacion_sin_iva": 300.0},
+        ],
+        adjudicatarios={
+            "unico": ["A12345678"],
+            "lotes": ["A12345678", "B12345678"],
+            "sin_desglosar": ["A12345678", "B12345678"],
+        },
+        antes=[
+            "ALTER TABLE contratos ADD COLUMN estado_code VARCHAR DEFAULT 'ADJ'",
+            "ALTER TABLE contratos ADD COLUMN n_adjudicatarios INT",
+            """CREATE TABLE resultados AS SELECT * FROM (VALUES
+               ('lotes', 'A12345678', 20, true), ('lotes','B12345678',80,true)
+               ) t(contrato_id,adjudicatario_nif,importe_sin_iva,adjudicatario_unico)""",
+        ],
+    )
+    assert c.execute("""
+        SELECT cuota_mayor,hhi,cobertura_importe FROM alertas_organos_filtros
+        WHERE anio=2024 AND periodo='todos'
+    """).fetchone() == pytest.approx((0.6, 0.52, 0.4))

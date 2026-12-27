@@ -6,6 +6,7 @@ import zipfile
 
 import polars as pl
 
+from analysis.portal import transferencias
 from analysis.portal.identidad import clave_empresa, directorio_univoco
 from ingest.gva_ckan import RAW as NEFIS
 from ingest.publicos import recibo
@@ -186,6 +187,7 @@ def tesoreria(paths, nombres, caja=False):
     directorio = directorio_univoco(nombres)
     resumen, vinculados, alertas, centros = [], [], [], []
     partidas, sanidad, receptores = [], [], []
+    municipales = []
     for path in sorted(paths):
         bruto = _csv(path)
         datos = normalizar(bruto, caja)
@@ -204,6 +206,7 @@ def tesoreria(paths, nombres, caja=False):
         if caja:
             alertas.append(repeticion(df).with_columns(url=pl.lit(url)))
         else:
+            municipales.append(transferencias.movimientos(df))
             partidas.append(
                 df.group_by(["mes", *PARTIDA]).agg(
                     pl.col("organo", "unidad", "concepto").drop_nulls().first(),
@@ -228,6 +231,8 @@ def tesoreria(paths, nombres, caja=False):
             if caja
             else {
                 "ejecucion_pagos": conciliar(pl.concat(partidas)),
+                "transferencias_aa": pl.concat(municipales),
+                "creditos_aa": transferencias.creditos(),
                 "sectores_pagos": pl.concat(sanidad),
                 "sectores_terceros": pl.concat(receptores),
             }

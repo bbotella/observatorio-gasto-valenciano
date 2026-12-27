@@ -44,6 +44,7 @@ import duckdb
 import networkx as nx
 import pandas as pd
 
+from analysis import reparto
 from analysis.indicadores import contratos as ic
 from analysis.indicadores import empresas
 from analysis.indicadores import reglas as R
@@ -77,16 +78,17 @@ def _tabla(con: duckdb.DuckDBPyConnection, nombre: str) -> bool:
 def adjudicatarios(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Contratos (PLACSP y REGCON) con la hoja registral del adjudicatario."""
     empresas.registrar_udf(con)
+    reparto.adjudicaciones(con)
     partes = [
         # Sin identificador de órgano en PLACSP se usa su nombre: con NULL se juntarían
         # contratos de órganos distintos.
         """SELECT 'placsp' AS fuente, c.id AS contrato_id,
                   coalesce(c.organo_id, c.organo_nombre) AS organo_id,
                   c.organo_nombre, c.feed, c.tipo_contrato,
-                  coalesce(c.importe_adjudicacion_sin_iva, c.presupuesto_sin_iva) AS importe,
-                  c.fecha_ref AS fecha, a.adjudicatario_nombre AS nombre,
+                  a.importe, c.fecha_ref AS fecha, a.nombre,
                   c.objeto, c.tramitacion_code
-           FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id"""
+           FROM contratos c JOIN _reparto a ON a.contrato_id = c.id
+           WHERE c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date"""
     ]
     if _tabla(con, "regcon"):
         partes.append(
@@ -94,7 +96,8 @@ def adjudicatarios(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                       r.feed, r.tipo_contrato,
                       r.importe_adjudicacion_sin_iva, r.fecha_ref, a.adjudicatario_nombre,
                       r.objeto, r.tramitacion_code
-               FROM contratos_regcon r JOIN adjudicaciones_regcon a ON a.contrato_id = r.id"""
+               FROM contratos_regcon r JOIN adjudicaciones_regcon a ON a.contrato_id = r.id
+               WHERE r.fecha_ref BETWEEN DATE '2019-01-01' AND current_date"""
         )
     con.execute(
         f"""CREATE OR REPLACE TEMP TABLE _adj AS

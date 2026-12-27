@@ -53,6 +53,14 @@ def recibo(path: Path) -> dict:
     return json.loads(meta.read_text()) if meta.exists() else {}
 
 
+def coincide(path: Path, info: dict) -> bool:
+    """Rechazar también contenidos del mismo tamaño que la última entrega verificada."""
+    if not path.is_file() or path.stat().st_size != info.get("bytes"):
+        return False
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest() == info.get("sha256")
+
+
 def comprobar(path: Path, tipo: str) -> None:
     with path.open("rb") as f:
         cab = f.read(2048).lstrip()
@@ -111,11 +119,15 @@ class Descargas:
 
     def archivo(self, nombre, url, *, datos=None, dias=1, validar=None, obtener=None) -> Path:
         path = self.base / nombre
-        info = recibo(path)
-        if path.exists() and info.get("url") == url and not self.forzar:
-            if (self.hoy - dt.date.fromisoformat(info["fecha"])).days < dias:
-                if path.stat().st_size == info["bytes"]:
+        if not self.forzar and path.exists():
+            try:
+                info = recibo(path)
+                edad = (self.hoy - dt.date.fromisoformat(info["fecha"])).days
+                if 0 <= edad < dias and info.get("url") == url and coincide(path, info):
                     return path
+            except (KeyError, TypeError, ValueError):
+                # Metadatos incompletos o interrumpidos entre dos escrituras. Reintentar.
+                pass
         r = obtener() if obtener else self._pedir(url, datos)
         r.raise_for_status()
         tmp = path.with_suffix(path.suffix + ".part")

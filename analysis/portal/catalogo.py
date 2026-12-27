@@ -10,6 +10,7 @@ from analysis.portal import (
     canales,
     cartografia,
     compras,
+    europa,
     finanzas,
     fondos,
     perfiles,
@@ -21,11 +22,12 @@ from analysis.portal import (
     valencia,
 )
 from ingest import canales as feeds
+from ingest import europa as eu
 from ingest import fondos as ayudas
 from ingest import municipal, provincial, sectores, territorio
 from ingest import regimenes as snpsap
 from ingest import tesoreria as pagos
-from ingest.publicos import GVA, Descargas, recibo
+from ingest.publicos import GVA, Descargas, coincide, recibo
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,8 @@ class Fuente:
             rutas = sorted(
                 p for patron in self.patrones.split() for p in d.base.glob(patron) if recibo(p)
             )
+            if any(not coincide(p, recibo(p)) for p in rutas):
+                raise ValueError(f"No coincide la huella de un fichero de {self.id}")
         else:
             rutas = self.descargar(d)
         if not rutas or len(set(rutas)) != len(rutas):
@@ -242,6 +246,15 @@ def catalogo(mun, pob, nombres):
             campanas.campanas,
         ),
         Fuente(
+            "campanas_alc",
+            "Campañas de comunicación institucional",
+            "Ayuntamiento de Alicante",
+            territorio.PUBLICIDAD,
+            "campana-alc-*.ods",
+            territorio.publicidad_alicante,
+            campanas.ayuntamiento,
+        ),
+        Fuente(
             "centros_salud",
             "Centros de salud",
             "ICV",
@@ -361,5 +374,41 @@ def catalogo(mun, pob, nombres):
             "san-compras.html san-pub.html",
             sectores.compras,
             compras.sanitarias,
+        ),
+        Fuente(
+            "cohesion",
+            "FEDER y FSE · contraste con Kohesio",
+            "Hacienda, Trabajo y Comisión Europea",
+            eu.KOHESIO,
+            "europa-feder14.xlsx europa-fse14.xlsx europa-kohesio.csv europa-control.csv",
+            eu.cohesion,
+            lambda r: europa.cohesion(r, mun),
+        ),
+        Fuente(
+            "fse_mas",
+            "Programa regional FSE+ · operaciones seleccionadas",
+            "Trabajo",
+            "https://www.mites.gob.es/UAFSE/es/FSE21_27/listado_operaciones/index.htm",
+            "europa-fse21.xlsx",
+            lambda d: [d.archivo("europa-fse21.xlsx", eu.FSE21, dias=14)],
+            lambda r: europa.fse_mas(r[0]),
+        ),
+        Fuente(
+            "ue_territorio",
+            "FEDER y FSE · localización de actuaciones",
+            "ICV",
+            eu.ICV,
+            "ue-icv.csv ue-icv.xml icv-despoblamiento.csv",
+            eu.capa,
+            lambda r: europa.ubicaciones(r, mun),
+        ),
+        Fuente(
+            "cordis",
+            "Participaciones en Horizonte 2020 y Horizonte Europa",
+            "CORDIS · Comisión Europea",
+            eu.CORDIS,
+            "cordis-*.zip",
+            eu.cordis,
+            europa.cordis,
         ),
     ]

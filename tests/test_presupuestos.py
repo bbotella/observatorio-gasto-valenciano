@@ -180,3 +180,106 @@ def test_datastore_paginacion(monkeypatch):
     assert df["x"].to_list() == [0, 1, 2, 3, 4]
     assert "_id" not in df.columns
     assert llamadas == [0, 2, 4]
+
+
+def test_avances_y_prioridad_de_ediciones_definitivas(monkeypatch):
+    pagina = b"""<a onclick="DescargarFicheroAccess('2031', 'Liquidaciones')">
+        Datos actualizados 30/11/2032</a>
+        <a onclick="DescargarFicheroAccess('2032','Presupuestos')">
+        Datos actualizados 30/11/2032</a>
+        <a onclick="DescargarFicheroAccess()">Consulta definitiva</a>"""
+    assert he.avances(pagina) == {
+        ("Presupuestos", 2032): "2032-11-30",
+        ("Liquidaciones", 2031): "2032-11-30",
+    }
+    monkeypatch.setattr(he, "get", lambda *args, **kwargs: pagina)
+    monkeypatch.setattr(he, "ejercicios_disponibles", lambda tipo: [2030, 2031])
+    publicaciones = he.publicaciones()
+    assert publicaciones["Liquidaciones", 2031] is None
+    assert publicaciones["Presupuestos", 2032] == "2032-11-30"
+    with pytest.raises(ValueError, match="formato"):
+        he.avances(pagina.replace(b"30/11/2032", b"otra estructura"))
+
+
+def test_sustituir_avance_sin_perder_una_edicion_valida(monkeypatch, tmp_path, liq_tablas):
+    monkeypatch.setattr(he, "RAW", tmp_path)
+    llamadas = []
+
+    def obtener(anio, tipo, base):
+        llamadas.append(anio)
+        destino = base / f"{tipo}{anio}.zip"
+        destino.write_bytes(b"fixture")
+        return destino
+
+    def procesar(anio, tipo, *, accdb, destino):
+        ruta = destino / f"{tipo}{anio}_cv"
+        ruta.mkdir()
+        (ruta / "_ok").write_text("ok")
+        for nombre, tabla in liq_tablas.items():
+            tabla.write_parquet(ruta / f"{nombre}.parquet")
+        return ruta
+
+    monkeypatch.setattr(he, "descargar_conprel", obtener)
+    monkeypatch.setattr(he, "extraer_cv", procesar)
+    destino = tmp_path / "Liquidaciones2031_cv"
+    assert he.actualizar_edicion(2031, "Liquidaciones", "2032-07-01")
+    assert not he.actualizar_edicion(2031, "Liquidaciones", "2032-07-01")
+    assert he.actualizar_edicion(2031, "Liquidaciones", "2032-11-30")
+    assert he.edicion(destino)["avance"] == "2032-11-30"
+    with pytest.raises(ValueError, match="retrocedido"):
+        he.actualizar_edicion(2031, "Liquidaciones", "2032-07-01")
+    with monkeypatch.context() as m:
+        m.setattr(he, "contar_ayuntamientos", lambda *args: 0)
+        with pytest.raises(ValueError):
+            he.actualizar_edicion(2031, "Liquidaciones", None)
+    assert he.edicion(destino)["avance"] == "2032-11-30"
+    assert he.actualizar_edicion(2031, "Liquidaciones", None)
+    assert he.edicion(destino)["avance"] is None
+    assert not he.actualizar_edicion(2031, "Liquidaciones", "2032-12-01")
+    assert len(llamadas) == 4
+
+
+def test_publicar_avances_y_dejar_ausencias_sin_valor(monkeypatch, tmp_path):
+    import json
+
+    import duckdb
+
+    from analysis import export_site
+    from analysis.portal import publicar
+
+    monkeypatch.setattr(export_site, "OUT", tmp_path)
+    with duckdb.connect() as con:
+        con.execute("""
+            CREATE TABLE presupuestos_eell(entidad_codigo VARCHAR, anio INTEGER, fase VARCHAR);
+            INSERT INTO presupuestos_eell VALUES ('01', 2031, 'reconocido'),
+                ('01', 2032, 'inicial'), ('02', 2032, 'inicial');
+            CREATE TABLE ediciones_conprel(tipo VARCHAR, anio INTEGER, avance VARCHAR);
+            INSERT INTO ediciones_conprel VALUES
+                ('Liquidaciones', 2031, '2032-11-30'), ('Presupuestos', 2032, '2032-11-30')
+        """)
+        export_site._exporta_resumen(con, export_site._tablas(con))
+
+    res = json.loads((tmp_path / "resumen.json").read_text())["eell"]
+    assert res["ultima_liquidacion"] == 2031
+    assert res["hasta"] == 2032
+    assert [e["anio"] for e in res["ediciones"]] == [2032, 2031]
+    pl.DataFrame(
+        {"ine": ["01", "02"], "d": ["M0,1", "M1,2"], "ancho": 5, "alto": 5, "x": 1, "y": 2}
+    ).write_parquet(tmp_path / "municipios_mapa.parquet")
+    pl.DataFrame({"codigo_ine": ["01", "02"], "nombre": ["A", "B"]}).write_parquet(
+        tmp_path / "eell_entidades.parquet"
+    )
+    pl.DataFrame(
+        {
+            "codigo_ine": ["01", "01", "02"],
+            "anio": [2031, 2032, 2032],
+            "poblacion": [100, 120, 25],
+            "reconocido": [1050.0, None, None],
+        }
+    ).write_parquet(tmp_path / "eell_capitulos.parquet")
+    publicar.portada(tmp_path, [{"id": "eell", "estado": "ok", **res}])
+    datos = json.loads((tmp_path / "portada.json").read_text())
+    assert datos["anio"] == 2031
+    assert datos["avance"] == "2032-11-30"
+    assert datos["con_datos"] == 1
+    assert [m["valor"] for m in datos["municipios"]] == [10.5, None]

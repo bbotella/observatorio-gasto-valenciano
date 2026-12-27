@@ -30,7 +30,7 @@ def sanitarias(paths):
             url = urlsplit(a.get("href"))
             # Algunos enlaces históricos siguen apuntando a HTTP. Solo se conserva
             # el identificador, y el portal genera siempre enlaces HTTPS.
-            if url.hostname != "contrataciondelestado.es" or url.scheme not in ("https","http"):
+            if url.hostname != "contrataciondelestado.es" or url.scheme not in ("https", "http"):
                 raise ValueError("Enlace de contratación fuera de la plataforma oficial")
             token = unquote(url.query.split("idEvl=")[1].split("&")[0])
             desc = texto(a.text_content())

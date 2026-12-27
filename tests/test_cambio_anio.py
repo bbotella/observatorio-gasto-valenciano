@@ -81,6 +81,8 @@ def test_periodo_de_fiscalizacion_solo_de_los_emparejados(tmp_path, monkeypatch)
             json.dumps(
                 {
                     "informe": f"informe-{a}",
+                    "en_muestra": True,
+                    "fiscalizado": "Ajuntament de Xirivella",
                     "tipo_informe": "entidad",
                     "ejercicio": a,
                     "con_incidencia": a == 2030,
@@ -95,7 +97,9 @@ def test_periodo_de_fiscalizacion_solo_de_los_emparejados(tmp_path, monkeypatch)
     with duckdb.connect() as con:
         con.execute("""
             CREATE TABLE contratos AS SELECT a AS id, 'EX-' || a AS expediente,
-                 make_date(a, 1, 1) AS fecha_ref FROM range(2029, 2031) t(a);
+                 make_date(a, 1, 1) AS fecha_ref,
+                 'Alcaldía del Ayuntamiento de Xirivella' AS organo_nombre, '' AS link
+                 FROM range(2029, 2031) t(a);
             CREATE TABLE riesgo_contratos AS SELECT id AS contrato_id, 0.1 AS puntuacion
                  FROM contratos;
             CREATE TABLE alertas_contratos AS SELECT id AS contrato_id, 'plazo_corto' AS indicador

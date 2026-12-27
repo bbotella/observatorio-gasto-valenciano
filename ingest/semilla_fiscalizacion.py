@@ -25,6 +25,8 @@ DESTINO = RAW_DIR.parent / "semillas" / "sindicatura"
 CONTROL = "control_intern.csv"
 CONTRATOS = "incidencias_contratacion.jsonl"
 META = "verificacion.json"
+ORGANOS = DESTINO / "organos.csv"
+SECCIONES = DESTINO / "secciones.csv"
 PERSONAL = re.compile(r"(?i)\b(?:[xyz][0-9]{7}|[0-9]{8})[a-z]\b|[\w.+-]+@[\w.-]+\.[\w.-]+")
 CAMPOS = (
     "informe",
@@ -83,6 +85,30 @@ def _cobertura(nueva, anterior):
         raise ValueError("Falta parte de un informe publicado anteriormente")
 
 
+def _unidades(pdfs):
+    """Usar solo denominaciones de organismo revisadas, nunca el texto libre del PDF."""
+    with ORGANOS.open(encoding="utf-8") as f:
+        autorizadas = {r["fiscalizado"] for r in csv.DictReader(f, delimiter=";")}
+    with SECCIONES.open(encoding="utf-8") as f:
+        secciones = {
+            (r["sha256"], int(r["pagina"])): r["fiscalizado"]
+            for r in csv.DictReader(f, delimiter=";")
+        }
+    ids = {p["url"]: p["sha256"] for p in pdfs}
+
+    def unidad(v):
+        entidad = v["entidad"]
+        if v["tipo_informe"] in ("contratacion_dana", "contratacion_general"):
+            entidad = (
+                entidad + " / " + v["organo"]
+                if v.get("organo")
+                else secciones.get((ids[v["url"]], v.get("pagina_tabla")))
+            )
+        return entidad if entidad in autorizadas else None
+
+    return unidad
+
+
 def versionar(datos=DATOS, destino=DESTINO):
     """Comprobar el lote entero antes de publicar cualquiera de los tres archivos."""
     c = datos / "contratacion"
@@ -113,18 +139,20 @@ def versionar(datos=DATOS, destino=DESTINO):
         "huella": hashlib.sha256("".join(sorted(p["sha256"] for p in pdfs)).encode()).hexdigest(),
     }
     destino.mkdir(exist_ok=True, parents=True)
+    unidad = _unidades(pdfs)
     with TemporaryDirectory(dir=destino) as tmp:
         base = Path(tmp)
         with (base / CONTRATOS).open("w", encoding="utf-8") as f:
             for v in filas:
                 fila = {k: v.get(k) for k in CAMPOS}
+                fila["fiscalizado"] = unidad(v)
                 if PERSONAL.search(fila.get("expediente") or ""):
                     fila["expediente"] = None
                 texto = json.dumps(fila, ensure_ascii=False)
                 if PERSONAL.search(texto):
                     raise ValueError("Identificador de persona en metadatos de fiscalización")
                 f.write(texto + "\n")
-        (base / CONTROL).write_text((datos / CONTROL).read_text(encoding="utf-8"),encoding="utf-8")
+        (base / CONTROL).write_text((datos / CONTROL).read_text(encoding="utf-8"), encoding="utf-8")
         escribir_json(base / META, meta)
         for nombre in (CONTRATOS, CONTROL, META):
             (base / nombre).replace(destino / nombre)

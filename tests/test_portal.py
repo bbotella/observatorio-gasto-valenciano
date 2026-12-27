@@ -214,3 +214,101 @@ def test_lotes_atribuidos_solo_con_nif_inequivoco_y_total_verificado():
         """).fetchall()
         assert [x[2] for x in filas[:3]] == [1000, 300, 700]
         assert len(filas) == 15 and all(x[2] is None for x in filas[3:])
+
+
+def test_incrementos_globales_no_ocultan_caidas_mensuales_y_trimestrales():
+    b = pl.DataFrame({"anio": [2030, 2030], "mes": [1, 2], "apuntes": [100, 100]})
+    c = b.with_columns(apuntes=pl.Series([50, 160]))
+    with pytest.raises(control.PerdidaCobertura, match="apuntes_por_periodo"):
+        control.comprobar(control.cobertura(c), control.cobertura(b), "caja_mes")
+    b = pl.DataFrame({"anio": [2030] * 5, "trimestre": [1, 2, 3, 4, 0]})
+    c = b.with_columns(trimestre=pl.Series([1, 2, 2, 4, 0]))
+    with pytest.raises(control.PerdidaCobertura, match="trimestres"):
+        control.comprobar(control.cobertura(c), control.cobertura(b), "saldo")
+
+
+def test_panel_cuadra_por_ejercicio_y_expediente(tmp_path):
+    anuales = tmp_path / "contratos_anual.parquet"
+    detalle = tmp_path / "contratos_alertas.parquet"
+    pl.DataFrame({"fuente": ["placsp"] * 2, "anio": [2030, 2031], "n": [5, 10]}).write_parquet(
+        anuales
+    )
+    (tmp_path / "meta.json").write_text(
+        '{"cobertura_contratos":[{"anio":2030, "n":5}, {"anio":2031, "n":10}]}'
+    )
+    (tmp_path / "resumen.json").write_text('{"contratos_con_alertas":2, "placsp":{"n":15}}')
+    alertas = pl.DataFrame({"contrato_id": ["A", "B"], "anio": [2030, 2031]})
+    alertas.write_parquet(detalle)
+    original = control.volumen_anual(tmp_path)
+    control.comprobar_panel(tmp_path, original)
+    with pytest.raises(control.PerdidaCobertura, match="2030"):
+        control.comprobar_panel(tmp_path, {("placsp", 2030): 10, ("placsp", 2031): 5})
+    alertas.with_columns(contrato_id=pl.lit("A")).write_parquet(detalle)
+    with pytest.raises(control.PerdidaCobertura, match="detalle"):
+        control.comprobar_panel(tmp_path, original)
+
+
+def test_los_avisos_persisten_hasta_que_se_consulta_con_exito():
+    aviso = {"id": "eell", "estado": "conservada", "filas": 100}
+    assert control.situacion(aviso, False, False) == "conservada"
+    assert control.situacion(aviso, True, False) == "ok"
+    omitida = aviso | {"estado": "sin consultar"}
+    revisada = aviso | {"estado": "ok"}
+    assert control.novedades({"fuentes": [revisada]}, [omitida], "2031-02-01") == []
+    assert control.novedades({"fuentes": [aviso]}, [revisada], "2031-02-01")
+    previo = {k: {"anio": 2031, "mes": 5} for k in control.PRINCIPALES}
+    nuevo = previo | {"presupuesto_gva": {"anio": 2031, "mes": 4}}
+    with pytest.raises(control.PerdidaCobertura, match="mes"):
+        control.proteger_resumen(previo, nuevo)
+
+
+def test_verificacion_final_incluye_archivos_anteriores_y_no_muestra_el_valor(tmp_path):
+    ruta = tmp_path / "contratos.parquet"
+    pl.DataFrame({"nifs_adjudicatario": ["A12345678, B12345678"]}).write_parquet(ruta)
+    control.comprobar_publicacion(tmp_path)
+    for campo, valor in [
+        ("antiguo", "texto con 12345678A"),
+        ("titular_nif", "B00000000"),
+        ("nifs_adjudicatario", "A12345678, 12345678A"),
+        ("enlace", "https://example.org/a@example.org"),
+    ]:
+        pl.DataFrame({campo: [valor]}).write_parquet(ruta)
+        with pytest.raises(ValueError) as error:
+            control.comprobar_publicacion(tmp_path)
+        assert valor not in str(error.value)
+    (tmp_path / "meta.json").write_text('{"valor":"X1234567Z"}')
+    with pytest.raises(ValueError, match="meta.json"):
+        control.comprobar_publicacion(tmp_path)
+
+
+def test_recibo_comprueba_contenido_y_recupera_copia_incompleta(tmp_path):
+    import httpx
+
+    from ingest.publicos import Descargas
+
+    url = "https://example.org/datos.csv"
+    llamadas = []
+
+    def obtener():
+        llamadas.append(True)
+        return httpx.Response(200, content=b"a,b\n1,2", request=httpx.Request("GET", url))
+
+    def descargar(d):
+        return [d.archivo("datos.csv", url, obtener=obtener)]
+
+    fuente = Fuente("demo", "Datos", "Editor", url, "datos.csv", descargar, lambda x: x)
+    d = Descargas(base=tmp_path)
+    try:
+        (ruta,) = fuente.archivos(d)
+        assert fuente.archivos(d, local=True) == fuente.archivos(d)
+        assert len(llamadas) == 1
+        ruta.write_bytes(b"a,b\n9,9")
+        with pytest.raises(ValueError, match="huella"):
+            fuente.archivos(d, local=True)
+        assert fuente.archivos(d) == [ruta]
+        assert ruta.read_bytes() == b"a,b\n1,2"
+        ruta.with_name("datos.csv.meta").write_text("{")
+        assert fuente.archivos(d) == [ruta]
+        assert len(llamadas) == 3
+    finally:
+        d.sesion.close()

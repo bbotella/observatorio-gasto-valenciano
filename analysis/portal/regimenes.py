@@ -136,6 +136,11 @@ def directorio_ampliado(directorio, tablas):
         .filter(pl.col("nif").is_not_null())
         .select("nif", pl.col("medio").alias("nombre"), "anio", pl.lit("emp").alias("origen"))
     )
+    registros.append(
+        tablas["cordis"]
+        .filter(pl.col("nif").is_not_null())
+        .select("nif", "nombre", "anio", pl.lit("cordis").alias("origen"))
+    )
     otras = (
         pl.concat(registros)
         .sort(["anio", "nombre"], descending=[True, False], nulls_last=True)
@@ -146,7 +151,7 @@ def directorio_ampliado(directorio, tablas):
             pl.col("anio").max().alias("fin"),
             *(
                 (pl.col("origen") == f).sum().alias("n_" + f)
-                for f in ("ayudasestado", "minimis", "emp")
+                for f in ("ayudasestado", "minimis", "emp", "cordis")
             ),
         )
     )
