@@ -195,7 +195,7 @@ const sg = subvGva.filter((d) => d.administracion === cod).sort((a, b) => a.anio
 ${esMunicipio ? htl.html`<h2 id="presupuesto">Presupuesto</h2>${(cobertura.eell?.ediciones??[]).filter(e=>e.avance&&ce.some(c=>c.anio===e.anio&&(e.tipo==="Liquidaciones"?c.reconocido:c.inicial)!=null)).map(e=>htl.html`<p class="muted">${e.tipo} de ${e.anio} · Avance provisional de Hacienda del ${fecha(e.avance)}</p>`)}` : ""}
 
 ```js
-if (esMunicipio) display(htl.html`<div>
+display(esMunicipio ? htl.html`<div>
 <div class="card"><h3>Gasto ejecutado por capítulos en ${ultimo ?? "—"}</h3><p class="muted">Gasto ejecutado = obligaciones reconocidas en la liquidación del presupuesto. Se compara el gasto por habitante con la mediana de los municipios de ${tramoTexto(ce.find(d=>d.anio===ultimo)?.tramo)} (la mitad gasta más y la otra mitad menos).</p>${caps.length ? Inputs.table(caps, {
   columns: ["capitulo", "reconocido", "por_hab", "mediana", "ratio"],
   header: {capitulo: "Capítulo", reconocido: "Gasto", por_hab: "€ por habitante", mediana: "Mediana del tramo", ratio: "Frente a la mediana"},
@@ -207,13 +207,13 @@ if (esMunicipio) display(htl.html`<div>
   format: {anio: String, indicador: (d) => ETIQUETA_IND[d] ?? NOMBRE_IND.get(d) ?? d, valor: (d, i, data) => valorPresupuesto(data[i].indicador, d), umbral: (d, i, data) => valorPresupuesto(data[i].indicador, d), contexto: (d) => d === "dana" ? "Municipio afectado por la DANA" : "—"},
   select: false, rows: 8, width: {anio: 60, indicador: 340, valor: 110, umbral: 130}
 }) : htl.html`<p class="muted">Sin alertas con los datos y criterios disponibles.</p>`}<p class="muted">El umbral de alerta es el valor que solo supera el 5 % de los municipios de su tramo ese año. Las subidas se miden frente al año anterior; las modificaciones de crédito, frente al presupuesto inicial.</p></div>
-</div>`);
+</div>` : document.createTextNode(""));
 ```
 
 ${esMunicipio ? htl.html`<h2 id="control">Control interno y ayudas de la Generalitat</h2>` : ""}
 
 ```js
-if (esMunicipio) display(htl.html`<div>
+display(esMunicipio ? htl.html`<div>
 <div class="card"><h3>Lo que comunica su Intervención a la Sindicatura</h3>${ctl.length ? Inputs.table(ctl, {
   columns: ["ejercicio", "rinde", "aco", "n_aco", "importe_aco", "ofp", "n_ofp", "importe_ofp"],
   header: {ejercicio: "Año", rinde: "Informó", aco: "Pese a reparos", n_aco: "Cuántos", importe_aco: "Importe", ofp: "Sin fiscalización", n_ofp: "Cuántos", importe_ofp: "Importe"},
@@ -224,7 +224,7 @@ if (esMunicipio) display(htl.html`<div>
   columns: ["anio", "n", "importe", "pagado"], header: {anio: "Año", n: "Concesiones", importe: "Concedido", pagado: "Pagado"},
   format: {anio: String, n: num, importe: meur, pagado: meur}, select: false, rows: 6
 }) : htl.html`<p class="muted">Sin ayudas registradas.</p>`}</div>
-</div>`);
+</div>` : document.createTextNode(""));
 ```
 
 Ver también: [Presupuestos](./presupuestos) · [Contratos](./contratos) · [Indicadores de riesgo](./indicadores) · [Contexto político](./cargos).

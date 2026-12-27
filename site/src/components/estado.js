@@ -23,6 +23,7 @@ export const DESTINOS = {
   dotaciones_DIP03: "partidos?institucion=DIP03#dotaciones-a-grupos-municipales-y-provinciales",
   cohesion: "europa",
   programas_ue: "europa?vista=programas",
+  perceptores_mrr: "europa?vista=mrr",
   fse_mas: "europa?vista=fse",
   ue_territorio: "europa?vista=territorio",
   cordis: "europa?vista=cordis",
@@ -59,6 +60,7 @@ export const DESTINOS = {
   deuda: "mapa?medida=deuda",
   pmp: "mapa?medida=pmp",
   ispa: "mapa?medida=ispa",
+  sueldos_ley: "cargos#retribuciones",
   cesel: "servicios",
   icv: "mapa?medida=riesgo",
   compensaciones: "inversiones?plan=dana&fase=obras",
@@ -95,6 +97,24 @@ const ESTADOS = {
 const actividad = (s) => badge(ESTADOS[s] || s, s === "ok" ? "" : s === "sin consultar" ? "neutro" : "aviso");
 const boletinReciente = (f) => f.boletines?.find((b) => String(b.ejercicio) === f.hasta);
 function comprobacion(f) {
+  const indice = f.cotejo_indice;
+  if (indice && f.id === "articulos")
+    return (
+      " · Los " +
+      num(indice.articulos) +
+      " artículos de " +
+      num(indice.normas) +
+      " normas coinciden con el índice reproducido el " +
+      dia(indice.fecha)
+    );
+  if (indice && f.id === "borme")
+    return (
+      " · Último sumario con actos valencianos del " +
+      dia(indice.ultimo) +
+      ". Se revisaron los sumarios hasta el " +
+      dia(indice.consultado_hasta) +
+      ". Esta comprobación solo cubre la fecha del último boletín."
+    );
   if (f.verificacion_externa) {
     const n = f.documentos.length;
     return (
@@ -208,6 +228,7 @@ export function listado(estado) {
   const filas = estado.fuentes.map((f) => ({
     ...f,
     cobertura: periodo(f),
+    verificacion: f.cotejo_indice?.fecha ?? f.verificacion_externa ?? boletinReciente(f)?.fecha,
     cantidad: f.apuntes ?? f.filas,
     unidad: f.apuntes
       ? "apuntes"
@@ -234,7 +255,7 @@ export function listado(estado) {
           ["cobertura", "Cobertura"],
           ["cantidad", "Volumen", (v, r) => (v == null ? "—" : num(v) + " " + r.unidad), "derecha"],
           ["verificado", "Última consulta", dia, "derecha"],
-          ["verificacion_externa", "Verificación adicional", dia, "derecha"],
+          ["verificacion", "Verificación adicional", dia, "derecha"],
           ["url", "Organismo", procede],
         ],
         {

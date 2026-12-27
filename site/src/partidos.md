@@ -5,11 +5,6 @@ toc: true
 
 # Financiación de los partidos
 
-```js
-const revisandoLotes = !(await FileAttachment("data/resumen.json").json()).regcon?.reparto_lotes;
-if (revisandoLotes) display(htl.html`<div class="warning"><strong>Proveedores de la Generalitat en revisión.</strong> En contratos de REGCON con varios adjudicatarios se ha podido asignar todo el importe a una sola empresa. Estamos recalculando el reparto. Evita usar por ahora los importes de REGCON por proveedor. Las cifras de PLACSP se calculan por separado.</div>`);
-```
-
 <div class="warning" label="Cómo leer esta página">
 Reúne el dinero público que reciben los partidos y sus grupos en la Comunitat Valenciana y lo que dicen de sus cuentas
 la Sindicatura de Comptes y el Tribunal de Cuentas. Son <strong>indicios para revisar, no acusaciones</strong>: casi todo lo que

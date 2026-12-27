@@ -104,11 +104,17 @@ async function probar(browser, width) {
       const grandes = "Contratos de un millón de euros o más";
       await comprueba(principales, "gva total");
       await comprueba(grandes, "gva autonomica");
+      const atribucion = page.getByLabel("Criterio de atribución");
+      await atribucion.selectOption("Suma distinta");
+      assert.equal(new URL(page.url()).searchParams.get("criterio"), "Suma distinta", paso);
+      assert.equal(await page.locator("#reparto-regcon tbody tr").count(), 1);
       const fuentes = page.locator("main input[type=radio]");
       const administracion = page.getByLabel("Administración", { exact: true });
       assert(await administracion.isDisabled(), paso);
       await fuentes.nth(1).check();
       await page.waitForFunction(() => new URL(location.href).searchParams.get("fuente") === "placsp");
+      await atribucion.waitFor({ state: "detached" });
+      assert(!new URL(page.url()).searchParams.has("criterio"), paso);
       assert(await administracion.isEnabled(), paso);
       await comprueba(principales, "placsp total");
       await administracion.selectOption({ label: "Entidades locales" });
@@ -203,7 +209,10 @@ async function probar(browser, width) {
   const ficha = page.locator("main .consulta").filter({ has: registro });
   const retorno = ficha.getByRole("link", { name: /Ver clasificación/ });
   await retorno.waitFor();
-  assert.equal(await retorno.textContent(), "Ver clasificación · PLACSP · " + anio + " · Entidades locales →");
+  assert.equal(
+    await retorno.textContent(),
+    "Ver clasificación · PLACSP · " + anio + " · Entidades locales →",
+  );
   const enlace = new URL(await retorno.getAttribute("href"), page.url());
   assert.equal(enlace.searchParams.get("anio"), String(anio));
   assert.equal(enlace.searchParams.get("ambito"), "local");
@@ -224,6 +233,92 @@ async function probar(browser, width) {
   assert.match(await ficha.locator("tbody").textContent(), /REFERENCIA-4/);
   assert.deepEqual(await page.locator(".observablehq--error").allTextContents(), []);
   console.log("OK", width, "px · ficha por ejercicio, ámbito y registro");
+  await registro.selectOption("REGCON");
+  const ver = ficha.getByRole("link", { name: /Ver reparto/ }).first();
+  const url = new URL(await ver.getAttribute("href"), page.url());
+  assert.equal(url.searchParams.get("registro"), anio + "-33");
+  assert.equal(url.searchParams.get("anio"), String(anio));
+  assert.equal(url.hash, "#reparto-regcon");
+  await ver.click();
+  const detalle = page.locator("#reparto-regcon");
+  await detalle.locator("tbody tr").first().waitFor();
+  await page.waitForLoadState("networkidle");
+  const y = (await detalle.boundingBox()).y;
+  assert(y >= 65 && y <= 170, "El título del reparto debe quedar visible bajo la cabecera");
+  assert.match(await detalle.textContent(), /16,01.*21,04/);
+  assert.match(await detalle.textContent(), /37,05/);
+  const nombre = detalle.getByRole("link", { name: "Simulación B12345678" });
+  const aFicha = new URL(await nombre.getAttribute("href"), page.url());
+  assert.equal(aFicha.searchParams.get("fuente"), "REGCON");
+  assert.equal(aFicha.searchParams.get("anio"), String(anio));
+  url.searchParams.set("registro", anio + 1 + "-34");
+  await page.goto(url.href, { waitUntil: "networkidle" });
+  assert.match(await detalle.textContent(), /-0,01/);
+  const origen = detalle.getByRole("link", { name: "Registro de " + (anio + 1) });
+  assert((await origen.getAttribute("href")).endsWith("eco-gvo-contratos-" + (anio + 1)));
+  assert.equal(new URL(page.url()).searchParams.get("anio"), String(anio));
+  assert.equal(await detalle.locator("tbody").getByText("Sin reparto", { exact: true }).count(), 2);
+  assert.doesNotMatch(await detalle.textContent(), /37,05/);
+  const ejercicioAnterior = page.getByLabel("Año", { exact: true }).first();
+  await ejercicioAnterior.selectOption({ label: String(anio - 2) });
+  const correcto = detalle.getByRole("link", { name: "Consultar el reparto de " + anio + " →" });
+  assert.equal(new URL(await correcto.getAttribute("href"), page.url()).href, url.href);
+  assert(!new URL(page.url()).searchParams.has("registro"));
+  assert.deepEqual(await page.locator(".observablehq--error").allTextContents(), []);
+  console.log("OK", width, "px · ejercicios y reparto por adjudicatario de REGCON");
+  await page.goto(raiz + "entidad?ine=46190", { waitUntil: "networkidle" });
+  const entidad = page.getByLabel("Entidad", { exact: true });
+  const municipios = page.locator("main h3").filter({
+    hasText:
+      /Gasto ejecutado por capítulos|Lo que comunica su Intervención|Ayudas recibidas de la Generalitat/,
+  });
+  assert.equal(await municipios.count(), 3);
+  const localidades = await entidad.locator("option").allTextContents();
+  for (const [inicio, codigo] of [
+    ["Diputación de Alicante", "DIP03"],
+    ["Torrent (", "46244"],
+  ]) {
+    const index = localidades.findIndex((t) => t.startsWith(inicio));
+    assert(index >= 0);
+    await entidad.selectOption({ index });
+    await page.waitForFunction((id) => new URL(location.href).searchParams.get("ine") === id, codigo);
+    await municipios.first().waitFor({ state: codigo.startsWith("DIP") ? "detached" : "visible" });
+    assert.equal(await municipios.count(), codigo.startsWith("DIP") ? 0 : 3);
+  }
+  assert.deepEqual(await page.locator(".observablehq--error").allTextContents(), []);
+  console.log("OK", width, "px · municipio, diputación y otro municipio sin datos residuales");
+  await page.goto(raiz + "cargos#retribuciones", { waitUntil: "networkidle" });
+  const ley = page.getByLabel("Ejercicio de la ley", { exact: true });
+  assert.equal(await ley.inputValue(), String(anio));
+  assert.equal(await page.getByRole("link", { name: /Presupuesto simulado/ }).count(), 1);
+  const tablaLey = page.getByRole("table", { name: /Retribución por categoría/ });
+  assert.equal(await tablaLey.locator("tbody tr").count(), 6);
+  const grafica = page.locator("main .viz-root").filter({
+    has: page.getByRole("heading", { name: /Altos cargos: retribución anual/ }),
+  });
+  await grafica.locator("svg circle").first().waitFor({ state: "attached" });
+  await ley.selectOption({ index: 1 });
+  assert.equal(new URL(page.url()).searchParams.get("ejercicioLey"), await ley.inputValue());
+  assert.equal(await page.getByRole("link", { name: /Presupuesto simulado/ }).count(), 0);
+  assert.deepEqual(await page.locator(".observablehq--error").allTextContents(), []);
+  console.log("OK", width, "px · retribuciones de la ley y cambios de ejercicio");
+  await page.goto(raiz + "europa?vista=mrr", { waitUntil: "networkidle" });
+  const cortes = page.getByLabel("Fecha del listado", { exact: true });
+  const fechas = await cortes.locator("option").evaluateAll((opts) => opts.map((c) => c.value));
+  assert.equal(await cortes.inputValue(), anio + "-01-02");
+  const perceptor = page.getByLabel("Perceptor final", { exact: true });
+  assert.equal(await perceptor.locator("option").count(), 101);
+  await perceptor.selectOption("B12345678");
+  assert.equal(new URL(page.url()).searchParams.get("nif"), "B12345678");
+  assert(await page.getByRole("table", { name: /Desglose MRR/ }).isVisible());
+  await cortes.selectOption(fechas[0]);
+  const mrr = new URL(page.url()).searchParams;
+  assert.equal(mrr.get("corte"), fechas[0]);
+  assert(!mrr.has("nif"));
+  assert.equal(await perceptor.inputValue(), "");
+  assert.equal(await page.getByRole("table", { name: /Desglose MRR/ }).count(), 0);
+  assert.deepEqual(await page.locator(".observablehq--error").allTextContents(), []);
+  console.log("OK", width, "px · nueva edición del MRR y salida de una entidad");
   await page.goto(raiz + "explorar", { waitUntil: "networkidle" });
   const entrada = page.locator("main input[type=search]").first();
   const panel = page.locator(".coincidencias");

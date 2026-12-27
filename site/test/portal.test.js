@@ -18,6 +18,7 @@ import {
   razon,
   referencia,
   suma,
+  tramosAnuales,
   ultimo,
   valorCsv,
 } from "../src/components/modelo.js";
@@ -214,4 +215,23 @@ test("las revisiones del mismo día son distinguibles incluso con saltos de año
   assert.equal(filas[2].fechaVisible, "02/01/2032 · 1 de 2");
   assert.equal(filas[3].fechaVisible, "29/12/2030");
   assert.equal(filas[0].nombre, "Deuda viva");
+});
+
+test("separar los tramos anuales por puesto y por huecos entre ejercicios", () => {
+  const entrada = [
+    { puesto: "A", anio: 2030 },
+    { puesto: "B", anio: 2030 },
+    { puesto: "A", anio: 2027 },
+    { puesto: "A", anio: 2028 },
+  ];
+  const filas = tramosAnuales(entrada, "puesto");
+  assert.deepEqual(
+    filas.map((f) => f.anio),
+    [2027, 2028, 2030, 2030],
+  );
+  assert.deepEqual(
+    filas.map((f) => f.tramo),
+    [1, 1, 2, 3],
+  );
+  assert.equal(entrada[0].tramo, undefined);
 });

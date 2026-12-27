@@ -7,7 +7,7 @@ toc: false
 
 # Fondos europeos
 
-Consulta cuánto se ha previsto, seleccionado y declarado en los programas regionales de 2021–2027. Explora las operaciones identificadas y los consorcios de investigación con participación valenciana.
+Consulta cuánto se ha previsto, seleccionado y declarado en los programas regionales de 2021–2027. Explora las operaciones identificadas y los consorcios de investigación con participación valenciana. El Plan de Recuperación tiene una consulta separada para los 100 mayores perceptores finales de España en cada publicación.
 
 ```js
 import {europa} from "./components/europa.js";

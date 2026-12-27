@@ -123,6 +123,15 @@ def test_publicacion_y_cuadre_de_fichas(tmp_path, lotes, monkeypatch):
                   FROM regcon_por_proveedor r JOIN contratos_regcon c ON c.id=r.registro_id
               """).pl().write_parquet(tmp_path / "ficha_00.parquet")
     control.comprobar_repartos_regcon(tmp_path, 1)
+    with pytest.raises(control.PerdidaCobertura, match="recuento"):
+        control.comprobar_repartos_regcon(tmp_path, None)
+    contratos = tmp_path / "regcon_repartos.parquet"
+    original = pl.read_parquet(contratos)
+    for k in ("anio", "inscripcion"):
+        original.with_columns(pl.col(k) + 1).write_parquet(contratos)
+        with pytest.raises(control.PerdidaCobertura, match="Ejercicio"):
+            control.comprobar_repartos_regcon(tmp_path, 1)
+    original.write_parquet(contratos)
     ruta = tmp_path / "regcon_participantes.parquet"
     participantes = pl.read_parquet(ruta)
     assert participantes["desglose"].to_list() == ["20.11|29.89", "15.00"]

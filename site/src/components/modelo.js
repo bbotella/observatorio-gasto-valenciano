@@ -33,6 +33,21 @@ export const por = (filas, clave) => {
   }
   return mapa;
 };
+// Asignar trazos distintos cuando falta un ejercicio para no interpolar el hueco.
+export function tramosAnuales(filas, clave) {
+  let tramo = 0;
+  const resultado = [];
+  for (const serie of por(filas, clave).values()) {
+    let anterior;
+    for (const fila of serie.sort((a, b) => a.anio - b.anio)) {
+      if (anterior === undefined || fila.anio !== anterior + 1) tramo++;
+      resultado.push({ ...fila, tramo });
+      anterior = fila.anio;
+    }
+  }
+  return resultado;
+}
+
 export const agrupar = (filas, clave, fn) => Array.from(por(filas, clave), ([k, v]) => fn(v, k));
 export const decimal = (n) => (hay(n) ? nf1.format(n) : "—");
 const moneda = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", useGrouping: "always" });

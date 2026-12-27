@@ -1,4 +1,4 @@
-"""Revisar las publicaciones de Hacienda, Alicante y la Sindicatura sin rehacer el almacén.
+"""Revisar los documentos de Hacienda, Alicante, València y la Sindicatura sin rehacer el almacén.
 
 La opción --registrar solo actualiza la constancia de comprobación si coinciden
 las URL y los bytes de todos los documentos con el manifiesto del portal.
@@ -30,6 +30,11 @@ GRUPOS = (
     "deuda_provincial",
     "compensaciones",
     "dotaciones_DIP03",
+    "vlc_ejecucion_gastos",
+    "vlc_ejecucion_ingresos",
+    "vlc_caja_fija",
+    "vlc_nominativas",
+    "vlc_pmp",
 )
 
 

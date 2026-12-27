@@ -125,26 +125,33 @@ existe. Ojo: REGCON incluye menores de < 5.000 € y contratos basados en acuerd
 encargo ni VAERSA/TRAGSA como adjudicatarios; VAERSA sí aparece como **órgano adjudicador**).
 En PLACSP los encargos aparecen con estado "Encargo formalizado" (ver `ingest/placsp.py`).
 
-Volumen (descarga del 10/12/2026, `regcon_2019_2026.jsonl`, 749 MB, 301.278 filas):
+### Contratos, lotes y adjudicatarios
 
-| Ejercicio | Filas | Contratos (`registro_id`) | No menores | Importe adjudicado (M€) | Sin NIF |
-|---|---|---|---|---|---|
-| 2019 | 29.457 | 28.947 | 3.597 | 1.569 | 15 % |
-| 2020 | 28.863 | 28.426 | 4.091 | 2.985 | 12 % |
-| 2021 | 31.065 | 30.593 | 3.836 | 2.965 | 13 % |
-| 2022 | 34.272 | 33.979 | 3.796 | 3.201 | 12 % |
-| 2023 | 23.854 | 23.580 | 4.033 | 2.974 | 15 % |
-| 2024 | 37.432 | 36.805 | 25.696 | 4.418 | 7 % |
-| 2025 | 67.714 | 66.413 | 54.543 | 9.288 | 4 % |
-| 2026 (a 7/12) | 47.754 | 47.294 | 35.187 | 4.410 | 5 % |
-| DANA | 867 | 815 | | 842 | 6 % |
+La [definición de los campos de REGCON](https://dadesobertes.gva.es/es/dataset/eco-gvo-contratos-2025/resource/eb94c040-e7c0-4793-b921-144d2342d531) distingue el importe de adjudicación del contrato y los importes de cada lote. El [almacén](../../warehouse/build.py) conserva todas las filas por inscripción en `regcon_lotes`. Si una inscripción figura también en el [conjunto de la DANA](https://dadesobertes.gva.es/es/dataset/eco-contratos-dana), prevalecen las filas del general y se conservan la marca y la fecha de emergencia. Las inscripciones que solo figuran en el conjunto DANA conservan sus propios lotes.
 
-Notas: desde 2024 los contratos basados en acuerdo marco se registran uno a uno como
-"No menor" (salto de volumen); sumar `imp_total_adjud` por fila sobrecuenta contratos con
-varios adjudicatarios o lotes. `eco-contratos-dana` se **solapa** con los anuales (613 de 815
-registros también están en `eco-gvo-contratos`): deduplicar por `registro_id`. Hay fechas
-erróneas en origen (años 0202, 0206) y adjudicaciones de ejercicios anteriores inscritas
-después.
+- `regcon` y `contratos_regcon` cuentan una sola vez el identificador de registro. Si cambian el expediente, el órgano, el número de lotes o el importe adjudicado entre sus filas, se detiene el cálculo. La fecha es la primera adjudicación válida, en su defecto la primera formalización y, como último recurso, el 1 de enero del año de inscripción.
+- `adjudicaciones_regcon` reúne todas las filas de cada NIF en el contrato. Si el desglose está completo y las filas identifican a un único adjudicatario, se atribuye el total de la adjudicación una sola vez.
+- Si hay varios, se exige que no falte ningún NIF, que las cuantías de las filas sean no negativas y sumen exactamente el total adjudicado sin IVA, que el importe total de cada lote coincida con su definitivo y que haya tantos conceptos distintos como lotes y filas. Cuando la fuente declara cero lotes se exige una única fila por NIF. El [detalle de la inscripción](https://bbotella.github.io/observatorio-gasto-valenciano/contratos?fuente=gva#reparto-regcon) conserva la suma de las cuantías disponibles y el criterio empleado.
+- Si no se acredita el reparto, cada empresa identificada sigue constando en el recuento pero su importe queda vacío. Las tablas públicas solo identifican a personas jurídicas. Los totales por órgano comprenden todos los contratos y no se reconstruyen sumando los importes de fichas de proveedor.
+
+**Corte del 27 de diciembre de 2026.** El cuadro agrupa por año del fichero de inscripción y cubre los ficheros generales. Cada total se calcula con `imp_adjud_sin_iva` una vez por inscripción. Los recuentos por ejercicio de la web usan la fecha de referencia anterior y añaden las inscripciones exclusivas de la DANA.
+
+| Inscripción | Filas | Contratos | No menores | Millones de € sin IVA | Con varias filas | Con varios NIF |
+|---|---:|---:|---:|---:|---:|---:|
+| 2019 | 29.457 | 28.947 | 3.133 | 1.006,34 | 264 | 0 |
+| 2020 | 28.863 | 28.426 | 3.690 | 1.803,23 | 260 | 0 |
+| 2021 | 31.065 | 30.593 | 3.435 | 1.713,60 | 237 | 0 |
+| 2022 | 34.272 | 33.979 | 3.535 | 2.702,53 | 181 | 0 |
+| 2023 | 23.854 | 23.580 | 3.775 | 2.429,53 | 147 | 0 |
+| 2024 | 37.432 | 36.805 | 25.081 | 1.531,01 | 190 | 108 |
+| 2025 | 67.714 | 66.413 | 53.359 | 2.586,74 | 355 | 239 |
+| 2026 | 48.903 | 48.336 | 35.122 | 1.630,14 | 228 | 147 |
+
+Desde 2024 los contratos basados en acuerdo marco se registran uno a uno como «No menor». Hay errores de fecha en origen y adjudicaciones de ejercicios anteriores inscritas después.
+
+El [fichero de 2025](https://dadesobertes.gva.es/es/dataset/eco-gvo-contratos-2025) permite comprobar dos casos. En [2025-19986](https://bbotella.github.io/observatorio-gasto-valenciano/contratos?fuente=gva&anio=2025&registro=2025-19986#reparto-regcon) los 21 lotes de diez NIF suman 58.239.932,20 €. Los dos lotes del NIF B28089225 suman 3.422.765,10 €. En [2025-20020](https://bbotella.github.io/observatorio-gasto-valenciano/contratos?fuente=gva&anio=2025&registro=2025-20020#reparto-regcon) las seis cuantías suman 11.014.768,80 € frente a los 11.014.768,90 € adjudicados. Se conservan las seis participaciones sin imputar importes.
+
+En el periodo del portal, 297.128 contratos tienen fecha de referencia a partir de 2019. Otras 153 inscripciones pertenecen a ejercicios anteriores. De las 1.858 inscripciones publicadas con varias filas, 1.291 tienen un único NIF con cuantía atribuible, 48 permiten un reparto por lotes y 86 por adjudicatario. Las otras 433 se muestran sin atribución individual. Hay 46 inscripciones con varias fechas de adjudicación. El [control de publicación](../../analysis/portal/control.py) comprueba las 2.887 participaciones de personas jurídicas en contratos con varias filas contra sus fichas.
 
 ## 4a. REGIA: actividades de influencia (`sec-regia-actividades`)
 
@@ -200,8 +207,8 @@ usar `pl.read_ndjson(..., infer_schema_length=None)` (columnas mayoritariamente 
 
 ## Marca DANA en el Registro Oficial de Contratos
 
-- **Origen:** el dataset `eco-contratos-dana` tiene 815 registros, unos 719 M€, todos con motivo "DANA 2024". Todos están también en el dataset general.
-- **Corrección:** antes, la deduplicación se quedaba con la fila del general y se perdía la marca en 614 de esos registros. Ahora la columna `dana` de `contratos_regcon` se toma de cualquiera de las dos fuentes.
+- El 27 de diciembre de 2026, `eco-contratos-dana` contiene 816 inscripciones. De ellas, 614 coinciden con el registro general y 202 proceden solo de esta fuente. El total sin IVA asciende a 607,27 M€ al contar cada inscripción una vez.
+- La columna `dana` de `contratos_regcon` conserva la marca cuando hay solapamiento. Las inscripciones exclusivas se incorporan a la serie general del portal.
 - **Uso:** la comparación antes/después incluye la métrica `emergencia_sin_dana`.
 - **Resultado:** el aumento de emergencias en la Conselleria de Sanidad (SSCC), de 0 % a 39 %, no es de la DANA.
   - Son 60 contratos de 2024 por 28,5 M€: laboratorio, limpieza, diagnóstico por imagen, alimentación, mantenimiento y sistemas.

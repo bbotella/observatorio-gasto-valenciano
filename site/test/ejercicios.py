@@ -20,6 +20,7 @@ TABLAS = [
     "bop_fondo",
     "bop_anuncios",
     "programas_ue",
+    "sueldos_ley",
     "dana_estado",
     "caja_mes",
     "caja_centros",
@@ -59,6 +60,65 @@ def ficha_simulada(carpeta, anio):
             1,
         )
     ]
+    registro = f"{anio}-33"
+    filas.append(
+        {
+            "fuente": "REGCON",
+            "ambito": "autonomica",
+            "nif": nif,
+            "fecha": f"{anio}-01-02",
+            "importe": 37.05,
+            "referencia": "REFERENCIA-5",
+            "identificador": registro,
+            "organo": "Organismo de prueba",
+            "clase": "Prueba",
+            "reparto": "Por lotes",
+            "filas_registro": 3,
+            "filas_proveedor": 2,
+        }
+    )
+    base = {
+        "anio": anio,
+        "inscripcion": anio,
+        "fuente": "eco-gvo-contratos",
+        "fecha": f"{anio}-01-02",
+        "organo": "Organismo de prueba",
+        "total": 40.0,
+        "filas": 3,
+        "lotes": 3,
+        "nifs": 2,
+        "sin_nif": 0,
+        "fechas": 1,
+    }
+    pl.DataFrame(
+        [
+            base | {"registro": registro, "reparto": "Por lotes", "suma_lotes": 40.0},
+            base
+            | {
+                "inscripcion": anio + 1,
+                "registro": f"{anio + 1}-34",
+                "reparto": "Suma distinta",
+                "suma_lotes": 39.99,
+            },
+        ]
+    ).write_parquet(carpeta / "regcon_repartos.parquet")
+    pl.DataFrame(
+        [
+            {
+                "registro": f"{anio if numero == 33 else anio + 1}-{numero}",
+                "nif": identidad,
+                "proveedor": f"Simulación {identidad}",
+                "filas": filas_nif,
+                "importe": importe if numero == 33 else None,
+                "desglose": desglose if numero == 33 else None,
+            }
+            for numero in (33, 34)
+            for identidad, filas_nif, importe, desglose in [
+                (nif, 2, 37.05, "16.01|21.04"),
+                ("B22345678", 1, 2.95, "2.95"),
+            ]
+        ]
+    ).write_parquet(carpeta / "regcon_participantes.parquet")
     pl.DataFrame(filas).write_parquet(carpeta / f"ficha_{int(nif[1:8]) % 16:02d}.parquet")
 
 
@@ -89,6 +149,19 @@ def preparar(carpeta):
     ]
     (carpeta / "estado.json").write_text(json.dumps(estado))
     ficha_simulada(carpeta, anio)
+    for nombre in ("perceptores_mrr", "perceptores_detalle"):
+        datos = pl.read_parquet(DATOS / f"{nombre}.parquet")
+        nuevas = datos.filter(pl.col("periodo") == pl.col("periodo").max()).with_columns(
+            pl.lit(f"{anio}-01-02").alias("periodo")
+        )
+        if nombre == "perceptores_mrr":
+            nuevas = nuevas.with_columns(
+                pl.when(pl.col("puesto") == 1)
+                .then(pl.lit("B12345678"))
+                .otherwise(pl.col("nif"))
+                .alias("nif")
+            )
+        pl.concat([datos, nuevas]).write_parquet(carpeta / f"{nombre}.parquet")
     for nombre, datos in grupos.items():
         recorte = datos.filter(
             pl.col("ejercicio") == pl.col("ejercicio").max().over("administracion")
@@ -114,6 +187,10 @@ def preparar(carpeta):
                         separator=" ",
                     ).alias(campo)
                 )
+        elif nombre == "sueldos_ley":
+            recorte = datos.filter(pl.col("anio") == datos["anio"].max()).with_columns(
+                pl.lit(f"Presupuesto simulado de {anio}").alias("fuente")
+            )
         elif nombre == "programas_ue":
             recorte = datos.filter(pl.col("periodo") == pl.col("periodo").max().over("cci"))
             recorte = recorte.with_columns(
@@ -156,7 +233,6 @@ def preparar(carpeta):
     meta["cobertura_contratos"] = antes + adicionales
     (carpeta / "meta.json").write_text(json.dumps(meta))
     resumen = json.loads((DATOS / "resumen.json").read_bytes())
-    resumen["regcon"]["reparto_lotes"] = True  # Clasificación simulada
     resumen["actualizado"] = f"{anio}-01-05"
     (carpeta / "resumen.json").write_text(json.dumps(resumen))
     return {

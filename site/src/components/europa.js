@@ -25,6 +25,7 @@ import {
 } from "./ui.js";
 import { fuente } from "./estado.js";
 import { programas } from "./programas.js";
+import { perceptores } from "./perceptores.js";
 
 const zona = { ES521: "Alicante", ES522: "Castellón", ES523: "Valencia", ES52: "Comunitat Valenciana" };
 const programa = { HORIZON: "Horizonte Europa", H2020: "Horizonte 2020" };
@@ -445,6 +446,7 @@ export async function europa() {
     fse: ["Operaciones FSE+", seleccionadas],
     territorio: ["Actuaciones por municipio", territorio],
     cordis: ["Investigación · CORDIS", investigacion],
+    mrr: ["Plan de Recuperación · España", perceptores],
   };
   const inicial = Object.hasOwn(vistas, param("vista")) ? param("vista") : "cohesion";
   const destino = div("");

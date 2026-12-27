@@ -84,16 +84,19 @@ uv run python -m analysis.portal.publicar --local --salida "$salida"
 
 ### Verificación desde otra conexión
 
-Si el ejecutor de GitHub no llega a Hacienda, a la Sindicatura o a la Diputación de Alicante, el portal conserva las series y el aviso. La siguiente prueba no requiere el almacén, no sustituye datos y guarda los originales en un directorio temporal que se elimina al terminar.
+Si el ejecutor de GitHub no llega a Hacienda, a la Sindicatura, al Ayuntamiento de València o a la Diputación de Alicante, el portal conserva las series y el aviso. La siguiente prueba no requiere el almacén, no sustituye datos y guarda los originales en un directorio temporal que se elimina al terminar.
 
 ```sh
 uv run python -m pipeline.verificar_series
 uv run python -m pipeline.verificar_series --fuentes planifica campanas ligate encargos_alicante caja_dip dotaciones_DIP03
 uv run python -m pipeline.verificar_series --fuentes saldo deuda deuda_provincial compensaciones
+uv run python -m pipeline.verificar_series --fuentes vlc_ejecucion_gastos vlc_ejecucion_ingresos vlc_caja_fija vlc_nominativas vlc_pmp
 uv run python -m pipeline.verificar_series --registrar
 ```
 
 La última orden registra una comprobación en [verificacion_fuentes.json](../data/semillas/verificacion_fuentes.json) únicamente si coinciden todas las URL y huellas con lo publicado. Cambiar una sola fuente invalida su fecha de comprobación en la próxima exportación. Si hay altas o cambios hay que renovar la fuente con el procedimiento normal para disponer de los nuevos datos, incluidos los cruces que dependen del histórico.
+
+El comando `uv run python -m pipeline.verificar_indices --registrar` vuelve a consultar el BOE y el DOGV con una caché temporal vacía. Compara los artículos y fragmentos de texto que se sirven en el índice de normativa. También consulta el BORME desde el último sumario con actos inscritos en la Comunitat Valenciana hasta el último día completo. Este segundo control solo certifica el corte, sin repetir la lectura de las inscripciones. Ambos cotejos conservan el aviso del ejecutor. Al cambiar el contenido del índice o la fecha del último boletín se retira la comprobación correspondiente.
 
 ## Dependencias de la web
 
@@ -107,6 +110,8 @@ las etiquetas de la web salen de los ejercicios y meses de los ficheros exportad
 la web sin actualizar los datos conserva la cobertura de la última exportación.
 
 En Contratos se recalcula la clasificación de los 300 primeros adjudicatarios por fuente, ejercicio y ámbito. También se calcula para la serie completa y para cada combinación sin filtro de año o de ámbito. Los enlaces a las fichas de proveedor conservan los filtros. Cada publicación rehace esas clasificaciones desde las operaciones de las fichas, usando el ámbito que figura en la contratación. La ausencia de código municipal por sí sola no determina el ámbito. Se comprueban los expedientes, las operaciones sin importe y la suma atribuible, respetando los empates al céntimo en el último puesto.
+
+En REGCON se validan también las [inscripciones con varias filas](fuentes/gva_oberta.md#contratos-lotes-y-adjudicatarios). Una diferencia de un céntimo basta para dejar sin distribuir una adjudicación a varias empresas. El control de publicación coteja fechas, importes, número de filas y criterio con las fichas de proveedor, incluidas las participaciones sin cuantía. La prueba de navegación simula otro ejercicio con un desglose exacto y otro incompleto. Comprueba los enlaces, la visibilidad del título y el cambio a PLACSP.
 
 Al empezar el año pueden faltar catálogos y cierres. REGCON admite que aún no exista el
 catálogo del año corriente si hay histórico y no se había descargado ese ejercicio. La
@@ -125,6 +130,8 @@ El análisis funciona sin red. Estima los festivos de ejercicios sin tabla hasta
 siguiente y excluye las fiestas locales del cálculo.
 
 Las dotaciones a grupos se comprueban en el [índice de Les Corts](https://www.cortsvalencianes.es/es/parlament-obert/transparencia/economica/presupuesto/subvenciones) y en los portales municipales y provinciales identificados en el [catálogo](fuentes/series_portal.md#dotaciones-a-grupos-políticos). En la carga normal no hay que añadir números al inventario histórico del BOCV ni introducir la URL de cada nuevo certificado de reparto. Para adelantar solo estas consultas se puede usar `uv run python -m pipeline.actualizar --fuentes dotaciones` con el histórico disponible. La lectura no adelanta el ejercicio antes de que se publique el documento.
+
+El [lector de retribuciones](fuentes/altos_cargos.md#retribuciones-ley-de-presupuestos) obtiene las leyes del DOGV desde el ejercicio de inicio. Comprueba el artículo por su rúbrica, las categorías y el régimen de pagas. El periodo contable se toma del título de la ley. El [índice de perceptores del MRR](fuentes/perceptores_mrr.md) se consulta por la fecha declarada de cada lista. Ambos controles se ejecutan sin añadir un año al código.
 
 Se conservan los cortes que definen un estudio (elecciones de 2023, ventanas simétricas,
 entrenamiento de modelos), las fechas de hechos como la DANA y los documentos concretos

@@ -23,6 +23,7 @@ import {
   receptor,
   tabla,
   contrato,
+  urlReparto,
   convocatoria,
   param,
   enlace,
@@ -206,7 +207,7 @@ export function buscadorGeneral(inicial = "") {
   return conjunto;
 }
 
-function referencias(filas) {
+function referencias(filas, repartos) {
   const tipo = (d) =>
     ({
       CORDIS: "Contribución neta",
@@ -249,7 +250,20 @@ function referencias(filas) {
     tabla(
       filas.map((f) => ({ ...f, tipo: tipo(f) })),
       [
-        ["referencia", "Referencia", enlaceRef],
+        [
+          "referencia",
+          "Referencia",
+          (v, r) => {
+            const lote = r.fuente === "REGCON" && repartos.get(r.clase);
+            const origen = enlaceRef(v, r);
+            if (!lote) return origen;
+            return div(
+              "",
+              origen,
+              leve(enlace(urlReparto(lote.registro, lote.anio), "Ver reparto · " + lote.registro + " →")),
+            );
+          },
+        ],
         ["fuente", "Registro"],
         ["tipo", "Medida"],
         ["clase", "Estado o código"],
@@ -272,7 +286,7 @@ export async function resultados(q) {
   if (evadir(q))
     return alerta("El buscador se limita a entidades jurídicas y registros públicos sin datos personales.");
   const codigoDana = normal(q).replaceAll(" ", "").toUpperCase();
-  const [mun, pj, org, ref, conv, perfiles, dana] = await Promise.all([
+  const [mun, pj, org, ref, conv, perfiles, dana, reparto] = await Promise.all([
     consultar("eell_entidades", q),
     consultar("directorio", q),
     consultar("organismos", q),
@@ -284,8 +298,17 @@ export async function resultados(q) {
     /^(?:SB\d+|\d{6,}|P\d{7}[A-Z0-9])$/.test(codigoDana)
       ? datos("dana_estado").then((f) => f.filter((d) => [d.registro, d.bdns, d.nif].includes(codigoDana)))
       : [],
+    /^\d{4}-\d+$/.test(q)
+      ? datos("regcon_repartos").then((filas) => filas.find((d) => d.registro === q))
+      : null,
   ]);
   const r = [h2("Resultados para «" + q + "»")];
+  if (reparto)
+    r.push(
+      el("h3", "", "Inscripción de REGCON · " + reparto.registro),
+      div("", reparto.organo, leve(dia(reparto.fecha) + " · " + dinero(reparto.total) + " sin IVA")),
+      enlace(urlReparto(reparto.registro, reparto.anio), "Ver reparto · " + reparto.reparto + " →"),
+    );
   const verPerfiles = () => r.push(el("h3", "", "Perfiles del contratante"), tablaPerfiles(perfiles));
   const codigo = perfiles.some((d) => [d.plataforma, d.dir3].includes(q.toUpperCase()));
   if (codigo) verPerfiles();
@@ -312,7 +335,10 @@ export async function resultados(q) {
       ),
     );
   if (dana.length) r.push(...resultadosDana(dana));
-  if (ref.length) r.push(...referencias(ref));
+  if (ref.length) {
+    const lotes = ref.some((r) => r.fuente === "REGCON") ? await datos("regcon_repartos") : [];
+    r.push(...referencias(ref, new Map(lotes.map((d) => [d.registro, d]))));
+  }
   if (mun.length)
     r.push(
       el("h3", "", "Ayuntamientos y diputaciones"),

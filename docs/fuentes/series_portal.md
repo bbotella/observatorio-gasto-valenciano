@@ -2,7 +2,7 @@
 
 [Estado y documentos de origen](https://bbotella.github.io/observatorio-gasto-valenciano/estado) · [Prospección inicial](ampliacion.md) · [Catálogo ejecutable](../../analysis/portal/catalogo.py) · [Actualización y controles](../despliegue.md)
 
-El catálogo adicional tiene **52 grupos de descarga**. Un grupo puede incluir muchos documentos o compartir un libro con otro. El panel recoge además diez fuentes principales, la fiscalización de la Sindicatura y cuatro series de dotaciones a grupos políticos. En total son 67 grupos. Los índices de búsqueda se calculan a partir de estos datos y no constituyen una fuente adicional. Los recuentos de esta ficha corresponden a la comprobación de diciembre de 2026. La [cobertura publicada](../../site/src/data/estado.json) es la referencia para cada actualización.
+El catálogo adicional tiene **54 grupos de descarga**. Un grupo puede incluir muchos documentos o compartir un libro con otro. El panel recoge además diez fuentes principales, la fiscalización de la Sindicatura y cuatro series de dotaciones a grupos políticos. En total son 69 grupos. Los índices de búsqueda se calculan a partir de estos datos y no constituyen una fuente adicional. Los recuentos de esta ficha corresponden a la comprobación de diciembre de 2026. La [cobertura publicada](../../site/src/data/estado.json) es la referencia para cada actualización.
 
 Las páginas del portal enlazan con el organismo que publica cada serie. En el apartado *Documentos* se pueden buscar las descargas por nombre, filtrar por organismo y obtener las URL y huellas SHA-256 en CSV. Las series con formularios se reproducen con los parámetros de los módulos de descarga. En [Descargar las tablas del análisis](https://bbotella.github.io/observatorio-gasto-valenciano/estado#descargar-las-tablas-del-analisis) se indica la cobertura y el número de filas de cada fichero Parquet de las series adicionales e índices.
 
@@ -15,6 +15,7 @@ Las páginas del portal enlazan con el organismo que publica cada serie. En el a
 | `saldo` | Cuenta 413 de los ayuntamientos y las diputaciones. Las liquidaciones se distinguen de los cuatro trimestres. | Si la ventana de Hacienda avanza, se conservan los cortes anteriores. El signo negativo sin cifra y el cero se distinguen. |
 | `deuda`, `deuda_provincial` | Deuda viva de los 542 ayuntamientos y las tres diputaciones. Los libros expresados en miles se convierten a euros. | Es una posición de fin de año. Sumar los años no mide el gasto. |
 | `pmp` | Periodo medio de pago municipal y provincial. | Hay entidades mensuales y trimestrales. Para una comparación amplia se propone el último cierre trimestral disponible. |
+| `sueldos_ley` | [Retribuciones de altos cargos en el DOGV](altos_cargos.md#retribuciones-ley-de-presupuestos). Contraste por año y categoría con las tablas de GVA Oberta en [Cargos](https://bbotella.github.io/observatorio-gasto-valenciano/cargos#retribuciones). Se mantienen separadas de las alcaldías. |
 | `ispa` | Retribución bruta de la alcaldía y relación de ayuntamientos que no remitieron información. | En elecciones se suman periodos de ejercicio del cargo. No se publican nombres ni se equipara la falta de respuesta a una remuneración nula. |
 | `cesel` | Coste efectivo del ayuntamiento en 43 servicios. [Cinco ratios físicos](../../analysis/portal/servicios.py) cubren alumbrado, residuos, agua, saneamiento y transporte. | La comparación usa el mismo servicio, año, tramo y gestión. Los denominadores son puntos de luz, toneladas, metros de red, viviendas y viajeros. Los entes dependientes quedan fuera. |
 | `icv` | Límites municipales, comarcas, riesgo de despoblamiento y beneficiarios de la línea específica. | El riesgo y la financiación se observan por separado. La simplificación del polígono se usa solo para dibujar el mapa. |
@@ -69,7 +70,7 @@ El [directorio de perfiles](../../analysis/portal/compradores.py) conserva 2.165
 | `cooperativas`, `laborales`, `asociaciones` | [Directorios autonómicos](../../analysis/portal/registros.py). Solo se enlazan nombres de asociaciones normalizados de forma unívoca. Las coincidencias nominales se distinguen de los cruces por NIF. |
 | `cooperacion` | Proyectos de cooperación y acción humanitaria por año, país y sector. Se publican recuentos, sin imputar importes individuales. |
 
-Los [índices por entidad](../../analysis/portal/operaciones.py) reúnen importes de personas jurídicas por NIF y registro. El [reparto por adjudicatario](../../analysis/reparto.py) exige que la cuantía pueda individualizarse. El mismo gasto puede aparecer en varios registros. En los movimientos sin identificador fiscal se exige una única razón social normalizada y se excluyen endosos. Los códigos de factura se usan solo en el cálculo interno de repeticiones.
+Los [índices por entidad](../../analysis/portal/operaciones.py) reúnen importes de personas jurídicas por NIF y registro. El [reparto de PLACSP](../../analysis/reparto.py) y el [reparto de REGCON](gva_oberta.md#contratos-lotes-y-adjudicatarios) exigen que la cuantía pueda individualizarse. Las tablas `regcon_repartos` y `regcon_participantes` distinguen la inscripción de la contribución de cada NIF. El mismo gasto puede aparecer en varios registros. En los movimientos sin identificador fiscal se exige una única razón social normalizada y se excluyen endosos. Los códigos de factura se usan solo en el cálculo interno de repeticiones.
 
 ## Dotaciones a grupos políticos
 
@@ -93,6 +94,7 @@ El histórico inicial se mantiene en [tablas de financiación pública](../../da
 | Grupo | Cobertura y reglas |
 |---|---|
 | `cohesion` | FEDER y FSE de la Comunitat Valenciana en 2014–2020. Se contrastan con [Kohesio](https://cohesiondata.ec.europa.eu/d/557j-pmg8) solo los pares unívocos de programa, título, intervención y fechas. |
+| `perceptores_mrr` | [Cien principales perceptores finales del Plan de Recuperación](perceptores_mrr.md). Clasificación nacional acumulada por edición. Se verifica el desglose por componente o medida con el PDF o con la hoja de clasificación. |
 | `programas_ue` | [Ejecución de FEDER y FSE+ 2021–2027](programas_ue.md). Presupuesto, operaciones seleccionadas y gasto declarado por comunicación. Se comprueba el desglose provincial cuando consta la misma revisión. |
 | `fse_mas` | [Operaciones seleccionadas del FSE+](https://www.mites.gob.es/UAFSE/es/FSE21_27/listado_operaciones/index.htm). El coste total de la operación no equivale a los pagos realizados. |
 | `ue_territorio` | [Localizaciones del ICV](https://dadesobertes.gva.es/es/dataset/38fa97fa-512c-4222-a698-adc93431d190). Una actuación puede incluir varios puntos. Si el término de la ficha y las coordenadas discrepan se muestra el contraste. |

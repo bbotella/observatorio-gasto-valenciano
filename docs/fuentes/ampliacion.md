@@ -4,6 +4,8 @@
 
 La ampliación posterior incorpora también las [aportaciones de la Diputación de Valencia](fondo_cooperacion.md#aportaciones-de-la-diputación-de-valencia) publicadas en el BOP. Hay 25 anuncios localizados y 2.947 asignaciones vigentes. Se mantienen separadas de las concedidas por la Generalitat.
 
+La [comparación de retribuciones de altos cargos](altos_cargos.md#retribuciones-ley-de-presupuestos) incorpora la consulta por ejercicio del DOGV y su contraste con las tablas de GVA Oberta. En la primera comprobación se reproducen las 48 referencias históricas de ocho leyes. Las cuantías se asocian a categorías, sin identificar titulares.
+
 ## Prioridades de la prospección inicial
 
 | Orden | Pregunta que ahora se puede responder | Evidencia y primer producto | Esfuerzo relativo |
@@ -276,6 +278,7 @@ Para AVAF y CENDOJ se mantiene la [evaluación anterior de etiquetas externas](e
 | [CORDIS](https://cordis.europa.eu/projects) y [catálogo europeo](https://data.europa.eu/api/hub/search/datasets/cordis-eu-research-projects-under-horizon-europe-2021-2027) | Se ha validado la descarga de Horizonte 2020 y Horizonte Europa. 2.729 participaciones en 1.961 proyectos con sede del socio en ES52. Se usa la contribución europea neta de cada socio y se omiten los identificadores sin formato de persona jurídica española. |
 | [Actuaciones FEDER y FSE de la Generalitat](https://dadesobertes.gva.es/es/dataset/38fa97fa-512c-4222-a698-adc93431d190) | 8.891 puntos en la capa. Se compara el término declarado con el polígono en el que cae cada coordenada. Varios puntos pueden pertenecer a la misma operación. |
 | [Transparencia de ayudas de Estado de la Comisión](https://competition-policy.ec.europa.eu/state-aid/aid-beneficiaries_en) | La [consulta pública](https://webgate.ec.europa.eu/competition/transparency/public?lang=en) redirigió a mantenimiento. Utilizar como verificación del régimen y de las ayudas declaradas una vez esté disponible. La muestra de BDNS ya permite empezar el análisis. |
+| [Perceptores finales del Plan de Recuperación](perceptores_mrr.md) · nueva | Se han integrado seis ediciones de la [lista estatal](https://planderecuperacion.gob.es/ejecucion/lista-de-100-mayores-perceptores) hasta el 23 de diciembre de 2026. Las 600 posiciones y sus 2.782 líneas se consultan por edición y NIF. El alcance es nacional y cada fecha representa importes acumulados. |
 | [ELISA](https://planderecuperacion.gob.es/ejecucion/elisa-el-plan-en-cifras) · F21 | Su [ficha metodológica](https://planderecuperacion.gob.es/sites/default/files/2025-09/Ficha-metodologica-ELISA.pdf) identifica PLACSP y BDNS y explica el enriquecimiento empresarial. Útil para contrastar el agregado del Plan de Recuperación. Incorporarlo como un nuevo flujo sumaría dos veces parte de los contratos y ayudas. |
 | [Beneficiarios de fondos de la Comisión](https://commission.europa.eu/about/service-standards-and-principles/transparency/funding-recipients_en) · F19 y PAC · F22 | La primera página devolvió HTTP 429 durante la prueba. Para FEAGA/FEADER sigue siendo relevante la ventana de publicación descrita en el [inventario anterior](candidatas.md). No se ha comprobado una descarga masiva nueva de estas dos series. |
 

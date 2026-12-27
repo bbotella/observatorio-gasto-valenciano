@@ -16,21 +16,24 @@ from analysis.portal import (
     finanzas,
     fondo_provincial,
     fondos,
+    perceptores_mrr,
     perfiles,
     planes,
     programas,
     regimenes,
     registros,
     resoluciones,
+    retribuciones,
     servicios,
     tesoreria,
     valencia,
 )
-from ingest import bop_valencia, municipal, provincial, sectores, territorio
+from ingest import altos_cargos, bop_valencia, municipal, provincial, sectores, territorio
 from ingest import canales as feeds
 from ingest import dana_estado as age
 from ingest import europa as eu
 from ingest import fondos as ayudas
+from ingest import perceptores_mrr as mrr
 from ingest import regimenes as snpsap
 from ingest import tesoreria as pagos
 from ingest.publicos import GVA, Descargas, coincide, recibo
@@ -172,6 +175,15 @@ def catalogo(mun, pob, nombres):
             "ispa-*-????.xlsx ispa-*-????.xls",
             municipal.ispa,
             lambda r: finanzas.alcaldias(r, mun),
+        ),
+        Fuente(
+            "sueldos_ley",
+            "Altos cargos en las leyes de presupuestos",
+            "DOGV",
+            "https://dogv.gva.es/es/",
+            "ley-retribuciones-*.json",
+            altos_cargos.descargar_leyes,
+            retribuciones.leyes,
         ),
         Fuente(
             "cesel",
@@ -429,6 +441,15 @@ def catalogo(mun, pob, nombres):
             "europa-feder14.xlsx europa-fse14.xlsx europa-kohesio.csv europa-control.csv",
             eu.cohesion,
             lambda r: europa.cohesion(r, mun),
+        ),
+        Fuente(
+            "perceptores_mrr",
+            "Plan de Recuperación · 100 mayores perceptores finales de España",
+            "Gobierno de España",
+            mrr.INDICE,
+            "mrr-100-*.xlsx mrr-100-*.xls mrr-100-*.pdf",
+            mrr.descargar,
+            perceptores_mrr.perceptores,
         ),
         Fuente(
             "programas_ue",

@@ -6,6 +6,7 @@ import { filas } from "./fmt.js";
 import { parteNif, parteRef, referencia } from "./modelo.js";
 
 const fuentes = {
+  sueldos_ley: () => leerParquet(FileAttachment("../data/sueldos_ley.parquet")).then(filas),
   bop_fondo: () => leerParquet(FileAttachment("../data/bop_fondo.parquet")).then(filas),
   bop_anuncios: () => leerParquet(FileAttachment("../data/bop_anuncios.parquet")).then(filas),
   ediciones_fcm: () => leerParquet(FileAttachment("../data/ediciones_fcm.parquet")).then(filas),
@@ -24,6 +25,8 @@ const fuentes = {
   modelo_contratos_auc: () => leerParquet(FileAttachment("../data/modelo_contratos_auc.parquet")).then(filas),
   modelo_contratos_etiquetas: () =>
     leerParquet(FileAttachment("../data/modelo_contratos_etiquetas.parquet")).then(filas),
+  perceptores_mrr: () => leerParquet(FileAttachment("../data/perceptores_mrr.parquet")).then(filas),
+  perceptores_detalle: () => leerParquet(FileAttachment("../data/perceptores_detalle.parquet")).then(filas),
   programas_ue: () => leerParquet(FileAttachment("../data/programas_ue.parquet")).then(filas),
   programas_plan: () => leerParquet(FileAttachment("../data/programas_plan.parquet")).then(filas),
   programas_nuts: () => leerParquet(FileAttachment("../data/programas_nuts.parquet")).then(filas),
@@ -141,6 +144,8 @@ const fuentes = {
   plazos_gva: () => leerParquet(FileAttachment("../data/plazos_gva.parquet")).then(filas),
   pmp: () => leerParquet(FileAttachment("../data/pmp.parquet")).then(filas),
   reconstruccion: () => leerParquet(FileAttachment("../data/reconstruccion.parquet")).then(filas),
+  regcon_repartos: () => leerParquet(FileAttachment("../data/regcon_repartos.parquet")).then(filas),
+  regcon_participantes: () => leerParquet(FileAttachment("../data/regcon_participantes.parquet")).then(filas),
   regcon_placsp_resumen: () =>
     leerParquet(FileAttachment("../data/regcon_placsp_resumen.parquet")).then(filas),
   saldo: () => leerParquet(FileAttachment("../data/saldo.parquet")).then(filas),

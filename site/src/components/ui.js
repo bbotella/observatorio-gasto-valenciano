@@ -42,6 +42,12 @@ export function adjudicatario(nif, nombre, registro, anio, ambito) {
   if (ambito && registro === "PLACSP") filtro.set("ambito", ambito);
   return enlace("./explorar?" + filtro, nombre || nif);
 }
+export function urlReparto(registro, anio) {
+  const filtro = new URLSearchParams({ fuente: "gva" });
+  if (anio) filtro.set("anio", anio);
+  if (registro) filtro.set("registro", registro);
+  return "./contratos?" + filtro + "#reparto-regcon";
+}
 export const convocatoria = (ref) =>
   /^\d+$/.test(ref)
     ? oficial("https://www.infosubvenciones.es/bdnstrans/GE/es/convocatoria/" + ref, ref)

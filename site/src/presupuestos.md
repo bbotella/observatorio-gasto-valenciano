@@ -271,7 +271,7 @@ if(ejercicioMun) {
   const aviso=provisionales.filter(p=>p.anio===anioMun && (p.tipo==="Presupuestos"?ejercicioMun.inicial:ejercicioMun.reconocido)!=null);
   display(htl.html`<p class="muted">${ent.nombre} · ${anioMun} · Inicial ${meur(ejercicioMun.inicial)} · Ejecutado ${meur(ejercicioMun.reconocido)}${ejercicioMun.reconocido==null?" · Sin liquidación publicada para este municipio.":""} ${aviso.map(p=>htl.html`<span> ${p.tipo} en avance provisional del ${fecha(p.avance)}.</span>`)}</p>`);
   display(bloqueEnlaces("ogv", relacionados(["./entidad?ine="+ine,"Ficha de "+ent.nombre+" →"],["./mapa?ine="+ine,"Comparar en el mapa →"])));
-}
+} else display(htl.html`<p class="muted">Sin datos para el ejercicio elegido.</p>`);
 ```
 
 </div>

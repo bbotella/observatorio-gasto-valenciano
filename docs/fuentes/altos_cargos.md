@@ -119,6 +119,12 @@ decretos y URLs de nombramiento y cese.
 
 ## Retribuciones (Ley de Presupuestos)
 
+[Consulta por ejercicio](https://bbotella.github.io/observatorio-gasto-valenciano/cargos?ejercicioLey=2025#retribuciones) · [Tablas de GVA Oberta](retribuciones.md) · [Control de importes](../../analysis/portal/retribuciones.py)
+
+El portal busca las leyes en el [DOGV](https://dogv.gva.es/es/), comprueba la signatura y el identificador de cada texto y extrae el ejercicio del título. La fecha de publicación y el número de la ley pueden corresponder al año anterior. Se identifica el artículo por la rúbrica y se comprueba que las categorías y las reglas de pagas siguen siendo reconocibles. Los originales con recibo se guardan en `data/raw/ampliacion/ley-retribuciones-*.json`. El comando independiente aprovecha esos mismos documentos. Para reproducir las descargas antiguas sin conexión, lee las referencias de la semilla histórica.
+
+En la comprobación de diciembre de 2026 se reprodujeron las 48 filas de la semilla del proyecto. Las [leyes de 2025](https://www.boe.es/ccaa/dogv/2025/10120/r00001-00421.pdf#page=30) y [2026](https://www.boe.es/eli/es-vc/l/2026/07/22/4) recogen las retribuciones en el artículo 33. La ley de 2025 sí incluye importes. Falta ese ejercicio en la copia de las tablas de GVA Oberta. En 2019, 2020, 2022 y 2023 hay diferencias entre ambas fuentes. Se muestran sin atribuirles una causa.
+
 Tabla extraída del artículo "Retribuciones de las personas que ocupen puestos de altos cargos"
 de cada ley (importes en euros, **referidos a doce mensualidades, sin pagas extraordinarias** para
 los miembros del Consell y secretarios autonómicos):

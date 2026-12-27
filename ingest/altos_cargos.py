@@ -5,7 +5,7 @@ Fuentes (sólo abiertas y permitidas; ``gvaoberta.gva.es`` y ``www.gva.es`` NO s
 * **DOGV** (``dogv.gva.es``, vía ``legal.dogv``): decretos del Consell y del president de
   nombramiento y cese (``DECRETO nn/aaaa ... por el que se nombra / se dispone el cese ...``).
 * **Leyes anuales de Presupuestos de la Generalitat** (DOGV): artículo "Retribuciones de las
-  personas que ocupen puestos de altos cargos" (art. 30 hasta 2024, art. 33 desde 2025).
+  personas que ocupen puestos de altos cargos" identificado en cada edición.
 
 Salidas (``data/raw/altos_cargos/``, gitignored):
 
@@ -19,8 +19,9 @@ Uso:
     uv run python -m ingest.altos_cargos --solo-derivar  # reparsea sólo con lo ya descargado
 
 Reanudable: el índice de decretos y los textos se guardan en ``data/raw/altos_cargos/``
-(``indice.jsonl`` y ``textos/``); sólo se pide a la red lo que falta, con ≥ 1 s entre
-peticiones y el User-Agent genérico de ``ingest.http``.
+(``indice.jsonl`` y ``textos/``). Las leyes se comparten con el portal en
+``data/raw/ampliacion/``. Tras consultar el índice, sólo se pide a la red lo que falta,
+con ≥ 1 s entre peticiones y el User-Agent genérico de ``ingest.http``.
 """
 
 from __future__ import annotations
@@ -44,17 +45,6 @@ PAUSA_S = 1.0
 
 DESDE_DEFECTO = dt.date(2019, 1, 1)
 
-# Leyes de Presupuestos de la Generalitat (DOGV): ejercicio -> signatura, referencia, artículo.
-LEYES_PRESUPUESTOS = {
-    2019: ("2018/12323", "Ley 28/2018, de 28 de diciembre", "art. 30"),
-    2020: ("2019/12521", "Ley 10/2019, de 27 de diciembre", "art. 30"),
-    2021: ("2020/11398", "Ley 4/2020, de 30 de diciembre", "art. 30"),
-    2022: ("2021/13151", "Ley 8/2021, de 30 de diciembre", "art. 30"),
-    2023: ("2022/13064", "Ley 9/2022, de 30 de diciembre", "art. 30"),
-    2024: ("2023/13194", "Ley 8/2023, de 27 de diciembre", "art. 30"),
-    2025: ("2025/19608", "Ley 6/2025, de 30 de mayo", "art. 33"),
-    2026: ("2026/25581", "Ley 4/2026, de 22 de julio", "art. 33"),
-}
 
 # --------------------------------------------------------------------------- #
 # Utilidades de texto
@@ -1034,22 +1024,133 @@ def texto_decreto(meta: dict, *, red: bool = True) -> str | None:
     return d.get("texto")
 
 
-def recopilar_retribuciones(*, red: bool = True) -> list[dict]:
+def ley_presupuestaria(titulo):
+    """La publicación de una ley en diciembre puede corresponder al ejercicio siguiente."""
+    m = re.fullmatch(
+        r"Ley (\d+/\d{4})[.,]? de (\d{1,2} de [a-z]+)(?: de \d{4})?,? "
+        r"de presupuestos de la Generalitat para el ejercicio (\d{4})\.?",
+        " ".join(titulo.split()),
+        re.I,
+    )
+    if not m:
+        raise ValueError("Título inesperado de la ley de presupuestos del DOGV")
+    return int(m[3]), f"Ley {m[1]}, de {m[2].lower()}"
+
+
+def descargar_leyes(d):
     from legal import dogv
 
-    filas: list[dict] = []
-    for ej, (sig, ley, art) in LEYES_PRESUPUESTOS.items():
+    leyes = dogv.buscar(
+        dt.date(DESDE_DEFECTO.year - 1, 1, 1),
+        d.hoy,
+        tipos=("ley",),
+        texto="presupuestos de la Generalitat",
+    )
+    rutas = {}
+    for fila in leyes:
+        titulo = fila["titulo"]
+        if not re.match(
+            r"^ley \d+/\d{4}.*?\bde presupuestos de la Generalitat para el ejercicio\b",
+            titulo,
+            re.I,
+        ):
+            continue
+        ejercicio, _ = ley_presupuestaria(titulo)
+        if ejercicio < DESDE_DEFECTO.year:
+            continue
+        if ejercicio in rutas:
+            raise ValueError("Dos leyes de presupuestos distintas para el mismo ejercicio")
+        codigo = int(fila["id_interno"])
+        ruta = d.archivo(
+            f"ley-retribuciones-{codigo}.json",
+            f"{dogv.API}/disposicion/{codigo}?lang={dogv.LANG}",
+            dias=30,
+        )
+        doc = json.loads(ruta.read_bytes())
+        if (
+            doc["id"] != codigo
+            or doc["codigoInsercion"] != fila["signatura"]
+            or ley_presupuestaria(doc["titulo"]) != ley_presupuestaria(titulo)
+        ):
+            raise ValueError("El texto del DOGV no corresponde a la ley buscada")
+        rutas[ejercicio] = ruta
+    if not rutas:
+        raise ValueError("No se localizaron leyes presupuestarias en el DOGV")
+    return list(rutas.values())
+
+
+def tabla_ley(doc):
+    from legal import dogv
+
+    ejercicio, ley = ley_presupuestaria(doc["titulo"])
+    sig = doc["codigoInsercion"]
+    texto = doc["texto"]
+    plano = norm(htmllib.unescape(_TAG_RE.sub(" ", texto)))
+    articulos = list(
+        re.finditer(
+            r"articulo (\d+) retribuciones de las personas que ocupen puestos de altos cargos\b",
+            plano,
+        )
+    )
+    if not articulos or len({m[1] for m in articulos}) != 1:
+        raise ValueError("No se ha identificado un artículo único de altos cargos")
+    articulo = "art. " + articulos[-1][1]
+    # El propio artículo cita a otros, por ejemplo «en el artículo 31.1».
+    # Exigir un nuevo encabezado de retribuciones, no una referencia interior.
+    cuerpo = re.split(r"\barticulo \d+ retribuciones ", plano[articulos[-1].end() :], maxsplit=1)[0]
+    filas = parsear_retribuciones(texto, ejercicio, ley, articulo, dogv.url_oficial(sig), sig)
+    if (
+        not re.fullmatch(r"\d{4}/\d+", sig)
+        or len(filas) != (4 if sig == "2023/13194" else 6)
+        or "doce mensualidades sin derecho a pagas extraordinarias" not in cuerpo
+        or (
+            len(filas) == 6
+            and (
+                "las pagas extraordinarias seran dos al ano" not in cuerpo
+                or "una mensualidad del sueldo base" not in cuerpo
+            )
+        )
+    ):
+        raise ValueError("Revisar el régimen retributivo de altos cargos del DOGV")
+    return filas
+
+
+def retribuciones_leyes(rutas):
+    leyes = {}
+    for ruta in rutas:
+        doc = json.loads(ruta.read_bytes())
+        if ruta.name != f"ley-retribuciones-{doc['id']}.json":
+            raise ValueError("Texto de la ley de presupuestos equivocado")
+        filas = tabla_ley(doc)
+        ejercicio = filas[0]["ejercicio"]
+        if ejercicio in leyes:
+            raise ValueError("Ejercicio presupuestario repetido")
+        leyes[ejercicio] = filas
+    return completar_retribuciones([f for ej in sorted(leyes) for f in leyes[ej]])
+
+
+def recopilar_retribuciones(*, red: bool = True) -> list[dict]:
+    from ingest.publicos import RAW, Descargas
+
+    if red:
+        d = Descargas()
+        try:
+            return retribuciones_leyes(descargar_leyes(d))
+        finally:
+            d.sesion.close()
+    if rutas := list(RAW.glob("ley-retribuciones-*.json")):
+        return retribuciones_leyes(rutas)
+
+    # La caché anterior solo guardaba el texto, sin título ni número de ley.
+    semilla = http.ROOT / "data/semillas/altos_cargos/retribuciones.jsonl"
+    leyes = {r["signatura"]: r for r in _leer_jsonl(semilla) if not r["derivado"]}
+    filas = []
+    for sig, r in leyes.items():
         ruta = TEXTOS_DIR / ("ley_" + sig.replace("/", "_") + ".json")
         if ruta.exists():
-            texto = json.loads(ruta.read_text(encoding="utf-8"))["texto"]
-        elif red:
-            texto = dogv.disposicion(dogv.resolver(sig)).get("texto", "")
-            time.sleep(PAUSA_S)
-            ruta.parent.mkdir(parents=True, exist_ok=True)
-            ruta.write_text(json.dumps({"texto": texto}, ensure_ascii=False), encoding="utf-8")
-        else:
-            continue
-        filas += parsear_retribuciones(texto, ej, ley, art, dogv.url_oficial(sig), sig)
+            texto = json.loads(ruta.read_bytes())["texto"]
+            ley = r["fuente"].split(", de presupuestos")[0]
+            filas += parsear_retribuciones(texto, r["ejercicio"], ley, r["articulo"], r["url"], sig)
     return completar_retribuciones(filas)
 
 

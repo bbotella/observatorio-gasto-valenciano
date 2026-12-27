@@ -13,7 +13,7 @@ Aquí se consulta quién gobierna cada institución y qué reuniones registran l
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
+display(bloqueEnlaces("ogv",relacionados(["#retribuciones", "Altos cargos en la ley de presupuestos →"],["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
 ```
 
 <style>
@@ -293,13 +293,23 @@ display(Inputs.table(busquedaLobby, {
 
 ## Retribuciones
 
-Retribución anual por puesto según las tablas y resoluciones publicadas en GVA Oberta (12 mensualidades y 2 pagas extra): altos cargos
-de la Generalitat, personal directivo de las instituciones sanitarias y personal eventual (de confianza). No incluye trienios ni
-complementos personales. Para el personal directivo de fondos europeos solo consta el máximo (el de director general).
+### Altos cargos en la ley de presupuestos
+
+Las leyes del DOGV permiten consultar la cuantía anual por categoría, sin trienios ni complementos personales. La Presidencia, las vicepresidencias, las consellerias y las secretarías autonómicas reciben doce mensualidades. En subsecretarías y direcciones generales se añaden dos pagas extra de un mes de sueldo base. Las cifras no permiten saber cuánto cobró una persona durante el año.
+
+```js
+import {leyes} from "./components/retribuciones.js";
+display(await leyes(ac));
+```
+
+### Tablas de GVA Oberta
+
+Esta serie procede de las tablas y resoluciones de GVA Oberta disponibles en el Observatorio. Recoge altos cargos, personal directivo de sanidad y personal eventual. Para el personal directivo de fondos europeos solo consta el máximo, equivalente al de dirección general.
 
 ```js
 const TIPO_R = {alto_cargo: "Altos cargos", directivo_sanidad: "Directivos de sanidad", eventual: "Personal eventual", fondos_europeus: "Directivos de fondos europeos"};
-const ac = retrib.filter((d) => d.tipo === "alto_cargo");
+import {tramosAnuales} from "./components/modelo.js";
+const ac = tramosAnuales(retrib.filter((d) => d.tipo === "alto_cargo"), "puesto");
 ```
 
 <div class="card viz-root">
@@ -308,20 +318,20 @@ const ac = retrib.filter((d) => d.tipo === "alto_cargo");
 
 ```js
 display(resize((width) => Plot.plot({
-  width, height: 260, marginLeft: 60, marginRight: 150,
-  x: {label: null, tickFormat: "d"},
+  width, height: 260, marginLeft: 60, marginRight: width < 500 ? 18 : 150,
+  x: {label: null, tickFormat: "d", ticks: Math.max(2, Math.floor(width / 72))},
   y: {label: "€ al año", grid: true, tickFormat: (d) => nf.format(d)},
   color: {legend: false},
   marks: [
-    Plot.lineY(ac, {x: "anio", y: "retribucion_anual", z: "puesto", stroke: "var(--series-1)", strokeOpacity: (d) => d.puesto.startsWith("President") ? 1 : 0.55, strokeWidth: 2}),
-    Plot.text(ac.filter((d) => /^President|^Director/.test(d.puesto)), Plot.selectLast({x: "anio", y: "retribucion_anual", z: "puesto", text: "puesto", dx: 6, textAnchor: "start", fontSize: 10, fill: "currentColor"})),
+    Plot.dot(ac, {x: "anio", y: "retribucion_anual", fill: "var(--series-1)", r: 2.5}),
+    Plot.lineY(ac, {x: "anio", y: "retribucion_anual", z: "tramo", stroke: "var(--series-1)", strokeOpacity: (d) => d.puesto.startsWith("President") ? 1 : 0.55, strokeWidth: 2}),
+    Plot.text(ac.filter((d) => width >= 500 && /^President|^Director/.test(d.puesto)), Plot.selectLast({x: "anio", y: "retribucion_anual", z: "puesto", text: "puesto", dx: 6, textAnchor: "start", fontSize: 10, fill: "currentColor"})),
     Plot.tip(ac, Plot.pointer({x: "anio", y: "retribucion_anual", title: (d) => `${d.puesto} · ${d.anio}\n${nf.format(Math.round(d.retribucion_anual))} € al año`}))
   ]
 })));
 ```
 
-Entre la Presidencia y las direcciones generales, casi superpuestas: vicepresidencias y consellerias, secretarías autonómicas y subsecretarías.
-2025 no tiene tabla propia (la ley de presupuestos congeló las retribuciones).
+Entre la Presidencia y las direcciones generales aparecen, casi superpuestas, las líneas de vicepresidencias y consellerias, secretarías autonómicas y subsecretarías. Los puntos corresponden a ejercicios con tabla disponible. Una interrupción en la línea indica que falta una tabla.
 
 </div>
 <div class="card">

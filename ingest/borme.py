@@ -138,8 +138,15 @@ def sumario(fecha: dt.date | str) -> dict | None:
             return None
         raise
     if body.lstrip().startswith(b"<"):
-        return None
-    return json.loads(body)
+        # Algunos días sin boletín llegan con HTTP 200 y estado XML 404.
+        # Una página de error HTML no acredita que el diario no se publicara.
+        if re.search(rb"<code>\s*404\s*</code>", body) and b"<response>" in body:
+            return None
+        raise ValueError("El sumario del BORME no devolvió el JSON ni un día sin boletín")
+    data = json.loads(body)
+    if data["data"]["sumario"]["metadatos"]["fecha_publicacion"] != fecha.strftime("%Y%m%d"):
+        raise ValueError("El BORME ha devuelto otro día")
+    return data
 
 
 def parse_sumario(data: dict, provincias: dict[str, str] | None = PROVINCIAS_CV) -> list[dict]:

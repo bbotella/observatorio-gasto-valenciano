@@ -354,3 +354,86 @@ def test_jsonl_roundtrip(tmp_path):
     ac._escribir_jsonl(ruta, filas)
     assert ac._leer_jsonl(ruta) == filas
     assert json.loads(ruta.read_text(encoding="utf-8").splitlines()[0])["n"] == "Núñez"
+
+
+def _ley_futura():
+    return {
+        "id": 1234,
+        "titulo": (
+            "LEY 7/2032, de 28 de diciembre, de presupuestos de la Generalitat "
+            "para el ejercicio 2033."
+        ),
+        "codigoInsercion": "2032/2345",
+        "texto": _txt("ley_6_2025_art_altos_cargos")
+        .replace("Artículo 33.", "Artículo 37.")
+        .replace("2025", "2033")
+        .replace("2024", "2032"),
+    }
+
+
+def test_ley_anual_con_nuevo_articulo_y_publicacion_anterior():
+    doc = _ley_futura()
+    filas = ac.tabla_ley(doc)
+    assert len(filas) == 6
+    assert {r["ejercicio"] for r in filas} == {2033}
+    assert {r["articulo"] for r in filas} == {"art. 37"}
+    assert {r["signatura"] for r in filas} == {"2032/2345"}
+    assert ac.ley_presupuestaria(
+        "LEY 28/2018. de 28 de diciembre de 2018, de presupuestos de la Generalitat "
+        "para el ejercicio 2019."
+    ) == (2019, "Ley 28/2018, de 28 de diciembre")
+
+
+@pytest.mark.parametrize(
+    "modificada", ["Artículo 37. ", "pagas extraordinarias", "una mensualidad del sueldo base"]
+)
+def test_ley_estructura_incierta_no_se_publica(modificada):
+    doc = _ley_futura()
+    doc["texto"] = doc["texto"].replace(modificada, "otras condiciones")
+    with pytest.raises(ValueError):
+        ac.tabla_ley(doc)
+
+
+def test_descubre_y_contrasta_ley_sin_programar_ejercicio(tmp_path, monkeypatch):
+    from analysis.portal import retribuciones
+    from legal import dogv
+
+    doc = _ley_futura()
+    resultados = [
+        {"titulo": doc["titulo"], "signatura": doc["codigoInsercion"], "id_interno": doc["id"]}
+    ]
+
+    def buscar(desde, hasta, *, tipos, texto):
+        assert hasta == dt.date(2032, 12, 31)
+        assert desde.year == ac.DESDE_DEFECTO.year - 1
+        assert tipos == ("ley",)
+        return resultados
+
+    class Descargas:
+        hoy = dt.date(2032, 12, 31)
+
+        def archivo(self, nombre, url, *, dias):
+            assert "/disposicion/1234?" in url
+            destino = tmp_path / nombre
+            destino.write_text(json.dumps(doc))
+            return destino
+
+    monkeypatch.setattr(dogv, "buscar", buscar)
+    rutas = ac.descargar_leyes(Descargas())
+    tabla = retribuciones.leyes(rutas)
+    assert tabla["anio"].unique().to_list() == [2033]
+    assert len(tabla) == 6
+    with pytest.raises(ValueError, match="repetido"):
+        retribuciones.leyes(rutas + rutas)
+    with pytest.raises(ValueError, match="Falta"):
+        retribuciones.comprobar(tabla[:-1])
+    tabla[0, "retribucion_anual_con_extras"] += 0.01
+    with pytest.raises(ValueError, match="pagas extra"):
+        retribuciones.comprobar(tabla)
+    resultados.append(resultados[0])
+    with pytest.raises(ValueError, match="Dos leyes"):
+        ac.descargar_leyes(Descargas())
+    resultados.pop()
+    resultados[0]["signatura"] = "2032/9999"
+    with pytest.raises(ValueError, match="no corresponde"):
+        ac.descargar_leyes(Descargas())

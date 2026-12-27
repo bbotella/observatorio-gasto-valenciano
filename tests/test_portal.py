@@ -173,6 +173,9 @@ def test_proteccion_del_resumen_general():
     control.proteger_resumen(antes, antes)
     with pytest.raises(ValueError):
         control.proteger_resumen(antes, antes | {"bdns": {"n": 85}})
+    antes["regcon"]["reparto_lotes"] = 20
+    with pytest.raises(ValueError, match="regcon"):
+        control.proteger_resumen(antes, antes | {"regcon": {"n": 100}})
 
 
 def test_corte_de_nefis_avanza_sin_perder_otros_ejercicios():
@@ -656,3 +659,26 @@ def test_retry_after_admite_fecha_http_y_descarta_fechas_pasadas():
     assert espera_servidor("Tue, 01 Jan 2030 12:00:35 GMT", ahora) == 35
     for valor in ("Tue, 01 Jan 2030 10:00:00 GMT", "-8", "incorrecta", ""):
         assert espera_servidor(valor, ahora) == 0
+
+
+def test_una_verificacion_del_indice_solo_certifica_su_contenido(tmp_path):
+    (tmp_path / "normas.json").write_text("[]")
+    ruta = tmp_path / "articulos.json"
+    ruta.write_text('[{"a": "2"}]')
+    registro = {
+        "fecha": "2032-01-03",
+        "articulos": 1,
+        "normas": 1,
+        "huella": control.huella_normativa(tmp_path),
+    }
+    prueba = {"id": "articulos", "filas": 1, "estado": "parcial"}
+    actual = control.comprobar_copia(prueba, registro, tmp_path)
+    assert actual["cotejo_indice"] == registro and actual["estado"] == "parcial"
+    ruta.write_text('[{"a": "3"}]')
+    assert "cotejo_indice" not in control.comprobar_copia(actual, registro, tmp_path)
+    corte = {"fecha": "2032-01-03", "ultimo": "2031-12-31", "consultado_hasta": "2032-01-02"}
+    b = control.comprobar_copia({"id": "borme", "hasta": "2031-12-31"}, corte, tmp_path)
+    assert b["cotejo_indice"] == corte
+    assert "cotejo_indice" not in control.comprobar_copia(
+        b | {"hasta": "2032-01-01"}, corte, tmp_path
+    )

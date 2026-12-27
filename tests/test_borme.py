@@ -76,3 +76,42 @@ def test_sumario_dia_sin_boletin(monkeypatch):
     monkeypatch.setattr(borme.http, "get", fake_get)
     assert borme.sumario("2024-10-12") is None
     assert borme.documentos_dia("2024-10-12") == []
+
+
+def test_el_sumario_no_acepta_html_ni_cambia_de_dia(monkeypatch):
+    import pytest
+
+    for body in [
+        b"<html>Servicio no disponible</html>",
+        (FIX / "sumario_20241010.json").read_bytes(),
+    ]:
+        monkeypatch.setattr(borme.http, "get", lambda *a, respuesta=body, **kw: respuesta)
+        with pytest.raises(ValueError):
+            borme.sumario("2024-10-11")
+    monkeypatch.setattr(
+        borme.http,
+        "get",
+        lambda *a, **kw: b"<response><status><code>404</code></status></response>",
+    )
+    assert borme.sumario("2024-10-11") is None
+
+
+def test_comprobar_ultimo_sumario_en_cambio_de_anio(monkeypatch):
+    import datetime as dt
+
+    import pytest
+
+    from pipeline import verificar_indices as vi
+
+    dia = dt.date(2030, 12, 31)
+    cierre = dt.date(2031, 1, 1)
+    monkeypatch.setattr(vi.time, "sleep", lambda _: None)
+    monkeypatch.setattr(borme, "documentos_dia", lambda fecha: [1] if fecha == dia else [])
+    assert vi.comprobar_corte(dia.isoformat(), cierre) == {
+        "ultimo": "2030-12-31",
+        "consultado_hasta": "2031-01-01",
+    }
+    for resultado in ([], [1]):
+        monkeypatch.setattr(borme, "documentos_dia", lambda _, res=resultado: res)
+        with pytest.raises(ValueError):
+            vi.comprobar_corte(dia.isoformat(), cierre)

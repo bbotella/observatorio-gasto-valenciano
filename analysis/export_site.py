@@ -570,8 +570,12 @@ def _exporta_normativa(con, t: set[str]) -> None:
             }
         )
     _json(normas, "normas.json")
-    if "articulos" not in t:
-        return
+    if "articulos" in t:
+        _json(indice_articulos(con), "articulos.json")
+
+
+def indice_articulos(con) -> list[dict]:
+    """La publicación y la verificación independiente deben aplicar el mismo recorte."""
     filas = con.execute(
         """SELECT id_norma, articulo, rubrica, ruta, fuente, bloque_id,
                   -- quita la primera línea (repite la rúbrica) y compacta espacios
@@ -599,7 +603,7 @@ def _exporta_normativa(con, t: set[str]) -> None:
         if fuente == "consolidada" and bloque and id_norma.startswith("BOE"):
             fila["b"] = bloque
         arts.append(fila)
-    _json(arts, "articulos.json")
+    return arts
 
 
 # ------------------------------------------------------------------------- Portada

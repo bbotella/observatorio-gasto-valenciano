@@ -238,7 +238,7 @@ def proteger_resumen(antes, despues):
         original, nueva = antes.get(id_, {}), despues.get(id_, {})
         if not nueva:
             raise ValueError(f"Falta {id_} en el resumen")
-        for k in ("n", "entidades", "normas"):
+        for k in ("n", "entidades", "normas", "reparto_lotes"):
             if original.get(k, 0) and nueva.get(k, 0) < original[k] * 0.95:
                 raise ValueError(f"Pérdida de cobertura en {id_}")
         if id_ == "eell":
@@ -355,6 +355,8 @@ def comprobar_clasificacion(base):
 
 def comprobar_repartos_regcon(base, esperados):
     """El contrato solo se puede atribuir una vez, aunque tenga varios lotes."""
+    if type(esperados) is not int or esperados < 0:
+        raise PerdidaCobertura("Falta el recuento de inscripciones múltiples de REGCON")
     registros = pl.read_parquet(base / "regcon_repartos.parquet")
     personas = pl.read_parquet(base / "regcon_participantes.parquet")
     filas = pl.scan_parquet([base / f"ficha_{i:02d}.parquet" for i in range(PARTES)])
@@ -390,6 +392,12 @@ def comprobar_repartos_regcon(base, esperados):
         grupos.setdefault(p["registro"], []).append(p)
     for r in registros.iter_rows(named=True):
         grupo = grupos.get(r["registro"], [])
+        if (
+            r["fuente"] not in {"eco-gvo-contratos", "eco-contratos-dana"}
+            or not str(r["registro"]).startswith(f"{r['inscripcion']}-")
+            or not str(r["fecha"]).startswith(f"{r['anio']}-")
+        ):
+            raise PerdidaCobertura("Ejercicio o fichero de inscripción incorrecto en REGCON")
         modo = r["reparto"]
         total = centimos(r["total"])
         desglosado = modo in {"Por lotes", "Por adjudicatario"}
@@ -400,10 +408,12 @@ def comprobar_repartos_regcon(base, esperados):
             r["filas"] < 2
             or len(grupo) > r["nifs"]
             or lineas > r["filas"] - r["sin_nif"]
+            or (len(grupo) == r["nifs"] and lineas != r["filas"] - r["sin_nif"])
             or (modo == "Único" and r["nifs"] != 1)
             or (modo == "Por lotes" and r["lotes"] != r["filas"])
             or (modo == "Por adjudicatario" and (r["lotes"] or r["filas"] != r["nifs"]))
             or (desglosado and (r["nifs"] < 2 or centimos(r["suma_lotes"]) != total))
+            or (desglosado and (total is None or total <= 0))
             or (asignable and (r["sin_nif"] or total is None))
             or any((v is not None) != asignable for v in importes)
             or (asignable and sum(importes) > total)
@@ -413,8 +423,10 @@ def comprobar_repartos_regcon(base, esperados):
         for p in grupo:
             partes = p["desglose"].split("|") if p["desglose"] else []
             if bool(partes) != desglosado or (
-                partes and (
+                partes
+                and (
                     len(partes) != p["filas"]
+                    or any(centimos(parte) < 0 for parte in partes)
                     or sum(map(centimos, partes)) != centimos(p["importe"])
                 )
             ):
@@ -434,22 +446,25 @@ def comprobar_menciones(menciones, anuales):
     ).join(anuales, on=clave, how="left", suffix="_ficha")
     conocidos = pl.col("contratos") - pl.col("sin_importe")
     disponibles = pl.col("contratos_ficha") - pl.col("sin_importe_ficha")
-    if not m.height or m.filter(
-        ~pl.col("registro").is_in(["PLACSP", "REGCON"])
-        | pl.col("contratos").is_null()
-        | pl.col("sin_importe").is_null()
-        | pl.col("contratos_ficha").is_null()
-        | (pl.col("contratos") <= 0)
-        | (pl.col("sin_importe") < 0)
-        | (pl.col("sin_importe") > pl.col("sin_importe_ficha"))
-        | (conocidos < 0)
-        | (conocidos > disponibles)
-        | ((conocidos == 0) != pl.col("importe").is_null())
-        | (
-            (conocidos == disponibles)
-            & ((pl.col("importe") - pl.col("importe_ficha")).abs() >= 0.005)
-        )
-    ).height:
+    if (
+        not m.height
+        or m.filter(
+            ~pl.col("registro").is_in(["PLACSP", "REGCON"])
+            | pl.col("contratos").is_null()
+            | pl.col("sin_importe").is_null()
+            | pl.col("contratos_ficha").is_null()
+            | (pl.col("contratos") <= 0)
+            | (pl.col("sin_importe") < 0)
+            | (pl.col("sin_importe") > pl.col("sin_importe_ficha"))
+            | (conocidos < 0)
+            | (conocidos > disponibles)
+            | ((conocidos == 0) != pl.col("importe").is_null())
+            | (
+                (conocidos == disponibles)
+                & ((pl.col("importe") - pl.col("importe_ficha")).abs() >= 0.005)
+            )
+        ).height
+    ):
         raise PerdidaCobertura("Las menciones electorales no cuadran con las fichas anuales")
 
 
@@ -480,9 +495,7 @@ def contrastar_proveedores(base):
         totales = operaciones.group_by(claves).agg(
             pl.len().alias("contratos"),
             pl.col("importe").null_count().alias("sin_importe"),
-            pl.when(pl.col("importe").count() > 0)
-            .then(pl.col("importe").sum())
-            .alias("importe"),
+            pl.when(pl.col("importe").count() > 0).then(pl.col("importe").sum()).alias("importe"),
         )
         if corte == ["anio"]:
             comprobar_menciones(
@@ -662,14 +675,38 @@ def identidad_documentos(documentos):
     return hashlib.sha256(json.dumps(pares, separators=(",", ":")).encode()).hexdigest()
 
 
-def comprobar_copia(f, registro):
+def huella_normativa(base):
+    h = hashlib.sha256()
+    for nombre in ["normas.json", "articulos.json"]:
+        h.update(hashlib.sha256((base / nombre).read_bytes()).digest())
+    return h.hexdigest()
+
+
+def comprobar_copia(f, registro, base=None):
     f = dict(f)
     f.pop("verificacion_externa", None)
+    f.pop("cotejo_indice", None)
+    if (
+        registro
+        and f["id"] == "borme"
+        and f.get("hasta")
+        and registro.get("ultimo") == f["hasta"]
+        and registro.get("consultado_hasta", "") >= f["hasta"]
+    ):
+        f["cotejo_indice"] = registro
+    if (
+        registro
+        and f["id"] == "articulos"
+        and base
+        and registro.get("articulos") == f.get("filas")
+        and registro.get("huella") == huella_normativa(base)
+    ):
+        f["cotejo_indice"] = registro
     docs = f.get("documentos")
     if (
         docs
         and registro
-        and len(docs) == registro["documentos"]
+        and len(docs) == registro.get("documentos")
         and identidad_documentos(docs) == registro["huella"]
     ):
         f["verificacion_externa"] = registro["fecha"]
@@ -678,7 +715,7 @@ def comprobar_copia(f, registro):
 
 def publicar_estado(base, viejo, fuentes, fecha, avisos):
     comprobaciones = leer(VERIFICACIONES)
-    fuentes = [comprobar_copia(f, comprobaciones.get(f["id"])) for f in fuentes]
+    fuentes = [comprobar_copia(f, comprobaciones.get(f["id"]), base) for f in fuentes]
     estado = {
         "fecha": fecha,
         "fuentes": fuentes,
@@ -856,6 +893,56 @@ def comprobar_dana(base):
         raise PerdidaCobertura("El reparto provincial no cuadra con los proyectos de la DANA")
 
 
+def comprobar_perceptores_mrr(base, fuente):
+    """Cada puesto debe ser reproducible a partir de sus líneas y documentos."""
+    from analysis.portal.perceptores_mrr import centimos
+
+    lista = pl.read_parquet(base / "perceptores_mrr.parquet")
+    detalle = pl.read_parquet(base / "perceptores_detalle.parquet")
+    documentos = {d["archivo"]: d["url"] for d in fuente["documentos"]}
+    if (
+        not lista.height
+        or len(documentos) != len(fuente["documentos"])
+        or len(set(documentos.values())) != len(documentos)
+        or any(urlsplit(url).netloc != "planderecuperacion.gob.es" for url in documentos.values())
+        or lista.select("periodo", "puesto").is_duplicated().any()
+        or lista.drop_nulls("nif").select("periodo", "nif").is_duplicated().any()
+        or detalle.select("periodo", "puesto", "codigo").is_duplicated().any()
+    ):
+        raise PerdidaCobertura("Documentos o posiciones MRR ausentes, repetidos o no oficiales")
+
+    importes = {}
+    for d in detalle.iter_rows(named=True):
+        clave = d["periodo"], d["puesto"]
+        pagina = d["pagina"]
+        pdf = f"mrr-100-{d['periodo']}.pdf" in documentos
+        if pdf != (pagina is not None) or (pdf and pagina < 1):
+            raise PerdidaCobertura("Referencia a la página del MRR incompleta")
+        importes[clave] = importes.get(clave, 0) + centimos(d["importe"])
+
+    for grupo in lista.partition_by("periodo"):
+        periodo = grupo["periodo"][0]
+        raiz = f"mrr-100-{periodo}."
+        libros = [documentos.pop(raiz + e) for e in ("xlsx", "xls") if raiz + e in documentos]
+        pdf = documentos.pop(raiz + "pdf", None)
+        if (
+            len(libros) != 1
+            or sorted(grupo["puesto"]) != list(range(1, 101))
+            or set(grupo["url"]) != set(libros)
+            or set(grupo["pdf"]) != {pdf}
+            or (not pdf and set(grupo["ranking_explicito"]) != {True})
+            or not grupo.sort("puesto")["importe"].is_sorted(descending=True)
+        ):
+            raise PerdidaCobertura(f"Clasificación nacional MRR incompleta para {periodo}")
+        for r in grupo.iter_rows(named=True):
+            if r["importe"] <= 0 or importes.pop((periodo, r["puesto"]), None) != centimos(
+                r["importe"]
+            ):
+                raise PerdidaCobertura(f"El total MRR difiere de sus componentes para {periodo}")
+    if documentos or importes:
+        raise PerdidaCobertura("Documento o desglose MRR sin clasificación")
+
+
 def comprobar_manifiesto(base):
     """El estado, la portada y los índices deben describir exactamente lo servido."""
     from analysis.portal.catalogo import catalogo
@@ -888,11 +975,17 @@ def comprobar_manifiesto(base):
     if "placsp" in ids:
         comprobar_clasificacion(base)
         contrastar_proveedores(base)
+    if "regcon" in ids:
         total = leer(base / "resumen.json")["regcon"].get("reparto_lotes")
-        if total is not None:
-            comprobar_repartos_regcon(base, total)
+        comprobar_repartos_regcon(base, total)
     if "dana_estado" in ids:
         comprobar_dana(base)
+    if "sueldos_ley" in ids:
+        from analysis.portal.retribuciones import comprobar as comprobar_retribuciones
+
+        comprobar_retribuciones(pl.read_parquet(base / "sueldos_ley.parquet"))
+    if "perceptores_mrr" in ids:
+        comprobar_perceptores_mrr(base, next(s for s in fuentes if s["id"] == "perceptores_mrr"))
     indices = next(s for s in fuentes if s["id"] == "indices")
     if filas("directorio") != indices["filas"]:
         raise PerdidaCobertura("Directorio incompleto")

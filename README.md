@@ -11,10 +11,13 @@ gasto público y publicarlos en un portal estático. Las fichas municipales perm
 
 ## Recorridos de ejemplo
 
+- El [reparto de un contrato en 21 lotes](https://bbotella.github.io/observatorio-gasto-valenciano/contratos?fuente=gva&anio=2025&registro=2025-19986#reparto-regcon) permite comprobar qué importe corresponde a cada empresa y consultar su actividad en el mismo ejercicio.
 - [Paterna](https://bbotella.github.io/observatorio-gasto-valenciano/entidad?ine=46190) permite pasar de los indicadores municipales al presupuesto, las inversiones y los servicios.
 - [Fondo de Cooperación](https://bbotella.github.io/observatorio-gasto-valenciano/fondos) muestra el anexo de asignación, las concesiones y los movimientos de tesorería compatibles.
 - Las [ayudas estatales por la DANA](https://bbotella.github.io/observatorio-gasto-valenciano/inversiones?plan=dana&fase=actos) permiten comprobar cuánto se concedió, si hubo un recurso o una renuncia y qué importe figura en la [BDNS](docs/fuentes/dana_estado.md).
 - La [consulta de FEDER y FSE+](https://bbotella.github.io/observatorio-gasto-valenciano/europa?vista=programas) separa la planificación de cada corte, el coste seleccionado y el gasto declarado, con [contraste territorial](docs/fuentes/programas_ue.md).
+- La [Generalitat en el Plan de Recuperación](https://bbotella.github.io/observatorio-gasto-valenciano/europa?vista=mrr&corte=2026-12-23&nif=S4611001A) muestra la [posición nacional y el desglose por componente](docs/fuentes/perceptores_mrr.md) de cada edición en que aparece.
+- [Retribuciones de altos cargos](https://bbotella.github.io/observatorio-gasto-valenciano/cargos?ejercicioLey=2025#retribuciones) permite comparar las leyes de cada ejercicio con las tablas disponibles de GVA Oberta.
 - [Un perfil de contratación](https://bbotella.github.io/observatorio-gasto-valenciano/explorar?perfil=30395610074801) distingue el órgano, su entidad y los expedientes vinculados por año.
 - [Investigaciones](https://bbotella.github.io/observatorio-gasto-valenciano/investigaciones), [fondos europeos](https://bbotella.github.io/observatorio-gasto-valenciano/europa) y [contraste estadístico](https://bbotella.github.io/observatorio-gasto-valenciano/contraste) reúnen los análisis y sus límites.
 

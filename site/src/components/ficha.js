@@ -1,6 +1,7 @@
 import { tablaPerfiles } from "./compradores.js";
 import { resultadosDana } from "./dana.js";
 import { socios } from "./europa.js";
+import { historialMrr } from "./perceptores.js";
 import { datos, porEntidad, porNif } from "./archivos.js";
 import { num, meur, CAPITULOS } from "./fmt.js";
 import { dia, dinero, suma, porcentaje, unicos, agrupar, desc, periodo, hay } from "./modelo.js";
@@ -17,6 +18,7 @@ import {
   leve,
   oficial,
   contrato,
+  urlReparto,
   convocatoria,
   receptor,
   ficha,
@@ -51,7 +53,16 @@ export const conNombres = (filas, nombre) => filas.map((f) => ({ ...f, nombre: n
 const oficialOperacion = (ref, f) => {
   const contratoPJ = ["PLACSP", "REGCON"].includes(f.fuente);
   const c = contratoPJ ? contrato(f.enlace, ref || f.identificador) : convocatoria(ref);
-  return div("", c, f.identificador !== ref ? leve(f.identificador) : null);
+  const ver = f.fuente === "REGCON" && f.filas_registro > 1;
+  return div(
+    "",
+    c,
+    ver
+      ? leve(enlace(urlReparto(f.identificador, f.anio), "Ver reparto · " + f.identificador + " →"))
+      : f.identificador !== ref
+        ? leve(f.identificador)
+        : null,
+  );
 };
 const cruces = (valor, r) =>
   r.mismo_enlace
@@ -65,7 +76,10 @@ const cruces = (valor, r) =>
       : "—";
 const porAnio = (filas, campo) =>
   agrupar(filas, "anio", (v, anio) => ({ anio, total: suma(v, campo) })).sort((a, b) => a.anio - b.anio);
-const dineroPJ = (v, r) => (v == null ? badge("Sin reparto", "neutro") : dinero(v));
+const dineroPJ = (v, r) => {
+  const importe = v == null ? badge("Sin reparto", "neutro") : dinero(v);
+  return r.fuente === "REGCON" && r.filas_registro > 1 ? div("", importe, leve(r.reparto)) : importe;
+};
 const claveEntidad = (v) => /^(\d{5}|DIP(03|12|46))$/.test(v);
 
 const nombreAmbito = (k) =>
@@ -158,6 +172,13 @@ function listaOperaciones(filas) {
             extra: [
               ["nif", "NIF"],
               ["identificador", "Identificador"],
+              ...(fuente === "REGCON"
+                ? [
+                    ["reparto", "Criterio de atribución"],
+                    ["filas_proveedor", "Filas del proveedor"],
+                    ["filas_registro", "Filas de la inscripción"],
+                  ]
+                : []),
               ["enlace", "idEvl"],
               ["fichero_mes", "Fichero GVA"],
               ["importe_otra_fuente", "Total en la otra fuente por convocatoria y NIF"],
@@ -189,7 +210,7 @@ function detallePagos(mov, caja, nif) {
   return consulta(
     filas,
     [
-      ["serie", "Registro", { obligatorio: true }],
+      ["serie", "Registro de pagos", { obligatorio: true }],
       ["anio", "Año"],
       ["organo", "Sección"],
       ["capitulo", "Capítulo", { formato: (v) => CAPITULOS[v] || v }],
@@ -265,7 +286,9 @@ export async function fichaJuridica(nif) {
     riesgo = div("");
   const otros = div(""),
     estado = div(""),
+    perceptores = div(""),
     cordis = div("");
+  cargarEn(perceptores, async () => historialMrr(nif, await datos("perceptores_mrr")));
   if (nif.startsWith("P"))
     cargarEn(estado, async () => {
       const ayudas = (await datos("dana_estado")).filter((r) => r.nif === nif);
@@ -408,6 +431,7 @@ export async function fichaJuridica(nif) {
     estado,
     otros,
     cordis,
+    perceptores,
     h2("Pagos de la Generalitat vinculados por nombre"),
     leve(
       "En esta fuente no se facilita el NIF del tercero. Solo se usan coincidencias exactas de nombre normalizado con una persona jurídica única y sin endoso. No identifican un contrato o una factura concretos.",
