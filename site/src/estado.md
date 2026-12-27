@@ -24,7 +24,16 @@ display(ultimosCambios(estado));
 
 ## Cobertura por serie
 
-El nombre lleva al análisis y el organismo enlaza con la fuente. En los grupos con varios documentos se indica la descarga más reciente. La verificación adicional indica que, desde otra conexión, se volvieron a consultar los índices de origen y se comprobó la huella SHA-256 de todos los documentos de la serie. Solo se conserva esa fecha mientras coincidan tanto los enlaces como los contenidos. Un fallo de la consulta automática sigue visible.
+El nombre lleva al análisis y el organismo enlaza con la fuente. En los grupos con varios documentos se indica la descarga más reciente.
+
+La columna **Verificación adicional** muestra la fecha de una segunda comprobación. Su alcance depende de la serie.
+
+- **Ficheros descargables.** Se vuelven a consultar los índices desde otra conexión y se comparan las direcciones y huellas SHA-256 de todos los documentos de la serie.
+- **Normativa.** Se reconstruye el índice de artículos y extractos del BOE y del DOGV y se compara con el publicado.
+- **BORME.** Se comprueba hasta qué fecha hay sumarios con actos inscritos en Alicante, Castellón o Valencia. El cotejo cubre la fecha del último sumario, sin revisar cada asiento.
+- **Les Corts.** Se contrastan las cuantías con las páginas del boletín que se indican en la [consulta de grupos parlamentarios](./partidos#grupos-parlamentarios-de-les-corts).
+
+La fecha se retira si cambia la referencia comprobada. El aviso de la carga automática se mantiene visible.
 
 ```js
 display(listado(estado));
