@@ -2,10 +2,7 @@
 # nuevo de cada fuente, reconstruye el almacén y los indicadores, sube a main los ficheros
 # del portal (site/src/data) y publica la web.
 #
-# Los datos brutos (varios GB, con datos personales de las fuentes oficiales) se guardan
-# solo en la caché de Actions, que no es descargable públicamente. La caché caduca a los
-# 7 días sin uso: por eso se ejecuta dos veces por semana. Si se pierde, hay que lanzar
-# "Carga inicial de datos".
+# La copia histórica se recupera en el runner efímero. Solo se versionan salidas públicas.
 name: Actualizar datos
 
 on:
@@ -75,7 +72,17 @@ jobs:
             read -ra seleccion <<< "$FUENTES"
             opciones+=(--fuentes "${seleccion[@]}")
           fi
-          uv run python -m pipeline.actualizar "${opciones[@]}"
+          # Solo contadores y pasos en el registro público. Los errores pueden contener
+          # valores sin anonimizar de las fuentes.
+          set -o pipefail
+          uv run python -m pipeline.actualizar "${opciones[@]}" 2>&1 | \
+            awk '/^== |^   [a-z_]+: (OK|FALLO) |^  [a-z_]+ · |^Fuentes con fallos: |^::warning::/ {
+                     print; fflush()
+                 }
+                 /File ".*\.py", line [0-9]+, in / { sub(/^.*\//, ""); last=$0 }
+                 /^[A-Za-z_.]+(Error|Exception):/ {
+                     split($1, tipo, ":"); print "  " tipo[1] " · " last; fflush()
+                 }'
 
       - name: Exigir una exportación completa y validada
         run: |
@@ -87,21 +94,13 @@ jobs:
             echo "::warning::Actualización parcial. Consulta el estado por fuente en el portal."
           fi
 
-      - name: Guardar datos brutos
-        if: success() && steps.cache.outputs.cache-matched-key != ''
-        uses: actions/cache/save@v6
-        with:
-          key: raw-${{ github.run_id }}
-          path: |
-            data/raw
-            !data/raw/placsp/*.zip
-
       - name: Subir los datos del portal
         id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/src/data data/semillas config/festivos_cv.yaml
+          git add site/src/data config/festivos_cv.yaml
+          git add -u data/semillas/bdgel data/semillas/dana data/semillas/sindicatura
           if git diff --cached --quiet; then
             echo "cambios=false" >> "$GITHUB_OUTPUT"
           else
