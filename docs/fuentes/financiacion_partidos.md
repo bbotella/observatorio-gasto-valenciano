@@ -1,7 +1,7 @@
 # Fuentes para estudiar la financiación de los partidos en la Comunitat Valenciana
 
 - **Fecha:** 13-12-2026.
-- **Estado:** inventario y viabilidad. Todavía no hay nada ingerido.
+- **Actualización del 27 de diciembre de 2026.** El inventario original documenta la viabilidad en la fecha del estudio. Los cruces ya implementados se consultan en [Financiación de los partidos](https://bbotella.github.io/observatorio-gasto-valenciano/partidos), [el análisis](../analisis/financiacion_partidos.md) y [el seguimiento anual de dotaciones](series_portal.md#dotaciones-a-grupos-políticos).
 
 Se aplican las reglas del resto del observatorio:
 - se respeta robots.txt, incluidas las directivas para agentes de IA;

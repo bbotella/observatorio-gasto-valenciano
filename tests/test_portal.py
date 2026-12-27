@@ -344,6 +344,7 @@ def test_estado_no_admite_indices_truncados_ni_mapas_desfasados(tmp_path, monkey
 
     monkeypatch.setattr(catalogo, "catalogo", lambda *_: [])
     monkeypatch.setattr(control, "PRINCIPALES", {})
+    monkeypatch.setattr(control.dotaciones, "INDICES", {})
     monkeypatch.setattr(control, "PARTES", 1)
     for k in ("directorio", "municipios_mapa", "ficha_00", "referencias_00"):
         pl.DataFrame({"ine": ["03031"]}).write_parquet(tmp_path / f"{k}.parquet")
@@ -462,3 +463,20 @@ def test_se_reintenta_solo_una_descarga_transitoria(monkeypatch, tmp_path):
             descargar("https://example.org", destino, overwrite=True)
         assert not estados
         assert destino.read_bytes() == b"datos"
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        {"url": "https://usuario@example.org/"},
+        {"url": "https://example.org/indice;jsessionid=abc"},
+        {"url": "https://example.org/descarga?access_token=abc"},
+        {"url": "https://example.org/descarga?X-Amz-Signature=abc"},
+        {"archivo": "/tmp/archivo"},
+        {"sha256": "incompleta"},
+    ],
+)
+def test_manifiesto_publica_solo_direcciones_reutilizables(error):
+    doc = {"url": "https://example.org/?ejercicio=2034", "archivo": "datos", "sha256": "a" * 64}
+    control.comprobar_documento(doc)
+    with pytest.raises(control.PerdidaCobertura, match="enlace público"):
+        control.comprobar_documento(doc | error)

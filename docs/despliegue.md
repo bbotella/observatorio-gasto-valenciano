@@ -4,7 +4,7 @@
 
 | Flujo | Cuándo se ejecuta | Resultado |
 |---|---|---|
-| [Publicar web](../.github/workflows/publicar.yml) | Cuando cambia `site/` en `main`, a mano o desde Actualizar datos | Compila con Node y Observable Framework. Publica `site/dist` en GitHub Pages |
+| [Publicar web](../.github/workflows/publicar.yml) | Cuando cambia `site/` en `main`, a mano o desde Actualizar datos | Compila con Node y Observable Framework. Prueba los filtros con Chrome y publica `site/dist` en GitHub Pages |
 | [Actualizar datos](../.github/workflows/actualizar.yml) | Lunes y jueves a las 03:17 UTC o a mano | Recupera el histórico, descarga las novedades, reconstruye el almacén, contrasta y valida las salidas. En `main` conserva la copia cifrada y publica si hay cambios |
 | [Carga inicial de datos](../.github/workflows/carga_inicial.yml) | A mano en `main`, para arrancar o recuperar el histórico | Descarga en paralelo lotes anuales de PLACSP y las fuentes de base, combina los resultados cifrados y llama a Actualizar datos |
 | [CI](../.github/workflows/ci.yml) | Al enviar a `main` o abrir una propuesta de cambios | Ruff, pruebas de Python y pruebas de JavaScript |
@@ -38,23 +38,24 @@ La [caché de Actions](https://docs.github.com/en/actions/reference/workflows-an
 | GVA Oberta | Meses recientes de subvenciones y revisiones detectadas. REGCON revisa el ejercicio en curso y también el anterior en enero y febrero |
 | Ejecución NEFIS | Ejercicio en curso y anterior si falta diciembre. El almacén busca ejercicios ausentes desde el inicio de la serie |
 | BOE, DOGV y decretos DANA | Revisión de documentos y versiones |
-| Festivos, CONPREL, Sindicatura, registros, inventario BDGEL | Durante los siete primeros días del mes y en las cargas completas |
+| Festivos, CONPREL, Sindicatura, registros, inventario BDGEL, [dotaciones a grupos](../ingest/dotaciones.py) | Durante los siete primeros días del mes y en las cargas completas |
 | Elecciones y relación de municipios de la DANA | Cargas completas |
 | [Series adicionales](../analysis/portal/catalogo.py) | En cada actualización ordinaria. Cada descarga tiene su propio plazo y un recibo con fecha, URL y huella cuando la fuente lo permite |
 
-Una **selección parcial** como `--fuentes bdns ted` limita la descarga de fuentes principales. Reutiliza las series adicionales ya exportadas y recalcula los cruces. `--sin-construir` sirve para preparar la entrada, sin publicar.
+Una **selección parcial** como `--fuentes bdns ted` limita la descarga de fuentes principales. Reutiliza las series adicionales que ya tienen los ficheros y columnas necesarios para los cruces. Si falta una de esas tablas o la última copia tiene un esquema incompatible, vuelve a solicitarla antes de recalcular los cruces. `--sin-construir` sirve para preparar la entrada, sin publicar.
 
 ## Qué se valida antes de publicar
 
 1. [La carga](../pipeline/actualizar.py) conserva los errores por fuente y sigue con las demás. Reconstruye DuckDB, los indicadores y los estudios.
-2. [Los controles](../analysis/portal/control.py) revisan cobertura por año, series y entidades, coherencia entre totales y fichas, correspondencia entre expedientes y alertas, tamaño de las muestras y posibles identificadores personales. Son controles preventivos que complementan la selección de campos.
+2. [Los controles](../analysis/portal/control.py) revisan cobertura por año, series y entidades, coherencia entre totales y fichas, las filas anunciadas por cada fuente, las partes del buscador, la cobertura de portada y mapa, correspondencia entre expedientes y alertas, tamaño de las muestras y posibles identificadores personales. Son controles preventivos que complementan la selección de campos.
 3. Una serie adicional se sustituye como grupo. Si falla, se utiliza la copia pública anterior con su fecha, su aviso y sus documentos. Si falta una copia válida, si se rompe un control de publicación o si no se completa la exportación, se bloquea la entrega.
 4. Solo se puede enviar una actualización con `data/logs/portal.validado` generado en esa ejecución. Un resultado parcial válido se publica con aviso y detalle en **Estado**. El código de salida local es 1 cuando se ha conservado una fuente por un fallo. Conviene distinguir este caso de la ausencia de la marca.
-5. Para comprobar un cambio de ingestión antes de publicarlo se puede lanzar **Actualizar datos** en una rama de trabajo del propio repositorio. Hace un commit de los datos válidos en esa rama. La publicación y el guardado del siguiente histórico están limitados a `main`.
+5. Antes de enviar el directorio a GitHub Pages se abre la compilación en Chrome y se simula un cambio de ejercicio en móvil y escritorio. Si falla la prueba, la web anterior sigue en línea. El control también se aplica a las actualizaciones programadas.
+6. Para comprobar un cambio de ingestión antes de publicarlo se puede lanzar **Actualizar datos** en una rama de trabajo del propio repositorio. Hace un commit de los datos válidos en esa rama. La publicación y el guardado del siguiente histórico están limitados a `main`.
 
 ## Reproducción local
 
-Se necesitan `uv`, Node, `mdbtools` para Access y Poppler para los informes de la Sindicatura. Los comandos de actualización requieren el histórico. Una instalación solo con el repositorio permite probar la web y ejecutar las pruebas sin descargar ese histórico.
+Se necesitan `uv`, Node 24, `mdbtools` para Access y Poppler para los informes de la Sindicatura. Los comandos de actualización requieren el histórico. Una instalación solo con el repositorio permite probar la web y ejecutar las pruebas sin descargar ese histórico.
 
 ```sh
 uv sync --locked
@@ -78,12 +79,30 @@ cp -R site/src/data/. "$salida"
 uv run python -m analysis.portal.publicar --local --salida "$salida"
 ```
 
+### Verificación desde otra conexión
+
+Si el ejecutor de GitHub no llega a la Sindicatura o a la Diputación de Alicante, el portal conserva las series y el aviso. La siguiente prueba no requiere el almacén, no sustituye datos y guarda los originales en un directorio temporal que se elimina al terminar.
+
+```sh
+uv run python -m pipeline.verificar_series
+uv run python -m pipeline.verificar_series --fuentes planifica campanas ligate encargos_alicante caja_dip
+uv run python -m pipeline.verificar_series --registrar
+```
+
+La última orden registra una comprobación en [verificacion_fuentes.json](../data/semillas/verificacion_fuentes.json) únicamente si coinciden todas las URL y huellas con lo publicado. Cambiar una sola fuente invalida su fecha de comprobación en la próxima exportación. Si hay altas o cambios hay que renovar la fuente con el procedimiento normal para disponer de los nuevos datos, incluidos los cruces que dependen del histórico.
+
+## Dependencias de la web
+
+CI y Pages usan Node 24 y `npm ci`. El [manifiesto](../site/package.json) fija la versión de Observable Framework y sustituye las versiones de cuatro herramientas de compilación con avisos en la auditoría de npm. Las sustituciones están acotadas al árbol de Framework. Antes de retirarlas al actualizarlo, comprobar `npm audit`, `npm run build` y `npm run test:portal`. El lector de Parquet comparte un módulo WebAssembly con la misma versión de JavaScript y binario.
+
 ## Cambio de año
 
 La matriz de PLACSP se calcula con `python3 -m pipeline.periodos`, hasta el mes actual incluido.
 Los límites superiores de las series anuales dependen del reloj de la carga. Los selectores y
 las etiquetas de la web salen de los ejercicios y meses de los ficheros exportados. Publicar
 la web sin actualizar los datos conserva la cobertura de la última exportación.
+
+En Contratos se recalcula la clasificación de los 300 primeros adjudicatarios por fuente, ejercicio y ámbito. También se calcula para la serie completa y para cada combinación sin filtro de año o de ámbito. La clasificación global puede omitir proveedores importantes en un ejercicio. Los enlaces conservan la selección al recargar la página.
 
 Al empezar el año pueden faltar catálogos y cierres. REGCON admite que aún no exista el
 catálogo del año corriente si hay histórico y no se había descargado ese ejercicio. La
@@ -101,6 +120,8 @@ si falla la validación. La serie de 2018, anterior al índice, procede de
 El análisis funciona sin red. Estima los festivos de ejercicios sin tabla hasta el año
 siguiente y excluye las fiestas locales del cálculo.
 
+Las dotaciones a grupos se comprueban en el [índice de Les Corts](https://www.cortsvalencianes.es/es/parlament-obert/transparencia/economica/presupuesto/subvenciones) y en los portales municipales y provinciales identificados en el [catálogo](fuentes/series_portal.md#dotaciones-a-grupos-políticos). En la carga normal no hay que añadir números al inventario histórico del BOCV ni introducir la URL de cada nuevo certificado de reparto. Para adelantar solo estas consultas se puede usar `uv run python -m pipeline.actualizar --fuentes dotaciones` con el histórico disponible. La lectura no adelanta el ejercicio antes de que se publique el documento.
+
 Se conservan los cortes que definen un estudio (elecciones de 2023, ventanas simétricas,
 entrenamiento de modelos), las fechas de hechos como la DANA y los documentos concretos
 de leyes, informes y revisiones manuales. Una nueva ley o elección requiere comprobar
@@ -108,3 +129,5 @@ su contenido antes de atribuir importes o gobiernos. Los cambios de ejercicio po
 no requieren editar estos cortes. Las pruebas de regresión cubren la
 [carga y exportación](../tests/test_cambio_anio.py), los [calendarios](../tests/test_festivos.py)
 y las [etiquetas y listas de ejercicios](../site/test/periodos.test.js).
+
+La [prueba de navegación](../site/test/navegacion.js) de CI abre el portal en Chrome a 390 y 1.430 píxeles. Simula enero de un [ejercicio dos años posterior al último disponible](../site/test/ejercicios.py) y deja el intermedio sin registros. Comprueba los filtros de Presupuestos, Indicadores, Contratos, Subvenciones, Fondo provincial, Tesorería y Mapa. Usa archivos temporales y un origen de prueba sin conexiones externas. Se puede repetir desde `site` con `npm ci && npm run build && npm run test:portal` teniendo instalado Google Chrome, Node y uv.

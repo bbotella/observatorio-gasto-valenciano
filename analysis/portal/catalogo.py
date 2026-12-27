@@ -13,6 +13,7 @@ from analysis.portal import (
     compras,
     europa,
     finanzas,
+    fondo_provincial,
     fondos,
     perfiles,
     planes,
@@ -23,10 +24,10 @@ from analysis.portal import (
     tesoreria,
     valencia,
 )
+from ingest import bop_valencia, municipal, provincial, sectores, territorio
 from ingest import canales as feeds
 from ingest import europa as eu
 from ingest import fondos as ayudas
-from ingest import municipal, provincial, sectores, territorio
 from ingest import regimenes as snpsap
 from ingest import tesoreria as pagos
 from ingest.publicos import GVA, Descargas, coincide, recibo
@@ -237,6 +238,15 @@ def catalogo(mun, pob, nombres):
             "consulta-fondo.json dir3-eell.xlsx conv-*.json fcm-*.pdf fcm-*.json",
             ayudas.fondo,
             lambda r: fondos.fondo(r[0].parent, mun),
+        ),
+        Fuente(
+            "bop_fondo",
+            "Aportaciones al Fondo de Cooperación Municipal",
+            "Diputación de Valencia",
+            bop_valencia.BOP,
+            "bop-valencia-fondo.json bop-fondo-*_*.pdf dir3-eell.xlsx",
+            bop_valencia.fondo,
+            lambda r: fondo_provincial.fondo(r[0].parent, mun),
         ),
         Fuente(
             "dogv_fcm",

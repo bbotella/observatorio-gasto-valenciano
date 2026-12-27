@@ -12,8 +12,8 @@ Modos:
 - ``--fuentes``: limita a unas fuentes (p. ej. ``--fuentes placsp bdns``);
 - ``--sin-construir``: solo descarga (lo usa la carga inicial en paralelo).
 
-Las fuentes de publicación anual o estable (Hacienda, Sindicatura, registros, electoral)
-solo se consultan en la primera ejecución de cada mes o con ``--completo``.
+Las fuentes mensuales se revisan en los siete primeros días del mes. Los datos electorales
+y los municipios de la DANA se consultan con ``--completo`` o si se solicitan explícitamente.
 
 Uso:
     uv run python -m pipeline.actualizar
@@ -168,6 +168,12 @@ def bdgel(completo: bool) -> None:
     _py("ingest.bdgel")
 
 
+def dotaciones(completo: bool) -> None:
+    from ingest import dotaciones as grupos
+
+    grupos.actualizar()
+
+
 def registros(completo: bool) -> None:
     _py("ingest.registros")
 
@@ -196,6 +202,7 @@ MENSUALES: dict[str, Callable[[bool], None]] = {
     "sindicatura": sindicatura,
     "registros": registros,
     "bdgel": bdgel,
+    "dotaciones": dotaciones,
 }
 SOLO_COMPLETO: dict[str, Callable[[bool], None]] = {
     "electoral": electoral,

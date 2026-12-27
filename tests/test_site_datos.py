@@ -7,17 +7,23 @@ Si una página nueva usa una tabla que todavía no ha generado «Actualizar dato
 import re
 from pathlib import Path
 
+from analysis.portal.control import comprobar_manifiesto
+
 SITE = Path(__file__).resolve().parents[1] / "site" / "src"
-RE_ADJ = re.compile(r"""FileAttachment\(\s*["'](data/[^"']+)["']\s*\)""")
+RE_ADJ = re.compile(r"""FileAttachment\(\s*["']((?:\.\./|\./)?data/[^"']+)["']\s*\)""")
 
 
 def test_ficheros_de_datos_del_portal_existen():
     faltan = sorted(
         {
-            f"{md.name}: {m}"
-            for md in SITE.glob("*.md")
-            for m in RE_ADJ.findall(md.read_text(encoding="utf-8"))
-            if not (SITE / m).exists()
+            f"{archivo.name}: {m}"
+            for archivo in [*SITE.glob("*.md"), *SITE.glob("components/**/*.js")]
+            for m in RE_ADJ.findall(archivo.read_text(encoding="utf-8"))
+            if not (archivo.parent / m).is_file()
         }
     )
     assert not faltan, "Ficheros de datos que faltan en site/src/data:\n" + "\n".join(faltan)
+
+
+def test_estado_y_portada_concuerdan_con_los_datos_servidos():
+    comprobar_manifiesto(SITE / "data")

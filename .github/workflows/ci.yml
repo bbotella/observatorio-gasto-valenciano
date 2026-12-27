@@ -12,4 +12,12 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
       - run: node --test site/test/*.test.js
+      - name: Probar el cambio de ejercicio en móvil y escritorio
+        working-directory: site
+        run: npm ci && npm run build && npm run test:portal

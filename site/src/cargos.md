@@ -5,13 +5,16 @@ toc: true
 
 # Cargos y contexto político
 
-<div class="warning" label="Qué hay (y qué no) en esta página">
-Todavía <strong>no</strong> tenemos datos abiertos y reutilizables de altos cargos (fichas, retribuciones, declaraciones de bienes):
-la Generalitat los publica solo en páginas web y PDF. Mientras tanto, esta página ofrece el <strong>contexto político</strong> para leer
-el resto del observatorio: quién gobierna cada institución y qué reuniones registran los grupos de interés con la Generalitat.
-Es <strong>contexto, no una acusación</strong>: gobernar una institución, cambiar de color político o reunirse con un cargo público
-son hechos legales y habituales.
+<div class="warning" label="Alcance de los datos">
+Aquí se consulta quién gobierna cada institución y qué reuniones registran los grupos de interés con la Generalitat. Las retribuciones de las alcaldías se muestran por cargo y ejercicio, sin identificar a las personas. El portal no ofrece un registro completo de retribuciones y declaraciones patrimoniales de altos cargos autonómicos. Una reunión o un cambio de gobierno, por sí solos, no acreditan un trato de favor.
+
 </div>
+
+```js
+import {leerParquet} from "./components/parquet.js";
+import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
+display(bloqueEnlaces("ogv",relacionados(["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
+```
 
 <style>
 .viz-root { --series-1: #257de0; --series-2: #f47230; --rule: #888888; }
@@ -24,19 +27,19 @@ son hechos legales y habituales.
 
 ```js
 import {meur, nf, pct, fecha, num, filas, MESES, periodoAnual} from "./components/fmt.js";
-const municipios = filas(await FileAttachment("data/gobierno_municipal.parquet").parquet());
+const municipios = filas(await leerParquet(FileAttachment("data/gobierno_municipal.parquet")));
 const gobiernos = await FileAttachment("data/gobiernos.json").json();
-const regia = filas(await FileAttachment("data/regia_anual.parquet").parquet());
-const regiaCargos = filas(await FileAttachment("data/regia_cargos.parquet").parquet());
-const lobby = filas(await FileAttachment("data/lobby_resumen.parquet").parquet());
+const regia = filas(await leerParquet(FileAttachment("data/regia_anual.parquet")));
+const regiaCargos = filas(await leerParquet(FileAttachment("data/regia_cargos.parquet")));
+const lobby = filas(await leerParquet(FileAttachment("data/lobby_resumen.parquet")));
 const resumen = await FileAttachment("data/resumen.json").json();
-const efecto = filas(await FileAttachment("data/efecto_cambio_gobierno.parquet").parquet());
-const eventos = filas(await FileAttachment("data/efecto_cambio_gobierno_eventos.parquet").parquet());
+const efecto = filas(await leerParquet(FileAttachment("data/efecto_cambio_gobierno.parquet")));
+const eventos = filas(await leerParquet(FileAttachment("data/efecto_cambio_gobierno_eventos.parquet")));
 const periodoPanel = (fuente) => periodoAnual(eventos.filter((d) => d.fuente === fuente), "ejercicio");
-const retrib = filas(await FileAttachment("data/retribuciones_puestos.parquet").parquet());
-const agendaEmp = filas(await FileAttachment("data/agenda_empresas.parquet").parquet());
-const agendaNC = filas(await FileAttachment("data/agenda_no_competitivos.parquet").parquet());
-const seguimiento = filas(await FileAttachment("data/seguimiento_cambio_gobierno.parquet").parquet());
+const retrib = filas(await leerParquet(FileAttachment("data/retribuciones_puestos.parquet")));
+const agendaEmp = filas(await leerParquet(FileAttachment("data/agenda_empresas.parquet")));
+const agendaNC = filas(await leerParquet(FileAttachment("data/agenda_no_competitivos.parquet")));
+const seguimiento = filas(await leerParquet(FileAttachment("data/seguimiento_cambio_gobierno.parquet")));
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const FAMILIAS = ["PP", "PSOE/PSPV", "Compromís", "EUPV/Podem", "Cs", "Vox", "Otros/locales"];
 // Fechas «AAAA-MM» (mes conocido, día no) → «jul. 2023»
@@ -220,7 +223,7 @@ display(resize((width) => Plot.plot({
 - **Contratación.** Las proporciones se calculan con los contratos del propio ayuntamiento publicados en la Plataforma de Contratación.
 - **Comparación anual.** Además del efecto conjunto del gráfico, se estima cada ejercicio respecto a **2022**. Hay estimaciones para la Sindicatura de Comptes (${periodoPanel("sindicatura")}) y para la Plataforma de Contratación (${periodoPanel("placsp")}).
 - **Vigilancia automática:** en cada actualización se comprueba si algún efecto es significativo dos años seguidos con el mismo signo (un año suelto es esperable por azar). ${(() => { const p = seguimiento.filter((d) => d.persistente); return p.length ? htl.html`<strong>Efectos persistentes:</strong> ${p.map((d) => `${RES[d.resultado] ?? d.resultado} (${(GRP[`post_${d.grupo}`] ?? d.grupo).toLowerCase()}: ${String(d.anios_significativos).replaceAll(",", ", ").replace(/,  /g, ", ")})`).join("; ")}.` : "Ahora mismo no hay ninguno."; })()}
-- El partido es el del inicio de la legislatura, así que no se recogen las mociones de censura. Detalle técnico en el repositorio del proyecto (<code>docs/analisis/cambio_gobierno.md</code>).
+- El partido es el del inicio de la legislatura, así que no se recogen las mociones de censura. [Cómo se estima el efecto de un cambio de gobierno](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/analisis/cambio_gobierno.md).
 
 ## Grupos de interés (REGIA)
 

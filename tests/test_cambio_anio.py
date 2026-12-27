@@ -65,8 +65,15 @@ def test_exporta_en_enero(tmp_path, monkeypatch, anio):
 
     for nombre in ("contratos_anual", "entidad_contratos_anual", "regia_anual"):
         assert set(leer(nombre)["anio"]) == {2019, anio - 1, anio}
-    assert sorted(leer("contratos_adjudicatarios")["contratos"]) == [3, 3]
+    top = leer("contratos_adjudicatarios")
+    globales = top.filter(pl.col("anio").is_null(), pl.col("ambito").is_null())
+    assert sorted(globales["contratos"]) == [3, 3]
+    anual = top.filter(pl.col("anio") == anio, pl.col("ambito") == "local")
+    assert sorted(anual["contratos"]) == [1, 1]
+    assert anual["importe"].to_list() == [2e6, 2e6]
+    assert top.filter(pl.col("anio") == anio + 1).is_empty()
     assert leer("contratos_grandes").height == 6
+    assert leer("contratos_grandes").filter(pl.col("anio") == anio).height == 2
     assert leer("regia_cargos")["reuniones"][0] == 3
     assert leer("entidad_adjudicatarios")["contratos"][0] == 3
     assert leer("entidad_contratos_alerta").height == leer("entidad_alertas")["n"][0] == 3
@@ -526,3 +533,29 @@ def test_pmp_ejercicio_seleccionado_no_es_el_ultimo():
             return nombre
 
     assert municipal.pmp(Servidor()) == ["pmp-2031-01.xlsx", "pmp-2030-12.xlsx"]
+
+def test_lider_anual_fuera_de_los_300_primeros_globales(monkeypatch, tmp_path):
+    """El filtro debe recalcular la lista a partir del universo, sin cortar antes de tiempo."""
+    monkeypatch.setattr(web, "OUT", tmp_path)
+    with duckdb.connect() as con:
+        con.execute("""
+            CREATE TEMP MACRO current_date() AS DATE '2036-02-01';
+            CREATE TABLE contratos_regcon AS
+            SELECT i AS id, CASE WHEN i=301 THEN DATE '2036-01-02'
+                               ELSE DATE '2035-02-02' END AS fecha_ref,
+              'autonomica' AS ambito, 'Abierto' AS procedimiento,
+              CASE WHEN i=301 THEN 1e6 ELSE 2e6 END AS importe_adjudicacion_sin_iva,
+              'prueba' AS tipo_contrato, 'A' AS organo_nombre, 'A' AS organo_superior,
+              false AS dana, 'prueba' AS objeto, 3 AS n_ofertas_max, 'url' AS url_placsp
+            FROM range(1,302) AS t(i);
+            CREATE VIEW adjudicaciones_regcon AS
+            SELECT id AS contrato_id, printf('B%08d', id) AS adjudicatario_nif,
+                'Sociedad '||id AS adjudicatario_nombre FROM contratos_regcon;
+        """)
+        web._exporta_contratos(con, web._tablas(con))
+    top = pl.read_parquet(tmp_path / "contratos_adjudicatarios.parquet").filter(
+        pl.col("ambito").is_null()
+    )
+    todos = top.filter(pl.col("anio").is_null())
+    assert todos.height == 300 and "B00000301" not in todos["nif"]
+    assert top.filter(pl.col("anio") == 2036)["nif"].to_list() == ["B00000301"]

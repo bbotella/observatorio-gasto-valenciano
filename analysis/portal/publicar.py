@@ -347,6 +347,7 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
             viejo = {"fuentes": anteriores}
             previo = {s["id"]: s for s in anteriores}
     fuentes = list(control.basicas(resumen, previo, avisos, elegidas))
+    fuentes.extend(control.series_dotaciones("dotaciones" in elegidas))
     if fiscalizacion := control.leer(DESTINO / META):
         fiscalizacion["estado"] = control.situacion(
             previo.get("sindicatura", {}),
@@ -375,7 +376,13 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
     finally:
         d.sesion.close()
     control.publicar_estado(base, viejo, fuentes, dia, avisos)
-    return [s["id"] for s in fuentes if s["estado"] == "conservada" and s["id"] not in avisos]
+    return [
+        s["id"]
+        for s in fuentes
+        if s["estado"] == "conservada"
+        and s["id"] not in avisos
+        and not s["id"].startswith("dotaciones_")
+    ]
 
 
 if __name__ == "__main__":

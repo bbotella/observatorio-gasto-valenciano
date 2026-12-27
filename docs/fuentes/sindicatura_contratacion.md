@@ -5,6 +5,21 @@ Fixtures: `tests/fixtures/sindicatura_contratacion/` · CLI:
 `uv run python -m ingest.sindicatura_contratacion` (`--sin-descarga` para re-extraer sin
 tocar la red, `--solo-descarga` para no extraer).
 
+## Corte del 27 de diciembre de 2026
+
+[Explorar la muestra y los descartes](https://bbotella.github.io/observatorio-gasto-valenciano/contraste) · [Documentos verificados](../../data/semillas/sindicatura/verificacion.json) · [Criterios de emparejamiento](../../analysis/validacion_contratos.py)
+
+Se revisaron 104 informes de contratación y seis de control interno. Los 58 informes con tablas extraíbles reúnen 873 filas. De ellas, 808 pertenecen a la muestra fiscalizada, 589 tienen código de expediente y 479 tienen al menos un párrafo de incidencia asociado. Los tres recuentos se solapan. Los valores del apartado del 11 de diciembre describen la versión anterior.
+
+El [informe de contratación de la Administración de la Generalitat de 2025](https://www.sindicom.gva.es/public/Attachment/2026/12/informe_auditoria_compliment_legalitat_contractacio_administracio_gva_2025_val_signat.pdf) aporta 41 filas en las páginas 33 a 36. Los cuadros identifican contratos por número de orden. Los números 8, 9, 10 y 11 aparecen además junto a códigos explícitos en las páginas 110 y 113. Se conserva por separado la página del código. Las alegaciones se utilizan exclusivamente para identificar la referencia.
+
+### Qué llega al contraste estadístico
+
+- Solo se admiten filas de muestra con expediente y un órgano identificado. Las [equivalencias revisadas](../../data/semillas/sindicatura/organos.csv) y las [secciones de informes colectivos](../../data/semillas/sindicatura/secciones.csv) delimitan el órgano admisible. Para estas últimas se exige también la huella del PDF.
+- El cruce normaliza separadores y excluye sufijos de lote. Exige órgano compatible, año de referencia a una distancia máxima de un ejercicio y una única relación en ambos sentidos. La puntuación y la existencia de incidencias quedan fuera de la decisión.
+- Se muestran los descartes y los resultados de la prueba exacta de Fisher. Se corrigen las comparaciones múltiples dentro de cada familia. La publicación comprueba que la muestra, las pruebas y los modelos se refieren a los mismos expedientes.
+- La [semilla de validación](../../data/semillas/sindicatura/incidencias_contratacion.jsonl) contiene únicamente los campos necesarios para identificar la fuente, la referencia y el resultado. Los PDF y los textos extraídos permanecen fuera del repositorio.
+
 ## Para qué
 
 Las etiquetas por municipio (control interno: ACO/OFP, ver `sindicatura.md`) no sirven para
@@ -172,7 +187,9 @@ código en el texto: la mayoría solo aparece en la tabla; los fallos encontrado
 - Los extractos `texto` se anonimizan (DNI/NIE y tratamientos con nombre), pero conviene no
   publicarlos tal cual sin revisar.
 
-## Cruce con nuestras tablas
+## Prueba exploratoria del 11 de diciembre
+
+Los cálculos y recomendaciones históricos de esta sección permiten reproducir el diagnóstico inicial. La validación publicada usa el criterio más restrictivo descrito al principio de esta ficha.
 
 Factible para la mayoría de contratos con código. De 394 códigos distintos con "/" o "-" (≥ 5
 caracteres), **324 aparecen literalmente** (sin distinguir mayúsculas) en `regcon.expediente`

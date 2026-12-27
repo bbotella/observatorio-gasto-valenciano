@@ -1,12 +1,20 @@
 # Observatorio del gasto público de la Comunitat Valenciana
 
+[Abrir el observatorio](https://bbotella.github.io/observatorio-gasto-valenciano/) · [Mapa municipal](https://bbotella.github.io/observatorio-gasto-valenciano/mapa) · [Buscador](https://bbotella.github.io/observatorio-gasto-valenciano/explorar) · [Estado de las fuentes](https://bbotella.github.io/observatorio-gasto-valenciano/estado)
+
 Recopila, normaliza y analiza los datos públicos de presupuestos, contratos y subvenciones de la
 Generalitat Valenciana, las diputaciones de Alicante, Castellón y Valencia y los 542 ayuntamientos
 de la Comunitat, junto con la legislación aplicable, para calcular **indicadores de riesgo** en el
-gasto público y publicarlos en un portal estático.
+gasto público y publicarlos en un portal estático. Las fichas municipales permiten comparar costes, deuda, pagos y ejecución. El buscador permite seguir expedientes, entidades jurídicas y órganos de contratación.
 
-> Los indicadores señalan patrones que merecen revisión; **no** constituyen prueba ni acusación de
-> irregularidad. Cada alerta enlaza al registro original y a la norma en que se basa.
+> Los indicadores señalan patrones que merecen revisión. Una alerta o una diferencia entre registros no acredita una irregularidad.
+
+## Recorridos de ejemplo
+
+- [Paterna](https://bbotella.github.io/observatorio-gasto-valenciano/entidad?ine=46190) permite pasar de los indicadores municipales al presupuesto, las inversiones y los servicios.
+- [Fondo de Cooperación](https://bbotella.github.io/observatorio-gasto-valenciano/fondos) muestra el anexo de asignación, las concesiones y los movimientos de tesorería compatibles.
+- [Un perfil de contratación](https://bbotella.github.io/observatorio-gasto-valenciano/explorar?perfil=30395610074801) distingue el órgano, su entidad y los expedientes vinculados por año.
+- [Investigaciones](https://bbotella.github.io/observatorio-gasto-valenciano/investigaciones), [fondos europeos](https://bbotella.github.io/observatorio-gasto-valenciano/europa) y [contraste estadístico](https://bbotella.github.io/observatorio-gasto-valenciano/contraste) reúnen los análisis y sus límites.
 
 ## Periodos
 - Línea base: 2019-01-01 → 2023-06-30
@@ -16,7 +24,7 @@ La carga incorpora los nuevos ejercicios automáticamente. Los selectores de la 
 los datos publicados. Véanse las [reglas de cambio de año](docs/despliegue.md#cambio-de-año).
 
 La [evaluación de fuentes adicionales](docs/fuentes/ampliacion.md) recoge las prioridades,
-los cruces con los 542 ayuntamientos y las instrucciones para reproducirlos.
+los cruces con los 542 ayuntamientos y las instrucciones para reproducirlos. El [catálogo de series del portal](docs/fuentes/series_portal.md) detalla las incorporaciones y cómo se actualizan.
 
 ## Estructura
 | Carpeta | Contenido |
@@ -32,11 +40,24 @@ los cruces con los 542 ayuntamientos y las instrucciones para reproducirlos.
 | `docs/analisis/` | Análisis: cruces entre fuentes, cambio de gobierno, ayudas DANA… |
 
 ## Uso
+
+El repositorio incluye los datos públicos necesarios para ejecutar la web. Para la web basta con Node 24 y npm. También se admite Node 22 desde la versión 22.12, y las versiones posteriores a la 24.
+
 ```sh
-uv sync
-uv run pytest
-uv run python -m pipeline.actualizar   # descarga lo nuevo, reconstruye y exporta
-cd site && npm run dev                   # portal en local
+cd site
+npm ci
+npm run dev
 ```
 
-Actualización automática y publicación en GitHub Pages: ver [`docs/despliegue.md`](docs/despliegue.md).
+Para probar el código desde la raíz del proyecto se necesitan también uv, Poppler y mdbtools.
+
+```sh
+uv sync --locked
+uv run ruff check .
+uv run pytest -q
+node --test site/test/*.test.js
+```
+
+Para comprobar en Google Chrome los filtros de un ejercicio futuro, desde `site` y con las dependencias instaladas, ejecutar `npm run build && npm run test:portal`. La prueba simula el cambio de año en móvil y escritorio sin modificar los datos publicados.
+
+La reconstrucción completa necesita el histórico de las fuentes. La [guía de despliegue](docs/despliegue.md) describe la carga inicial, la actualización incremental, las comprobaciones y la publicación en GitHub Pages.

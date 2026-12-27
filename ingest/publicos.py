@@ -93,15 +93,18 @@ class Descargas:
         )
         self.ultimas = {}
 
-    def _pedir(self, url, datos=None):
+    def _pedir(self, url, datos=None, *, headers=None):
         host = urlsplit(url).hostname
         if not host or urlsplit(url).scheme != "https":
             raise ValueError("Se requiere HTTPS")
         for intento in range(3):
-            time.sleep(max(0, self.ultimas.get(host, 0) + 1.1 - time.monotonic()))
+            pausa = 10.1 if host == "www.alicante.es" else 1.1
+            time.sleep(max(0, self.ultimas.get(host, 0) + pausa - time.monotonic()))
             self.ultimas[host] = time.monotonic()
             try:
-                r = self.sesion.request("POST" if datos else "GET", url, data=datos)
+                r = self.sesion.request(
+                    "POST" if datos else "GET", url, data=datos, headers=headers
+                )
                 if r.status_code not in (429, 500, 502, 503, 504) or intento == 2:
                     return r
             except httpx.TransportError:

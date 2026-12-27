@@ -7,10 +7,12 @@ import json
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import parse_qsl, urlsplit
 
 import polars as pl
 
 from analysis.portal.operaciones import PARTES, verificar_personas
+from ingest import dotaciones
 from ingest.http import ROOT
 from ingest.publicos import escribir_json
 
@@ -464,6 +466,66 @@ def publicar_estado(base, viejo, fuentes, fecha, avisos):
     escribir_json(base / "estado.json", estado)
 
 
+def series_dotaciones(consultadas=True):
+    for s in dotaciones.resumen():
+        r = {
+            "id": "dotaciones_" + s["id"],
+            "nombre": "Dotaciones a grupos · " + s["nombre"],
+            "organismo": s["nombre"],
+            "url": s["url"],
+            "desde": s["desde"],
+            "hasta": str(s["ejercicio"]),
+            "filas": s["filas"],
+            "estado": situacion(s, consultadas and s["estado"] == "ok", False),
+            "verificado": s["fecha"],
+            "documentos": s["documentos"],
+            "huella": identidad_documentos(s["documentos"]),
+            "importe_ultimo": s["euros"],
+            "fuentes_ultimo": s["fuentes"],
+        }
+        if s["estado"] == "conservada":
+            r["aviso"] = "Se mantiene el último reparto tras no poder validar la publicación"
+        yield r
+
+
+def comprobar_dotaciones(base, fuentes):
+    series = {
+        f["id"].removeprefix("dotaciones_"): f for f in fuentes if f["id"].startswith("dotaciones_")
+    }
+    if not series:
+        return
+    tabla = pl.read_parquet(base / "partidos_dotaciones.parquet")
+    for entidad, s in series.items():
+        repartos = tabla.filter(
+            (pl.col("administracion") == entidad) & pl.col("importe").is_not_null()
+        )
+        ultimo = repartos["ejercicio"].max()
+        total = repartos.filter(pl.col("ejercicio") == ultimo)["importe"].sum()
+        if str(ultimo) != s["hasta"] or round(total, 2) != s["importe_ultimo"]:
+            raise PerdidaCobertura("No coincide el reparto de dotaciones de " + entidad)
+
+
+def comprobar_documento(doc):
+    """El manifiesto es público. Evitar credenciales, URL de sesión y rutas privadas."""
+    url = urlsplit(doc.get("url", ""))
+    claves = {k.lower().replace("-", "_") for k, _ in parse_qsl(url.query)}
+    sensibles = {"key", "api_key", "apikey", "signature", "password", "auth", "secret", "token"}
+    archivo = doc.get("archivo", "")
+    if (
+        url.scheme != "https"
+        or not url.hostname
+        or url.username is not None
+        or ";jsessionid=" in url.path.lower()
+        or claves & sensibles
+        or any(k.startswith("x_amz_") or k.endswith("_token") for k in claves)
+        or not archivo
+        or archivo.startswith(("/", "\\"))
+        or ".." in archivo
+        or not re.fullmatch(r"[a-f0-9]{64}", doc.get("sha256", ""))
+    ):
+        raise PerdidaCobertura("Documento sin enlace público o huella válida")
+
+
 def comprobar_manifiesto(base):
     """El estado, la portada y los índices deben describir exactamente lo servido."""
     from analysis.portal.catalogo import catalogo
@@ -472,6 +534,7 @@ def comprobar_manifiesto(base):
     ids = {s["id"] for s in fuentes}
     esperadas = set(PRINCIPALES) | {"sindicatura", "indices"}
     esperadas.update(f.id for f in catalogo(None, None, None))
+    esperadas.update("dotaciones_" + k for k in dotaciones.INDICES)
     if len(ids) != len(fuentes) or ids != esperadas:
         raise PerdidaCobertura("El panel no contiene exactamente una entrada por fuente")
 
@@ -483,11 +546,14 @@ def comprobar_manifiesto(base):
 
     vistas = set()
     for fuente in fuentes:
+        for documento in fuente.get("documentos", []):
+            comprobar_documento(documento)
         for nombre, datos in fuente.get("tablas", {}).items():
             if nombre in vistas or filas(nombre) != datos["filas"]:
                 raise PerdidaCobertura(f"Tabla duplicada o con recuento incorrecto · {nombre}")
             vistas.add(nombre)
 
+    comprobar_dotaciones(base, fuentes)
     indices = next(s for s in fuentes if s["id"] == "indices")
     if filas("directorio") != indices["filas"]:
         raise PerdidaCobertura("Directorio incompleto")

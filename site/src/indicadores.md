@@ -12,21 +12,27 @@ Cada contrato enlaza a su ficha oficial en la Plataforma de Contratación del Se
 </div>
 
 ```js
-const meta = FileAttachment("data/meta.json").json();
-const defs = FileAttachment("data/indicadores.parquet").parquet();
-const resumen = FileAttachment("data/alertas_resumen.parquet").parquet();
-const organos = FileAttachment("data/organos.parquet").parquet();
-const contratos = FileAttachment("data/contratos_alertas.parquet").parquet();
-const fracVinc = FileAttachment("data/fraccionamiento_vinculadas.parquet").parquet();
-const redesOrg = FileAttachment("data/redes_organos.parquet").parquet();
-const lotesVinc = FileAttachment("data/lotes_vinculadas.parquet").parquet();
-const subvVinc = FileAttachment("data/subvenciones_vinculadas.parquet").parquet();
-const benford = FileAttachment("data/benford.parquet").parquet();
-const anomalias = FileAttachment("data/anomalias_contratos.parquet").parquet();
+import {leerParquet} from "./components/parquet.js";
+import {div as bloqueEnlaces, links as relacionados, param, direccion} from "./components/ui.js";
+display(bloqueEnlaces("ogv",relacionados(["./contraste", "Validación con la Sindicatura →"],["./contraste?vista=menores", "Contratos menores →"],["./servicios", "Costes atípicos →"],["./estado", "Calidad de las fuentes →"])));
 ```
 
 ```js
-import {nf, eur, pct, fecha, num, meur, ETIQUETA_IND} from "./components/fmt.js";
+const meta = FileAttachment("data/meta.json").json();
+const defs = leerParquet(FileAttachment("data/indicadores.parquet"));
+const resumen = leerParquet(FileAttachment("data/alertas_resumen.parquet"));
+const organos = leerParquet(FileAttachment("data/organos.parquet"));
+const contratos = leerParquet(FileAttachment("data/contratos_alertas.parquet"));
+const fracVinc = leerParquet(FileAttachment("data/fraccionamiento_vinculadas.parquet"));
+const redesOrg = leerParquet(FileAttachment("data/redes_organos.parquet"));
+const lotesVinc = leerParquet(FileAttachment("data/lotes_vinculadas.parquet"));
+const subvVinc = leerParquet(FileAttachment("data/subvenciones_vinculadas.parquet"));
+const benford = leerParquet(FileAttachment("data/benford.parquet"));
+const anomalias = leerParquet(FileAttachment("data/anomalias_contratos.parquet"));
+```
+
+```js
+import {nf, eur, pct, fecha, num, meur, ETIQUETA_IND, aniosDisponibles} from "./components/fmt.js";
 const def = new Map(Array.from(defs, (d) => [d.indicador, d]));
 const nombre = (cod) => def.get(cod)?.descripcion ?? cod;
 const etiqueta = (cod) => ETIQUETA_IND[cod] ?? nombre(cod);
@@ -35,41 +41,62 @@ const AMBITOS = new Map([["Todos", null], ["Generalitat y sector público auton�
 ```
 
 ```js
-const periodo = view(Inputs.select(PERIODOS, {label: "Periodo"}));
-const ambito = view(Inputs.select(AMBITOS, {label: "Administración"}));
+const periodo = view(Inputs.select(PERIODOS, {label: "Periodo", value: param("periodo")}));
+const ambito = view(Inputs.select(AMBITOS, {label: "Administración", value: param("ambito")}));
 ```
 
 ```js
-const filtra = (d) => (!periodo || d.periodo === periodo) && (!ambito || d.ambito === ambito);
+const porAmbito = (d) => !ambito || d.ambito === ambito;
+const porPeriodo = (d) => porAmbito(d) && (!periodo || d.periodo === periodo);
+const periodosConDatos = meta.cobertura_contratos.filter(porPeriodo);
+const disponibles = aniosDisponibles(periodosConDatos);
+const ejercicio = view(Inputs.select([null, ...disponibles], {
+  label: "Año",
+  value: disponibles.find(a => String(a) === param("anio")) ?? null,
+  format: (a) => a == null ? "Todos" : String(a)
+}));
+```
+
+Los filtros se aplican al resumen, al gráfico de indicadores y a las tablas de órganos y expedientes. En 2023 se puede consultar el año entero o solo el semestre de cada periodo.
+
+```js
+direccion({anio:ejercicio, periodo, ambito});
+const filtra = (d) => porPeriodo(d) && (ejercicio == null || Number(d.anio) === ejercicio);
+const filtroOrganos = (d) => porAmbito(d) && d.periodo === (periodo ?? "todos") && Number(d.anio) === (ejercicio ?? 0);
 const res = Array.from(resumen).filter(filtra);
 const porIndicador = d3.rollups(res, (v) => d3.sum(v, (d) => Number(d.n)), (d) => d.indicador)
   .map(([indicador, n]) => ({indicador, n, etiqueta: etiqueta(indicador), descripcion: nombre(indicador), articulo: def.get(indicador)?.articulo}))
   .sort((a, b) => b.n - a.n);
 const cs = Array.from(contratos).filter(filtra);
-const fuente = meta.fuentes.contratos;
+const cobertura = periodosConDatos.filter(filtra);
+const nAnalizados = d3.sum(cobertura, (d) => d.n);
+const desde = d3.min(cobertura, (d) => d.desde);
+const hasta = d3.max(cobertura, (d) => d.hasta);
 ```
 
 <div class="grid grid-cols-3">
   <div class="card">
-    <h2>Contratos analizados</h2>
-    <span class="big">${nf.format(fuente?.[0] ?? 0)}</span>
-    <p class="muted">Adjudicados del ${fuente?.[1] ? fecha(fuente[1]) : "—"} al ${fuente?.[2] ? fecha(fuente[2]) : "—"}</p>
+    <h2>Expedientes analizados</h2>
+    <span class="big">${nf.format(nAnalizados)}</span>
+    <p class="muted">Fecha de referencia del ${fecha(desde)} al ${fecha(hasta)}</p>
   </div>
   <div class="card">
-    <h2>Contratos con alguna alerta</h2>
+    <h2>Con alguna alerta</h2>
     <span class="big">${nf.format(cs.length)}</span>
-    <p class="muted">Con los filtros seleccionados</p>
+    <p class="muted">${nAnalizados ? pct.format(cs.length / nAnalizados) : '—'} del total analizado</p>
   </div>
   <div class="card">
-    <h2>Importe de esos contratos</h2>
+    <h2>Importe con alertas</h2>
     <span class="big">${meur(d3.sum(cs, (d) => d.importe))}</span>
-    <p class="muted">Adjudicación sin IVA</p>
+    <p class="muted">Adjudicación sin IVA cuando consta</p>
   </div>
 </div>
 
 <div class="card">
 
 ## Alertas por indicador
+
+Se cuenta una vez cada expediente por indicador. Un expediente puede tener varias alertas. La fecha es la de adjudicación o, si falta, la primera disponible entre formalización, publicación y actualización en PLACSP. El total incluye licitaciones en curso.
 
 ```js
 display(Plot.plot({
@@ -95,22 +122,22 @@ display(Plot.plot({
 
 ## Órganos de contratación
 
-Solo órganos con al menos 10 contratos en el periodo. **Con alertas**: parte de sus contratos con alguna alerta.
+Se muestran los órganos con al menos diez expedientes en la selección. La tasa **Con alertas** incluye las señales informativas de peso cero.
 **Oferta única**: parte de sus procedimientos abiertos y restringidos (con número de ofertas conocido) que recibieron una sola oferta.
-**En menores**: parte del importe adjudicada mediante contratos menores, sin licitación. **Mayor adjudicatario**: parte del importe
-que se lleva su principal proveedor. Las dos últimas miden la concentración del importe.
+**En menores**: parte del importe adjudicada mediante contratos menores, sin licitación. **Mayor adjudicatario** mide la cuota del primer proveedor entre los importes positivos atribuidos a un NIF.
+La **cobertura** muestra qué parte del importe positivo se ha podido atribuir. Si hay varios adjudicatarios se exige un desglose por lotes que cuadre al céntimo. Una cobertura baja limita la comparación.
 
 ```js
-const busquedaOrg = view(Inputs.search(Array.from(organos).filter(filtra), {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar órgano…"}));
+const busquedaOrg = view(Inputs.search(Array.from(organos).filter(filtroOrganos), {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar órgano…"}));
 ```
 
 ```js
 display(Inputs.table(busquedaOrg, {
-  columns: ["organo_nombre", "n_contratos", "tasa_alertas", "tasa_oferta_unica", "cuota_menores", "cuota_mayor", "importe", "periodo", "provincia"],
-  header: {organo_nombre: "Órgano", provincia: "Provincia", periodo: "Periodo", n_contratos: "Contratos", tasa_alertas: "Con alertas", tasa_oferta_unica: "Oferta única", cuota_menores: "En menores", cuota_mayor: "Mayor adjudicatario", importe: "Importe"},
-  format: {tasa_alertas: (d) => d == null ? "—" : pct.format(d), tasa_oferta_unica: (d) => d == null ? "—" : pct.format(d), cuota_menores: (d) => d == null ? "—" : pct.format(d), cuota_mayor: (d) => d == null ? "—" : pct.format(d), hhi: (d) => d == null ? "—" : d.toFixed(2), importe: meur, n_contratos: (d) => nf.format(d), periodo: (d) => d === "estudio" ? "Estudio" : "Línea base"},
-  sort: "tasa_alertas", reverse: true, rows: 15,
-  width: {organo_nombre: 280, provincia: 80, periodo: 90, n_contratos: 80, tasa_alertas: 90, tasa_oferta_unica: 95, cuota_menores: 90, cuota_mayor: 140, importe: 90}
+  columns: ["organo_nombre", "n_contratos", "tasa_alertas", "tasa_oferta_unica", "cuota_menores", "cuota_mayor", "cobertura_importe", "importe", "periodo", "provincia"],
+  header: {organo_nombre: "Órgano", provincia: "Provincia", periodo: "Periodo", n_contratos: "Contratos", tasa_alertas: "Con alertas", tasa_oferta_unica: "Oferta única", cuota_menores: "En menores", cuota_mayor: "Mayor adjudicatario", cobertura_importe: "Cobertura", importe: "Importe"},
+  format: {tasa_alertas: (d) => d == null ? "—" : pct.format(d), tasa_oferta_unica: (d) => d == null ? "—" : pct.format(d), cuota_menores: (d) => d == null ? "—" : pct.format(d), cuota_mayor: (d) => d == null ? "—" : pct.format(d), cobertura_importe: (d) => d == null ? '—' : pct.format(d), hhi: (d) => d == null ? "—" : d.toFixed(2), importe: meur, n_contratos: (d) => nf.format(d), periodo: (d) => d === "todos" ? "Todos" : d === "estudio" ? "Estudio" : "Línea base"},
+  sort: "tasa_alertas", reverse: true, rows: 15, select: false,
+  width: {organo_nombre: 280, provincia: 80, periodo: 90, n_contratos: 80, tasa_alertas: 90, tasa_oferta_unica: 95, cuota_menores: 90, cuota_mayor: 140, cobertura_importe: 100, importe: 90}
 }));
 ```
 
@@ -150,6 +177,8 @@ display(Inputs.table(busquedaC, {
 <div class="card">
 
 ## Empresas vinculadas
+
+A partir de aquí cada análisis usa su propia cobertura histórica. El selector superior se limita a las secciones anteriores.
 
 Dos empresas están **vinculadas** si comparten administrador, consejero o socio fundador en el BORME (registros de la Comunitat, desde 2019).
 Repartir contratos menores entre empresas de un mismo grupo puede servir para no superar el límite del contrato menor (15.000 € en servicios
@@ -224,7 +253,7 @@ const lvF = soloGrupo ? lv.filter((d) => d.solo_ofertas_del_grupo) : lv;
 display(html`<p class="muted">${lvF.length.toLocaleString("es-ES")} licitaciones · ${meur(d3.sum(lvF, (d) => d.importe))} adjudicados a las empresas del grupo.</p>`);
 display(Inputs.table(lvF, {
   columns: ["aviso", "fecha", "organo_nombre", "objeto", "empresas", "importe", "lotes_del_grupo", "n_lotes", "ofertas_max", "procedimiento", "link"],
-  header: {aviso: "", fecha: "Fecha", organo_nombre: "Órgano", objeto: "Objeto", empresas: "Empresas del grupo", importe: "Importe del grupo", lotes_del_grupo: "Lotes del grupo", n_lotes: "Lotes", ofertas_max: "Máx. ofertas por lote", procedimiento: "Procedimiento", link: "Ficha"},
+  header: {aviso: "Aviso", fecha: "Fecha", organo_nombre: "Órgano", objeto: "Objeto", empresas: "Empresas del grupo", importe: "Importe del grupo", lotes_del_grupo: "Lotes del grupo", n_lotes: "Lotes", ofertas_max: "Máx. ofertas por lote", procedimiento: "Procedimiento", link: "Ficha"},
   format: {fecha: (d) => d == null ? "—" : new Date(d).toLocaleDateString("es-ES"), importe: meur, lotes_del_grupo: num, n_lotes: (d) => d == null ? "—" : num(d), ofertas_max: (d) => d == null ? "—" : num(d),
     link: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>Ficha ↗</a>` : "—"},
   width: {aviso: 150, fecha: 85, organo_nombre: 220, objeto: 260, empresas: 300, importe: 100, lotes_del_grupo: 90, n_lotes: 60, ofertas_max: 110, procedimiento: 150, link: 70},

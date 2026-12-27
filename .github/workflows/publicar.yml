@@ -36,6 +36,12 @@ jobs:
         working-directory: site
       - run: npm run build
         working-directory: site
+      # Los commits de datos de GITHUB_TOKEN no lanzan CI. Probar también en cada
+      # publicación programada, sobre el mismo directorio que se servirá en Pages.
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Comprobar la navegación y los ejercicios antes de enviar a Pages
+        working-directory: site
+        run: npm run test:portal
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site/dist

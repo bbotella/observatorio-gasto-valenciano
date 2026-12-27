@@ -1,0 +1,376 @@
+import { num, meur } from "./fmt.js";
+import { varios } from "./archivos.js";
+import { suma, dia, dinero, porcentaje, unicos, agrupar, desc, comparar } from "./modelo.js";
+import {
+  div,
+  el,
+  h2,
+  leve,
+  consulta,
+  tabla,
+  ficha,
+  indicadores,
+  oficial,
+  nota,
+  enlace,
+  badge,
+  param,
+  direccion,
+  selector,
+  pestanas,
+  barras,
+  panel,
+  vacio,
+} from "./ui.js";
+import { fuente } from "./estado.js";
+
+const local = ["entidad", "Entidad", (nombre, r) => ficha(r.ine, nombre), "ancha"];
+const anexo = ["pagina", "Documento", (v, r) => oficial(r.url + "#page=" + v, "Pág. " + v)];
+const columnas = [
+  ["ine", "Código INE"],
+  ["url", "Documento"],
+];
+
+function pla(filas) {
+  const v = filas.map((r) => ({
+    ...r,
+    estado: r.desestimacion
+      ? "Renuncia o desestimación"
+      : r.adjudicado > 0
+        ? "Con adjudicación declarada"
+        : "Sin importe adjudicado",
+  }));
+  return div(
+    "",
+    h2("Pla Obert · València"),
+    leve(
+      "Importes a contabilizar y de adjudicación según la Diputació. Una adjudicación puede incluir la aportación local. Las renuncias se conservan para consulta y se excluyen de los importes destacados.",
+    ),
+    consulta(
+      v,
+      [
+        ["tipo", "Tipo de entidad"],
+        ["estado", "Situación", { todos: "Todas" }],
+      ],
+      (r) => {
+        const incluidas = r.filter((d) => !d.desestimacion);
+        return [
+          indicadores(
+            ["Expedientes", num(r.length), num(unicos(r, "entidad").length) + " entidades"],
+            ["A contabilizar", meur(suma(incluidas, "contabilizar"))],
+            ["Adjudicado", meur(suma(incluidas, "adjudicado"))],
+            ["Renuncias o desestimaciones", num(r.length - incluidas.length)],
+          ),
+          tabla(
+            r,
+            [
+              local,
+              ["expediente", "Expediente"],
+              ["proyecto", "Actuación", null, "ancha"],
+              [
+                "estado",
+                "Situación",
+                (s, d) => badge(s, d.desestimacion ? "aviso" : d.adjudicado > 0 ? "" : "neutro"),
+              ],
+              ["contabilizar", "A contabilizar", dinero, "derecha"],
+              ["adjudicado", "Adjudicado", dinero, "derecha"],
+              ["financiacion", "Financiación", porcentaje, "derecha"],
+            ],
+            {
+              nombre: "Pla Obert",
+              orden: ["contabilizar", -1],
+              extra: [
+                ["ine", "INE"],
+                ["desestimacion", "Desestimación"],
+              ],
+              placeholder: "Localidad, expediente u obra…",
+            },
+          ),
+        ];
+      },
+    ),
+  );
+}
+
+function planifica(f, ajustes) {
+  return div(
+    "",
+    h2("Planifica · Alicante"),
+    leve(
+      "La distribución inicial permite consultar el coste de cada obra y quién aporta los fondos. Los reajustes posteriores se consultan por su fecha de aprobación.",
+    ),
+    consulta(
+      f,
+      [
+        ["periodo", "Plan", { obligatorio: true }],
+        ["ejecucion", "Ejecución"],
+      ],
+      (r) => [
+        indicadores(
+          ["Obras", num(r.length)],
+          ["Presupuesto", meur(suma(r, "total"))],
+          ["Diputación", meur(suma(r, "diputacion"))],
+          ["Resto", meur(suma(r, "otros"))],
+        ),
+        tabla(
+          r,
+          [
+            local,
+            ["obra", "N.º", num],
+            ["proyecto", "Actuación", null, "ancha"],
+            ["total", "Presupuesto", dinero, "derecha"],
+            ["diputacion", "Diputación", dinero, "derecha"],
+            ["otros", "Otros", dinero, "derecha"],
+            ["ejecucion", "Ejecuta"],
+            anexo,
+          ],
+          { nombre: "Planifica · obras", orden: ["total", -1], extra: columnas },
+        ),
+      ],
+    ),
+    el("h3", "", "Reajustes por anualidad"),
+    leve(
+      "Las publicaciones pueden modificar varias veces la misma obra. No acumules revisiones ni las sumes al presupuesto inicial.",
+    ),
+    consulta(
+      ajustes,
+      [
+        ["fecha", "Resolución", { obligatorio: true, valor: unicos(ajustes, "fecha").at(-1), formato: dia }],
+        ["anio", "Anualidad"],
+      ],
+      (r) =>
+        tabla(
+          r,
+          [
+            local,
+            ["obra", "Obra"],
+            ["fecha", "Revisión", dia],
+            ["anio", "Año"],
+            ["diputacion", "Diputación", dinero, "derecha"],
+            ["otros", "Otros", dinero, "derecha"],
+            anexo,
+          ],
+          { nombre: "Planifica · reajustes", extra: columnas },
+        ),
+    ),
+  );
+}
+
+function impulsa(f) {
+  return div(
+    "",
+    h2("Impulsa · Castellón"),
+    leve(
+      "Cuantía máxima para cada ayuntamiento en las bases del plan. La tabla municipal excluye las mancomunidades. El máximo no acredita adjudicación, ejecución ni pago.",
+    ),
+    consulta(f, [["periodo", "Edición", { obligatorio: true, valor: unicos(f, "periodo").at(-1) }]], (r) => [
+      indicadores(["Ayuntamientos", num(r.length)], ["Suma de máximos", meur(suma(r, "maximo"))]),
+      tabla(r, [local, ["periodo", "Plan"], ["maximo", "Máximo", dinero, "derecha"], anexo], {
+        nombre: "Impulsa",
+        orden: ["maximo", -1],
+        extra: columnas,
+      }),
+    ]),
+  );
+}
+
+function infoDana(serie, municipios, ine) {
+  const f = serie
+    .filter((r) => !ine || r.adm === ine)
+    .map((r) => ({ ...r, ine: r.adm, entidad: municipios.get(r.adm) ?? "Diputación de València" }));
+  if (!f.length) return vacio("Este municipio no tiene un desglose propio en la capa de InfoDANA.");
+  const campos = [
+    ["n1", "Consorcio de Compensación de Seguros"],
+    ["n2", "Infraestructuras afectadas"],
+    ["n3", "Ciclo del agua y cauces"],
+    ["n4", "Empresas, trabajadores y autónomos"],
+    ["n5", "Atención a personas afectadas"],
+    ["n6", "Agricultura"],
+    ["n7", "Otras partidas (n7)"],
+  ];
+  const municipiosConDatos = f.filter((x) => x.adm !== "DIP46");
+  return div(
+    "",
+    h2("InfoDANA · " + dia(f[0].corte)),
+    indicadores(
+      ["Inversión territorial", meur(suma(f, "inversion")), ine ? f[0].entidad : "Comunitat Valenciana"],
+      !ine
+        ? [
+            "Municipios",
+            meur(suma(municipiosConDatos, "inversion")),
+            num(municipiosConDatos.length) + " registros municipales",
+          ]
+        : null,
+      !ine
+        ? [
+            "Diputación",
+            meur(
+              suma(
+                f.filter((x) => x.adm === "DIP46"),
+                "inversion",
+              ),
+            ),
+            "València",
+          ]
+        : null,
+    ),
+    nota(
+      "El visor del Estado incluye indemnizaciones de seguros, fondos transferidos y actuaciones ejecutadas o en curso. El importe territorial no equivale al dinero recibido por el ayuntamiento. Puede incluir partidas de los programas del resto de esta página.",
+    ),
+    panel(
+      "Desglose de la inversión",
+      barras(
+        campos.map(([k, nombre]) => ({ nombre, importe: suma(f, k) })),
+        "nombre",
+        "importe",
+        meur,
+      ),
+      leve(
+        "La capa contiene siete bloques que cuadran con el total. La leyenda general identifica seis. El séptimo mantiene su código de origen, n7.",
+      ),
+    ),
+    tabla(
+      f,
+      [
+        local,
+        ["inversion", "Total", dinero, "derecha"],
+        ...campos.map(([k, t]) => [k, t, dinero, "derecha"]),
+      ],
+      {
+        nombre: "InfoDANA Comunitat Valenciana " + f[0].corte,
+        orden: ["inversion", -1],
+        extra: [
+          ["adm", "Código"],
+          ["corte", "Corte"],
+        ],
+        limite: 6,
+        buscar: !ine,
+      },
+    ),
+    div(
+      "enlaces",
+      enlace("./mapa?medida=infodana" + (ine ? "&ine=" + ine : ""), "Ver distribución en el mapa →"),
+      oficial("https://infodanarecuperacion.es/visor/", "Visor del Gobierno"),
+    ),
+  );
+}
+
+function dana(obras, compensaciones, visor) {
+  const totales = agrupar(compensaciones, "anio", (v, anio) => ({ anio, t: suma(v, "euros") })).sort(
+    desc("anio"),
+  );
+  return div(
+    "",
+    visor,
+    h2("Reconstrucción y tributos locales"),
+    nota(
+      "La orden estatal concede ayudas para obras. Las resoluciones de Hacienda compensan beneficios fiscales en tributos locales. Las cifras representan conceptos diferentes y se presentan por separado.",
+    ),
+    indicadores(
+      ["Municipios con asignación", num(obras.length), "Anexo inicial"],
+      ["Reconstrucción", meur(suma(obras, "concesion")), "Concesión inicial para obras"],
+      ...totales.map((d) => ["Compensado en " + d.anio, meur(d.t), "Resoluciones publicadas"]),
+    ),
+    el("h3", "", "Ayudas para reparar infraestructuras municipales"),
+    leve(
+      "Anexo inicial de la Orden TMD/101/2025, de 31 de enero. El importe recoge la concesión original para cada municipio, con independencia de las obras que se hayan adjudicado o terminado desde entonces.",
+    ),
+    tabla(obras, [local, ["ine", "INE"], ["concesion", "Concesión inicial", dinero, "derecha"]], {
+      orden: ["concesion", -1],
+      nombre: "Reconstrucción de infraestructuras",
+      limite: 7,
+    }),
+    div(
+      "enlaces",
+      oficial("https://www.boe.es/eli/es/o/2025/01/31/tmd101", "Anexo inicial"),
+      oficial("https://www.boe.es/buscar/doc.php?id=BOE-A-2026-605", "Modificación de la orden"),
+      enlace("./investigaciones#dana", "Seguimiento de la DANA →"),
+    ),
+    el("h3", "", "Compensaciones tributarias por resolución"),
+    consulta(
+      compensaciones,
+      [
+        ["anio", "Ejercicio"],
+        ["resolucion", "Resolución", { todos: "Todas", formato: dia }],
+      ],
+      (r) =>
+        tabla(r, [local, ["resolucion", "Resolución", dia], ["euros", "Compensado", dinero, "derecha"]], {
+          nombre: "Compensación de tributos",
+          orden: ["resolucion", -1],
+          extra: [["ine", "INE"]],
+        }),
+    ),
+  );
+}
+
+export async function inversiones() {
+  const d = await varios(
+    "eell_entidades",
+    "pla_obert",
+    "planifica",
+    "planifica_reajustes",
+    "impulsa",
+    "compensaciones",
+    "reconstruccion",
+    "infodana",
+    "estado",
+  );
+  const municipios = new Map(d.eell_entidades.map((f) => [f.codigo_ine, f.nombre]));
+  let ine = municipios.has(param("ine")) ? param("ine") : "";
+  let seccion = param("plan");
+  const detalle = div(""),
+    pestana = div("");
+  const planes = [
+    ["pla", "Pla Obert"],
+    ["planifica", "Planifica"],
+    ["impulsa", "Impulsa"],
+    ["dana", "DANA"],
+  ];
+  function preferido() {
+    return { "03": "planifica", 12: "impulsa", 46: "pla" }[ine.slice(0, 2)] ?? "pla";
+  }
+  if (!planes.some(([k]) => k === seccion)) seccion = preferido();
+  function pintar() {
+    const filas = (k) =>
+      d[k]
+        .filter((r) => !ine || r.ine === ine)
+        .map((r) => ({ ...r, entidad: municipios.get(r.ine) ?? r.entidad }));
+    const fns = {
+      pla: () => pla(filas("pla_obert")),
+      planifica: () => planifica(filas("planifica"), filas("planifica_reajustes")),
+      impulsa: () => impulsa(filas("impulsa")),
+      dana: () =>
+        dana(filas("reconstruccion"), filas("compensaciones"), infoDana(d.infodana, municipios, ine)),
+    };
+    pestana.replaceChildren(
+      pestanas(planes, seccion, (k) => {
+        seccion = k;
+        direccion({ plan: k });
+        pintar();
+      }),
+    );
+    const vinculos = ine
+      ? div(
+          "enlaces",
+          ficha(ine, "Ficha de " + municipios.get(ine) + " →"),
+          enlace("./fondos?ine=" + ine, "Ver también el Fondo de Cooperación →"),
+        )
+      : null;
+    detalle.replaceChildren(...[vinculos, fns[seccion]()].filter(Boolean));
+  }
+  const opciones = [["", "Todas las entidades"], ...[...municipios].sort((a, b) => comparar(a[1], b[1]))];
+  const sel = selector("Municipio", opciones, ine, (v) => {
+    ine = v;
+    if (seccion !== "dana") seccion = preferido();
+    direccion({ ine, plan: seccion });
+    pintar();
+  });
+  pintar();
+  return div(
+    "ogv inversiones",
+    div("filtros", sel),
+    pestana,
+    detalle,
+    fuente(d.estado, "pla_obert", "impulsa", "planifica", "infodana", "reconstruccion", "compensaciones"),
+  );
+}

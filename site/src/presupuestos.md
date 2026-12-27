@@ -8,6 +8,12 @@ toc: true
 Cuánto presupuestan y cuánto gastan de verdad la Generalitat y los 542 ayuntamientos de la Comunitat Valenciana,
 capítulo a capítulo, y qué dice la Sindicatura de Comptes de su control interno.
 
+```js
+import {leerParquet} from "./components/parquet.js";
+import {div as bloqueEnlaces, links as relacionados, param, direccion} from "./components/ui.js";
+display(bloqueEnlaces("ogv",relacionados(["./tesoreria", "Pagos y caja fija →"],["./mapa", "Comparar ayuntamientos →"],["./servicios", "Coste efectivo de los servicios →"],["./local", "Cuentas mensuales de València →"])));
+```
+
 <style>
 .viz-root { --series-1: #257de0; --series-2: #f47230; --rule: #888888; }
 @media (prefers-color-scheme: dark) {
@@ -19,13 +25,13 @@ capítulo a capítulo, y qué dice la Sindicatura de Comptes de su control inter
 
 ```js
 import {meur, nf, pct, pctOrDash, fecha, num, CAPITULOS, filas, ejeEur, MESES, ETIQUETA_IND, valorPresupuesto, tramoTexto} from "./components/fmt.js";
-const gva = filas(await FileAttachment("data/gva_capitulos.parquet").parquet());
-const entidades = filas(await FileAttachment("data/eell_entidades.parquet").parquet());
-const caps = filas(await FileAttachment("data/eell_capitulos.parquet").parquet());
-const pares = filas(await FileAttachment("data/eell_pares.parquet").parquet());
-const alertas = filas(await FileAttachment("data/presupuesto_alertas.parquet").parquet());
-const control = filas(await FileAttachment("data/control_interno.parquet").parquet());
-const defs = filas(await FileAttachment("data/indicadores.parquet").parquet());
+const gva = filas(await leerParquet(FileAttachment("data/gva_capitulos.parquet")));
+const entidades = filas(await leerParquet(FileAttachment("data/eell_entidades.parquet")));
+const caps = filas(await leerParquet(FileAttachment("data/eell_capitulos.parquet")));
+const pares = filas(await leerParquet(FileAttachment("data/eell_pares.parquet")));
+const alertas = filas(await leerParquet(FileAttachment("data/presupuesto_alertas.parquet")));
+const control = filas(await leerParquet(FileAttachment("data/control_interno.parquet")));
+const defs = filas(await leerParquet(FileAttachment("data/indicadores.parquet")));
 const resumen = FileAttachment("data/resumen.json").json();
 ```
 
@@ -45,8 +51,7 @@ const ejecuciones = ejerciciosGva.filter((a) => !liquidaciones.includes(a)).map(
 <strong>Generalitat</strong>. Las cifras cubren la Administración de la Generalitat, sin organismos autónomos.
 ${liquidaciones.length ? "La Sindicatura de Comptes aporta las cuentas cerradas de " + liquidaciones.join(", ") + "." : ""}
 ${ejecuciones.length ? "La ejecución mensual de NEFIS cubre el resto de ejercicios (" + ejecuciones.join(", ") + ")." : ""}
-<strong>Ayuntamientos</strong>: presupuestos y liquidaciones que publica el Ministerio de Hacienda, ${resumen.eell?.desde}–${resumen.eell?.hasta};
-la última liquidación disponible es la de ${resumen.eell?.ultima_liquidacion}. <strong>Control interno</strong>: informes de la Sindicatura sobre
+<strong>Ayuntamientos</strong>. El Ministerio de Hacienda publica presupuestos y liquidaciones para ${resumen.eell?.desde}–${resumen.eell?.hasta}. La última liquidación disponible es la de ${resumen.eell?.ultima_liquidacion}. <strong>Control interno</strong>: informes de la Sindicatura sobre
 los ejercicios ${resumen.control_interno?.desde}–${resumen.control_interno?.hasta}. Importes en euros de cada año, sin corregir por la inflación.
 <strong>Gasto ejecutado</strong> son las obligaciones reconocidas: lo que la administración se ha comprometido a pagar por bienes y servicios ya recibidos.
 </div>
@@ -88,10 +93,11 @@ El gasto ejecutado supera al inicial cuando se aprueban modificaciones de crédi
 ### Por capítulo económico
 
 ```js
-const anioGva = view(Inputs.select(ejerciciosGva, {label: "Año", value: ultimoCompleto, format: String}));
+const anioGva = view(Inputs.select(ejerciciosGva, {label: "Año", value: ejerciciosGva.includes(Number(param("gva"))) ? Number(param("gva")) : ultimoCompleto, format: String}));
 ```
 
 ```js
+direccion({gva: anioGva === ultimoCompleto ? null : anioGva});
 const capGva = Object.keys(CAPITULOS).map((c) => {
   const f = (fase) => gva.find((d) => d.anio === anioGva && d.capitulo === c && d.fase === fase)?.importe ?? 0;
   return {capitulo: CAPITULOS[c], inicial: f("inicial"), definitivo: f("definitivo"), reconocido: f("reconocido"), pagado: f("pagado")};
@@ -139,8 +145,15 @@ display(Inputs.table(tablaGva, {
 ## Explorador municipal
 
 ```js
+const provisionales=(resumen.eell?.ediciones??[]).filter(f=>f.avance);
+if(provisionales.length) display(htl.html`<div class="note" label="Avances de Hacienda">
+  ${provisionales.map(f=>htl.html`<div><a target="_blank" rel="noopener" href=${f.url}>${f.tipo} de ${f.anio} ↗</a> · ${num(f.municipios)} ayuntamientos con datos · Avance de ${fecha(f.avance)}</div>`)}
+  Las cifras son provisionales. El dato definitivo sustituirá al avance. Los municipios sin información se quedan en blanco.</div>`);
+```
+
+```js
 const opciones = new Map(entidades.map((d) => [`${d.nombre} (${d.provincia === "03" ? "Alicante" : d.provincia === "12" ? "Castellón" : "Valencia"})`, d.codigo_ine]));
-const ine = view(Inputs.select(opciones, {label: "Ayuntamiento", value: "46250"}));
+const ine = view(Inputs.select(opciones, {label: "Ayuntamiento", value: entidades.find(d => d.codigo_ine === param("ine"))?.codigo_ine ?? "46250"}));
 ```
 
 ```js
@@ -150,18 +163,19 @@ const anios = [...new Set(misCaps.map((d) => d.anio))].sort();
 const porAnio = anios.map((anio) => {
   const v = misCaps.filter((d) => d.anio === anio);
   const s = (k) => v.some((d) => d[k] != null) ? d3.sum(v, (d) => d[k]) : null;
-  return {anio, inicial: s("inicial"), definitivo: s("definitivo"), reconocido: s("reconocido"), poblacion: v[0]?.poblacion};
+  return {anio, inicial: s("inicial"), definitivo: s("definitivo"), reconocido: s("reconocido"), poblacion: v[0]?.poblacion, tramo: v[0]?.tramo};
 });
 const ultimaLiq = d3.max(porAnio.filter((d) => d.reconocido != null), (d) => d.anio);
+const ultimaEjecucion = porAnio.find(d => d.anio === ultimaLiq);
 const misAlertas = alertas.filter((d) => d.entidad_codigo === ent?.entidad_codigo);
 const miControl = control.filter((d) => d.codigo_ine === ine);
 ```
 
 <div class="grid grid-cols-4">
-  <div class="card"><h2>Población</h2><span class="big">${num(ent?.poblacion)}</span><p class="muted">Se compara con los municipios de ${TRAMO(ent?.tramo)}</p></div>
-  <div class="card"><h2>Gasto ejecutado ${ultimaLiq ?? ""}</h2><span class="big">${meur(porAnio.find((d) => d.anio === ultimaLiq)?.reconocido)}</span><p class="muted">${num(Math.round((porAnio.find((d) => d.anio === ultimaLiq)?.reconocido ?? 0) / (porAnio.find((d) => d.anio === ultimaLiq)?.poblacion || NaN)))} € por habitante</p></div>
-  <div class="card"><h2>Alertas presupuestarias</h2><span class="big">${misAlertas.length}</span><p class="muted">2019–${ultimaLiq ?? "—"}, frente a municipios de su tamaño</p></div>
-  <div class="card"><h2>Afectado por la DANA</h2><span class="big">${ent?.afectado_dana ? "Sí" : "No"}</span><p class="muted">Desde 2024 se compara solo con otros municipios afectados</p></div>
+  <div class="card"><h2>Población</h2><span class="big">${num(ent?.poblacion)}</span><p class="muted">Tramo más reciente de ${TRAMO(ent?.tramo)}</p></div>
+  <div class="card"><h2>Gasto ejecutado ${ultimaLiq ?? ""}</h2><span class="big">${meur(ultimaEjecucion?.reconocido)}</span><p class="muted">${ultimaEjecucion?.poblacion ? num(Math.round(ultimaEjecucion.reconocido / ultimaEjecucion.poblacion))+" € por habitante" : "Sin dato por habitante"}</p></div>
+  <div class="card"><h2>Alertas presupuestarias</h2><span class="big">${misAlertas.length}</span><p class="muted">${anios[0] ?? "—"}–${ultimaLiq ?? "—"}, frente a municipios de su tamaño</p></div>
+  <div class="card"><h2>Afectado por la DANA</h2><span class="big">${ent?.afectado_dana ? "Sí" : "No"}</span><p class="muted">Desde 2024 los municipios afectados quedan fuera del cálculo del umbral de alerta</p></div>
 </div>
 
 <div class="grid grid-cols-2">
@@ -199,8 +213,9 @@ const pcMun = porAnio.filter((d) => d.poblacion > 0).map((d) => {
   const v = capSel === "total" ? d.reconocido : misCaps.find((c) => c.anio === d.anio && c.capitulo === capSel)?.reconocido;
   return {anio: d.anio, valor: v == null ? null : v / d.poblacion};
 }).filter((d) => d.valor != null);
-const ref = pares.filter((d) => d.tramo === ent?.tramo && d.capitulo === capSel && d.reconocido_med != null);
-display(leyenda([[ent?.nombre ?? "Municipio", "var(--series-1)"], [`Mediana de los municipios de ${TRAMO(ent?.tramo)} (la banda gris recoge la mitad central)`, "var(--rule)"]]));
+const porTramo = new Map(porAnio.map(d => [d.anio, d.tramo]));
+const ref = pares.filter((d) => d.tramo === porTramo.get(d.anio) && d.capitulo === capSel && d.reconocido_med != null);
+display(leyenda([[ent?.nombre ?? "Municipio", "var(--series-1)"], [`Mediana del tramo de población de cada año (la banda gris recoge la mitad central)`, "var(--rule)"]]));
 display(resize((width) => Plot.plot({width, 
   height: 250, marginLeft: 60,
   x: {label: null, tickFormat: "d", ticks: anios.filter((a) => a <= ultimaLiq)},
@@ -227,16 +242,17 @@ display(resize((width) => Plot.plot({width,
 ### Capítulos de ${ent?.nombre}
 
 ```js
-const anioMun = view(Inputs.select(anios.slice().reverse(), {label: "Año", value: ultimaLiq, format: String}));
+const anioMun = view(Inputs.select(anios.slice().reverse(), {label: "Año", value: anios.includes(Number(param("anio"))) ? Number(param("anio")) : ultimaLiq ?? anios.at(-1), format: String}));
 ```
 
 ```js
+direccion({ine,anio:anioMun});
 const capMun = Object.keys(CAPITULOS).map((c) => {
   const d = misCaps.find((x) => x.anio === anioMun && x.capitulo === c) ?? {};
   return {capitulo: CAPITULOS[c], inicial: d.inicial ?? null, definitivo: d.definitivo ?? null, reconocido: d.reconocido ?? null};
-}).filter((d) => d.inicial || d.reconocido);
-display(leyenda([[FASE.inicial, COLOR.inicial], ["Gasto ejecutado", COLOR.reconocido]]));
-display(resize((width) => Plot.plot({width, 
+}).filter(d => d.inicial != null || d.reconocido != null || d.definitivo != null);
+display(leyenda(["inicial", "reconocido"].filter(k => capMun.some(d => d[k] != null)).map(k => [k==="inicial" ? FASE.inicial : "Gasto ejecutado", COLOR[k]])));
+display(resize((width) => Plot.plot({width,
   height: 40 + capMun.length * 30, marginLeft: 210, marginRight: 30,
   x: {label: "Euros", grid: true, tickFormat: ejeEur},
   y: {label: null, domain: capMun.map((d) => d.capitulo)},
@@ -249,7 +265,14 @@ display(resize((width) => Plot.plot({width,
 })));
 ```
 
-${anioMun > (ultimaLiq ?? 0) ? htl.html`<p class="muted">La liquidación de ${anioMun} aún no está publicada: solo hay presupuesto inicial.</p>` : ""}
+```js
+const ejercicioMun=porAnio.find(d=>d.anio===anioMun);
+if(ejercicioMun) {
+  const aviso=provisionales.filter(p=>p.anio===anioMun && (p.tipo==="Presupuestos"?ejercicioMun.inicial:ejercicioMun.reconocido)!=null);
+  display(htl.html`<p class="muted">${ent.nombre} · ${anioMun} · Inicial ${meur(ejercicioMun.inicial)} · Ejecutado ${meur(ejercicioMun.reconocido)}${ejercicioMun.reconocido==null?" · Sin liquidación publicada para este municipio.":""} ${aviso.map(p=>htl.html`<span> ${p.tipo} en avance provisional del ${fecha(p.avance)}.</span>`)}</p>`);
+  display(bloqueEnlaces("ogv", relacionados(["./entidad?ine="+ine,"Ficha de "+ent.nombre+" →"],["./mapa?ine="+ine,"Comparar en el mapa →"])));
+}
+```
 
 </div>
 
@@ -266,7 +289,7 @@ display(misAlertas.length ? Inputs.table(misAlertas, {
 }) : htl.html`<p class="muted">Sin alertas para este ayuntamiento.</p>`);
 ```
 
-Las subidas se miden en porcentaje frente al año anterior; las modificaciones de crédito, como el aumento del presupuesto definitivo sobre el inicial; el gasto por habitante, en euros. El **umbral de alerta** es el valor que solo supera el 5 % de los municipios de su tramo de población ese año.
+Las subidas expresan el cambio porcentual frente al año anterior. Las modificaciones de crédito comparan el presupuesto definitivo con el inicial. El gasto por habitante se mide en euros. El **umbral de alerta** es el percentil 95 de los municipios del mismo tramo de población y ejercicio, con un mínimo de 20 observaciones. Desde 2024 se calcula sin los municipios afectados por la DANA. Las medianas de los gráficos sí incluyen a todo el grupo con datos.
 
 </div>
 <div class="card">

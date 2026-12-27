@@ -13,21 +13,29 @@ particulares).
 </div>
 
 ```js
+import {leerParquet} from "./components/parquet.js";
+import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
+display(bloqueEnlaces("ogv",relacionados(["./investigaciones#partidos", "Proveedores y contratos →"],["./cargos", "Contexto político →"],["./contraste?vista=gobierno", "Cambio de gobierno municipal →"])));
+```
+
+```js
 import {meur, nf, pct, num, filas, ejeEur} from "./components/fmt.js";
-const electoral = filas(await FileAttachment("data/partidos_subvencion_electoral.parquet").parquet());
-const funcionamiento = filas(await FileAttachment("data/partidos_funcionamiento.parquet").parquet());
-const dotaciones = filas(await FileAttachment("data/partidos_dotaciones.parquet").parquet());
-const grupos = filas(await FileAttachment("data/partidos_grupos_parlamentarios.parquet").parquet());
-const nifPartido = filas(await FileAttachment("data/partidos_grupos_nif_partido.parquet").parquet());
-const proveedores = filas(await FileAttachment("data/partidos_proveedores_contratistas.parquet").parquet());
-const deuda = filas(await FileAttachment("data/partidos_deuda.parquet").parquet());
-const ciclo = filas(await FileAttachment("data/ciclo_electoral_resumen.parquet").parquet());
-const cicloObras = filas(await FileAttachment("data/ciclo_electoral_obras.parquet").parquet());
-const cicloFin = filas(await FileAttachment("data/ciclo_electoral_financiacion.parquet").parquet());
-const transf = filas(await FileAttachment("data/partidos_transferencias_grupos.parquet").parquet());
-const bancos = filas(await FileAttachment("data/partidos_bancos_acreedores.parquet").parquet());
-const emergentes = filas(await FileAttachment("data/partidos_proveedores_cambio_gobierno.parquet").parquet());
-const instrumentales = filas(await FileAttachment("data/partidos_instrumentales_comunicacion.parquet").parquet());
+const electoral = filas(await leerParquet(FileAttachment("data/partidos_subvencion_electoral.parquet")));
+const funcionamiento = filas(await leerParquet(FileAttachment("data/partidos_funcionamiento.parquet")));
+import {cortesGrupos} from "./components/estado.js";
+const fuentesDotaciones = await FileAttachment("data/estado.json").json();
+const dotaciones = filas(await leerParquet(FileAttachment("data/partidos_dotaciones.parquet")));
+const grupos = filas(await leerParquet(FileAttachment("data/partidos_grupos_parlamentarios.parquet")));
+const nifPartido = filas(await leerParquet(FileAttachment("data/partidos_grupos_nif_partido.parquet")));
+const proveedores = filas(await leerParquet(FileAttachment("data/partidos_proveedores_contratistas.parquet")));
+const deuda = filas(await leerParquet(FileAttachment("data/partidos_deuda.parquet")));
+const ciclo = filas(await leerParquet(FileAttachment("data/ciclo_electoral_resumen.parquet")));
+const cicloObras = filas(await leerParquet(FileAttachment("data/ciclo_electoral_obras.parquet")));
+const cicloFin = filas(await leerParquet(FileAttachment("data/ciclo_electoral_financiacion.parquet")));
+const transf = filas(await leerParquet(FileAttachment("data/partidos_transferencias_grupos.parquet")));
+const bancos = filas(await leerParquet(FileAttachment("data/partidos_bancos_acreedores.parquet")));
+const emergentes = filas(await leerParquet(FileAttachment("data/partidos_proveedores_cambio_gobierno.parquet")));
+const instrumentales = filas(await leerParquet(FileAttachment("data/partidos_instrumentales_comunicacion.parquet")));
 const eur = (d) => d == null ? "—" : meur(d);
 const euros = (d) => d == null ? "—" : `${nf.format(Math.round(d))} €`;
 // Nombres legibles de partidos y grupos (en los datos vienen en mayúsculas o con códigos)
@@ -99,6 +107,12 @@ display(Plot.plot({
 Cada grupo recibe una parte fija y otra por diputado. La Sindicatura revisa su justificación dentro del informe de las
 cuentas de Les Corts.
 
+El presupuesto de los grupos recoge la dotación prevista en las bases de ejecución. Las cantidades justificadas se consultan por separado en los informes de fiscalización.
+
+```js
+display(cortesGrupos(fuentesDotaciones, true));
+```
+
 **Asignación de cada grupo**
 
 ```js
@@ -156,7 +170,6 @@ administraciones y las operaciones de crédito siguen la deuda de cada una; el n
 
 ```js
 display(Inputs.table(bancos, {
-  columns: ["banco", "partido_acreedor", "deuda_max", "contratos_gobierno_partido", "importe_gobierno_partido", "contratos_otros", "importe_otros", "cuota_gobierno_partido", "cuota_referencia"],
   columns: ["banco", "partido_acreedor", "cuota_gobierno_partido", "cuota_referencia", "importe_gobierno_partido", "importe_otros", "contratos_gobierno_partido", "contratos_otros", "deuda_max"],
   header: {banco: "Banco", partido_acreedor: "Partido deudor", deuda_max: "Deuda máxima", contratos_gobierno_partido: "Contratos con sus gobiernos", importe_gobierno_partido: "Importe con sus gobiernos", contratos_otros: "Contratos con otros", importe_otros: "Importe con otros", cuota_gobierno_partido: "Cuota con sus gobiernos", cuota_referencia: "Referencia"},
   format: {partido_acreedor: partido, deuda_max: eur, importe_gobierno_partido: eur, importe_otros: eur, contratos_gobierno_partido: num, contratos_otros: num, cuota_gobierno_partido: (d) => d == null ? "—" : pct.format(d), cuota_referencia: (d) => d == null ? "—" : pct.format(d)},
@@ -200,9 +213,13 @@ display(Inputs.table(instrumentales, {
 
 ## Dotaciones a grupos municipales y provinciales
 
-La ley permite a ayuntamientos y diputaciones dar una dotación a sus grupos políticos, que no puede pagar personal ni
-bienes patrimoniales y debe justificarse. Solo publican el reparto por grupo València, la Diputación de Alicante y el
-Ayuntamiento de Alicante; de la Diputación de Valencia solo consta el total.
+Las publicaciones de los ayuntamientos de València y Alicante detallan las asignaciones por grupo. La Diputación de Alicante permite consultar lo abonado. Cada institución publica a su ritmo. El total de la Diputación de Valencia carece de desglose por grupo y queda fuera de esta comparación.
+
+```js
+display(cortesGrupos(fuentesDotaciones, false));
+```
+
+**Histórico por grupo**
 
 ```js
 const locales = dotaciones.filter((d) => d.administracion !== "CORTS");
@@ -270,7 +287,7 @@ display(Inputs.table(deuda, {
 
 ¿Concentran los ayuntamientos antes de las elecciones los contratos que dan visibilidad? Se compara la parte del gasto
 anual de cada categoría adjudicada de diciembre a mayo en 2023 (elecciones del 28 de mayo) con los mismos meses de 2022,
-2024, 2025 y 2026 (detalle técnico en el repositorio del proyecto: `docs/analisis/ciclo_electoral.md`).
+2024, 2025 y 2026. [Cómo se definieron los periodos de comparación](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/analisis/ciclo_electoral.md).
 
 Cómo leer las tablas: «Dic.–may. 2023» es la parte del gasto del año adjudicada esos meses antes de las elecciones, y «Otros años»,
 la media de los mismos meses en los años de comparación. La **mediana de la diferencia** es la diferencia típica entre ambas en cada
@@ -317,5 +334,5 @@ display(Inputs.table(cicloObras, {
 <div class="note" label="Fuentes">
 Sindicatura de Comptes (contabilidades electorales de Les Corts, cuentas de Les Corts, grupos municipales), Tribunal de
 Cuentas (vía BOE y Congreso), DOGV, Butlletí de Les Corts, webs de transparencia de los partidos y de València, la
-Diputación de Alicante y el Ayuntamiento de Alicante, BDNS y PLACSP. Detalle en <code>docs/fuentes/financiacion_partidos.md</code>.
+Diputación de Alicante y el Ayuntamiento de Alicante, BDNS y PLACSP. <a href="https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/fuentes/financiacion_partidos.md">Fuentes de financiación de los partidos</a>.
 </div>

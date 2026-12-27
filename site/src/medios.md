@@ -13,6 +13,12 @@ Esta página reúne esos datos, contratos (PLACSP y Registro de Contratos de la 
 Ningún dato de esta página prueba un trato de favor: son patrones que merecen revisión.
 </div>
 
+```js
+import {leerParquet} from "./components/parquet.js";
+import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
+display(bloqueEnlaces("ogv",relacionados(["./investigaciones#medios", "Reparto de campañas de Alicante →"],["./explorar", "Consultar una agencia o editora →"],["./estado", "Documentos de origen →"])));
+```
+
 <style>
 .viz-root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --rule: #888888; }
 @media (prefers-color-scheme: dark) {
@@ -22,18 +28,18 @@ Ningún dato de esta página prueba un trato de favor: son patrones que merecen 
 
 ```js
 import {nf, pct, pct1, meur, ejeEur, fecha, num, enlace, pctSigno, periodoAnual} from "./components/fmt.js";
-const resumen = FileAttachment("data/medios_resumen.parquet").parquet();
-const contratos = FileAttachment("data/medios_contratos.parquet").parquet();
-const receptores = FileAttachment("data/medios_receptores.parquet").parquet();
-const cambio = FileAttachment("data/medios_cambio_gobierno.parquet").parquet();
-const convs = FileAttachment("data/medios_ayudas_convocatorias.parquet").parquet();
-const mensual = FileAttachment("data/medios_mensual.parquet").parquet();
-const electoral = FileAttachment("data/medios_periodo_electoral.parquet").parquet();
-const concentracion = FileAttachment("data/medios_concentracion.parquet").parquet();
-const dineroAud = FileAttachment("data/medios_dinero_audiencia.parquet").parquet();
-const piMedios = FileAttachment("data/pi_medios.parquet").parquet();
-const piGrupos = FileAttachment("data/pi_grupos_anual.parquet").parquet();
-const piAud = FileAttachment("data/pi_audiencia.parquet").parquet();
+const resumen = leerParquet(FileAttachment("data/medios_resumen.parquet"));
+const contratos = leerParquet(FileAttachment("data/medios_contratos.parquet"));
+const receptores = leerParquet(FileAttachment("data/medios_receptores.parquet"));
+const cambio = leerParquet(FileAttachment("data/medios_cambio_gobierno.parquet"));
+const convs = leerParquet(FileAttachment("data/medios_ayudas_convocatorias.parquet"));
+const mensual = leerParquet(FileAttachment("data/medios_mensual.parquet"));
+const electoral = leerParquet(FileAttachment("data/medios_periodo_electoral.parquet"));
+const concentracion = leerParquet(FileAttachment("data/medios_concentracion.parquet"));
+const dineroAud = leerParquet(FileAttachment("data/medios_dinero_audiencia.parquet"));
+const piMedios = leerParquet(FileAttachment("data/pi_medios.parquet"));
+const piGrupos = leerParquet(FileAttachment("data/pi_grupos_anual.parquet"));
+const piAud = leerParquet(FileAttachment("data/pi_audiencia.parquet"));
 ```
 
 ```js
@@ -119,16 +125,17 @@ display(Inputs.table(busquedaRec, {
 }));
 ```
 
-## Reparto por medio de la publicidad de la Generalitat (2019–2024)
+## Reparto por medio de la publicidad de la Generalitat
 
 Los informes anuales de publicidad institucional desglosan, para cada conselleria y entidad del sector público, lo pagado a **cada medio**
 (cabecera, emisora, cadena, web, red social o soporte exterior), sin IVA. Incluye lo comprado a través de agencias.
-Total: 12,5 M€ en 2019, 13,7 M€ en 2020, 14,1 M€ en 2021, 19,1 M€ en 2022, 17,4 M€ en 2023 y 16,6 M€ en 2024.
+Los informes disponibles cubren ${periodoAnual(gr)}. El reparto por ejercicio asciende a ${totalesPI}.
 2023 mezcla los dos gobiernos (el Consell cambió en julio) y el informe no separa por fechas.
 
 ```js
 const gr = Array.from(piGrupos, (d) => ({...d, anio: Number(d.anio)}));
 const anios = [...new Set(gr.map((d) => d.anio))].sort();
+const totalesPI = new Intl.ListFormat("es").format(anios.map(a => meur(d3.sum(gr.filter(d => d.anio === a), d => Number(d.importe))) + " en " + a));
 const grupos = d3.rollups(gr, (v) => d3.sum(v, (d) => d.importe), (d) => d.grupo).sort((a, b) => b[1] - a[1]).map((d) => d[0]);
 const tablaGr = grupos.map((g) => Object.fromEntries([["grupo", g], ...anios.map((a) => [a, gr.find((d) => d.grupo === g && d.anio === a)?.cuota ?? null])]));
 display(Inputs.table(tablaGr, {
@@ -148,7 +155,7 @@ Cada audiencia se compara con el dinero del mismo soporte que da el informe:
 - **radio**, con los oyentes del EGM (2023–2025);
 - **prensa digital**, con los usuarios únicos de GfK DAM en la Comunitat (2025–2026).
 
-La **razón** es la parte del dinero dividida por la parte de la audiencia dentro del grupo comparado: 1 es proporcional, 2 el doble. Las audiencias son de años concretos y se aplican a todo el periodo. Las cifras de audiencia y sus fuentes están en `data/raw/audiencias/`.
+La **razón** es la parte del dinero dividida por la parte de la audiencia dentro del grupo comparado: 1 es proporcional, 2 el doble. Las audiencias son de años concretos y se aplican a todo el periodo. [Fuentes, periodos y criterio de comparación](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/analisis/medios.md#dinero-frente-a-audiencia-analysismedios_audienciaspy-14-12-2026).
 
 ```js
 const pa = Array.from(piAud, (d) => ({...d, anio: Number(d.anio)}));
@@ -332,7 +339,7 @@ Una **razón** de 1 significa que el medio recibe la misma parte del dinero que 
 
 - **Solo es una parte del dinero.** La mayor parte de la publicidad de la Generalitat se compra a través de agencias y no sabemos a qué medio va. Aquí solo entra lo contratado directamente con el medio, que desde 2023 es muy poco.
 - **Qué se excluye.** Las suscripciones y compras de ejemplares, que no son publicidad. También À Punt y RTVE, cuya financiación no depende de la audiencia.
-- **Audiencias con huecos.** Las cifras públicas son incompletas: faltan años y, para los diarios, solo hay datos de toda la Comunitat en 2022–2023. Se usa la media de los años con dato. Las fuentes están en `data/raw/audiencias/fuentes.md`.
+- **Audiencias con huecos.** Las cifras públicas son incompletas: faltan años y, para los diarios, solo hay datos de toda la Comunitat en 2022–2023. Se usa la media de los años con dato. [Cobertura de las audiencias y sus límites](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/analisis/medios.md#dinero-frente-a-audiencia-analysismedios_audienciaspy-14-12-2026).
 - **Los ayuntamientos no se comparan.** Anuncian en los medios de su zona, y haría falta la audiencia de cada comarca.
 </div>
 
@@ -408,6 +415,6 @@ display(Inputs.table(busquedaCt, {
   Puede haber errores; la tabla de receptores permite comprobarlos.
 - **Fuentes.** PLACSP para todas las administraciones y el Registro de Contratos de la Generalitat (REGCON) para la Generalitat. Los contratos que están en ambas se cuentan una vez
   (mismo adjudicatario e importe con menos de 90 días de diferencia).
-- **Lo que falta.** El reparto de la publicidad institucional por medio (informe anual de la Ley 12/2018 y facturas de las agencias), las audiencias para comparar
-  el dinero con la difusión real y las ayudas anteriores al periodo cubierto por la BDNS en el portal.
+- **Cobertura.** Se publican las campañas de la Generalitat con informe disponible y el reparto por medio de la Diputación de Alicante. Las facturas completas de las agencias y las audiencias comparables para todos los ejercicios siguen sin estar disponibles en el portal. Las ayudas se limitan al periodo de la BDNS.
+
 - **Privacidad.** No se muestran nombres de personas físicas (autónomos que venden publicidad o reciben ayudas).

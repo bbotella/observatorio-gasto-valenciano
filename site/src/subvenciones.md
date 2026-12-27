@@ -8,6 +8,12 @@ toc: true
 Ayudas concedidas por la Generalitat, las diputaciones, los ayuntamientos y otros organismos de la Comunitat Valenciana:
 cuánto, por qué vía (concurrencia competitiva o concesión directa), quién concede y qué entidades reciben más.
 
+```js
+import {leerParquet} from "./components/parquet.js";
+import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
+display(bloqueEnlaces("ogv",relacionados(["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
+```
+
 <style>
 .viz-root { --series-1: #257de0; --series-2: #f47230; --rule: #888888; }
 @media (prefers-color-scheme: dark) {
@@ -19,22 +25,22 @@ cuánto, por qué vía (concurrencia competitiva o concesión directa), quién c
 
 ```js
 import {meur, nf, pct, pct1, fecha, num, filas, ETIQUETA_IND, aniosDisponibles, periodoAnual} from "./components/fmt.js";
-const bdns = filas(await FileAttachment("data/subv_bdns_anual.parquet").parquet());
-const gvaAnual = filas(await FileAttachment("data/subv_gva_anual.parquet").parquet());
-const concedentes = filas(await FileAttachment("data/subv_concedentes.parquet").parquet()).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
-const beneficiarios = filas(await FileAttachment("data/subv_beneficiarios.parquet").parquet()).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
-const programas = filas(await FileAttachment("data/subv_programas.parquet").parquet());
-const dana = filas(await FileAttachment("data/subv_dana.parquet").parquet());
-const pagoSuperior = filas(await FileAttachment("data/pago_superior.parquet").parquet());
-const convAnual = filas(await FileAttachment("data/convenios_anual.parquet").parquet());
-const convenios = filas(await FileAttachment("data/convenios.parquet").parquet());
-const danaBenef = filas(await FileAttachment("data/dana_beneficiarios.parquet").parquet());
-const danaContratistas = filas(await FileAttachment("data/dana_contratistas.parquet").parquet());
-const danaContratos = filas(await FileAttachment("data/dana_contratos_resumen.parquet").parquet())[0];
-const gvaConc = filas(await FileAttachment("data/subv_gva_concedentes.parquet").parquet());
-const omision = filas(await FileAttachment("data/omision_bdns.parquet").parquet());
-const subvAlertas = filas(await FileAttachment("data/subvenciones_alertas.parquet").parquet());
-const defs = new Map(filas(await FileAttachment("data/indicadores.parquet").parquet()).map((d) => [d.indicador, d]));
+const bdns = filas(await leerParquet(FileAttachment("data/subv_bdns_anual.parquet")));
+const gvaAnual = filas(await leerParquet(FileAttachment("data/subv_gva_anual.parquet")));
+const concedentes = filas(await leerParquet(FileAttachment("data/subv_concedentes.parquet"))).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
+const beneficiarios = filas(await leerParquet(FileAttachment("data/subv_beneficiarios.parquet"))).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
+const programas = filas(await leerParquet(FileAttachment("data/subv_programas.parquet")));
+const dana = filas(await leerParquet(FileAttachment("data/subv_dana.parquet")));
+const pagoSuperior = filas(await leerParquet(FileAttachment("data/pago_superior.parquet")));
+const convAnual = filas(await leerParquet(FileAttachment("data/convenios_anual.parquet")));
+const convenios = filas(await leerParquet(FileAttachment("data/convenios.parquet")));
+const danaBenef = filas(await leerParquet(FileAttachment("data/dana_beneficiarios.parquet")));
+const danaContratistas = filas(await leerParquet(FileAttachment("data/dana_contratistas.parquet")));
+const danaContratos = filas(await leerParquet(FileAttachment("data/dana_contratos_resumen.parquet")))[0];
+const gvaConc = filas(await leerParquet(FileAttachment("data/subv_gva_concedentes.parquet")));
+const omision = filas(await leerParquet(FileAttachment("data/omision_bdns.parquet")));
+const subvAlertas = filas(await leerParquet(FileAttachment("data/subvenciones_alertas.parquet")));
+const defs = new Map(filas(await leerParquet(FileAttachment("data/indicadores.parquet"))).map((d) => [d.indicador, d]));
 const resumen = await FileAttachment("data/resumen.json").json();
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const AMBITO = {autonomica: "Generalitat y sector autonómico", local: "Entidades locales", otros: "Otros (universidades, cámaras…)"};

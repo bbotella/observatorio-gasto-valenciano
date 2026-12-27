@@ -5,8 +5,13 @@ toc: true
 
 # Contratos públicos
 
-Contratos adjudicados por la Generalitat, las diputaciones y los ayuntamientos de la Comunitat Valenciana: cuántos, por qué
-procedimiento, a quién y por cuánto.
+Consulta los expedientes, los procedimientos y los importes adjudicados por la Generalitat, las diputaciones y los ayuntamientos de la Comunitat Valenciana.
+
+```js
+import {leerParquet} from "./components/parquet.js";
+import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
+display(bloqueEnlaces("ogv",relacionados(["./explorar", "Buscar un expediente →"],["./local?vista=organos", "Perfiles del contratante →"],["./local?vista=encargos", "Encargos a medios propios →"],["./local?vista=consultas", "Consultas de mercado →"],["./contraste?vista=registros", "Contrastar registros →"])));
+```
 
 <style>
 .viz-root { --series-1: #257de0; --series-2: #f47230; --rule: #888888; }
@@ -18,18 +23,19 @@ procedimiento, a quién y por cuánto.
 </style>
 
 ```js
-import {meur, nf, pct, pct1, fecha, num, filas, periodoAnual} from "./components/fmt.js";
-const anual = filas(await FileAttachment("data/contratos_anual.parquet").parquet());
-const adjudicatarios = filas(await FileAttachment("data/contratos_adjudicatarios.parquet").parquet());
-const grandes = filas(await FileAttachment("data/contratos_grandes.parquet").parquet());
-const ted = filas(await FileAttachment("data/ted_anual.parquet").parquet());
+import {receptor, param, direccion} from "./components/ui.js";
+import {meur, nf, pct, pct1, fecha, num, filas, aniosDisponibles, periodoAnual} from "./components/fmt.js";
+const anual = filas(await leerParquet(FileAttachment("data/contratos_anual.parquet")));
+const adjudicatarios = filas(await leerParquet(FileAttachment("data/contratos_adjudicatarios.parquet")));
+const grandes = filas(await leerParquet(FileAttachment("data/contratos_grandes.parquet")));
+const ted = filas(await leerParquet(FileAttachment("data/ted_anual.parquet")));
 const resumen = await FileAttachment("data/resumen.json").json();
-const saraResumen = filas(await FileAttachment("data/sara_ted_resumen.parquet").parquet());
-const saraSinTed = filas(await FileAttachment("data/sara_sin_ted.parquet").parquet());
-const regconResumen = filas(await FileAttachment("data/regcon_placsp_resumen.parquet").parquet());
-const regconSin = filas(await FileAttachment("data/regcon_sin_placsp.parquet").parquet());
-const encargos = filas(await FileAttachment("data/encargos.parquet").parquet());
-const otrasEL = filas(await FileAttachment("data/otras_entidades_locales.parquet").parquet());
+const saraResumen = filas(await leerParquet(FileAttachment("data/sara_ted_resumen.parquet")));
+const saraSinTed = filas(await leerParquet(FileAttachment("data/sara_sin_ted.parquet")));
+const regconResumen = filas(await leerParquet(FileAttachment("data/regcon_placsp_resumen.parquet")));
+const regconSin = filas(await leerParquet(FileAttachment("data/regcon_sin_placsp.parquet")));
+const encargos = filas(await leerParquet(FileAttachment("data/encargos.parquet")));
+const otrasEL = filas(await leerParquet(FileAttachment("data/otras_entidades_locales.parquet")));
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const AMBITO = {autonomica: "Generalitat y sector público autonómico", local: "Entidades locales", estatal_en_cv: "Órganos estatales en la CV"};
 const PROCS = ["Abierto", "Abierto simplificado", "Restringido", "Negociado sin publicidad", "Derivado de acuerdo marco", "Contrato menor", "Otros", "Sin informar"];
@@ -48,18 +54,33 @@ Importes de adjudicación sin IVA. Las referencias a artículos de la «LCSP» r
 const fuente = view(Inputs.radio(new Map([
   [`Registro de la Generalitat (${periodoAnual(anual.filter((d) => d.fuente === "gva"))})`, "gva"],
   [`PLACSP: todas las administraciones (${periodoAnual(anual.filter((d) => d.fuente === "placsp"))})`, "placsp"]
-]), {label: "Fuente", value: "gva"}));
+]), {label: "Fuente", value: param("fuente") === "placsp" || (!param("fuente") && param("ambito")) ? "placsp" : "gva"}));
 ```
 
 ```js
 const ambitos = [...new Set(anual.filter((d) => d.fuente === fuente).map((d) => d.ambito))];
-const ambito = ambitos.length > 1
-  ? view(Inputs.select(new Map([["Todas", null], ...ambitos.map((a) => [AMBITO[a] ?? a, a])]), {label: "Administración"}))
-  : null;
+const ambito = view(Inputs.select(new Map(ambitos.length > 1
+  ? [["Todas", null], ...ambitos.map((a) => [AMBITO[a] ?? a, a])]
+  : [[AMBITO[ambitos[0]] ?? ambitos[0], null]]), {
+  label: "Administración", disabled: ambitos.length < 2,
+  value: ambitos.length > 1 && ambitos.includes(param("ambito")) ? param("ambito") : null
+}));
 ```
 
 ```js
-const datos = anual.filter((d) => d.fuente === fuente && (!ambito || d.ambito === ambito));
+const serieElegida = anual.filter((d) => d.fuente === fuente && (!ambito || d.ambito === ambito));
+const disponibles = aniosDisponibles(serieElegida);
+const ejercicio = view(Inputs.select([null, ...disponibles], {
+  label: "Año", value: disponibles.find(a => String(a) === param("anio")) ?? null,
+  format: (a) => a == null ? "Todos" : String(a)
+}));
+```
+
+```js
+direccion({fuente, ambito, anio:ejercicio});
+const datos = serieElegida.filter(d => ejercicio == null || d.anio === ejercicio);
+const desglose = adjudicatarios.length && "anio" in adjudicatarios[0];
+const alcance = [ejercicio ?? "Todos los años", ambito ? AMBITO[ambito] : fuente === "gva" ? "Registro de la Generalitat" : "Todas las administraciones"].join(" · ");
 const porAnio = d3.rollups(datos, (v) => ({n: d3.sum(v, (d) => d.n), importe: d3.sum(v, (d) => d.importe), importe_dana: d3.sum(v, (d) => d.importe_dana ?? 0), n_menores: d3.sum(v.filter((d) => d.procedimiento === "Contrato menor"), (d) => d.n)}), (d) => d.anio)
   .map(([anio, v]) => ({anio, ...v})).sort((a, b) => a.anio - b.anio);
 const total = {n: d3.sum(porAnio, (d) => d.n), importe: d3.sum(porAnio, (d) => d.importe)};
@@ -67,9 +88,9 @@ const nombreFuente = fuente === "gva" ? resumen.regcon : resumen.placsp;
 ```
 
 <div class="grid grid-cols-3">
-  <div class="card"><h2>Contratos</h2><span class="big">${num(total.n)}</span><p class="muted">${fecha(nombreFuente?.desde)} – ${fecha(nombreFuente?.hasta)}</p></div>
+  <div class="card"><h2>Expedientes</h2><span class="big">${num(total.n)}</span><p class="muted">${alcance}</p></div>
   <div class="card"><h2>Importe adjudicado</h2><span class="big">${meur(total.importe)}</span><p class="muted">Sin IVA</p></div>
-  <div class="card"><h2>Contratos menores</h2><span class="big">${pct.format(d3.sum(porAnio, (d) => d.n_menores) / total.n)}</span><p class="muted">del número de contratos (sin licitación)</p></div>
+  <div class="card"><h2>Contratos menores</h2><span class="big">${pct.format(d3.sum(porAnio, (d) => d.n_menores) / total.n)}</span><p class="muted">del número de expedientes</p></div>
 </div>
 
 <div class="card viz-root">
@@ -95,7 +116,7 @@ display(resize((width) => Plot.plot({
 })));
 ```
 
-<p class="muted">El importe de un contrato se imputa al año de adjudicación (los plurianuales cuentan entero ese año). La serie de esta fuente llega hasta el ${fecha(nombreFuente?.hasta)}.${fuente === "placsp" ? " En PLACSP, el aumento de 2019 a 2021 se debe en parte a que más entidades locales empezaron a publicar allí sus contratos menores." : ""}</p>
+<p class="muted">Se toma la fecha de adjudicación o, en su defecto, la primera disponible entre formalización, publicación y actualización. PLACSP incluye expedientes en curso. El importe adjudicado sin IVA se cuenta una sola vez cuando consta, también en los plurianuales. La serie de esta fuente llega hasta el ${fecha(nombreFuente?.hasta)}.${fuente === "placsp" ? " En PLACSP, el aumento de 2019 a 2021 se debe en parte a que más entidades locales empezaron a publicar allí sus contratos menores." : ""}</p>
 
 </div>
 
@@ -136,19 +157,19 @@ Los contratos **menores** (hasta 15.000 € en servicios y suministros y 40.000 
 
 ## Principales adjudicatarios
 
-Empresas y otras personas jurídicas con más importe adjudicado en la fuente elegida (las personas físicas no se muestran). Cuando un contrato tiene varios adjudicatarios, su importe se reparte a partes iguales. El importe se divide entre la **línea base** (enero de 2019 – junio de 2023) y el **periodo de estudio** (desde julio de 2023).
+Hasta 300 personas jurídicas por importe adjudicado. ${desglose ? alcance + "." : "Esta edición de la tabla abarca toda la serie de la fuente elegida."} Cuando hay varios adjudicatarios, solo se asignan las cuantías de los lotes si coinciden los NIF y los importes cuadran con el expediente. «Sin importe» cuenta los contratos que se muestran sin atribuirles una cuantía. El importe se divide entre la **línea base** (enero de 2019 – junio de 2023) y el **periodo de estudio** (desde julio de 2023).
 
 ```js
-const adjFuente = adjudicatarios.filter((d) => d.fuente === fuente);
+const adjFuente = adjudicatarios.filter((d) => d.fuente === fuente && (!desglose || (d.anio === ejercicio && d.ambito === ambito)));
 const busquedaAdj = view(Inputs.search(adjFuente, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar empresa o NIF…", columns: ["nombre", "nif"]}));
 ```
 
 ```js
 display(Inputs.table(busquedaAdj, {
-  columns: ["nombre", "importe", "importe_base", "importe_estudio", "contratos", "organos", "nif"],
-  header: {nombre: "Adjudicatario", nif: "NIF", contratos: "Contratos", organos: "Órganos que contratan", importe: "Importe total", importe_base: "2019 – jun. 2023", importe_estudio: "Desde jul. 2023"},
-  format: {contratos: num, organos: num, importe: meur, importe_base: meur, importe_estudio: meur},
-  width: {nombre: 240, nif: 90, contratos: 75, organos: 90, importe: 95, importe_base: 115, importe_estudio: 115},
+  columns: ["nombre", "importe", "importe_base", "importe_estudio", "contratos", "sin_importe", "organos", "nif"],
+  header: {nombre: "Adjudicatario", sin_importe:"Sin importe", nif: "NIF", contratos: "Contratos", organos: "Órganos que contratan", importe: "Importe total", importe_base: "2019 – jun. 2023", importe_estudio: "Desde jul. 2023"},
+  format: {nombre:(v,i,rows)=>receptor(rows[i].nif,v), contratos: num, sin_importe:num, organos: num, importe: meur, importe_base: meur, importe_estudio: meur},
+  width: {nombre: 225, sin_importe:90, nif: 90, contratos: 75, organos: 90, importe: 95, importe_base: 115, importe_estudio: 115},
   sort: "importe", reverse: true, rows: 15, select: false
 }));
 ```
@@ -158,6 +179,8 @@ display(Inputs.table(busquedaAdj, {
 <div class="card">
 
 ## Mancomunidades, consorcios y otras entidades locales
+
+Esta comparación utiliza la serie completa de PLACSP para calcular el grupo de referencia de cada entidad. Tiene sus propios filtros.
 
 Entidades locales que no son un ayuntamiento ni una diputación: mancomunidades, consorcios (de residuos, de bomberos,
 de aguas…), las entidades metropolitanas de València y las entidades locales menores. Se identifican por el NIF del
@@ -198,7 +221,10 @@ display(Inputs.table(otrasF, {
 ## Contratos de un millón de euros o más
 
 ```js
-const grandesF = grandes.filter((d) => d.fuente === fuente);
+const grandesF = grandes.filter((d) => d.fuente === fuente &&
+  (!ambito || !desglose || d.ambito === ambito) &&
+  (!ejercicio || (d.anio ?? new Date(d.fecha).getUTCFullYear()) === ejercicio));
+display(htl.html`<p class="muted">${desglose || !ambito ? alcance : "Todas las administraciones de la fuente · " + (ejercicio ?? "Todos los años")}</p>`);
 const busquedaG = view(Inputs.search(grandesF, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar por objeto, órgano o adjudicatario…", columns: ["objeto", "organo", "adjudicatarios"]}));
 ```
 
@@ -310,7 +336,7 @@ ni los importes incoherentes con el valor estimado o con la suma de las ofertas 
 
 Tres fuentes describen los mismos contratos: comparándolas aparecen contratos que deberían estar publicados en una y no lo están.
 Son **listas para comprobar**: un expediente escrito de forma distinta en cada fuente o un anuncio con la región mal declarada producen el mismo resultado que una omisión real.
-La metodología completa está en el repositorio del proyecto (<code>docs/analisis/cruces_contratos.md</code>).
+La [metodología de los cruces](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/analisis/cruces_contratos.md) explica cómo se han identificado los expedientes y qué casos se excluyen.
 
 ```js
 const ADMIN = {GVA: "Generalitat y sector público", DIP03: "Diputación de Alicante", DIP12: "Diputación de Castellón", DIP46: "Diputación de Valencia", ayuntamientos: "Ayuntamientos", otros: "Otros"};

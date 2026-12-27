@@ -4,10 +4,24 @@
   "scripts": {
     "dev": "observable preview",
     "build": "observable build",
+    "test:portal": "uv run --locked python test/ejercicios.py",
     "clean": "rm -rf src/.observablehq/cache"
   },
   "dependencies": {
-    "@observablehq/framework": "latest"
+    "@observablehq/framework": "1.13.4"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  },
+  "overrides": {
+    "@observablehq/framework": {
+      "esbuild": "0.28.2",
+      "glob@10": "15.0.16",
+      "jsdom": "27.4.0",
+      "tar": "8.2.2"
+    }
+  }
 }

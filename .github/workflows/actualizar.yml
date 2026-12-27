@@ -130,6 +130,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site/src/data config/festivos_cv.yaml
           git add -u data/semillas/bdgel data/semillas/dana data/semillas/sindicatura
+          git add -u data/semillas/financiacion_publica_partidos/{dotaciones_grupos_locales.parquet,grupos_parlamentarios.parquet,lecturas_grupos.json}
           if git diff --cached --quiet; then
             echo "cambios=false" >> "$GITHUB_OUTPUT"
           else

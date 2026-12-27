@@ -17,6 +17,12 @@ cambiado en la forma de contratar de un órgano, no que haya una irregularidad. 
 </ul>
 </div>
 
+```js
+import {leerParquet} from "./components/parquet.js";
+import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
+display(bloqueEnlaces("ogv",relacionados(["./contraste?vista=gobierno", "Comparar los cambios de gobierno en los municipios →"],["./tesoreria", "Tesorería de la Generalitat →"])));
+```
+
 <style>
 .viz-root { --series-1: #257de0; --series-2: #f47230; --rule: #888888; }
 @media (prefers-color-scheme: dark) {
@@ -44,9 +50,9 @@ const fuente = view(Inputs.radio(new Map([
 ```
 
 ```js
-const serie = await FUENTES[fuente].serie.parquet();
-const cambios = await FUENTES[fuente].cambios.parquet();
-const emergentes = await FUENTES[fuente].emergentes.parquet();
+const serie = await leerParquet(FUENTES[fuente].serie);
+const cambios = await leerParquet(FUENTES[fuente].cambios);
+const emergentes = await leerParquet(FUENTES[fuente].emergentes);
 ```
 
 ```js

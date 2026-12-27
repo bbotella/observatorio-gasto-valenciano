@@ -79,8 +79,9 @@ corporación anterior y ejecutado por la nueva tras las elecciones municipales d
 Cada indicador, la norma en que se basa y su **peso** en la puntuación (de 0 a 1; ver [Pesos de los indicadores](#pesos-de-los-indicadores)):
 
 ```js
+import {leerParquet} from "./components/parquet.js";
 import {limpiaDescripcion} from "./components/fmt.js";
-const defs = FileAttachment("data/indicadores.parquet").parquet();
+const defs = leerParquet(FileAttachment("data/indicadores.parquet"));
 const NORMAS = {
   "BOE-A-2017-12902": "Ley 9/2017, de Contratos del Sector Público",
   "BOE-A-2003-20977": "Ley 38/2003, General de Subvenciones",
@@ -106,8 +107,7 @@ display(Inputs.table(defs, {
 ### Depuración de los indicadores: revisiones manuales
 
 Cada indicador de contratos y subvenciones se ha revisado sobre una **muestra estratificada de
-45 alertas** (con casos de todos los tipos, no solo de los más frecuentes) leídas una a una en la fuente (cinco revisiones, 1.000 casos en total; el detalle está en
-`docs/analisis/revision_*.md` del repositorio). De cada revisión se aplican solo las **reglas básicas**:
+45 alertas** (con casos de todos los tipos, no solo de los más frecuentes) leídas una a una en la fuente ([cinco revisiones y 1.000 casos en total](https://github.com/bbotella/observatorio-gasto-valenciano/tree/main/docs/analisis)). De cada revisión se aplican solo las **reglas básicas**:
 las que quitan artefactos de datos y casos legítimos sin perder ninguna señal plausible de la muestra.
 Las reglas opcionales no excluyen alertas; algunas se han convertido en **subindicadores** (variantes más estrechas
 de un indicador, con su propio peso) y otras aparecen como **matiz** («A tener en cuenta»: una circunstancia que suele
@@ -169,7 +169,7 @@ concesiones con alertas a personas jurídicas se listan en [Subvenciones](./subv
 ### Reevaluación y reglas adicionales (diciembre de 2026)
 
 Tras aplicar las reglas básicas se volvió a medir la precisión de cada indicador sobre una nueva muestra
-(564 contratos y 192 subvenciones; `docs/analisis/reevaluacion_*.md`). De ahí salen otras reglas que **no quitan
+de [564 contratos](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/analisis/reevaluacion_contratos.md) y [192 subvenciones](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/analisis/reevaluacion_subvenciones.md). De ahí salen otras reglas que **no quitan
 ninguna señal plausible de las muestras** y que ahora se aplican: prórrogas y servicios artísticos en el negociado,
 DANA de órganos estatales, errores de magnitud y prórrogas en los menores, viajes en el fraccionamiento,
 modificaciones del 50 % exacto o con registros incoherentes, basados y cánones en el adjudicado sobre el presupuesto,
@@ -263,36 +263,21 @@ subvenciones: la ventana de 3 años quita 4 de sus 24 señales de la muestra (tr
 contratistas por un acuerdo marco de 2019, y una federación cultural con contratos de 2021) y 3 de sus 6 casos
 indeterminados; en las alertas que quedan, la precisión de la muestra sube del 73 % al 84 %.
 
-**¿Coinciden los pesos con la Sindicatura?** Poco, y no se distingue del azar. Con los 340 contratos fiscalizados
-emparejados (41 informes), el AUC de la puntuación (su capacidad de ordenar los casos: 0,5 es azar y 1, acierto perfecto) frente a «el contrato tiene alguna incidencia» es 0,539, con un IC 95 %
-de 0,48 a 0,61 remuestreando **informes**: la Sindicatura elige los contratos de cada informe y la tasa de incidencia va
-del 0 % al 100 % según el informe, así que remuestrear contratos daba intervalos demasiado estrechos. Frente a las
-incidencias que los indicadores pretenden detectar (fraccionamiento, procedimiento inadecuado, emergencia injustificada,
-concurrencia; 51 contratos, categorías fijadas de antemano) el AUC es **0,645** (0,54 a 0,72): la puntuación sí ordena
-mejor que el azar lo que dice medir. Las incidencias solo documentales (expediente, plazos de ejecución, publicidad)
-no las predice. La precisión de las revisiones manuales y la incidencia de la Sindicatura responden a preguntas
-distintas, y los pesos se fijan con la primera.
+### Contratos fiscalizados y pesos publicados
 
-**¿Y unos pesos ajustados a la Sindicatura?** No mejoran de forma clara. Se ajustaron regresiones logísticas a las
-mismas etiquetas y se midieron fuera de la muestra, con validación cruzada agrupada por informe (5 particiones,
-20 repeticiones) y el AUC calculado dentro de cada partición (`analysis/modelo_contratos.py`):
+La validación se recalcula en cada actualización. Solo entran contratos del cuadro de muestra de un informe que se pueden identificar de forma unívoca en PLACSP por expediente, ejercicio y órgano. La [tabla de equivalencias revisadas](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/data/semillas/sindicatura/organos.csv) recoge las denominaciones en castellano y valenciano. Dos páginas de un informe local y una del informe especial de la DANA se identifican mediante el [documento y la página](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/data/semillas/sindicatura/secciones.csv).
 
-| Modelo | AUC fuera de la muestra | Diferencia con la puntuación (percentiles 2,5–97,5 entre repeticiones) |
-|---|---:|---|
-| Puntuación publicada | 0,536 | — |
-| Logística con L2 sobre las alertas | 0,574 | +0,038 (0,014 a 0,070) |
-| Logística con coeficientes ≥ 0 | 0,562 | +0,026 (0,014 a 0,042) |
+```js
+import {evaluarPesos} from "./components/contraste.js";
+import {varios} from "./components/archivos.js";
+const modelosFiscalizacion = await varios("modelo_contratos_auc","modelo_contratos_etiquetas");
+display(evaluarPesos(modelosFiscalizacion.modelo_contratos_auc, modelosFiscalizacion.modelo_contratos_etiquetas));
+```
 
-Una diferencia de tres o cuatro centésimas, estable entre particiones pero sin un intervalo muestral por informes, sobre
-un AUC cuyo intervalo va de 0,48 a 0,61 y frente a una etiqueta genérica («alguna incidencia») de 340 casos, no
-justifica cambiar unos pesos explicables, fijados con lo que cada indicador pretende detectar, por otros ajustados a
-esa etiqueta. Una versión anterior de esta página decía que los modelos
-ajustados predecían *peor* (0,47): era un artefacto de calcular un único AUC con predicciones de particiones de
-interceptos distintos, que la revisión independiente de los pesos detectó. Con todos los datos, el ajuste da más peso a
-la oferta única, al plazo un día corto y a la oferta sin baja; es orientativo, no se usa.
+La revisión histórica de pesos usó un cruce más amplio por expediente y año. En esa versión podía entrar el contrato de mayor puntuación entre varios candidatos. Los resultados nuevos prescinden de esa selección. La [sección de contraste](./contraste) permite revisar la muestra que se utiliza ahora, incluidas las filas descartadas.
 
 **Revisión independiente de los pesos (diciembre de 2026).** Una segunda revisión, hecha con otro modelo de IA sobre
-las mismas muestras (`docs/analisis/revision_pesos_fable.md`), recalculó los pesos y reprodujo los documentados. De ella
+[las mismas muestras](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/analisis/revision_pesos_fable.md), recalculó los pesos y reprodujo los documentados. De ella
 salen cuatro cambios:
 
 - el menor cerca del umbral pesa 0,4 si está aislado y 0,75 si está acompañado. La revisión independiente propuso 0,1
@@ -325,7 +310,7 @@ terminan antes del anuncio y formalizaciones anteriores a la adjudicación. Se l
 puedan comprobarse en la fuente.
 
 ```js
-const calidad = FileAttachment("data/calidad_datos.parquet").parquet();
+const calidad = leerParquet(FileAttachment("data/calidad_datos.parquet"));
 ```
 
 ```js
@@ -372,7 +357,7 @@ const resumenValidacion = await FileAttachment("data/resumen.json").json();
 const muestraContratos = resumenValidacion.validacion_contratos;
 const periodoFiscalizado = muestraContratos?.desde == null ? "" : muestraContratos.desde === muestraContratos.hasta
   ? ` del ejercicio ${muestraContratos.desde}` : ` de los ejercicios ${muestraContratos.desde}–${muestraContratos.hasta}`;
-const valCat = FileAttachment("data/validacion_contratos_categorias.parquet").parquet();
+const valCat = leerParquet(FileAttachment("data/validacion_contratos_categorias.parquet"));
 ```
 
 **1. Contrato a contrato.** Se comparan las alertas del observatorio con las incidencias del mismo tipo que encontró
@@ -384,26 +369,24 @@ la Sindicatura en los ${muestraContratos?.n ?? ""} contratos fiscalizados${perio
     procedimiento_inadecuado: "Procedimiento inadecuado", emergencia_injustificada: "Emergencia injustificada", concurrencia: "Falta de concurrencia", modificaciones_prorrogas: "Modificados y prórrogas", plazos: "Plazos", criterios_adjudicacion: "Criterios de adjudicación"};
   const filas = Array.from(valCat, (d) => ({...d, alerta: NOM[d.alerta] ?? d.alerta, categoria: NOM[d.categoria_sindicatura] ?? d.categoria_sindicatura}));
   display(Inputs.table(filas, {
-    columns: ["alerta", "categoria", "n_categoria", "n_ambas", "odds_ratio", "p_fisher"],
-    header: {alerta: "Alerta del observatorio", categoria: "Incidencia de la Sindicatura", n_categoria: "Contratos con esa incidencia", n_ambas: "…que también tienen la alerta", odds_ratio: "Odds ratio (veces)", p_fisher: "p (Fisher)"},
-    format: {odds_ratio: (d) => Number.isFinite(d) ? d.toFixed(1).replace(".", ",") : "—", p_fisher: (d) => d < 0.001 ? "< 0,001" : d.toFixed(3).replace(".", ",")},
+    columns: ["alerta", "categoria", "n_categoria", "n_ambas", "odds_ratio", "p_fisher", "q_bh"],
+    header: {alerta: "Alerta del observatorio", categoria: "Incidencia de la Sindicatura", n_categoria: "Contratos con esa incidencia", n_ambas: "…que también tienen la alerta", odds_ratio: "Odds ratio (veces)", p_fisher: "p (Fisher)", q_bh: "p ajustada"},
+    format: {odds_ratio: (d) => Number.isFinite(d) ? d.toFixed(1).replace(".", ",") : "—", q_bh: (d) => d == null ? "—" : d.toFixed(3).replace(".", ","), p_fisher: (d) => d < 0.001 ? "< 0,001" : d.toFixed(3).replace(".", ",")},
     sort: "p_fisher", select: false, rows: 12
   }));
 }
 ```
 
-En la revisión de diciembre de 2026 se emparejaron 340 contratos. Para el fraccionamiento, la razón de ventajas
-(*odds ratio*) fue de 16 con la alerta de menor cerca del umbral y de 8,7 con la alerta de fraccionamiento.
-El 80 % de los contratos con alerta de oferta única tenía alguna incidencia, frente al 57 % del resto.
-La alerta de emergencia no coincidió con ninguna de las seis emergencias injustificadas y el plazo corto
-no mostró una relación significativa con las incidencias de plazos.
-La muestra de la Sindicatura no es aleatoria y los números son pequeños: son indicios de que las alertas apuntan bien, no una medida de su precisión.
+El contraste admite un ejercicio de diferencia y normaliza los códigos eliminando signos y sufijos de lote. El órgano debe figurar en las equivalencias de la entidad fiscalizada. Se excluyen expedientes repetidos entre informes, menciones fuera del cuadro y casos con varias candidaturas del mismo órgano. Las alegaciones permiten recuperar una referencia explícita del documento. Los hallazgos se extraen del cuerpo del informe.
+
+La selección de la Sindicatura responde a sus propios criterios. Los resultados describen esta muestra. Un registro sin incidencia asignada puede contener observaciones que el sistema no ha conseguido vincular. La columna de *p* ajustada aplica el procedimiento de Benjamini y Hochberg al conjunto de parejas contrastadas en esta tabla. La sección de contraste hace el mismo ajuste, por separado, para la relación de cada alerta con cualquier incidencia.
+
 El *odds ratio* compara la proporción de contratos con incidencia respecto a los que no la tienen entre los grupos
 con y sin alerta (1 indica ausencia de asociación). El valor *p* de Fisher mide la probabilidad de obtener una
 asociación al menos tan extrema si las dos variables fueran independientes.
 
 ```js
-const val = await FileAttachment("data/validacion_prediccion.parquet").parquet();
+const val = await leerParquet(FileAttachment("data/validacion_prediccion.parquet"));
 const hastaValidacion = d3.max(Array.from(val), (d) => d.hasta) ?? resumenValidacion.control_interno?.hasta;
 ```
 
@@ -426,11 +409,23 @@ de omisiones de fiscalización y acuerdos contrarios a reparos.
 }
 ```
 
-AUC de 0,5 = azar; 1 = acierto perfecto. **Conclusión:** las alertas son útiles como **señales para revisar contratos concretos**,
-no como una nota de la gestión de un ayuntamiento; por eso el portal las muestra contrato a contrato y compara siempre entre
-ayuntamientos del mismo tramo de población.
+Un AUC de 0,5 equivale al azar y 1 equivale al acierto perfecto. Las alertas sirven para escoger contratos que revisar. La comparación municipal se hace por tramos de población y una alerta aislada carece de valor como calificación del ayuntamiento.
+
+## Del presupuesto al pago
+
+El [buscador](./explorar) agrupa por NIF de persona jurídica y conserva cada registro por separado. PLACSP y REGCON pueden publicar la misma adjudicación. Las fichas señalan las coincidencias por identificador del enlace. En los contratos con varios adjudicatarios se atribuye una cuantía individual cuando las cifras por lote suman el importe del expediente. Los demás figuran en el recuento sin importe asignado.
+
+Para las [ayudas](./fondos), el NIF y el código BDNS permiten comparar concesiones de una misma convocatoria. El identificador de concesión, el código, el NIF y la fecha se comprueban antes de añadir la condición de ayuda de Estado o *de minimis*. Una previsión en un plan estratégico o una asignación plurianual tiene su propio significado y no acredita el pago.
+
+Los [movimientos de la Generalitat](./tesoreria) se cotejan con NEFIS por periodo y partida común. Solo se muestra una vinculación nominal a un tercero cuando la razón social normalizada corresponde a un único NIF de persona jurídica y no hay endoso. La publicación carece de una clave común que permita enlazar cada factura con su contrato. El portal muestra hasta dónde llega la evidencia en cada registro.
+
+Los [programas europeos](./europa) distinguen el coste de una operación, la tasa de cofinanciación y el importe neto atribuido a un socio de investigación. Las ubicaciones del ICV son puntos de actuación. Una misma operación puede estar en varias localidades. El mapa del coste FEDER excluye las operaciones con destino compartido.
 
 ## Fuentes
+
+El [inventario actualizado](./estado) recoge la cobertura por serie, las descargas, las revisiones y los avisos. Se conservan los cortes válidos cuando falla un control. En las comparaciones de [servicios municipales](./servicios) se exige el mismo tipo de gestión, ejercicio, programa y tramo de población. La [ficha municipal](./entidad) muestra la cobertura propia del ayuntamiento.
+
+La siguiente tabla resume las fuentes principales. El [catálogo detallado](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/fuentes/series_portal.md) explica los límites de las series adicionales. El [caso del Fondo de Cooperación](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/fuentes/fondo_cooperacion.md) permite reproducir las comparaciones de anexos, concesiones y tesorería.
 
 | Fuente | Contenido | Reutilización |
 |---|---|---|

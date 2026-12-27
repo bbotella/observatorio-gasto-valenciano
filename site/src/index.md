@@ -3,100 +3,89 @@ title: Inicio
 toc: false
 ---
 
-# Observatorio del gasto público de la Comunitat Valenciana
-
-Presupuestos, contratos y subvenciones de la Generalitat Valenciana, las diputaciones de Alicante, Castellón y Valencia y los
-542 ayuntamientos de la Comunitat, con la legislación que los regula y una batería de **indicadores de riesgo** inspirados en
-la literatura internacional (OCDE, Comisión Europea, Government Transparency Institute).
-
-El periodo de estudio arranca en **julio de 2023**, con el Consell surgido de las elecciones de mayo de 2023; los años 2019 a junio de 2023
-sirven de línea base de comparación.
-
-<div class="warning" label="Importante">
-Los indicadores señalan patrones que merecen revisión; <strong>no</strong> constituyen prueba ni acusación de irregularidad.
-Cada dato enlaza al registro oficial del que procede.
-</div>
-
 ```js
-import {meur, num, fecha, MESES} from "./components/fmt.js";
+import {meur, num} from "./components/fmt.js";
+import {dia} from "./components/modelo.js";
+import {buscadorGeneral, ejemplos} from "./components/buscador.js";
+import {avanceMapa} from "./components/mapa.js";
 const r = await FileAttachment("data/resumen.json").json();
+const portada = await FileAttachment("data/portada.json").json();
+const avisos = portada.avisos;
 ```
 
-<div class="grid grid-cols-4">
-  <div class="card">
-    <h2>Presupuesto inicial de la Generalitat ${r.presupuesto_gva?.anio ?? ""}</h2>
-    <span class="big">${meur(r.presupuesto_gva?.inicial)}</span>
-    <p class="muted">Administración de la Generalitat</p>
+<div class="apertura">
+  <div class="entrada">
+    <div class="antetitulo">Observatorio ciudadano</div>
+    <h1>El gasto público <br>de la <em>Comunitat <br>Valenciana</em></h1>
+    <p>Consulta qué gastan la Generalitat, las tres diputaciones y los ayuntamientos. Sigue los contratos, las ayudas y los pagos hasta su fuente.</p>
+    ${buscadorGeneral()}
+    ${ejemplos()}
   </div>
-  <div class="card">
-    <h2>Contratos de la Generalitat</h2>
-    <span class="big">${num(r.regcon?.n)}</span>
-    <p class="muted">${meur(r.regcon?.importe)} adjudicados desde ${fecha(r.regcon?.desde)}</p>
+  <div class="territorio">${avanceMapa(portada)}</div>
+</div>
+
+<div class="ogv franja-datos">
+  <div><span>Presupuesto de la Generalitat</span><strong>${meur(r.presupuesto_gva?.inicial)}</strong><small>Crédito inicial de ${r.presupuesto_gva?.anio} · Administración general</small></div>
+  <div><span>Contratos de la Generalitat</span><strong>${num(r.regcon?.n)}</strong><small>REGCON · Desde ${dia(r.regcon?.desde)}</small></div>
+  <div><span>Subvenciones concedidas</span><strong>${meur(r.bdns?.importe)}</strong><small>BDNS · Desde ${dia(r.bdns?.desde)}</small></div>
+  <div><span>Municipios cubiertos</span><strong>${num(portada.municipios.length)}</strong><small>Alicante, Castellón y Valencia</small></div>
+</div>
+
+<div class="ogv pie-cifras">
+  <span>Datos actualizados el ${dia(r.actualizado)} · Cada serie tiene su propio corte.</span>
+  <a href="./estado">${avisos?`${avisos} fuentes con avisos · `:""}Estado y novedades →</a>
+</div>
+
+<div class="ogv apertura-titulo">
+  <div><div class="antetitulo">Explorar los datos</div><h2>¿Adónde va el dinero?</h2></div>
+  <a href="./explorar">Buscar un expediente →</a>
+</div>
+
+<div class="ogv secciones">
+  <div><span>01</span><h3>Cuentas municipales</h3>
+    <a href="./mapa">Mapa de los municipios</a>
+    <a href="./entidad">Ficha de ayuntamiento o diputación</a>
+    <a href="./servicios">Coste de los servicios locales</a>
+    <a href="./inversiones">Inversiones y reconstrucción</a>
+    <a href="./local">Registros locales y encargos</a>
   </div>
-  <div class="card">
-    <h2>Subvenciones concedidas</h2>
-    <span class="big">${meur(r.bdns?.importe)}</span>
-    <p class="muted">${num(r.bdns?.n)} concesiones en la Base de Datos Nacional de Subvenciones desde ${fecha(r.bdns?.desde)}</p>
+  <div><span>02</span><h3>Presupuestos y pagos</h3>
+    <a href="./presupuestos">Presupuesto y ejecución</a>
+    <a href="./tesoreria">Pagos y caja fija</a>
+    <a href="./contratos">Contratos y adjudicatarios</a>
+    <a href="./subvenciones">Subvenciones y beneficiarios</a>
   </div>
-  <div class="card">
-    <h2>Contratos con alguna alerta</h2>
-    <span class="big">${num(r.contratos_con_alertas)}</span>
-    <p class="muted">Señales a revisar, no irregularidades</p>
+  <div><span>03</span><h3>Seguimiento y control</h3>
+    <a href="./fondos">Trazabilidad de las ayudas</a>
+    <a href="./europa">Fondos europeos y proyectos de investigación</a>
+    <a href="./indicadores">Indicadores de riesgo</a>
+    <a href="./contraste">Señales y contraste estadístico</a>
+    <a href="./comparacion">Antes y después de julio de 2023</a>
   </div>
 </div>
 
-<div class="grid grid-cols-3">
-  <a class="card" href="./entidad" style="text-decoration:none;color:inherit">
-    <h2>Ficha por entidad</h2>
-    <p>Todo sobre un ayuntamiento o una diputación en una sola página: quién gobierna, cómo gasta, qué contrata y con quién, y qué alertas tiene.</p>
-  </a>
-  <a class="card" href="./presupuestos" style="text-decoration:none;color:inherit">
-    <h2>Presupuestos y gastos</h2>
-    <p>Presupuesto inicial frente a gasto ejecutado de la Generalitat (2019–${r.presupuesto_gva?.anio ?? ""}) y explorador de cada ayuntamiento: capítulos, gasto por habitante frente a municipios de su tamaño, alertas y control interno de la Sindicatura.</p>
-  </a>
-  <a class="card" href="./contratos" style="text-decoration:none;color:inherit">
-    <h2>Contratos</h2>
-    <p>Contratos por año y procedimiento, principales adjudicatarios, contratos de más de un millón y anuncios europeos (TED) con oferta única.</p>
-  </a>
-  <a class="card" href="./subvenciones" style="text-decoration:none;color:inherit">
-    <h2>Subvenciones</h2>
-    <p>Concurrencia competitiva frente a concesión directa, quién concede y quién recibe, programas masivos, ayudas de la DANA y lo realmente pagado.</p>
-  </a>
-  <a class="card" href="./cargos" style="text-decoration:none;color:inherit">
-    <h2>Cargos y contexto político</h2>
-    <p>Quién gobierna la Generalitat, las diputaciones y cada ayuntamiento, y las reuniones registradas con grupos de interés.</p>
-  </a>
-  <a class="card" href="./partidos" style="text-decoration:none;color:inherit">
-    <h2>Financiación de los partidos</h2>
-    <p>Subvenciones electorales y de funcionamiento, dotaciones a los grupos, deuda bancaria y pistas de posible financiación irregular.</p>
-  </a>
-  <a class="card" href="./normativa" style="text-decoration:none;color:inherit">
-    <h2>Normativa</h2>
-    <p>${num(r.articulos?.normas)} normas estatales y autonómicas, con buscador en ${num(r.articulos?.n)} artículos.</p>
-  </a>
-  <a class="card" href="./indicadores" style="text-decoration:none;color:inherit">
-    <h2>Indicadores de riesgo</h2>
-    <p>Alertas por contrato y por órgano: oferta única, fraccionamiento, negociados sin publicidad, emergencias…</p>
-  </a>
-  <a class="card" href="./comparacion" style="text-decoration:none;color:inherit">
-    <h2>Antes y después de julio de 2023</h2>
-    <p>Qué ha cambiado en la forma de contratar de cada órgano, con pruebas estadísticas.</p>
-  </a>
-  <a class="card" href="./metodologia" style="text-decoration:none;color:inherit">
-    <h2>Metodología y fuentes</h2>
-    <p>Cómo se calcula cada indicador, de dónde salen los datos y qué limitaciones tienen.</p>
-  </a>
+<div class="ogv apertura-titulo">
+  <div><div class="antetitulo">Investigaciones</div><h2>El gasto por sectores</h2></div>
+  <a href="./investigaciones">Ver todos los dossiers →</a>
 </div>
 
-<div class="note" label="Cobertura de los datos">
-<ul>
-<li>Presupuestos y liquidaciones municipales (Hacienda): ${r.eell?.desde}–${r.eell?.hasta}; última liquidación, ${r.eell?.ultima_liquidacion}.</li>
-<li>Presupuesto de la Generalitat (Sindicatura de Comptes y ejecución mensual en datos abiertos de la Generalitat): 2019–${r.presupuesto_gva?.anio}; el último año, hasta ${MESES[r.presupuesto_gva?.mes] ?? `el mes ${r.presupuesto_gva?.mes}`}.</li>
-<li>Registro Oficial de Contratos de la Generalitat: ${fecha(r.regcon?.desde)} – ${fecha(r.regcon?.hasta)}.</li>
-<li>Plataforma de Contratación del Sector Público (PLACSP), con los contratos de todas las administraciones: ${num(r.placsp?.n)} contratos.</li>
-<li>TED (Diario Oficial de la UE): ${fecha(r.ted?.desde)} – ${fecha(r.ted?.hasta)}.</li>
-<li>Base de Datos Nacional de Subvenciones (BDNS): ${fecha(r.bdns?.desde)} – ${fecha(r.bdns?.hasta)} (solo publica los últimos cuatro años). Ayudas de la Generalitat (GVA Oberta): ${fecha(r.gva_oberta?.desde)} – ${fecha(r.gva_oberta?.hasta)}.</li>
-<li>Control interno de la Sindicatura: ejercicios ${r.control_interno?.desde}–${r.control_interno?.hasta}. Registro de grupos de interés de la Generalitat (REGIA): ${fecha(r.regia?.desde)} – ${fecha(r.regia?.hasta)}.</li>
-</ul>
-Última actualización de los datos: ${fecha(r.actualizado)}.
+<div class="ogv portadas">
+  <a href="./investigaciones#dana"><span>Reconstrucción</span><strong>Tras la DANA</strong><p>De las ayudas para obras a los contratos de emergencia y los pagos identificados.</p></a>
+  <a href="./investigaciones#sanidad"><span>Sanidad</span><strong>Conciertos y compras</strong><p>Servicios concertados, suministros, proyectos de investigación y fondos FEDER.</p></a>
+  <a href="./investigaciones#medios"><span>Comunicación</span><strong>Publicidad institucional</strong><p>Campañas, cabeceras, agencias y diferencias entre resúmenes y desgloses.</p></a>
+</div>
+
+<div class="ogv enlaces adicionales">
+  <a href="./investigaciones#educacion">Educación</a>
+  <a href="./investigaciones#deporte">Deporte</a>
+  <a href="./medios">Medios de comunicación</a>
+  <a href="./partidos">Financiación de partidos</a>
+  <a href="./cargos">Cargos y grupos de interés</a>
+</div>
+
+<div class="ogv alcance">
+  <h2>Cómo leer los datos</h2>
+  <p>El periodo de comparación del Consell comienza en julio de 2023. Las series anteriores permiten comparar el gasto con la etapa previa. Cada sección indica los años que cubre y el origen de sus cifras.</p>
+  <p>Un contrato, una subvención y un pago pueden corresponder a la misma operación. Sumarlos como si fueran gastos independientes podría inflar el total. Las alertas sirven para seleccionar expedientes que conviene revisar.</p>
+  <div class="enlaces"><a href="./metodologia">Método y fuentes →</a><a href="./normativa">Consultar ${num(r.articulos?.normas)} normas →</a><a href="./estado">Comprobar la cobertura →</a></div>
 </div>

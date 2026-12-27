@@ -243,7 +243,7 @@ def _exporta_contratos(con, t: set[str]) -> None:
     adj = []
     if "adjudicaciones_regcon" in t:
         adj.append(
-            """SELECT 'gva' AS fuente, c.id, c.organo_nombre, c.fecha_ref,
+            """SELECT 'gva' AS fuente, c.id, c.organo_nombre, c.fecha_ref, c.ambito,
                       c.importe_adjudicacion_sin_iva AS importe,
                       a.adjudicatario_nif AS nif, a.adjudicatario_nombre AS nombre
                FROM contratos_regcon c JOIN adjudicaciones_regcon a ON a.contrato_id = c.id
@@ -252,34 +252,40 @@ def _exporta_contratos(con, t: set[str]) -> None:
     if "adjudicaciones" in t:
         reparto.adjudicaciones(con)
         adj.append(
-            """SELECT 'placsp' AS fuente, c.id, c.organo_nombre, c.fecha_ref,
+            """SELECT 'placsp' AS fuente, c.id, c.organo_nombre, c.fecha_ref, c.ambito,
                       a.importe, a.nif, a.nombre
                FROM contratos c JOIN _reparto a ON a.contrato_id = c.id
                WHERE c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date"""
         )
+    # Recalcular los primeros 300 en cada corte. Filtrar solo los líderes globales
+    # ocultaría proveedores destacados en un año o una administración concretos.
     con.execute("CREATE OR REPLACE TEMP TABLE _adj AS " + " UNION ALL ".join(adj))
     _parquet(
         con,
         f"""WITH x AS (
-                SELECT fuente, nif, nombre, id, organo_nombre, fecha_ref, importe AS imp
+                SELECT fuente, nif, nombre, id, organo_nombre, fecha_ref, importe AS imp,
+                       year(fecha_ref) AS anio, ambito
                 FROM _adj WHERE {_pj("nif")}),
             g AS (
-                SELECT fuente, nif, mode(nombre) AS nombre, count(DISTINCT id) AS contratos,
+                SELECT fuente, anio, ambito, nif, mode(nombre) AS nombre,
+                       count(DISTINCT id) AS contratos,
                        sum(imp) AS importe, count(*) FILTER(WHERE imp IS NULL) AS sin_importe,
                        sum(imp) FILTER (WHERE fecha_ref < DATE '2023-07-01') AS importe_base,
                        sum(imp) FILTER (WHERE fecha_ref >= DATE '2023-07-01') AS importe_estudio,
                        count(DISTINCT organo_nombre) AS organos
-                FROM x GROUP BY fuente, nif)
+                FROM x GROUP BY fuente, nif, CUBE(anio, ambito))
             SELECT * FROM g
-            QUALIFY row_number() OVER (PARTITION BY fuente ORDER BY importe DESC NULLS LAST)
-            <= 300""",
+            QUALIFY row_number() OVER (PARTITION BY fuente, anio, ambito
+                                       ORDER BY importe DESC NULLS LAST, nif) <= 300
+            ORDER BY fuente, anio, ambito, importe DESC NULLS LAST, nif""",
         "contratos_adjudicatarios.parquet",
     )
     # Contratos de 1 M€ o más (sin IVA). Los adjudicatarios personas físicas no se nombran.
     grandes = []
     if "contratos_regcon" in t:
         grandes.append(
-            """SELECT 'gva' AS fuente, c.id, c.fecha_ref AS fecha, c.organo_superior AS organo,
+            """SELECT 'gva' AS fuente, c.id, c.fecha_ref AS fecha, c.ambito,
+                      c.organo_superior AS organo,
                       left(c.objeto, 220) AS objeto, c.tipo_contrato,
                       c.procedimiento, c.n_ofertas_max AS ofertas,
                       c.importe_adjudicacion_sin_iva AS importe, c.dana, c.url_placsp AS link
@@ -289,7 +295,7 @@ def _exporta_contratos(con, t: set[str]) -> None:
         )
     if "contratos" in t:
         grandes.append(
-            """SELECT 'placsp', c.id, c.fecha_ref, c.organo_nombre,
+            """SELECT 'placsp', c.id, c.fecha_ref, c.ambito, c.organo_nombre,
                left(c.objeto, 220), c.tipo_contrato,
                       c.procedimiento, c.n_ofertas_max, c.importe_adjudicacion_sin_iva, NULL, c.link
                FROM contratos c
@@ -299,7 +305,7 @@ def _exporta_contratos(con, t: set[str]) -> None:
     _parquet(
         con,
         f"""WITH g AS ({" UNION ALL ".join(grandes)})
-            SELECT g.* EXCLUDE (id),
+            SELECT g.* EXCLUDE (id), year(g.fecha) AS anio,
                    (SELECT string_agg(DISTINCT CASE WHEN {_pj("a.nif")} THEN a.nombre
                                                     ELSE '(persona física)' END, '; ')
                     FROM _adj a WHERE a.id = g.id AND a.fuente = g.fuente) AS adjudicatarios

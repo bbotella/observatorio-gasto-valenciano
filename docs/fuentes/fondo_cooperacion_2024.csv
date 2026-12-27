@@ -1,0 +1,4 @@
+codigo_ine,municipio,dir3,orden_anexos,pagina_dogv,asignacion_dogv_eur,importe_gva_eur,importe_bdns_eur,codigo_concesion_bdns,contraste
+03050,"Campello, el",L01030507,163,7,258350,,,,sin_fila_gva_y_bdns
+46108,Chera,L01461081,197,7,21565,,,,sin_fila_gva_y_bdns
+46119,"Énova, l'",L01461192,228,8,29384,26352,26352,SB112063396,importe_distinto_del_anexo

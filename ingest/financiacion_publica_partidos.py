@@ -420,7 +420,8 @@ def procesar_dogv(origen: Path = RAW / "dogv") -> pl.DataFrame:
 # B. Les Corts: subvenciones a los grupos parlamentarios
 # --------------------------------------------------------------------------- #
 CORTS = "https://www.cortsvalencianes.es"
-# Número del BOCV con las bases de ejecución del presupuesto de cada ejercicio
+# Inventario histórico para reproducir los BOCV originales. La actualización mensual
+# busca los ejercicios nuevos en el portal de Les Corts con ingest.dotaciones.
 # (búsqueda «presupuesto» en la API del BOCV, 13-12-2026).
 BOCV_PRESUPUESTOS = {
     2016: "IX00041000",
@@ -1161,6 +1162,7 @@ def procesar_dipa(origen: Path = RAW / "diputacion_alicante") -> list[dict]:
 
 # --- Ayuntamiento de Alicante ----------------------------------------------- #
 ALC = "https://www.alicante.es/sites/default/files/documentos"
+# Inventario histórico. ingest.dotaciones sigue los certificados publicados después.
 # Documentos localizados en www.alicante.es (Crawl-delay: 10).
 ALC_DOCUMENTOS = {
     "reparto_2026": f"{ALC}/202610/certificado-junta-gobierno-local.pdf",

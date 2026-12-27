@@ -5,8 +5,7 @@ toc: true
 
 # Ficha por entidad
 
-Todo lo que el observatorio sabe de un ayuntamiento o una diputación en una sola página: quién gobierna, cómo gasta,
-qué contrata y con quién, qué alertas tiene y qué ha señalado su Intervención ante la Sindicatura.
+Consulta quién gobierna, cuánto gasta y con quién contrata cada ayuntamiento o diputación. Para los ayuntamientos también puedes comparar la deuda, los plazos de pago y las retribuciones con las de municipios similares.
 
 <div class="warning" label="Cómo leer esta ficha">
 Los indicadores señalan patrones que <strong>merecen revisión</strong>, no irregularidades. Las comparaciones
@@ -22,21 +21,22 @@ revisar contratos concretos, no para puntuar la gestión de un ayuntamiento (ver
 </style>
 
 ```js
+import {leerParquet} from "./components/parquet.js";
 import {meur, nf, pct, pct1, fecha, num, filas, CAPITULOS, ETIQUETA_IND, valorPresupuesto, tramoTexto} from "./components/fmt.js";
-const entidades = filas(await FileAttachment("data/eell_entidades.parquet").parquet());
-const gobierno = filas(await FileAttachment("data/gobierno_municipal.parquet").parquet());
-const capitulos = filas(await FileAttachment("data/eell_capitulos.parquet").parquet());
-const pares = filas(await FileAttachment("data/eell_pares.parquet").parquet());
-const control = filas(await FileAttachment("data/control_interno.parquet").parquet());
-const presAlertas = filas(await FileAttachment("data/presupuesto_alertas.parquet").parquet());
-const contAnual = filas(await FileAttachment("data/entidad_contratos_anual.parquet").parquet());
+const entidades = filas(await leerParquet(FileAttachment("data/eell_entidades.parquet")));
+const gobierno = filas(await leerParquet(FileAttachment("data/gobierno_municipal.parquet")));
+const capitulos = filas(await leerParquet(FileAttachment("data/eell_capitulos.parquet")));
+const pares = filas(await leerParquet(FileAttachment("data/eell_pares.parquet")));
+const control = filas(await leerParquet(FileAttachment("data/control_interno.parquet")));
+const presAlertas = filas(await leerParquet(FileAttachment("data/presupuesto_alertas.parquet")));
+const contAnual = filas(await leerParquet(FileAttachment("data/entidad_contratos_anual.parquet")));
 const cobertura = await FileAttachment("data/resumen.json").json();
-const alertas = filas(await FileAttachment("data/entidad_alertas.parquet").parquet());
-const adjud = filas(await FileAttachment("data/entidad_adjudicatarios.parquet").parquet());
-const contAlerta = filas(await FileAttachment("data/entidad_contratos_alerta.parquet").parquet());
-const subvGva = filas(await FileAttachment("data/entidad_subv_gva.parquet").parquet());
-const fraccV = filas(await FileAttachment("data/entidad_fracc_vinculadas.parquet").parquet());
-const indicadores = filas(await FileAttachment("data/indicadores.parquet").parquet());
+const alertas = filas(await leerParquet(FileAttachment("data/entidad_alertas.parquet")));
+const adjud = filas(await leerParquet(FileAttachment("data/entidad_adjudicatarios.parquet")));
+const contAlerta = filas(await leerParquet(FileAttachment("data/entidad_contratos_alerta.parquet")));
+const subvGva = filas(await leerParquet(FileAttachment("data/entidad_subv_gva.parquet")));
+const fraccV = filas(await leerParquet(FileAttachment("data/entidad_fracc_vinculadas.parquet")));
+const indicadores = filas(await leerParquet(FileAttachment("data/indicadores.parquet")));
 const gobiernos = await FileAttachment("data/gobiernos.json").json();
 const DIP_CLAVE = {"03": "alicante", "12": "castellon", "46": "valencia"};
 const NOMBRE_IND = new Map(indicadores.map((d) => [d.indicador, d.descripcion]));
@@ -79,6 +79,13 @@ const tot = {n: d3.sum(ca, (d) => d.n), importe: d3.sum(ca, (d) => d.importe), a
 </div>
 
 ${esMunicipio && ent.afectado_dana ? htl.html`<div class="note" label="DANA">Municipio incluido en el listado oficial de afectados por la DANA de octubre de 2024 (Decreto 164/2024 y ampliaciones): desde 2024 su gasto y sus contratos de emergencia reflejan la reconstrucción.</div>` : ""}
+
+```js
+import {situacion,provincial} from "./components/municipio.js";
+import {direccion,receptor} from "./components/ui.js";
+direccion({ine: cod});
+display(esMunicipio ? await situacion(ent,capitulos) : await provincial(ent));
+```
 
 ## Contratación
 
@@ -129,13 +136,14 @@ display(alertasEnt.length ? Inputs.table(alertasEnt, {
 ### Principales adjudicatarios (desde 2019)
 
 ```js
-display(Inputs.table(adjud.filter((d) => d.administracion === cod), {
-  columns: ["adjudicatario", "contratos", "importe"], header: {adjudicatario: "Empresa", contratos: "Contratos", importe: "Importe"},
-  format: {contratos: num, importe: meur}, sort: "importe", reverse: true, rows: 10, select: false, width: {contratos: 90, importe: 110}
+const adjudLocal = adjud.filter((d) => d.administracion === cod);
+display(Inputs.table(adjudLocal, {
+  columns: ["adjudicatario", "contratos", "importe", "sin_importe"], header: {adjudicatario: "Empresa", sin_importe:"Sin importe", contratos: "Contratos", importe: "Importe"},
+  format: {adjudicatario: (v,i,rows)=>rows[i]?.nif ? receptor(rows[i].nif,v):v, contratos: num, sin_importe:num, importe: meur}, sort: "importe", reverse: true, rows: 10, select: false, width: {contratos: 90, importe: 110}
 }));
 ```
 
-<p class="muted">Solo empresas y otras personas jurídicas: los adjudicatarios que son personas físicas no se muestran.</p>
+<p class="muted">Solo personas jurídicas. Los contratos sin un reparto verificable por lote cuentan en «Sin importe» y quedan fuera de la suma atribuida al adjudicatario.</p>
 
 </div>
 <div class="card">
@@ -175,7 +183,7 @@ display(Inputs.table(contAlerta.filter((d) => d.administracion === cod), {
 const ce = esMunicipio ? capitulos.filter((d) => d.codigo_ine === cod) : [];
 const ultimo = d3.max(ce.filter((d) => d.reconocido != null), (d) => d.anio);
 const caps = ce.filter((d) => d.anio === ultimo).map((d) => {
-  const r = pares.find((p) => p.tramo === ent.tramo && p.anio === ultimo && p.capitulo === d.capitulo);
+  const r = pares.find((p) => p.tramo === d.tramo && p.anio === ultimo && p.capitulo === d.capitulo);
   const ph = d.reconocido != null && d.poblacion ? d.reconocido / d.poblacion : null;
   return {capitulo: CAPITULOS[d.capitulo] ?? d.capitulo, reconocido: d.reconocido, por_hab: ph, mediana: r?.reconocido_med, p75: r?.reconocido_p75, ratio: ph != null && r?.reconocido_med ? ph / r.reconocido_med : null};
 });
@@ -184,11 +192,11 @@ const pa = esMunicipio ? presAlertas.filter((d) => d.entidad_codigo === ent.enti
 const sg = subvGva.filter((d) => d.administracion === cod).sort((a, b) => a.anio - b.anio);
 ```
 
-${esMunicipio ? htl.html`<h2 id="presupuesto">Presupuesto</h2>` : ""}
+${esMunicipio ? htl.html`<h2 id="presupuesto">Presupuesto</h2>${(cobertura.eell?.ediciones??[]).filter(e=>e.avance&&ce.some(c=>c.anio===e.anio&&(e.tipo==="Liquidaciones"?c.reconocido:c.inicial)!=null)).map(e=>htl.html`<p class="muted">${e.tipo} de ${e.anio} · Avance provisional de Hacienda del ${fecha(e.avance)}</p>`)}` : ""}
 
 ```js
 if (esMunicipio) display(htl.html`<div>
-<div class="card"><h3>Gasto ejecutado por capítulos en ${ultimo ?? "—"}</h3><p class="muted">Gasto ejecutado = obligaciones reconocidas en la liquidación del presupuesto. Se compara el gasto por habitante con la mediana de los municipios de ${tramoTexto(ent.tramo)} (la mitad gasta más y la otra mitad menos).</p>${caps.length ? Inputs.table(caps, {
+<div class="card"><h3>Gasto ejecutado por capítulos en ${ultimo ?? "—"}</h3><p class="muted">Gasto ejecutado = obligaciones reconocidas en la liquidación del presupuesto. Se compara el gasto por habitante con la mediana de los municipios de ${tramoTexto(ce.find(d=>d.anio===ultimo)?.tramo)} (la mitad gasta más y la otra mitad menos).</p>${caps.length ? Inputs.table(caps, {
   columns: ["capitulo", "reconocido", "por_hab", "mediana", "ratio"],
   header: {capitulo: "Capítulo", reconocido: "Gasto", por_hab: "€ por habitante", mediana: "Mediana del tramo", ratio: "Frente a la mediana"},
   format: {reconocido: meur, por_hab: (d) => d == null ? "—" : `${nf.format(Math.round(d))} €`, mediana: (d) => d == null ? "—" : `${nf.format(Math.round(d))} €`, ratio: (d) => d == null ? "—" : `${d.toFixed(1).replace(".", ",")} veces`},
@@ -198,7 +206,7 @@ if (esMunicipio) display(htl.html`<div>
   columns: ["anio", "indicador", "valor", "umbral", "contexto"], header: {anio: "Año", indicador: "Indicador", valor: "Valor", umbral: "Umbral de alerta", contexto: "Contexto"},
   format: {anio: String, indicador: (d) => ETIQUETA_IND[d] ?? NOMBRE_IND.get(d) ?? d, valor: (d, i, data) => valorPresupuesto(data[i].indicador, d), umbral: (d, i, data) => valorPresupuesto(data[i].indicador, d), contexto: (d) => d === "dana" ? "Municipio afectado por la DANA" : "—"},
   select: false, rows: 8, width: {anio: 60, indicador: 340, valor: 110, umbral: 130}
-}) : htl.html`<p class="muted">Ninguna: su gasto está dentro de lo habitual en su tramo de población.</p>`}<p class="muted">El umbral de alerta es el valor que solo supera el 5 % de los municipios de su tramo ese año. Las subidas se miden frente al año anterior; las modificaciones de crédito, frente al presupuesto inicial.</p></div>
+}) : htl.html`<p class="muted">Sin alertas con los datos y criterios disponibles.</p>`}<p class="muted">El umbral de alerta es el valor que solo supera el 5 % de los municipios de su tramo ese año. Las subidas se miden frente al año anterior; las modificaciones de crédito, frente al presupuesto inicial.</p></div>
 </div>`);
 ```
 
