@@ -1,6 +1,7 @@
 {
   "fecha": "2026-12-27",
   "referencia_municipal": {
+    "commit": "d5b0a4ce7700a13feca7823c8e92105db7a93fd2",
     "ruta": "site/src/data/eell_entidades.parquet",
     "sha256": "5ae7f9dbf245a63edea364d1a4a9747f9f042b41a28bf80a74d03afec9c50607"
   },
