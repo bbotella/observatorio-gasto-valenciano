@@ -114,16 +114,22 @@ def pmp(d: Descargas) -> list:
     pag = d.pagina(base)
     select, opciones = _ejercicios(pag, "lista_ejercicios")
     boton = pag.xpath('//input[contains(@name,"boton_consultar")]')[0]
+    marcado = pag.xpath('//select[contains(@name,"lista_ejercicios")]/option[@selected]/@value')
+    inicial = marcado[0] if marcado else opciones.get(max(opciones))
     resultado = []
     for anio, valor in sorted(opciones.items(), reverse=True):
         params = _formulario(pag) | {select: valor, boton.get("name"): boton.get("value")}
-        p = pag if anio == max(opciones) else d.pagina(base, params)
+        if anio > d.hoy.year:
+            continue
+        p = pag if valor == inicial else d.pagina(base, params)
         for url in enlaces(p, base, r"descarga\.aspx.*fichero=fichero[12]$"):
             q = parse_qs(urlsplit(url).query)
             if int(q["ejercicio"][0]) != anio:
                 raise ValueError("PMP ha devuelto otro ejercicio")
             mes = MESES.index(q["periodo"][0].lower()) + 1
-            dias = 7 if anio == d.hoy.year else 120
+            if (anio, mes) > (d.hoy.year, d.hoy.month):
+                continue
+            dias = 7 if anio >= d.hoy.year - 1 else 120
             resultado.append(d.archivo(f"pmp-{anio}-{mes:02}.xlsx", url, dias=dias))
     return resultado
 

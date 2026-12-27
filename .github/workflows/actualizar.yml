@@ -92,12 +92,13 @@ jobs:
           # valores sin anonimizar de las fuentes.
           set -o pipefail
           uv run python -m pipeline.actualizar "${opciones[@]}" 2>&1 | \
-            awk '/^== |^   [a-z_]+: (OK|FALLO) |^  [a-z_]+ · |^Fuentes con fallos: |^::warning::/ {
+            awk '/^== |^   [a-z_]+: (OK|FALLO) |^  [a-z_]+ · |^Fuentes con fallos: |^::warning::|^FALLO (índice )?[0-9]+: [A-Za-z]+(Error|Exception)$/ {
                      print; fflush()
                  }
-                 /File ".*\.py", line [0-9]+, in / { sub(/^.*\//, ""); last=$0 }
+                 /File ".*\.py", line [0-9]+, in / { last=$0; sub(/^.*\//, "", last) }
+                 /File ".*\/(analysis|ingest|pipeline|warehouse)\/.+\.py", line [0-9]+, in / { lugar=$0; sub(/^.*\//, "", lugar) }
                  /^[A-Za-z_.]+(Error|Exception):/ {
-                     split($1, tipo, ":"); print "  " tipo[1] " · " last; fflush()
+                     split($1, tipo, ":"); print "  " tipo[1] " · " last " · " lugar; lugar=""; fflush()
                  }'
 
       - name: Exigir una exportación completa y validada

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -9,8 +10,11 @@ from tempfile import TemporaryDirectory
 
 import polars as pl
 
-from analysis.portal.operaciones import verificar_personas
+from analysis.portal.operaciones import PARTES, verificar_personas
+from ingest.http import ROOT
 from ingest.publicos import escribir_json
+
+VERIFICACIONES = ROOT / "data" / "semillas" / "verificacion_fuentes.json"
 
 # Nada de mensajes de excepción originales en la web. Pueden incluir valores o rutas privadas.
 PERSONAL = r"(?i)\b(?:[xyz][0-9]{7}|[0-9]{8})[a-z]\b|[\w.+-]+@[\w.-]+\.[\w.-]+"
@@ -119,9 +123,9 @@ class PerdidaCobertura(ValueError):
 def comprobar(actual, anterior, tabla=""):
     if not actual["filas"]:
         raise PerdidaCobertura(f"Tabla vacía · {tabla}")
-    if tabla in {"infodana", "compras_sanidad"} and actual.get("hasta", "") < anterior.get(
+    if tabla in {"infodana", "compras_sanidad", "compradores"} and actual.get(
         "hasta", ""
-    ):
+    ) < anterior.get("hasta", ""):
         raise PerdidaCobertura(f"Retroceso del último corte · {tabla}")
     for campo in ("filas", "municipios", "apuntes", "entidades"):
         if actual.get(campo, 0) < anterior.get(campo, 0) * 0.85:
@@ -429,7 +433,28 @@ def novedades(antes, fuentes, fecha):
     return historial[:36]
 
 
+def identidad_documentos(documentos):
+    pares = sorted((d["url"], d["sha256"]) for d in documentos)
+    return hashlib.sha256(json.dumps(pares, separators=(",", ":")).encode()).hexdigest()
+
+
+def comprobar_copia(f, registro):
+    f = dict(f)
+    f.pop("verificacion_externa", None)
+    docs = f.get("documentos")
+    if (
+        docs
+        and registro
+        and len(docs) == registro["documentos"]
+        and identidad_documentos(docs) == registro["huella"]
+    ):
+        f["verificacion_externa"] = registro["fecha"]
+    return f
+
+
 def publicar_estado(base, viejo, fuentes, fecha, avisos):
+    comprobaciones = leer(VERIFICACIONES)
+    fuentes = [comprobar_copia(f, comprobaciones.get(f["id"])) for f in fuentes]
     estado = {
         "fecha": fecha,
         "fuentes": fuentes,
@@ -437,3 +462,48 @@ def publicar_estado(base, viejo, fuentes, fecha, avisos):
         "historial": novedades(viejo, fuentes, fecha),
     }
     escribir_json(base / "estado.json", estado)
+
+
+def comprobar_manifiesto(base):
+    """El estado, la portada y los índices deben describir exactamente lo servido."""
+    from analysis.portal.catalogo import catalogo
+
+    fuentes = leer(base / "estado.json")["fuentes"]
+    ids = {s["id"] for s in fuentes}
+    esperadas = set(PRINCIPALES) | {"sindicatura", "indices"}
+    esperadas.update(f.id for f in catalogo(None, None, None))
+    if len(ids) != len(fuentes) or ids != esperadas:
+        raise PerdidaCobertura("El panel no contiene exactamente una entrada por fuente")
+
+    def filas(nombre):
+        archivo = base / (nombre + ".parquet")
+        if not archivo.is_file():
+            raise PerdidaCobertura(f"Falta la tabla {nombre}")
+        return pl.scan_parquet(archivo).select(pl.len()).collect().item()
+
+    vistas = set()
+    for fuente in fuentes:
+        for nombre, datos in fuente.get("tablas", {}).items():
+            if nombre in vistas or filas(nombre) != datos["filas"]:
+                raise PerdidaCobertura(f"Tabla duplicada o con recuento incorrecto · {nombre}")
+            vistas.add(nombre)
+
+    indices = next(s for s in fuentes if s["id"] == "indices")
+    if filas("directorio") != indices["filas"]:
+        raise PerdidaCobertura("Directorio incompleto")
+    for nombre in ("ficha", "referencias"):
+        if sum(filas(f"{nombre}_{i:02d}") for i in range(PARTES)) != indices[nombre]:
+            raise PerdidaCobertura(f"Índice incompleto · {nombre}")
+
+    portada = leer(base / "portada.json")
+    mapa = pl.read_parquet(base / "municipios_mapa.parquet", columns=["ine"])
+    entidades = pl.read_parquet(base / "eell_entidades.parquet", columns=["codigo_ine"])
+    codigos = sorted(entidades["codigo_ine"])
+    if (
+        len(codigos) != len(set(codigos))
+        or sorted(mapa["ine"]) != codigos
+        or sorted(m["ine"] for m in portada["municipios"]) != codigos
+        or sum(m["valor"] is not None for m in portada["municipios"]) != portada["con_datos"]
+        or sum(s["estado"] in {"parcial", "conservada"} for s in fuentes) != portada["avisos"]
+    ):
+        raise PerdidaCobertura("La portada no coincide con los municipios o los avisos")

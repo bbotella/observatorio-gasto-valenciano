@@ -213,3 +213,106 @@ def fondo(base: Path, municipios):
         how="left",
         validate="m:1",
     )
+
+
+def conservar_bdns(actual, previo, fecha, dia):
+    """No convertir el cierre de la ventana de la BDNS en cientos de falsas ausencias."""
+    actual = actual.with_columns(archivo_bdns=pl.lit(None, dtype=pl.String))
+    if previo is None:
+        return actual, {}
+    grupos = []
+    archivos = {}
+    anteriores = previo.partition_by("bdns", as_dict=True)
+    vigentes = actual.partition_by("bdns", as_dict=True)
+    for k, v in vigentes.items():
+        ant = anteriores.get(k)
+        if ant is not None:
+            antes, ahora = ant["registro"].count(), v["registro"].count()
+            if ant["gva"].count() and v["gva"].count() < ant["gva"].count() * 0.8:
+                raise ValueError("Retroceso del contraste autonómico del fondo")
+            if antes and not ahora and v.item(0, "anio") <= dia.year - 4:
+                columnas = ["nif", "dir3", "anexo"]
+                if not v.select(columnas).sort("nif").equals(ant.select(columnas).sort("nif")):
+                    raise ValueError(
+                        "Cambió el anexo de una convocatoria sin detalle de concesiones"
+                    )
+                corte = ant.item(0, "archivo_bdns") if "archivo_bdns" in ant else None
+                corte = corte or fecha[k[0]]
+                archivos[k[0]] = corte
+                v = (
+                    v.drop("registro", "concesion")
+                    .join(
+                        ant.select("nif", "registro", "concesion"),
+                        on="nif",
+                        how="left",
+                        validate="1:1",
+                    )
+                    .with_columns(archivo_bdns=pl.lit(corte))
+                )
+                estados = [
+                    contraste(a, b, g, hay_gva)
+                    for a, b, g, hay_gva in v.select(
+                        "anexo", "registro", "gva", "hay_gva"
+                    ).iter_rows()
+                ]
+                v = v.with_columns(
+                    estado=pl.Series(estados),
+                    diferencia=pl.Series([not e.startswith("Coinciden") for e in estados]),
+                )
+            elif ahora < antes * 0.8:
+                raise ValueError("Retroceso de concesiones de la BDNS en una convocatoria")
+        grupos.append(v.select(actual.columns))
+    if anteriores.keys() - vigentes.keys():
+        raise ValueError("Falta una convocatoria ya contrastada")
+    return pl.concat(grupos, how="vertical_relaxed"), archivos
+
+
+def revisiones(actual, previo, dia):
+    """Cambios de la comparación, fechados por observación y sin inferir su causa."""
+    columnas = [
+        "anio",
+        "linea",
+        "bdns",
+        "nif",
+        "dir3",
+        "ine",
+        "municipio",
+        "anexo",
+        "registro",
+        "gva",
+        "concesion",
+        "hay_gva",
+        "estado",
+        "diferencia",
+    ]
+    campos = ["anexo", "registro", "gva", "concesion", "hay_gva", "estado"]
+    ultimas = {}
+    if previo is not None:
+        for x in previo.sort("version").iter_rows(named=True):
+            ultimas[x["bdns"], x["nif"]] = x
+    novedades = []
+    for r in actual.select(columnas).iter_rows(named=True):
+        anterior = ultimas.get((r["bdns"], r["nif"]))
+        if anterior and all(r[k] == anterior[k] for k in campos):
+            continue
+        if not anterior:
+            cambio = "Primera lectura"
+        elif not anterior["diferencia"] and r["diferencia"]:
+            cambio = "Aparece diferencia"
+        elif anterior["diferencia"] and not r["diferencia"]:
+            cambio = "Ahora coincide"
+        else:
+            cambio = "Revisión"
+        novedades.append(
+            {
+                **r,
+                "observada": dia.isoformat(),
+                "cambio": cambio,
+                "version": anterior["version"] + 1 if anterior else 1,
+            }
+        )
+    if not novedades:
+        return previo
+    nuevas = pl.DataFrame(novedades, infer_schema_length=None)
+    todas = pl.concat([previo, nuevas], how="vertical_relaxed") if previo is not None else nuevas
+    return unico(todas, "bdns", "nif", "version")

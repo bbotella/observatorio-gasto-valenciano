@@ -46,6 +46,8 @@ def serie(d: Descargas, nombre: str) -> list:
                 raise ValueError(f"Faltan los meses completos de {anio}")
             for mes, url in sorted(meses.items(), reverse=True):
                 edad = (d.hoy.year - anio) * 12 + d.hoy.month - int(mes)
+                if edad < 0:
+                    continue
                 resultado.append(
                     d.archivo(
                         f"movimientos-{anio}-{mes}." + url.split(".")[-1],
@@ -56,6 +58,9 @@ def serie(d: Descargas, nombre: str) -> list:
                 )
         else:
             urls = [u for u in recursos if u.endswith(".csv")]
+            if not recursos and anio == d.hoy.year:
+                # A veces se da de alta el conjunto antes que su primera distribución.
+                continue
             if len(urls) != 1:
                 raise ValueError(f"Caja fija {anio} sin recurso anual único")
             resultado.append(

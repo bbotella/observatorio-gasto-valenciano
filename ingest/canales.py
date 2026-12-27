@@ -52,3 +52,19 @@ def descargas(d: Descargas, tipo: str):
                 # Si el ZIP del mes aún no existe, la cabecera cubre solo las últimas publicaciones.
                 paths.append(d.archivo(f"{tipo}_vivo.atom", base(tipo) + ".atom"))
     return paths
+
+
+PERFILES = "https://contrataciondelsectorpublico.gob.es/datosabiertos/OrganosContratacion.xlsx"
+FICHA = (
+    "https://datos.gob.es/es/catalogo/e05250001-perfiles-de-contratante-de-los-organos-de-"
+    "contratacion-alojados-en-la-plataforma-de-contratacion-del-sector-publico"
+)
+
+
+def perfiles(d: Descargas):
+    from ingest.hacienda_eell import DIR3_EELL
+
+    return [
+        d.archivo("organos.xlsx", PERFILES),
+        d.archivo("dir3-eell.xlsx", DIR3_EELL, dias=14),
+    ]

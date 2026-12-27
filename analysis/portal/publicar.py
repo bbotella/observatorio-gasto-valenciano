@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import re
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,12 +20,15 @@ import polars as pl
 from analysis.portal import (
     campanas,
     canales,
+    compradores,
     compras,
     control,
     estudios,
+    fondos,
     operaciones,
     perfiles,
     regimenes,
+    resoluciones,
     transferencias,
 )
 from analysis.portal.catalogo import catalogo
@@ -49,6 +53,46 @@ def _causa(error):
     return "Error de procesamiento"
 
 
+# Columnas de las que dependen los cruces. En una actualización parcial hay que
+# regenerar una serie si su última versión aún no exportaba el esquema necesario.
+REQUISITOS = {
+    "fcm": {
+        "fcm": {
+            "recepcion",
+            "programa",
+            "presupuesto_bdns",
+            "credito",
+            "pag_credito",
+            "dos_pagos",
+            "archivo_bdns",
+        },
+    },
+    "movimientos": {
+        "transferencias_aa": {"anio", "mes", "centro", "nif", "fecha", "apuntes", "centimos"},
+        "creditos_aa": {
+            "anio",
+            "centro",
+            "programa",
+            "acumulado",
+            "inicial",
+            "definitivo",
+            "obligaciones",
+            "pagos_nefis",
+        },
+    },
+}
+
+
+def reutilizable(base, fuente, anterior):
+    tablas = anterior.get("tablas", {})
+    if not tablas or any(not (base / (nombre + ".parquet")).is_file() for nombre in tablas):
+        return False
+    return all(
+        nombre in tablas and columnas.issubset(pl.read_parquet_schema(base / (nombre + ".parquet")))
+        for nombre, columnas in REQUISITOS.get(fuente, {}).items()
+    )
+
+
 def renovar(f, d, base, anterior, local):
     inicio = time.monotonic()
     try:
@@ -59,6 +103,23 @@ def renovar(f, d, base, anterior, local):
         if f.id == "compras_sanidad" and f.id in anterior.get("tablas", {}):
             tablas[f.id] = compras.historico(
                 tablas[f.id], pl.read_parquet(base / (f.id + ".parquet"))
+            )
+        if f.id == "compradores":
+            path = base / "compradores_historial.parquet"
+            tablas["compradores_historial"] = compradores.historial(
+                tablas[f.id], pl.read_parquet(path) if path.exists() else None
+            )
+        archivos = {}
+        if f.id == "fcm":
+            path = base / "fcm.parquet"
+            anterior_fcm = pl.read_parquet(path) if path.exists() else None
+            fechas = {
+                doc["archivo"][4:-5]: doc["fecha"]
+                for doc in anterior.get("documentos", [])
+                if re.fullmatch(r"fcm-\d+\.json", doc["archivo"])
+            }
+            tablas["fcm"], archivos = fondos.conservar_bdns(
+                tablas["fcm"], anterior_fcm, fechas, d.hoy
             )
         recuperadas = control.recuperar_saldos(base, tablas, anterior) if f.id == "saldo" else {}
         info = control.publicar_grupo(base, tablas, anterior.get("tablas", {}))
@@ -87,6 +148,14 @@ def renovar(f, d, base, anterior, local):
                 for p, r in zip(rutas, recibos, strict=True)
             ],
         }
+        if archivos:
+            res["archivo_bdns"] = archivos
+            res["documentos"].extend(
+                d
+                for d in anterior.get("documentos", [])
+                if d["archivo"].startswith("fcm-")
+                and d["fecha"] == archivos.get(d["archivo"][4:-5])
+            )
         if recuperadas:
             res["historicas"] = recuperadas
             vistos = {d["sha256"] for d in res["documentos"]}
@@ -95,12 +164,14 @@ def renovar(f, d, base, anterior, local):
             )
     except Exception as e:
         # No dejar que un fallo de la primera carga se confunda con una actualización parcial.
-        if not anterior.get("tablas") or any(
-            not (base / (nombre + ".parquet")).is_file() for nombre in anterior["tablas"]
-        ):
+        if not reutilizable(base, f.id, anterior):
             raise RuntimeError(f"No hay copia válida de {f.id}: {_causa(e)}") from e
         res = anterior | {"estado": "conservada", "aviso": _causa(e)}
-        print(f"::warning::{f.nombre} · {_causa(e)} ({type(e).__name__})", flush=True)
+        tb = e.__traceback__
+        while tb.tb_next:
+            tb = tb.tb_next
+        donde = f"{Path(tb.tb_frame.f_code.co_filename).name}#{tb.tb_lineno}"
+        print(f"::warning::{f.nombre} · {_causa(e)} ({type(e).__name__} · {donde})", flush=True)
     print(
         f"  {f.id} · {res['estado']} · {res['filas']} filas · {time.monotonic() - inicio:.1f} s",
         flush=True,
@@ -113,6 +184,8 @@ def indices(con, base, nombres, anterior):
     directorio = operaciones.indice(con, nombres)
     claves = [
         "fcm",
+        "dogv_fcm",
+        "dogv_asignaciones",
         "transferencias_aa",
         "creditos_aa",
         "deporte_registro",
@@ -131,6 +204,7 @@ def indices(con, base, nombres, anterior):
         "emp",
         "cpm",
         "campanas_alc",
+        "compradores",
         "compras_sanidad",
         "cohesion",
         "fse_mas",
@@ -156,7 +230,11 @@ def indices(con, base, nombres, anterior):
     )
     directorio = pl.concat([directorio, extras], how="diagonal")
     directorio = regimenes.directorio_ampliado(directorio, tablas)
+    historia = base / "revisiones_fcm.parquet"
     resumen = {
+        "revisiones_fcm": fondos.revisiones(
+            tablas["fcm"], pl.read_parquet(historia) if historia.exists() else None, dt.date.today()
+        ),
         "directorio": directorio,
         "organismos": estudios.organismos(con),
         "financiacion_convocatorias": estudios.europeas(con),
@@ -169,9 +247,11 @@ def indices(con, base, nombres, anterior):
         "encargos_contraste": canales.alicante(tablas["encargos_alicante"], tablas["emp"]),
         "regimen_contraste": regimenes.contrastar(con, tablas),
         "campanas_alc_contraste": campanas.contratos(con, tablas["campanas_alc"]),
+        **resoluciones.enlazar(tablas["dogv_fcm"], tablas["dogv_asignaciones"], tablas["fcm"]),
         "seguimiento_fcm": transferencias.cotejar(
             tablas["fcm"], tablas["transferencias_aa"], tablas["creditos_aa"]
         ),
+        "compradores_actividad": compradores.actividad(con, tablas["compradores"]),
         "compras_contraste": compras.contraste(con, tablas["compras_sanidad"]),
     }
     info = control.publicar_grupo(base, resumen, anterior.get("tablas", {}))
@@ -285,7 +365,7 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
             nombres = razones(con)
             for f in catalogo(municipios(), poblaciones(), nombres):
                 anterior = previo.get(f.id, {})
-                if not red and anterior:
+                if not red and reutilizable(base, f.id, anterior):
                     fuentes.append(anterior | {"estado": control.situacion(anterior, False, False)})
                     continue
                 fuentes.append(renovar(f, d, base, anterior, local))

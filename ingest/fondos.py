@@ -79,3 +79,61 @@ def infodana(d):
         d.archivo("infodana-total.json", CAPA + "/query?where=1%3D1&returnCountOnly=true&f=json"),
         d.archivo("infodana-municipios.json", CAPA + "/query?" + urlencode(parametros)),
     ]
+
+
+def resoluciones(path):
+    datos = json.loads(path.read_bytes())
+    if datos.get("totalPages", 1) > 1 or len(datos["content"]) != datos["totalElements"]:
+        raise ValueError("Índice de resoluciones del DOGV incompleto")
+    for r in datos["content"]:
+        titulo = r["titulo"].strip().lower()
+        if titulo.startswith(("resolución", "corrección")) and "asignación" in titulo:
+            yield r
+
+
+# Anexos anteriores a la serie mensual de GVA. La signatura identifica una
+# edición concreta, el ID del documento permite verificar la copia de la BDNS.
+PREVIOS = {
+    "2021/3107": (
+        "554997",
+        543036,
+        "6d3e9c2c82e6a05037418b1a1964d6b899218504b5a66fe8af9d767cd7f31560",
+    ),
+}
+
+
+def diario(d: Descargas) -> list:
+    """Incluye líneas y ejercicios no representados en el índice de ayudas."""
+    from legal.dogv import API
+    from pipeline.periodos import PRIMER_ANIO as primero
+
+    url = f"{API}/dogv/search?lang=es_es&page=0&size=200&sort="
+    parametros = {
+        "texto": "fondo de cooperación municipal",
+        "soloTitulo": True,
+        "tiposDocumentosId": None,
+        "fechaInicioPublicacion": f"01-01-{primero}",
+        "fechaFinPublicacion": d.hoy.strftime("%d-%m-%Y"),
+        "isPortalLegislativo": False,
+    }
+    indice = d.archivo(
+        "indice-asignaciones.json", url, obtener=lambda: d.sesion.post(url, json=parametros)
+    )
+    rutas = [indice, d.archivo("dir3-eell.xlsx", DIR3_EELL, dias=14)]
+    for fila in resoluciones(indice):
+        k = int(fila["id"])
+        rutas.append(
+            d.archivo(f"dogv-fondo-{k}.json", f"{API}/disposicion/{k}?lang=es_es", dias=30)
+        )
+        if anexo := PREVIOS.get(fila["codigoInsercion"]):
+            codigo, documento, _ = anexo
+            rutas.append(
+                d.archivo(
+                    f"legado-fondo-{codigo}.pdf",
+                    f"{BASE}/convocatorias/documentos?idDocumento={documento}",
+                    dias=90,
+                )
+            )
+    if len(rutas) <= 2:
+        raise ValueError("El DOGV no devuelve resoluciones del fondo")
+    return rutas

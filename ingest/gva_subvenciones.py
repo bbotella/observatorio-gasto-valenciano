@@ -63,15 +63,24 @@ NUMERICAS = ("importe", "pagado", "reintegros", "devoluciones", "financiacion_ue
 _MES = re.compile(r"_(\d{6})-\d{8}\.csv$")
 
 
-def recursos(anio: int) -> list[tuple[str, str]]:
+def recursos(anio: int, hoy: dt.date | None = None) -> list[tuple[str, str]]:
     """[(AAAAMM, url)] de los CSV mensuales del dataset de ``anio`` (vacío si no existe)."""
+    hoy = hoy or dt.date.today()
+    sin_publicar = anio == hoy.year and not any(OUT_DIR.glob(f"{anio}??.parquet"))
     pagina = _get(f"{GVA}eco-gvo-subv-{anio}")
-    if pagina.status_code == 404 and anio == dt.date.today().year:
+    if pagina.status_code == 404 and sin_publicar:
         return []
     pagina.raise_for_status()
     out = {}
-    for url in recursos_gva(html.fromstring(pagina.content)):
+    recursos_anuales = recursos_gva(html.fromstring(pagina.content))
+    if not recursos_anuales and sin_publicar:
+        return []
+    for url in recursos_anuales:
         if (m := _MES.search(url)) and m[1].startswith(str(anio)):
+            if not 1 <= int(m[1][-2:]) <= 12:
+                raise ValueError("Mes de concesión incorrecto")
+            if m[1] > hoy.strftime("%Y%m"):
+                continue
             out[m[1]] = max(out.get(m[1], url), url, key=lambda x: x[-12:])
     if not out:
         raise ValueError(f"No se reconocen los CSV de concesiones de {anio}")

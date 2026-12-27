@@ -297,6 +297,7 @@ def main(argv: list[str] | None = None) -> int:
             DATA, elegidas=elegidas, avisos=fallos, red=not a.fuentes, antes=anterior
         )
         print("== verificar los ficheros públicos", flush=True)
+        control.comprobar_manifiesto(DATA)
         control.comprobar_publicacion(DATA)
         marca.parent.mkdir(exist_ok=True, parents=True)
         marca.write_text(HOY.isoformat())

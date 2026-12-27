@@ -109,6 +109,7 @@ def test_no_comparar_si_cambia_el_iva_o_hay_varios_lotes():
     )
     with duckdb.connect() as con:
         con.execute("""CREATE TABLE contratos AS SELECT 'P4624600E' organo_nif,
+            NULL::VARCHAR organo_dir3, NULL::VARCHAR organo_nombre, 0 n_lotes, 1 n_adjudicatarios,
             'ADJ' estado_code,'general' feed, x::VARCHAR || '/2030' expediente, 'url' link,
             11 importe_adjudicacion_sin_iva,12 importe_adjudicacion_con_iva,1 n_ofertas_max
             FROM range(1,5) AS v(x)""")
@@ -232,3 +233,56 @@ def test_fiscalizacion_no_reemplaza_informe_con_extraccion_incompleta():
     previo = [{"informe": "A"}] * 20 + [{"informe": "B"}]
     with pytest.raises(ValueError):
         semilla_fiscalizacion._cobertura(previo[:-1], previo)
+
+
+def test_dir3_de_un_organismo_sin_nif_exige_nombre_y_correspondencia_univoca():
+    datos = pl.DataFrame(
+        {
+            "perfil": "menores",
+            "referencia": [str(i) for i in range(1, 9)],
+            "anio": 2031,
+            "libro": "f",
+            "fila": range(1, 9),
+            "euros": 10.0,
+            "con_iva": 12.1,
+            "base": "Sin IVA",
+        }
+    )
+    with duckdb.connect() as con:
+        con.execute("""
+            CREATE TABLE contratos AS SELECT 'menores' feed,'RES' estado_code,'url' link,
+                 1 n_ofertas_max,1 n_adjudicatarios,12.1 importe_adjudicacion_con_iva,*
+            FROM (VALUES
+                ('1','P0300000G','L01','Presidencia',10.05,0),
+                ('2',NULL,'L01','Presidencia',9.99,0),
+                ('3',NULL,'L01','Instituto',11.00,0),
+                ('4','P0000001A','L01','Presidencia',10.0,0),
+                ('5','P0300000G','L02','Pleno',10.00,1),
+                ('6',NULL,'L02','Pleno',10.00,0),
+                ('7',NULL,'L02','Consejo',10.00,0),
+                ('8','P0300000G','L02','Pleno',10.06,2)
+            ) t(expediente,organo_nif,organo_dir3,organo_nombre,
+                importe_adjudicacion_sin_iva,n_lotes)
+        """)
+        f = perfiles.cruzar(con, datos.clear(), datos).sort("fila")
+    assert f["identificacion"].to_list() == [
+        "NIF",
+        None,
+        None,
+        None,
+        "NIF",
+        "DIR3 y órgano",
+        None,
+        "NIF",
+    ]
+    assert f["contraste"].to_list() == [
+        "Hasta 5 céntimos",
+        "Sin cruce exacto",
+        "Sin cruce exacto",
+        "Sin cruce exacto",
+        "Coincide",
+        "Coincide",
+        "Sin cruce exacto",
+        "Varios lotes o adjudicatarios",
+    ]
+    assert f.item(7, "diferencia") is None

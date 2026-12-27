@@ -472,3 +472,57 @@ def test_primeros_contratos_del_anio_solo_en_algunos_grupos():
     assert set(eventos.loc[eventos.ejercicio == 2031, "grupo"]) == {"a_pp"}
     sin_referencia = panel[(panel.ejercicio != 2031) | (panel.grupo != "sin_cambio")]
     assert 2031 not in set(politica._eventos(sin_referencia, "tasa").ejercicio)
+
+
+def test_catalogo_de_ayudas_abierto_sin_csv_y_ultimo_cierre(monkeypatch, tmp_path):
+    from ingest import gva_subvenciones as g
+
+    hoy = dt.date(2034, 1, 1)
+    monkeypatch.setattr(g, "OUT_DIR", tmp_path)
+
+    def pagina(*meses):
+        cuerpo = "".join(
+            f"""<li class="resource-item"><a title="Ayudas"
+            href="https://dadesobertes.gva.es/x/download/gva_{k}-{k}31.csv"></a></li>"""
+            for k in meses
+        )
+        return httpx.Response(
+            200, text=f"<ul>{cuerpo}</ul>", request=httpx.Request("GET", "https://example.org")
+        )
+
+    monkeypatch.setattr(g, "_get", lambda url: pagina())
+    assert g.recursos(2034, hoy) == []
+    with pytest.raises(ValueError):
+        g.recursos(2033, hoy)
+    (tmp_path / "203401.parquet").touch()
+    with pytest.raises(ValueError):
+        g.recursos(2034, hoy)
+    monkeypatch.setattr(g, "_get", lambda url: pagina("203401", "203403"))
+    assert [k for k, _ in g.recursos(2034, hoy)] == ["203401"]
+
+
+def test_pmp_ejercicio_seleccionado_no_es_el_ultimo():
+    from lxml import html
+
+    from ingest import municipal
+
+    class Servidor:
+        hoy = dt.date(2031, 1, 3)
+
+        def pagina(self, url, params=None):
+            anio = "2030" if params is None else params["lista_ejercicios"]
+            meses = ["diciembre"] if anio == "2030" else ["enero", "febrero"]
+            links = "".join(
+                f'<a href="descarga.aspx?ejercicio={anio}&amp;periodo={mes}'
+                '&amp;fichero=fichero1"></a>'
+                for mes in meses
+            )
+            return html.fromstring(f"""<select name="lista_ejercicios">
+                <option value="2032">2032</option><option value="2031">2031</option>
+                <option selected value="2030">2030</option></select>
+                <input name="boton_consultar" value="Consultar"/>{links}""")
+
+        def archivo(self, nombre, url, **kwargs):
+            return nombre
+
+    assert municipal.pmp(Servidor()) == ["pmp-2031-01.xlsx", "pmp-2030-12.xlsx"]

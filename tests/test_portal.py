@@ -312,3 +312,153 @@ def test_recibo_comprueba_contenido_y_recupera_copia_incompleta(tmp_path):
         assert len(llamadas) == 3
     finally:
         d.sesion.close()
+
+
+def test_verificacion_externa_caduca_con_un_solo_cambio():
+    from pipeline.verificar_series import contrastar
+
+    a = {"url": "https://example.org/a", "sha256": "1" * 64}
+    b = {"url": "https://example.org/b", "sha256": "2" * 64}
+    documentos = [a, b]
+    registro = contrastar(documentos[::-1], documentos)
+    f = {"id": "prueba", "estado": "conservada", "documentos": documentos}
+    vigente = control.comprobar_copia(f, registro)
+    assert vigente["estado"] == "conservada"
+    assert vigente["verificacion_externa"] == registro["fecha"]
+    for otros in [
+        [a],
+        [b, b],
+        [a, b | {"sha256": "3" * 64}],
+        [b | {"url": a["url"]}, a | {"url": b["url"]}],
+    ]:
+        with pytest.raises(ValueError):
+            contrastar(otros, documentos)
+        assert "verificacion_externa" not in control.comprobar_copia(
+            vigente | {"documentos": otros}, registro
+        )
+    assert "verificacion_externa" not in control.comprobar_copia(vigente, None)
+
+
+def test_estado_no_admite_indices_truncados_ni_mapas_desfasados(tmp_path, monkeypatch):
+    from analysis.portal import catalogo
+
+    monkeypatch.setattr(catalogo, "catalogo", lambda *_: [])
+    monkeypatch.setattr(control, "PRINCIPALES", {})
+    monkeypatch.setattr(control, "PARTES", 1)
+    for k in ("directorio", "municipios_mapa", "ficha_00", "referencias_00"):
+        pl.DataFrame({"ine": ["03031"]}).write_parquet(tmp_path / f"{k}.parquet")
+    pl.DataFrame({"codigo_ine": ["03031"]}).write_parquet(tmp_path / "eell_entidades.parquet")
+    fuentes = [
+        {"id": "sindicatura", "estado": "conservada"},
+        {
+            "id": "indices",
+            "estado": "ok",
+            "filas": 1,
+            "ficha": 1,
+            "referencias": 1,
+            "tablas": {"directorio": {"filas": 1}},
+        },
+    ]
+    portada = {"municipios": [{"ine": "03031", "valor": 0}], "con_datos": 1, "avisos": 1}
+    control.escribir_json(tmp_path / "estado.json", {"fuentes": fuentes})
+    control.escribir_json(tmp_path / "portada.json", portada)
+    control.comprobar_manifiesto(tmp_path)
+
+    control.escribir_json(tmp_path / "portada.json", portada | {"avisos": 0})
+    with pytest.raises(control.PerdidaCobertura, match="portada"):
+        control.comprobar_manifiesto(tmp_path)
+    fuentes[1]["referencias"] = 2
+    control.escribir_json(tmp_path / "estado.json", {"fuentes": fuentes})
+    with pytest.raises(control.PerdidaCobertura, match="Índice incompleto"):
+        control.comprobar_manifiesto(tmp_path)
+    fuentes[1]["tablas"]["directorio"]["filas"] = 10
+    control.escribir_json(tmp_path / "estado.json", {"fuentes": fuentes})
+    with pytest.raises(control.PerdidaCobertura, match="recuento"):
+        control.comprobar_manifiesto(tmp_path)
+    control.escribir_json(tmp_path / "estado.json", {"fuentes": fuentes * 2})
+    with pytest.raises(control.PerdidaCobertura, match="una entrada"):
+        control.comprobar_manifiesto(tmp_path)
+
+
+def test_ventana_de_concesiones_y_cambios_del_fondo():
+    primero = dt.date(2029, 12, 31)
+    dia = dt.date(2030, 1, 1)
+    filas = pl.DataFrame(
+        [
+            {
+                "anio": 2025,
+                "linea": "General",
+                "bdns": "700",
+                "nif": "P4624600E",
+                "dir3": "L01462441",
+                "ine": "46244",
+                "municipio": "Torrent",
+                "anexo": 33000.0,
+                "registro": 33000.0,
+                "gva": 33000.0,
+                "concesion": "C01",
+                "hay_gva": True,
+                "estado": "Coinciden",
+                "diferencia": False,
+            }
+        ]
+    )
+    sin_detalle = filas.with_columns(
+        registro=None, concesion=None, estado=pl.lit("Sin fila en BDNS"), diferencia=True
+    )
+    repuesta, copia = fondos.conservar_bdns(sin_detalle, filas, {"700": primero.isoformat()}, dia)
+    assert copia == {"700": "2029-12-31"}
+    assert repuesta.item(0, "registro") == 33000
+    assert not repuesta.item(0, "diferencia")
+    de_nuevo, mismo = fondos.conservar_bdns(sin_detalle, repuesta, {}, dia)
+    assert mismo == copia and de_nuevo.equals(repuesta)
+    with pytest.raises(ValueError, match="anexo"):
+        fondos.conservar_bdns(sin_detalle.with_columns(anexo=42.0), repuesta, {}, dia)
+    with pytest.raises(ValueError, match="Retroceso"):
+        fondos.conservar_bdns(sin_detalle, filas, {}, dt.date(2026, 1, 1))
+    with pytest.raises(ValueError, match="autonómico"):
+        fondos.conservar_bdns(filas.with_columns(gva=None), filas, {}, dia)
+
+    v1 = fondos.revisiones(filas, None, primero)
+    assert v1.equals(fondos.revisiones(repuesta, v1, dia))
+    distintas = filas.with_columns(
+        registro=99.0, estado=pl.lit("Cuantías distintas"), diferencia=True
+    )
+    v2 = fondos.revisiones(distintas, v1, dia)
+    v3 = fondos.revisiones(filas, v2, dia)
+    assert v3["cambio"].to_list() == ["Primera lectura", "Aparece diferencia", "Ahora coincide"]
+    assert v3["version"].to_list() == [1, 2, 3]
+    assert v3.equals(fondos.revisiones(filas, v3, dia))
+
+
+def test_se_migra_la_serie_antes_de_usar_nuevas_columnas(tmp_path):
+    ant = {"tablas": {"fcm": {"filas": 1}}}
+    assert not publicar.reutilizable(tmp_path, "fcm", ant)
+    archivo = tmp_path / "fcm.parquet"
+    pl.DataFrame({"nif": ["P0000100A"]}).write_parquet(archivo)
+    assert not publicar.reutilizable(tmp_path, "fcm", ant)
+    pl.DataFrame({k: [None] for k in publicar.REQUISITOS["fcm"]["fcm"]}).write_parquet(archivo)
+    assert publicar.reutilizable(tmp_path, "fcm", ant)
+    assert not publicar.reutilizable(tmp_path, "movimientos", ant)
+
+
+def test_se_reintenta_solo_una_descarga_transitoria(monkeypatch, tmp_path):
+    import httpx
+    from tenacity import wait_none
+
+    from ingest import http
+
+    estados = [503, 200, 404]
+
+    def obtener(request):
+        return httpx.Response(estados.pop(0), content=b"datos")
+
+    with httpx.Client(transport=httpx.MockTransport(obtener)) as cliente:
+        monkeypatch.setattr(http, "client", lambda: cliente)
+        descargar = http.download.retry_with(wait=wait_none())
+        destino = tmp_path / "prueba.csv"
+        assert descargar("https://example.org", destino).read_bytes() == b"datos"
+        with pytest.raises(httpx.HTTPStatusError):
+            descargar("https://example.org", destino, overwrite=True)
+        assert not estados
+        assert destino.read_bytes() == b"datos"

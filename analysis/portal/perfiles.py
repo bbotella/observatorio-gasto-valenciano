@@ -258,21 +258,39 @@ def cruzar(con, torrent, ligate):
               SELECT organismo, perfil, referencia, anio, libro, fila, euros, con_iva, base,
                      count(*) OVER(PARTITION BY organismo, perfil, referencia) AS filas_local
               FROM _portal_perfiles
+           ), equivalencias AS (
+              -- Algunos anuncios históricos no traen NIF. El DIR3 por sí solo
+              -- mezcla la Diputación y sus organismos autónomos. La pareja
+              -- DIR3 y nombre exacto debe llevar a un único NIF observado.
+              SELECT organo_dir3, organo_nombre, min(organo_nif) AS confirmado
+              FROM contratos
+              WHERE organo_dir3 IS NOT NULL AND organo_dir3 <> ''
+                AND organo_nombre IS NOT NULL AND organo_nombre <> ''
+                AND organo_nif IS NOT NULL AND organo_nif <> ''
+              GROUP BY ALL
+              HAVING count(DISTINCT organo_nif)=1
+                 AND min(organo_nif) IN ('P4624600E','P0300000G')
            ), plataforma AS (
-              SELECT organo_nif AS organismo,
+              SELECT coalesce(nullif(organo_nif,''),confirmado) AS organismo,
                      CASE WHEN feed='menores' THEN 'menores' ELSE 'formalizados' END AS perfil,
                      upper(trim(expediente)) AS referencia, count(*) AS filas_placsp,
+                     CASE WHEN count(*)=1 THEN
+                         CASE WHEN max(nullif(organo_nif,'')) IS NULL
+                           THEN 'DIR3 y órgano' ELSE 'NIF' END END AS identificacion,
+                     bool_or(n_lotes>1 OR n_adjudicatarios>1) AS multiple,
                      CASE WHEN count(*)=1 THEN max({_enlace("link")}) END AS enlace,
                      CASE WHEN count(*)=1 THEN max(importe_adjudicacion_sin_iva) END AS sin_iva,
                      CASE WHEN count(*)=1 THEN max(importe_adjudicacion_con_iva)
                          END AS con_impuestos,
                      CASE WHEN count(*)=1 THEN max(n_ofertas_max) END AS ofertas
-              FROM contratos
-              WHERE organo_nif IN ('P4624600E','P0300000G') AND estado_code IN ('ADJ','RES')
+              FROM contratos LEFT JOIN equivalencias USING(organo_dir3,organo_nombre)
+              WHERE coalesce(nullif(organo_nif,''),confirmado) IN ('P4624600E','P0300000G')
+                AND estado_code IN ('ADJ','RES')
               GROUP BY 1,2,3
            ), cotejo AS (
               SELECT a.libro,a.fila,a.anio, a.organismo,
                      a.referencia, a.filas_local, b.filas_placsp, b.enlace, b.ofertas,
+                     b.identificacion, coalesce(b.multiple,FALSE) AS multiple,
                      CASE WHEN a.base='Sin IVA' THEN b.sin_iva
                           WHEN a.base='Con IVA' THEN b.con_impuestos END AS placsp,
                      CASE WHEN a.base='Sin IVA' THEN a.euros
@@ -280,16 +298,19 @@ def cruzar(con, torrent, ligate):
               FROM originales a LEFT JOIN plataforma b USING(organismo,perfil,referencia)
            )
            SELECT libro, fila, anio, filas_local, coalesce(filas_placsp,0) AS filas_placsp,
-                  enlace,ofertas,
-                  CASE WHEN filas_local=1 THEN placsp END AS placsp,
-                  CASE WHEN filas_local=1 THEN round(importe-placsp,2) END AS diferencia,
+                  enlace,ofertas,identificacion,
+                  CASE WHEN filas_local=1 AND NOT multiple THEN placsp END AS placsp,
+                  CASE WHEN filas_local=1 AND NOT multiple
+                      THEN round(importe-placsp,2) END AS diferencia,
                   CASE WHEN referencia IS NULL THEN 'Sin referencia'
                        WHEN organismo='P4624600E' AND NOT regexp_full_match(
                             referencia,'[0-9]+(-[0-9]+)?/[0-9]{{4}}') THEN 'Referencia para revisar'
                        WHEN filas_placsp IS NULL THEN 'Sin cruce exacto'
                        WHEN filas_local>1 OR filas_placsp>1 THEN 'Varias filas'
+                       WHEN multiple THEN 'Varios lotes o adjudicatarios'
                        WHEN importe IS NULL OR placsp IS NULL THEN 'Solo referencia'
-                       WHEN abs(round(importe-placsp,2))>0 THEN 'Distinto importe'
+                       WHEN abs(round(importe-placsp,2))>0.05 THEN 'Distinto importe'
+                       WHEN abs(round(importe-placsp,2))>0 THEN 'Hasta 5 céntimos'
                        ELSE 'Coincide' END AS contraste
            FROM cotejo
         """).pl()

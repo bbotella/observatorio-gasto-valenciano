@@ -6,7 +6,13 @@ import hashlib
 from pathlib import Path
 
 import httpx
-from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
+from tenacity import (
+    retry,
+    retry_if_exception,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE_DIR = ROOT / "data" / "cache"
@@ -71,6 +77,19 @@ def get_json(
     return json.loads(get(url, params, cache=cache, headers=headers))
 
 
+def transitorio(error: BaseException) -> bool:
+    return isinstance(error, httpx.TransportError) or (
+        isinstance(error, httpx.HTTPStatusError)
+        and (error.response.status_code >= 500 or error.response.status_code == 429)
+    )
+
+
+@retry(
+    retry=retry_if_exception(transitorio),
+    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=2, max=30),
+    reraise=True,
+)
 def download(url: str, dest: Path, *, overwrite: bool = False, headers: dict | None = None) -> Path:
     """Descarga en streaming un fichero grande a `dest` (en data/raw)."""
     if dest.exists() and not overwrite:
