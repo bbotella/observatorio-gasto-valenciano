@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
+import { resumenElectoral } from "../src/components/proveedoresElectorales.js";
 import { DESTINOS } from "../src/components/estado.js";
 
 import {
@@ -145,4 +146,43 @@ test("cada grupo del panel tiene un análisis y sus ficheros están publicados",
       assert(existsSync(new URL("data/" + t + ".parquet", src)), t);
     }
   }
+});
+
+test("DANA por año y línea excluye convenios dudosos y diputaciones", () => {
+  const uno = { ine: "46001", anio: 2033, linea: "A", importe: 1.6 };
+  const serie = serieMunicipal("dana_estado", [
+    uno,
+    uno,
+    { ...uno, linea: "B" },
+    { ...uno, anio: 2030 },
+    { ...uno, discrepancia: true },
+    { ...uno, ine: null, adm: "DIP12" },
+  ]);
+  assert.deepEqual(
+    serie.map((r) => [r.linea, r.anio, r.valor]),
+    [
+      ["A", 2033, 3.2],
+      ["B", 2033, 1.6],
+      ["A", 2030, 1.6],
+    ],
+  );
+});
+
+test("los proveedores de campaña se separan por NIF, registro y elección", () => {
+  const modelo = {
+    nombre: "Imprenta", proceso: "Corts 2019", registro: "REGCON", nifs_adjudicatario: "B12345678",
+    anio: 2030, importe: 50, contratos: 1, sin_importe: 0,
+  };
+  const serie = resumenElectoral([
+    modelo,
+    { ...modelo, anio: 2028, importe: null, sin_importe: 1 },
+    { ...modelo, nifs_adjudicatario: "A55555555" },
+    { ...modelo, registro: "PLACSP" },
+    { ...modelo, proceso: "Corts 2023" },
+  ]);
+  assert.equal(serie.length, 4);
+  assert.equal(serie[0].ejercicios, "2028, 2030");
+  assert.equal(serie[0].importe, 50);
+  assert.equal(serie[0].sin_importe, 1);
+  assert.equal(serie[0].contratos, 2);
 });

@@ -21,3 +21,4 @@ jobs:
       - name: Probar el cambio de ejercicio en móvil y escritorio
         working-directory: site
         run: npm ci && npm run build && npm run test:portal
+      - run: uv run --locked python -m pipeline.verificar_publicacion

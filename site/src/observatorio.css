@@ -2007,6 +2007,9 @@ body {
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 680px) {
+  .ogv.inversiones .consulta .filtros .campo {
+    flex-basis: 100%;
+  }
   .ogv .perfiles-placsp .filtros .campo:is(:nth-child(-n + 2), :last-child) {
     flex-basis: 100%;
   }

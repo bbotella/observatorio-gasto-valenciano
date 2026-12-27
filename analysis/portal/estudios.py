@@ -119,14 +119,15 @@ def clasificar(con, nombres, tablas):
         "Partidos en GVA",
     )
     if "partidos_proveedores_contratistas" in tablas:
+        # No etiquetar entidades cuando varias comparten el nombre de la publicación.
         proveedores = (
             tablas["partidos_proveedores_contratistas"]
-            .select(pl.col("nifs_adjudicatario").str.extract_all(PATRON_PJ[1:-1]).alias("nif"))
-            .explode("nif")
+            .filter(pl.col("posibles") == 1)
+            .select(pl.col("nifs_adjudicatario").alias("nif"))
             .drop_nulls()
             .unique()
         )
-        agregar(proveedores, "Proveedores de campaña", "Cruce electoral")
+        agregar(proveedores, "Proveedores de campaña", "Coincidencia de nombre")
     if "partidos_instrumentales_comunicacion" in tablas:
         comunicacion = tablas["partidos_instrumentales_comunicacion"].select("nif")
         agregar(

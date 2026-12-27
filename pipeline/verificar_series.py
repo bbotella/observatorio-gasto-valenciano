@@ -1,4 +1,4 @@
-"""Revisar las publicaciones de Alicante y la Sindicatura sin reconstruir el almacén.
+"""Revisar las publicaciones de Hacienda, Alicante y la Sindicatura sin rehacer el almacén.
 
 La opción --registrar solo actualiza la constancia de comprobación si coinciden
 las URL y los bytes de todos los documentos con el manifiesto del portal.
@@ -15,10 +15,21 @@ from urllib.parse import urlsplit
 from analysis.portal import control
 from analysis.portal.catalogo import catalogo
 from analysis.portal.comun import DATA
-from ingest import sindicatura_contratacion, sindicatura_control
+from ingest import dotaciones, sindicatura_contratacion, sindicatura_control
 from ingest.publicos import Descargas, escribir_json, recibo
 
-GRUPOS = ("planifica", "campanas", "ligate", "encargos_alicante", "caja_dip", "sindicatura")
+GRUPOS = (
+    "planifica",
+    "campanas",
+    "ligate",
+    "encargos_alicante",
+    "caja_dip",
+    "sindicatura",
+    "deuda",
+    "deuda_provincial",
+    "compensaciones",
+    "dotaciones_DIP03",
+)
 
 
 def sindicom(descargas):
@@ -33,6 +44,18 @@ def sindicom(descargas):
     if any(urlsplit(url).hostname != "www.sindicom.gva.es" for url in urls):
         raise ValueError("Dominio inesperado en una publicación de la Sindicatura")
     return [descargas.archivo(f"informe-{i}.pdf", url) for i, url in enumerate(sorted(urls))]
+
+
+def dotaciones_diputacion(descargas, documentos):
+    # Repetir el descubrimiento sin tocar la semilla. Cualquier documento nuevo
+    # exige volver a leer y validar el reparto antes de certificarlo.
+    organismo = dotaciones.DIPA
+    indice = dotaciones.INDICES[organismo]
+    desde = min(int(d["ejercicio"]) for d in documentos)
+    enlaces = dotaciones.publicaciones(
+        descargas.pagina(indice), organismo, desde, descargas.hoy.year
+    )
+    return [descargas.archivo(f"reparto-{i}.xlsx", u) for i, (_, u, _) in enumerate(enlaces)]
 
 
 def contrastar(actual, referencias):
@@ -63,7 +86,12 @@ def revisar(fuentes, descargas):
     for k in fuentes:
         print(f"== {k}", flush=True)
         try:
-            rutas = sindicom(descargas) if k == "sindicatura" else gestores[k].archivos(descargas)
+            if k == "sindicatura":
+                rutas = sindicom(descargas)
+            elif k == "dotaciones_DIP03":
+                rutas = dotaciones_diputacion(descargas, referencia[k])
+            else:
+                rutas = gestores[k].archivos(descargas)
             comprobaciones[k] = contrastar([recibo(path) for path in rutas], referencia[k])
             print(f"{k} · {len(rutas)} documentos idénticos", flush=True)
         except Exception as exc:

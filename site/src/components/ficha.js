@@ -1,4 +1,5 @@
 import { tablaPerfiles } from "./compradores.js";
+import { resultadosDana } from "./dana.js";
 import { socios } from "./europa.js";
 import { datos, porEntidad, porNif } from "./archivos.js";
 import { num, meur, CAPITULOS } from "./fmt.js";
@@ -67,11 +68,15 @@ const porAnio = (filas, campo) =>
 const dineroPJ = (v, r) => (v == null ? badge("Sin reparto", "neutro") : dinero(v));
 const claveEntidad = (v) => /^(\d{5}|DIP(03|12|46))$/.test(v);
 
+const nombreAmbito = (k) =>
+  ({ autonomica: "Autonómica", local: "Entidades locales", estatal_en_cv: "Estatal en la CV" })[k] ?? k;
+
 function listaOperaciones(filas) {
   return consulta(
     filas,
     [
       ["fuente", "Registro", { obligatorio: true, formato: nombreRegistro, url: "fuente" }],
+      ["ambito", "Administración", { url: "ambito", formato: nombreAmbito, omitirVacio: true }],
       ["anio", "Ejercicio", { url: "anio" }],
       ["organo", "Órgano"],
       ["clase", "Procedimiento o tipo"],
@@ -130,6 +135,7 @@ function listaOperaciones(filas) {
             ...(ayuda
               ? []
               : [
+                  ...(v.some((f) => f.ambito) ? [["ambito", "Administración", nombreAmbito]] : []),
                   ["ofertas", "Ofertas", num, "derecha"],
                   ["cpv", "División CPV"],
                 ]),
@@ -244,7 +250,13 @@ export async function fichaJuridica(nif) {
     pagos = div(""),
     riesgo = div("");
   const otros = div(""),
+    estado = div(""),
     cordis = div("");
+  if (nif.startsWith("P"))
+    cargarEn(estado, async () => {
+      const ayudas = (await datos("dana_estado")).filter((r) => r.nif === nif);
+      return ayudas.length ? resultadosDana(ayudas) : [];
+    });
   if (entidad.n_cordis)
     cargarEn(cordis, async () => {
       const filas = (await datos("cordis")).filter((r) => r.nif === nif);
@@ -376,6 +388,7 @@ export async function fichaJuridica(nif) {
           ),
         )
       : null,
+    estado,
     otros,
     cordis,
     h2("Pagos de la Generalitat vinculados por nombre"),

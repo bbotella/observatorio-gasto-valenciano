@@ -53,7 +53,11 @@ No se ha podido ver ninguna orden de pago ni el titular de la cuenta. Las cuenta
 
 ## 4. Proveedores de campaña que contratan con la administración
 
-Solo se conocen los proveedores y bancos que **no informaron** a la Sindicatura o al Tribunal de Cuentas: 1999, 2003 y 2007 en Les Corts, y las generales y europeas de 2023-2024. Coincidiendo por nombre con adjudicatarios de PLACSP y REGCON salen 13. La mayoría son medios y bancos con muchos clientes públicos: Ediciones El País, Prisa, COPE, Unicaja, Sabadell.
+El [cruce de la web](https://bbotella.github.io/observatorio-gasto-valenciano/partidos#proveedores-de-campana-que-tambien-contratan-con-la-administracion) parte de los proveedores y bancos mencionados por la Sindicatura y el Tribunal de Cuentas por falta de comunicación. Estos informes solo nombran una parte de los proveedores de campaña. Cada fila corresponde a una formación y unos comicios. El ejercicio del filtro es el del contrato. Un mismo expediente puede aparecer en varios comicios. Los resultados incluyen contratos anteriores y posteriores a la elección.
+
+La versión inicial solo leía tablas físicas de DuckDB y omitía las vistas de REGCON. El [cálculo actual](../../analysis/partidos.py) consulta PLACSP y REGCON por separado a partir del primer año de cobertura. Quita tildes y puntuación, unifica espacios y retira ciertas formas societarias al final del nombre. Exige una coincidencia completa de al menos cinco caracteres y un NIF de persona jurídica en la contratación. La coincidencia de nombre por sí sola no acredita la identidad.
+
+Cuando hay varios NIF para un mismo nombre, se muestran juntos en el análisis del informe y cada uno conserva sus contratos. Se excluye esa coincidencia de la selección sectorial incluso si solo un NIF aparece en el ejercicio elegido. [El reparto por adjudicatario](../../analysis/reparto.py) exige que los lotes sumen el total del expediente. Sin importe atribuible, el expediente solo se cuenta. Sumar registros o menciones puede duplicar importes.
 
 El caso documentado judicialmente, Orange Market (PP, 2007), no tiene contratos en el periodo cubierto. Sin la lista completa de proveedores del art. 133 de la LOREG, que no se publica, el cruce es muy limitado. Haría falta pedirla por transparencia a la Sindicatura.
 

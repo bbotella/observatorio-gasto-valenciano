@@ -24,6 +24,7 @@ import {
   vacio,
 } from "./ui.js";
 import { fuente } from "./estado.js";
+import { programas } from "./programas.js";
 
 const zona = { ES521: "Alicante", ES522: "Castellón", ES523: "Valencia", ES52: "Comunitat Valenciana" };
 const programa = { HORIZON: "Horizonte Europa", H2020: "Horizonte 2020" };
@@ -439,8 +440,9 @@ async function investigacion() {
 
 export async function europa() {
   const vistas = {
-    cohesion: ["FEDER y FSE", operacion],
-    fse: ["FSE+", seleccionadas],
+    cohesion: ["FEDER y FSE · 2014–2020", operacion],
+    programas: ["Ejecución · 2021–2027", programas],
+    fse: ["Operaciones FSE+", seleccionadas],
     territorio: ["Actuaciones por municipio", territorio],
     cordis: ["Investigación · CORDIS", investigacion],
   };
@@ -450,7 +452,15 @@ export async function europa() {
     Object.entries(vistas).map(([k, [t]]) => [k, t]),
     inicial,
     (k) => {
-      direccion({ vista: k, codigo: null, nif: null, fondo: null });
+      direccion({
+        vista: k,
+        codigo: null,
+        nif: null,
+        fondo: null,
+        programa: null,
+        corte: null,
+        prioridad: null,
+      });
       cargarEn(destino, vistas[k][1]);
     },
   );

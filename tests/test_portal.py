@@ -464,6 +464,7 @@ def test_se_reintenta_solo_una_descarga_transitoria(monkeypatch, tmp_path):
         assert not estados
         assert destino.read_bytes() == b"datos"
 
+
 @pytest.mark.parametrize(
     "error",
     [
@@ -480,3 +481,57 @@ def test_manifiesto_publica_solo_direcciones_reutilizables(error):
     control.comprobar_documento(doc)
     with pytest.raises(control.PerdidaCobertura, match="enlace público"):
         control.comprobar_documento(doc | error)
+
+
+def test_clasificacion_y_contadores_respetan_el_ambito(tmp_path):
+    todos = pl.DataFrame(
+        {
+            "fuente": ["placsp"] * 3,
+            "anio": [2030, 2030, 2031],
+            "ambito": ["local", "autonomica", "local"],
+            "n": [5, 6, 1],
+        }
+    )
+    todos.write_parquet(tmp_path / "contratos_anual.parquet")
+    panel = tmp_path / "meta.json"
+    control.escribir_json(panel, {"cobertura_contratos": todos.to_dicts()})
+    mayores = tmp_path / "contratos_grandes.parquet"
+    grandes = todos.head(1).with_columns(importe=pl.lit(1e6), fecha=pl.lit(dt.date(2030, 1, 23)))
+    grandes.write_parquet(mayores)
+    clasificacion = tmp_path / "contratos_adjudicatarios.parquet"
+    top = pl.DataFrame(
+        {
+            "anio": [2030, 2030, None, None],
+            "ambito": ["local", None, "local", None],
+        }
+    ).with_columns(
+        fuente=pl.lit("placsp"),
+        nif=pl.lit("B12345678"),
+        contratos=pl.lit(1),
+        sin_importe=pl.lit(0),
+        organos=pl.lit(1),
+        importe=pl.lit(1e6),
+        importe_estudio=pl.lit(1e6),
+        importe_base=pl.lit(None, dtype=pl.Float64),
+    )
+    top.write_parquet(clasificacion)
+    # Hay una adjudicación en 2030. Los expedientes nuevos aún no se han adjudicado.
+    control.comprobar_clasificacion(tmp_path)
+    for t, motivo in [
+        (top.head(3), "Faltan clasificaciones"),
+        (pl.concat([top, top.head(1)]), "duplicada"),
+        (top.with_columns(importe_base=pl.lit(0.01)), "importes"),
+    ]:
+        t.write_parquet(clasificacion)
+        with pytest.raises(control.PerdidaCobertura, match=motivo):
+            control.comprobar_clasificacion(tmp_path)
+    top.write_parquet(clasificacion)
+    grandes.with_columns(anio=pl.lit(2031)).write_parquet(mayores)
+    with pytest.raises(control.PerdidaCobertura, match="millón"):
+        control.comprobar_clasificacion(tmp_path)
+    grandes.write_parquet(mayores)
+    # El total anual sigue sumando 11 pero cambia de ámbito.
+    otro = todos.with_columns(n=pl.Series([6, 5, 1]))
+    control.escribir_json(panel, {"cobertura_contratos": otro.to_dicts()})
+    with pytest.raises(control.PerdidaCobertura, match="ámbitos"):
+        control.comprobar_clasificacion(tmp_path)

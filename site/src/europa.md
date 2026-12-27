@@ -7,7 +7,7 @@ toc: false
 
 # Fondos europeos
 
-Consulta los proyectos que figuran en los programas valencianos y la participación de entidades de la Comunitat en consorcios de investigación.
+Consulta cuánto se ha previsto, seleccionado y declarado en los programas regionales de 2021–2027. Explora las operaciones identificadas y los consorcios de investigación con participación valenciana.
 
 ```js
 import {europa} from "./components/europa.js";

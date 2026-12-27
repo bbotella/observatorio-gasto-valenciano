@@ -82,6 +82,9 @@ def cobertura(df):
         info["entidades"] = df["nif"].drop_nulls().n_unique()
     if "apuntes" in df.columns:
         info["apuntes"] = df["apuntes"].sum()
+    if {"cci", "fondo", "corte", "version", "campo"} <= set(df.columns):
+        campo = "periodo" if "comunicacion" in df.columns else "corte"
+        info["ultimo_programa"] = dict(df.group_by("cci").agg(pl.col(campo).max()).iter_rows())
     # Fechas de corte y de observación de un índice vivo. El próximo
     # corte sustituye al anterior, sin constituir otro periodo contable.
     if "corte" in df.columns:
@@ -125,10 +128,13 @@ class PerdidaCobertura(ValueError):
 def comprobar(actual, anterior, tabla=""):
     if not actual["filas"]:
         raise PerdidaCobertura(f"Tabla vacía · {tabla}")
-    if tabla in {"infodana", "compras_sanidad", "compradores"} and actual.get(
+    if tabla in {"infodana", "compras_sanidad", "compradores", "programas_plan"} and actual.get(
         "hasta", ""
     ) < anterior.get("hasta", ""):
         raise PerdidaCobertura(f"Retroceso del último corte · {tabla}")
+    for cci, corte in anterior.get("ultimo_programa", {}).items():
+        if actual.get("ultimo_programa", {}).get(cci, "") < corte:
+            raise PerdidaCobertura(f"Retroceso de un programa europeo · {tabla}")
     for campo in ("filas", "municipios", "apuntes", "entidades"):
         if actual.get(campo, 0) < anterior.get(campo, 0) * 0.85:
             raise PerdidaCobertura(f"Pérdida de cobertura en {campo} · {tabla}")
@@ -290,6 +296,60 @@ def comprobar_panel(base, anterior):
         or sum(contratos.values()) != resumen["placsp"]["n"]
     ):
         raise PerdidaCobertura("El detalle de alertas no cuadra con el resumen")
+
+
+def comprobar_clasificacion(base):
+    """Los contadores y listas de contratos comparten año, ámbito y fuente."""
+    anual = pl.read_parquet(base / "contratos_anual.parquet")
+    panel = pl.DataFrame(leer(base / "meta.json")["cobertura_contratos"])
+    grupos = ["fuente", "anio", "ambito"]
+
+    def por_ambito(t):
+        return t.group_by("ambito", "anio").agg(pl.sum("n")).sort("ambito", "anio")
+
+    if not por_ambito(anual.filter(pl.col("fuente") == "placsp")).equals(por_ambito(panel)):
+        raise PerdidaCobertura("Los ámbitos de PLACSP no coinciden con los del panel")
+    cortes = set(anual.select(grupos).unique().iter_rows())
+    grandes = pl.read_parquet(
+        base / "contratos_grandes.parquet", columns=grupos + ["importe", "fecha"]
+    )
+    if (
+        not set(grandes.select(grupos).unique().iter_rows()) <= cortes
+        or grandes.filter(
+            (pl.col("importe") < 1e6)
+            | pl.col("importe").is_null()
+            | pl.col("fecha").is_null()
+            | (pl.col("anio") != pl.col("fecha").dt.year())
+        ).height
+    ):
+        raise PerdidaCobertura("Hay contratos de un millón fuera de su corte")
+    top = pl.read_parquet(base / "contratos_adjudicatarios.parquet")
+    if (
+        not top.height
+        or top.select(*grupos, "nif").is_duplicated().any()
+        or top.group_by(grupos).len()["len"].max() > 300
+    ):
+        raise PerdidaCobertura("Clasificación de proveedores duplicada o demasiado larga")
+    presentes = set(top.select(grupos).unique().iter_rows())
+    individuales = {(f, a, b) for f, a, b in presentes if a is not None and b is not None}
+    # Puede no haber aún personas jurídicas adjudicatarias en un ejercicio recién abierto.
+    esperados = {
+        (f, anio, ambito) for f, a, b in individuales for anio in (a, None) for ambito in (b, None)
+    }
+    if (
+        not individuales <= cortes
+        or presentes != esperados
+        or {f for f, _, _ in individuales} != {f for f, _, _ in cortes}
+    ):
+        raise PerdidaCobertura("Faltan clasificaciones de proveedores por año o administración")
+    total = pl.col("importe").fill_null(0)
+    partes = pl.col("importe_base").fill_null(0) + pl.col("importe_estudio").fill_null(0)
+    if top.filter(
+        ((total - partes).abs() >= 0.005)
+        | (pl.col("sin_importe") > pl.col("contratos"))
+        | (pl.col("organos") > pl.col("contratos"))
+    ).height:
+        raise PerdidaCobertura("La clasificación no cuadra con los importes o expedientes")
 
 
 def comprobar_publicacion(base):
@@ -505,25 +565,109 @@ def comprobar_dotaciones(base, fuentes):
             raise PerdidaCobertura("No coincide el reparto de dotaciones de " + entidad)
 
 
-def comprobar_documento(doc):
-    """El manifiesto es público. Evitar credenciales, URL de sesión y rutas privadas."""
-    url = urlsplit(doc.get("url", ""))
+def enlace_publico(direccion):
+    """Evitar credenciales, URL de sesión y rutas privadas."""
+    url = urlsplit(direccion)
     claves = {k.lower().replace("-", "_") for k, _ in parse_qsl(url.query)}
     sensibles = {"key", "api_key", "apikey", "signature", "password", "auth", "secret", "token"}
-    archivo = doc.get("archivo", "")
-    if (
+    return not (
         url.scheme != "https"
         or not url.hostname
         or url.username is not None
         or ";jsessionid=" in url.path.lower()
         or claves & sensibles
         or any(k.startswith("x_amz_") or k.endswith("_token") for k in claves)
+    )
+
+
+def comprobar_documento(doc):
+    archivo = doc.get("archivo", "")
+    if (
+        not enlace_publico(doc.get("url", ""))
         or not archivo
         or archivo.startswith(("/", "\\"))
         or ".." in archivo
         or not re.fullmatch(r"[a-f0-9]{64}", doc.get("sha256", ""))
     ):
         raise PerdidaCobertura("Documento sin enlace público o huella válida")
+
+
+def comprobar_periodos(base, fuentes):
+    """Cada suma de periodos debe reproducir el grupo y ejercicio del histórico."""
+    series = {
+        f["id"].removeprefix("dotaciones_"): f for f in fuentes if f["id"].startswith("dotaciones_")
+    }
+    if not series:
+        return
+    detalle = pl.read_parquet(base / "partidos_dotaciones_detalle.parquet")
+    anuales = pl.read_parquet(base / "partidos_dotaciones.parquet")
+    claves = ["administracion", "ejercicio", "partido"]
+    importes = ["importe", "reintegrado"]
+    if detalle.select(*claves, "periodo").is_duplicated().any():
+        raise PerdidaCobertura("Desglose de dotaciones duplicado")
+    for entidad, url in detalle.select("administracion", "url").unique().iter_rows():
+        indice = dotaciones.INDICES.get(entidad)
+        if not indice or not enlace_publico(url) or urlsplit(url).netloc != urlsplit(indice).netloc:
+            raise PerdidaCobertura("Documento de dotaciones de origen desconocido")
+    for entidad, s in series.items():
+        reparto = detalle.filter(
+            (pl.col("administracion") == entidad) & pl.col("importe").is_not_null()
+        )
+        if reparto.height != s["filas"] or str(reparto["ejercicio"].min()) != s["desde"]:
+            raise PerdidaCobertura("La cobertura del desglose de dotaciones ha cambiado")
+    conceptos = pl.col(importes)
+    sumas = detalle.group_by(claves).agg(
+        pl.when(conceptos.count() > 0).then(conceptos.sum()).name.keep()
+    )
+
+    def comparar(t):
+        return t.select(*claves, conceptos.round(2)).sort(claves)
+
+    if not comparar(sumas).equals(comparar(anuales)):
+        raise PerdidaCobertura("Las dotaciones por periodo no reproducen los totales anuales")
+
+
+def comprobar_dana(base):
+    """El BOE en HTML, el PDF y el reparto por proyecto han de coincidir."""
+    a = pl.read_parquet(base / "dana_anexos.parquet")
+    g = pl.read_parquet(base / "dana_estado.parquet")
+    p = pl.read_parquet(base / "dana_proyectos.parquet")
+    obras = pl.read_parquet(base / "reconstruccion.parquet").sort("ine")
+    originales = a.filter((pl.col("bdns") == "813044") & pl.col("ine").is_not_null())
+    if (
+        not originales.select("ine", concesion="inicial")
+        .sort("ine")
+        .equals(obras.select("ine", "concesion"))
+    ):
+        raise PerdidaCobertura("El anexo de obras publicado y el adjunto de la BDNS discrepan")
+    if (
+        g["registro"].n_unique() != g.height
+        or g.filter(
+            (pl.col("discrepancia") != pl.col("adm").is_null())
+            | (pl.col("discrepancia") & pl.col("ine").is_not_null())
+            | (pl.col("anio") != pl.col("fecha").str.slice(0, 4).cast(pl.Int32))
+        ).height
+    ):
+        raise PerdidaCobertura("Concesiones de la DANA duplicadas o mal atribuidas")
+    enlaces = g.filter(~pl.col("discrepancia")).select("registro", "adm", "bdns", "importe")
+    if (
+        a.filter(pl.col("registro").is_not_null())
+        .join(enlaces, on=enlaces.columns, how="anti")
+        .height
+    ):
+        raise PerdidaCobertura("El contraste de ayudas estatales no reproduce la BDNS")
+    financiados = p.filter(pl.col("estado") == "Financiado")
+    sumas = financiados.group_by("adm", "registro").agg(
+        pl.col("asignado").sum().round(2).alias("final")
+    )
+    reparto = a.filter(pl.col("bdns") == "816415").select("adm", "registro", "final")
+    if (
+        p["proyecto"].n_unique() != p.height
+        or p.filter((pl.col("estado") == "Financiado") != pl.col("registro").is_not_null()).height
+        or p.filter(pl.col("registro").is_not_null() != pl.col("asignado").is_not_null()).height
+        or not sumas.sort("adm").equals(reparto.sort("adm"))
+    ):
+        raise PerdidaCobertura("El reparto provincial no cuadra con los proyectos de la DANA")
 
 
 def comprobar_manifiesto(base):
@@ -554,6 +698,11 @@ def comprobar_manifiesto(base):
             vistas.add(nombre)
 
     comprobar_dotaciones(base, fuentes)
+    comprobar_periodos(base, fuentes)
+    if "placsp" in ids:
+        comprobar_clasificacion(base)
+    if "dana_estado" in ids:
+        comprobar_dana(base)
     indices = next(s for s in fuentes if s["id"] == "indices")
     if filas("directorio") != indices["filas"]:
         raise PerdidaCobertura("Directorio incompleto")

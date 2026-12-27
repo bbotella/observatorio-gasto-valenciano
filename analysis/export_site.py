@@ -1312,6 +1312,7 @@ def main() -> None:
             "partidos_subvencion_electoral",
             "partidos_funcionamiento",
             "partidos_dotaciones",
+            "partidos_dotaciones_detalle",
             "partidos_deuda",
             "partidos_grupos_parlamentarios",
             "partidos_transferencias_grupos",

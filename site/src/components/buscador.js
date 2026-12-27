@@ -1,3 +1,4 @@
+import { resultadosDana } from "./dana.js";
 import { tablaPerfiles, urlPerfil, perfil } from "./compradores.js";
 import { datos, porReferencia } from "./archivos.js";
 import {
@@ -270,7 +271,8 @@ export async function resultados(q) {
   if (q.length < 2) return vacio("Escribe al menos dos caracteres.");
   if (evadir(q))
     return alerta("El buscador se limita a entidades jurídicas y registros públicos sin datos personales.");
-  const [mun, pj, org, ref, conv, perfiles] = await Promise.all([
+  const codigoDana = normal(q).replaceAll(" ", "").toUpperCase();
+  const [mun, pj, org, ref, conv, perfiles, dana] = await Promise.all([
     consultar("eell_entidades", q),
     consultar("directorio", q),
     consultar("organismos", q),
@@ -279,6 +281,9 @@ export async function resultados(q) {
       ? datos("convocatorias_gva").then((f) => f.filter((d) => d.codigo === q || d.bdns === q))
       : [],
     consultar("compradores", q),
+    /^(?:SB\d+|\d{6,}|P\d{7}[A-Z0-9])$/.test(codigoDana)
+      ? datos("dana_estado").then((f) => f.filter((d) => [d.registro, d.bdns, d.nif].includes(codigoDana)))
+      : [],
   ]);
   const r = [h2("Resultados para «" + q + "»")];
   const verPerfiles = () => r.push(el("h3", "", "Perfiles del contratante"), tablaPerfiles(perfiles));
@@ -306,6 +311,7 @@ export async function resultados(q) {
         { nombre: "Convocatoria " + q, buscar: false },
       ),
     );
+  if (dana.length) r.push(...resultadosDana(dana));
   if (ref.length) r.push(...referencias(ref));
   if (mun.length)
     r.push(

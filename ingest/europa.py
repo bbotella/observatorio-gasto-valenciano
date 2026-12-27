@@ -74,3 +74,57 @@ def cordis(d: Descargas):
         )
         for marco, nombre in MARCOS.items()
     ]
+
+
+# Programas regionales, sin atribuir una parte de los plurirregionales a la Comunitat.
+REGIONALES = {"2021ES16RFPR012": "FEDER", "2021ES05SFPR015": "FSE+"}
+EJECUCION = "https://cohesiondata.ec.europa.eu/d/3git-md5z"
+COSTE = "total_eligiblecost_of_selectedoperations"
+GASTO = "totalspendeligibleexpenditure_declared"
+# En cada informe se consulta por separado el número de filas y las sumas por corte.
+INFORMES = {
+    "ejecucion": (
+        "3git-md5z",
+        "cci,tod_cycle",
+        "ms,fund,programme_version,programme_adoption_date,tod_reference_version,"
+        "tod_status_short_name,dimension_type,priority_code,priority_name,spec_obj_code,"
+        "category_code,category_short_title",
+        ("total_amount", "eu_amount", COSTE, GASTO),
+    ),
+    "plan": (
+        "hgyj-gyin",
+        "cci,programme_version",
+        "ms,fund,programme_adoption_date,dimension_type,priority_code,priority_name,"
+        "specific_objective_code,category_code,category_title_short",
+        ("total_amount", "eu_amount"),
+    ),
+    "territorio": (
+        "7twf-r3rc",
+        "cci,tod_cycle",
+        "ms,fund,tod_url,priority,pri_description,objective,interv_field_code,location_code",
+        ("total_eligible_cost", "total_eligible_expend"),
+    ),
+}
+
+
+def programas(d: Descargas):
+    archivos = []
+    condicion = "cci in (" + ",".join(f"'{c}'" for c in REGIONALES) + ")"
+    for nombre, (tabla, claves, campos, importes) in INFORMES.items():
+        where = condicion
+        if nombre != "territorio":
+            # Las distintas dimensiones describen el mismo dinero.
+            where += " and dimension_type='Intervention Field'"
+        base = f"https://cohesiondata.ec.europa.eu/resource/{tabla}.json?"
+        columnas = ",".join((claves, campos, *importes))
+        sumas = ",".join(f"sum({k}) as {k}" for k in importes)
+        for sufijo, opciones in (
+            ("", {"$select": columnas, "$limit": 50000, "$order": claves}),
+            (
+                "-control",
+                {"$select": f"{claves},count(*) as filas,{sumas}", "$group": claves},
+            ),
+        ):
+            url = base + urlencode({"$where": where, **opciones})
+            archivos.append(d.archivo(f"cohesion-ue-{nombre}{sufijo}.json", url, dias=7))
+    return archivos

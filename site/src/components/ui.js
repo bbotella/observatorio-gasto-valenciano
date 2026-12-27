@@ -127,15 +127,19 @@ export function consulta(datos, campos, pintar, opciones = {}) {
       const todos = config.todos ?? "Todos";
       const lista = campo === "anio" ? aniosDisponibles(visibles) : unicos(visibles, campo);
       let valor = valores[campo] ?? (!actualizar && config.url ? param(config.url) : null) ?? config.valor;
-      if (valor === "ultimo") valor = campo === "anio" ? lista[0] : lista.at(-1);
-      if (!lista.some((v) => String(v) === String(valor))) valor = config.obligatorio ? lista[0] : "";
+      const ultimo = campo === "anio" ? lista[0] : lista.at(-1);
+      if (valor === "ultimo") valor = ultimo;
+      if (!lista.some((v) => String(v) === String(valor))) {
+        valor = config.obligatorio ? (config.valor === "ultimo" ? ultimo : lista[0]) : "";
+      }
       valores[campo] = valor == null ? "" : String(valor);
       // Al cambiar de serie, un ejercicio o centro anterior puede haber dejado de existir.
       // Solo guardar la selección válida que está viendo el usuario.
       if (config.url && actualizar)
         cambios[config.url] =
           valores[campo] || (config.valor === "ultimo" && !config.obligatorio ? "todos" : "");
-      const opciones = lista.map((v) => [v, config.formato ? config.formato(v) : v]);
+      if (config.omitirVacio && !lista.length) continue;
+      const opciones = lista.map((v) => [v, config.formato ? config.formato(v, visibles) : v]);
       if (!config.obligatorio) opciones.unshift(["", todos]);
       const control = selector(titulo, opciones, valor, (v) => {
         valores[campo] = v;

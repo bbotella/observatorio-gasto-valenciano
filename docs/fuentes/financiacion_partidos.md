@@ -34,6 +34,22 @@ Se aplican las reglas del resto del observatorio:
 - **REGIA** (grupos de interés).
 - **Sindicatura de Comptes** (`sindicom.gva.es`, robots.txt permisivo, ya se usa): informes de fiscalización.
 
+## Dotaciones por periodo
+
+La [consulta del Observatorio](https://bbotella.github.io/observatorio-gasto-valenciano/partidos#grupos-parlamentarios-de-les-corts) separa las previsiones de Les Corts, las asignaciones municipales y los abonos provinciales. Conservamos el periodo del documento para distinguir los semestres y los cambios de mandato. La razón por representante se refiere al importe y a la composición de ese mismo periodo. Un reintegro que recoge un informe puede corresponder a ejercicios anteriores.
+
+Comprobación manual del proyecto de 2026 en la disposición adicional segunda del [BOCV 177 de 29 de octubre de 2025, pp. 84 y 85](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf#page=13). El apartado primero, punto 1.1, prevé 10.500 € mensuales por grupo y 2.580 € por diputado y mes. El cálculo de doce meses reproduce los importes publicados.
+
+| Grupo | Diputados | Parte fija | Parte variable | Total ordinario |
+|---|---:|---:|---:|---:|
+| Popular | 40 | 126.000 € | 1.238.400 € | 1.364.400 € |
+| Socialista | 31 | 126.000 € | 959.760 € | 1.085.760 € |
+| Compromís | 15 | 126.000 € | 464.400 € | 590.400 € |
+| Vox | 13 | 126.000 € | 402.480 € | 528.480 € |
+| **Total** | **99** | **504.000 €** | **3.065.040 €** | **3.569.040 €** |
+
+El [punto 3 de la misma disposición](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf#page=14) reserva aparte al Grupo Socialista una subvención extraordinaria de 57.648 € para asistencia personal, sujeta a justificación. Queda fuera del reparto ordinario. La lectura del boletín indexado permite comprobar los importes, pero carece de la huella del archivo que exige el proceso automático. El panel mantiene por separado el estado de esa descarga.
+
 ## Fuentes nuevas
 
 ### Prioridad alta

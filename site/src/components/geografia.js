@@ -61,6 +61,13 @@ export const MEDIDAS = {
     "Asignaciones con anexo municipal extraído y provincia verificada. Las líneas se consultan por separado. Una resolución con solo dotación global queda fuera del mapa.",
     "dogv_fcm",
   ],
+  dana_estado: [
+    "DANA · concesiones del Estado",
+    "dana_estado",
+    euros,
+    "Concesiones por ejercicio y línea de ayuda a ayuntamientos identificados por NIF. Se excluyen las diputaciones y las atribuciones dudosas. No mide cobros ni el total invertido por territorio.",
+    "dana_estado",
+  ],
   infodana: [
     "InfoDANA · inversión territorial",
     "infodana",
@@ -141,6 +148,17 @@ export function serieMunicipal(medida, datos) {
       );
     case "reconstruccion":
       return datos.map((r) => ({ ...r, valor: r.concesion }));
+    case "dana_estado":
+      return agrupar(
+        datos.filter((r) => r.ine && !r.discrepancia),
+        (r) => [r.ine, r.linea, r.anio].join("|"),
+        (v) => ({
+          ine: v[0].ine,
+          anio: v[0].anio,
+          linea: v[0].linea,
+          valor: suma(v, "importe"),
+        }),
+      );
     case "infodana":
       return datos
         .filter((r) => !r.adm.startsWith("DIP"))

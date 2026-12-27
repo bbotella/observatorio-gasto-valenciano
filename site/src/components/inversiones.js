@@ -22,9 +22,15 @@ import {
   panel,
   vacio,
 } from "./ui.js";
+import { concesiones, actos, proyectos } from "./dana.js";
 import { fuente } from "./estado.js";
 
-const local = ["entidad", "Entidad", (nombre, r) => ficha(r.ine, nombre), "ancha"];
+const local = [
+  "entidad",
+  "Entidad",
+  (nombre, r) => ficha(r.ine?.startsWith("DIP") ? null : r.ine, nombre),
+  "ancha",
+];
 const anexo = ["pagina", "Documento", (v, r) => oficial(r.url + "#page=" + v, "Pág. " + v)];
 const columnas = [
   ["ine", "Código INE"],
@@ -255,13 +261,13 @@ function infoDana(serie, municipios, ine) {
   );
 }
 
-function dana(obras, compensaciones, visor) {
-  const totales = agrupar(compensaciones, "anio", (v, anio) => ({ anio, t: suma(v, "euros") })).sort(
-    desc("anio"),
-  );
+function tributos(obras, compensaciones, ine) {
+  const totales = agrupar(compensaciones, "anio", (v, anio) => ({
+    anio,
+    t: suma(v, "euros"),
+  })).sort(desc("anio"));
   return div(
     "",
-    visor,
     h2("Reconstrucción y tributos locales"),
     nota(
       "La orden estatal concede ayudas para obras. Las resoluciones de Hacienda compensan beneficios fiscales en tributos locales. Las cifras representan conceptos diferentes y se presentan por separado.",
@@ -284,14 +290,18 @@ function dana(obras, compensaciones, visor) {
       "enlaces",
       oficial("https://www.boe.es/eli/es/o/2025/01/31/tmd101", "Anexo inicial"),
       oficial("https://www.boe.es/buscar/doc.php?id=BOE-A-2026-605", "Modificación de la orden"),
+      enlace(
+        "./inversiones?plan=dana&fase=actos&bdns=813044" + (ine ? "&ine=" + ine : ""),
+        "Contrastar la orden con la BDNS →",
+      ),
       enlace("./investigaciones#dana", "Seguimiento de la DANA →"),
     ),
     el("h3", "", "Compensaciones tributarias por resolución"),
     consulta(
       compensaciones,
       [
-        ["anio", "Ejercicio"],
-        ["resolucion", "Resolución", { todos: "Todas", formato: dia }],
+        ["anio", "Ejercicio", { url: "anioTributo" }],
+        ["resolucion", "Resolución", { todos: "Todas", formato: dia, url: "resolucion" }],
       ],
       (r) =>
         tabla(r, [local, ["resolucion", "Resolución", dia], ["euros", "Compensado", dinero, "derecha"]], {
@@ -313,6 +323,9 @@ export async function inversiones() {
     "compensaciones",
     "reconstruccion",
     "infodana",
+    "dana_estado",
+    "dana_anexos",
+    "dana_proyectos",
     "estado",
   );
   const municipios = new Map(d.eell_entidades.map((f) => [f.codigo_ine, f.nombre]));
@@ -330,6 +343,49 @@ export async function inversiones() {
     return { "03": "planifica", 12: "impulsa", 46: "pla" }[ine.slice(0, 2)] ?? "pla";
   }
   if (!planes.some(([k]) => k === seccion)) seccion = preferido();
+  function dana(filas) {
+    const modos = [
+      ["visor", "InfoDANA"],
+      ["concesiones", "Ayudas estatales"],
+      ["actos", "Resoluciones y renuncias"],
+      ["proyectos", "Proyectos provinciales"],
+      ["obras", "Obras y tributos"],
+    ];
+    const fase = modos.some(([k]) => k === param("fase")) ? param("fase") : "visor";
+    const cuerpo = div("");
+    const anexos = filas("dana_anexos");
+    const ver = (k) => {
+      const vista = {
+        visor: () => infoDana(d.infodana, municipios, ine),
+        obras: () => tributos(filas("reconstruccion"), filas("compensaciones"), ine),
+        concesiones: () =>
+          concesiones(
+            d.dana_estado.filter((r) => !ine || r.adm_bdns === ine),
+            ine,
+            anexos,
+          ),
+        actos: () => actos(anexos, municipios, ine),
+        proyectos: () => proyectos(filas("dana_proyectos")),
+      };
+      cuerpo.replaceChildren(vista[k]());
+    };
+    ver(fase);
+    const menu = pestanas(modos, fase, (k) => {
+      direccion({
+        fase: k,
+        provinciaObra: null,
+        estadoObra: null,
+        bdns: null,
+        acto: null,
+        contraste: null,
+        linea: null,
+        anioAyuda: null,
+      });
+      ver(k);
+    });
+    menu.setAttribute("aria-label", "Información sobre la DANA");
+    return div("", menu, cuerpo);
+  }
   function pintar() {
     const filas = (k) =>
       d[k]
@@ -339,8 +395,7 @@ export async function inversiones() {
       pla: () => pla(filas("pla_obert")),
       planifica: () => planifica(filas("planifica"), filas("planifica_reajustes")),
       impulsa: () => impulsa(filas("impulsa")),
-      dana: () =>
-        dana(filas("reconstruccion"), filas("compensaciones"), infoDana(d.infodana, municipios, ine)),
+      dana: () => dana(filas),
     };
     pestana.replaceChildren(
       pestanas(planes, seccion, (k) => {
@@ -362,7 +417,19 @@ export async function inversiones() {
   const sel = selector("Municipio", opciones, ine, (v) => {
     ine = v;
     if (seccion !== "dana") seccion = preferido();
-    direccion({ ine, plan: seccion });
+    direccion({
+      ine,
+      plan: seccion,
+      bdns: null,
+      linea: null,
+      anioAyuda: null,
+      acto: null,
+      contraste: null,
+      provinciaObra: null,
+      estadoObra: null,
+      anioTributo: null,
+      resolucion: null,
+    });
     pintar();
   });
   pintar();
@@ -371,6 +438,15 @@ export async function inversiones() {
     div("filtros", sel),
     pestana,
     detalle,
-    fuente(d.estado, "pla_obert", "impulsa", "planifica", "infodana", "reconstruccion", "compensaciones"),
+    fuente(
+      d.estado,
+      "pla_obert",
+      "impulsa",
+      "planifica",
+      "infodana",
+      "dana_estado",
+      "reconstruccion",
+      "compensaciones",
+    ),
   );
 }

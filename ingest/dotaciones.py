@@ -6,6 +6,7 @@ asignaciones o abonos, no la identidad de personas ni el detalle de las facturas
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import re
@@ -140,7 +141,16 @@ def validar(entidad, filas):
             raise ValueError("Hay un grupo sin identificar o conceptos duplicados")
         desgloses[clave][r["concepto"]] = round(r[c] * 100)
     grupos = defaultdict(set)
+    asignados = {
+        (ej, partido)
+        for (ej, _, partido), cifras in desgloses.items()
+        if CONCEPTO[entidad] in cifras
+    }
     for (ej, periodo, partido), cifras in desgloses.items():
+        # En un cambio de mandato el segundo informe puede incluir la devolución
+        # de un grupo que solo recibió una asignación en el primero.
+        if entidad == VLC and cifras.keys() == {"reintegro"} and (ej, partido) in asignados:
+            continue
         total = cifras.get(CONCEPTO[entidad])
         if total is None or total < 0:
             raise ValueError("Reparto sin total por grupo")
@@ -159,6 +169,38 @@ def semilla(entidad, base):
     return base / (
         "grupos_parlamentarios.parquet" if entidad == CORTS else "dotaciones_grupos_locales.parquet"
     )
+
+
+_MESES = (
+    "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre"
+).split()
+
+
+def ejercicio_completo(ejercicio, periodos):
+    """Aceptar un periodo anual o tramos consecutivos, sin huecos ni solapamientos."""
+    if set(periodos) == {"anual"}:
+        return True
+
+    def fecha(valor):
+        s = valor.strip().lower()
+        if " de " in s:
+            dia, mes = s.split(" de ", 1)
+            return dt.date(ejercicio, _MESES.index(mes) + 1, int(dia))
+        dia, mes, *anios = map(int, s.split("/"))
+        if anios and anios != [ejercicio]:
+            raise ValueError("Fecha de otro ejercicio")
+        return dt.date(ejercicio, mes, dia)
+
+    try:
+        tramos = sorted(tuple(map(fecha, p.split("-"))) for p in set(periodos))
+        siguiente = dt.date(ejercicio, 1, 1)
+        for inicio, fin in tramos:
+            if inicio != siguiente or fin < inicio:
+                return False
+            siguiente = fin + dt.timedelta(days=1)
+        return siguiente == dt.date(ejercicio + 1, 1, 1)
+    except (ValueError, AttributeError):
+        return False
 
 
 def incorporar(entidad, anterior, filas):
@@ -182,9 +224,9 @@ def incorporar(entidad, anterior, filas):
         return anterior
     # El PDF de una legislatura puede cubrir solo su primera mitad de año. Evitar
     # presentar una dotación de un mandato como si fuese el ejercicio completo.
-    for periodo, datos in altas.partition_by("ejercicio", as_dict=True).items():
-        if datos["periodo"].n_unique() == 1 and datos["periodo"][0] != "anual":
-            raise ValueError(f"El periodo de dotaciones de {periodo[0]} es parcial")
+    for (ej,), datos in principal(entidad, altas).partition_by("ejercicio", as_dict=True).items():
+        if not ejercicio_completo(ej, datos["periodo"]):
+            raise ValueError(f"El periodo de dotaciones de {ej} es parcial o se solapa")
     for r in altas.to_dicts():
         if r["nif"] and not re.fullmatch(r"[A-HJNPQRSUVW]\d{7}[\dA-J]", r["nif"]):
             raise ValueError("Identificador de grupo no válido")
@@ -251,6 +293,11 @@ def resumen(base=f.SEMILLAS):
         if not path.is_file():
             continue
         t = principal(entidad, pl.read_parquet(path))
+        # La carga de warehouse.build_partidos incluye también los informes escaneados.
+        ocr = base.parent / "ocr" / f"fpp_{path.stem}_ocr.jsonl"
+        if ocr.is_file():
+            complemento = principal(entidad, pl.read_ndjson(ocr))
+            t = pl.concat([t, complemento], how="diagonal_relaxed")
         ultimo = t["ejercicio"].max()
         ultimas = t.filter(pl.col("ejercicio") == ultimo)
         if not ultimas.height:

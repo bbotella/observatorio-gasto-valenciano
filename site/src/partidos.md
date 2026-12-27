@@ -24,7 +24,9 @@ const electoral = filas(await leerParquet(FileAttachment("data/partidos_subvenci
 const funcionamiento = filas(await leerParquet(FileAttachment("data/partidos_funcionamiento.parquet")));
 import {cortesGrupos} from "./components/estado.js";
 const fuentesDotaciones = await FileAttachment("data/estado.json").json();
+import {reparto} from "./components/dotaciones.js";
 const dotaciones = filas(await leerParquet(FileAttachment("data/partidos_dotaciones.parquet")));
+const tramosGrupos = filas(await leerParquet(FileAttachment("data/partidos_dotaciones_detalle.parquet")));
 const grupos = filas(await leerParquet(FileAttachment("data/partidos_grupos_parlamentarios.parquet")));
 const nifPartido = filas(await leerParquet(FileAttachment("data/partidos_grupos_nif_partido.parquet")));
 const proveedores = filas(await leerParquet(FileAttachment("data/partidos_proveedores_contratistas.parquet")));
@@ -107,7 +109,9 @@ display(Plot.plot({
 Cada grupo recibe una parte fija y otra por diputado. La Sindicatura revisa su justificación dentro del informe de las
 cuentas de Les Corts.
 
-El presupuesto de los grupos recoge la dotación prevista en las bases de ejecución. Las cantidades justificadas se consultan por separado en los informes de fiscalización.
+Las bases de ejecución indican lo previsto para el funcionamiento de los grupos. La Sindicatura recoge las cantidades justificadas en sus informes.
+
+En el [proyecto de presupuesto de 2026](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf#page=13) las cuatro dotaciones ordinarias suman **3.569.040 €**. El [apartado de subvenciones extraordinarias](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf#page=14) reserva otros 57.648 € al Grupo Socialista para asistencia personal. Esa partida queda fuera del reparto ordinario.
 
 ```js
 display(cortesGrupos(fuentesDotaciones, true));
@@ -116,14 +120,7 @@ display(cortesGrupos(fuentesDotaciones, true));
 **Asignación de cada grupo**
 
 ```js
-const corts = dotaciones.filter((d) => d.administracion === "CORTS");
-display(Inputs.table(corts, {
-  columns: ["ejercicio", "partido", "concejales", "importe", "importe_por_cargo"],
-  header: {ejercicio: "Año", partido: "Grupo", concejales: "Diputados", importe: "Asignación", importe_por_cargo: "Por diputado"},
-  format: {ejercicio: String, partido, importe: euros, importe_por_cargo: euros},
-  width: {ejercicio: 70, partido: 180, concejales: 100, importe: 130, importe_por_cargo: 130},
-  sort: "ejercicio", reverse: true, rows: 10, select: false
-}));
+display(reparto(dotaciones, tramosGrupos, true, partido));
 ```
 
 **Lo que dice la Sindicatura de su justificación**
@@ -222,14 +219,7 @@ display(cortesGrupos(fuentesDotaciones, false));
 **Histórico por grupo**
 
 ```js
-const locales = dotaciones.filter((d) => d.administracion !== "CORTS");
-display(Inputs.table(locales, {
-  columns: ["nombre_administracion", "ejercicio", "partido", "concejales", "importe", "importe_por_cargo", "reintegrado"],
-  header: {nombre_administracion: "Administración", ejercicio: "Año", partido: "Grupo", concejales: "Cargos", importe: "Dotación", importe_por_cargo: "Por cargo", reintegrado: "Reintegrado"},
-  format: {ejercicio: String, partido, importe: euros, importe_por_cargo: euros, reintegrado: euros},
-  width: {nombre_administracion: 220, ejercicio: 60, partido: 150, concejales: 70, importe: 110, importe_por_cargo: 100, reintegrado: 110},
-  sort: "ejercicio", reverse: true, rows: 10, select: false
-}));
+display(reparto(dotaciones, tramosGrupos, false, partido));
 ```
 
 ### Dotaciones pagadas al NIF del partido
@@ -257,17 +247,13 @@ display(Inputs.table(nifPartido, {
 ## Proveedores de campaña que también contratan con la administración
 
 La Sindicatura y el Tribunal de Cuentas solo nombran a los proveedores y bancos de las campañas que **no informaron** de lo
-que facturaron (art. 133 LOREG); la lista completa no se publica. Estos coinciden por nombre con adjudicatarios de contratos
+que facturaron (art. 133 LOREG); la lista completa no se publica. La tabla reúne coincidencias por nombre con adjudicatarios de contratos
 públicos en la Comunitat Valenciana. La coincidencia de nombre no prueba que sean la misma empresa, y trabajar para una
 campaña y para la administración es legal.
 
 ```js
-display(Inputs.table(proveedores, {
-  columns: ["proceso", "formacion", "tipo", "nombre", "contratos", "importe", "desde", "hasta"],
-  header: {proceso: "Elecciones", formacion: "Formación", tipo: "Tipo", nombre: "Proveedor", contratos: "Contratos", importe: "Importe", desde: "Desde", hasta: "Hasta"},
-  format: {proceso, formacion: partido, tipo: (d) => ({proveedor: "Proveedor", entidad_financiera: "Banco o entidad financiera"})[d] ?? d, importe: eur, desde: String, hasta: String},
-  width: {proceso: 110, formacion: 140, tipo: 110, nombre: 190, contratos: 75, importe: 80, desde: 50, hasta: 50}, rows: 12, select: false
-}));
+import {proveedoresElectorales} from "./components/proveedoresElectorales.js";
+display(proveedoresElectorales(proveedores, proceso, partido));
 ```
 
 ## Deuda bancaria de los partidos

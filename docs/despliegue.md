@@ -50,7 +50,7 @@ Una **selección parcial** como `--fuentes bdns ted` limita la descarga de fuent
 2. [Los controles](../analysis/portal/control.py) revisan cobertura por año, series y entidades, coherencia entre totales y fichas, las filas anunciadas por cada fuente, las partes del buscador, la cobertura de portada y mapa, correspondencia entre expedientes y alertas, tamaño de las muestras y posibles identificadores personales. Son controles preventivos que complementan la selección de campos.
 3. Una serie adicional se sustituye como grupo. Si falla, se utiliza la copia pública anterior con su fecha, su aviso y sus documentos. Si falta una copia válida, si se rompe un control de publicación o si no se completa la exportación, se bloquea la entrega.
 4. Solo se puede enviar una actualización con `data/logs/portal.validado` generado en esa ejecución. Un resultado parcial válido se publica con aviso y detalle en **Estado**. El código de salida local es 1 cuando se ha conservado una fuente por un fallo. Conviene distinguir este caso de la ausencia de la marca.
-5. Antes de enviar el directorio a GitHub Pages se abre la compilación en Chrome y se simula un cambio de ejercicio en móvil y escritorio. Si falla la prueba, la web anterior sigue en línea. El control también se aplica a las actualizaciones programadas.
+5. Antes de enviar el directorio a GitHub Pages se [verifican los datos compilados](../pipeline/verificar_publicacion.py) contra la exportación del mismo commit. Se comprueba cada huella SHA-256 completa y se rechazan ficheros ausentes, cambiados o sobrantes. El control de publicación busca de nuevo posibles identificadores personales. Después se abre la compilación en Chrome y se simula un cambio de ejercicio en móvil y escritorio. Si falla la prueba, la web anterior sigue en línea. El control también se aplica a las actualizaciones programadas.
 6. Para comprobar un cambio de ingestión antes de publicarlo se puede lanzar **Actualizar datos** en una rama de trabajo del propio repositorio. Hace un commit de los datos válidos en esa rama. La publicación y el guardado del siguiente histórico están limitados a `main`.
 
 ## Reproducción local
@@ -63,6 +63,7 @@ uv run ruff check .
 uv run pytest -q
 node --test site/test/*.test.js
 (cd site && npm ci && npm run build)
+uv run --locked python -m pipeline.verificar_publicacion
 ```
 
 ```sh
@@ -81,11 +82,12 @@ uv run python -m analysis.portal.publicar --local --salida "$salida"
 
 ### Verificación desde otra conexión
 
-Si el ejecutor de GitHub no llega a la Sindicatura o a la Diputación de Alicante, el portal conserva las series y el aviso. La siguiente prueba no requiere el almacén, no sustituye datos y guarda los originales en un directorio temporal que se elimina al terminar.
+Si el ejecutor de GitHub no llega a Hacienda, a la Sindicatura o a la Diputación de Alicante, el portal conserva las series y el aviso. La siguiente prueba no requiere el almacén, no sustituye datos y guarda los originales en un directorio temporal que se elimina al terminar.
 
 ```sh
 uv run python -m pipeline.verificar_series
-uv run python -m pipeline.verificar_series --fuentes planifica campanas ligate encargos_alicante caja_dip
+uv run python -m pipeline.verificar_series --fuentes planifica campanas ligate encargos_alicante caja_dip dotaciones_DIP03
+uv run python -m pipeline.verificar_series --fuentes deuda deuda_provincial compensaciones
 uv run python -m pipeline.verificar_series --registrar
 ```
 
@@ -130,4 +132,4 @@ no requieren editar estos cortes. Las pruebas de regresión cubren la
 [carga y exportación](../tests/test_cambio_anio.py), los [calendarios](../tests/test_festivos.py)
 y las [etiquetas y listas de ejercicios](../site/test/periodos.test.js).
 
-La [prueba de navegación](../site/test/navegacion.js) de CI abre el portal en Chrome a 390 y 1.430 píxeles. Simula enero de un [ejercicio dos años posterior al último disponible](../site/test/ejercicios.py) y deja el intermedio sin registros. Comprueba los filtros de Presupuestos, Indicadores, Contratos, Subvenciones, Fondo provincial, Tesorería y Mapa. Usa archivos temporales y un origen de prueba sin conexiones externas. Se puede repetir desde `site` con `npm ci && npm run build && npm run test:portal` teniendo instalado Google Chrome, Node y uv.
+La [prueba de navegación](../site/test/navegacion.js) de CI abre el portal en Chrome a 390 y 1.430 píxeles. Simula enero de un [ejercicio dos años posterior al último disponible](../site/test/ejercicios.py) y deja el intermedio sin registros. Comprueba los filtros de Presupuestos, Indicadores, Contratos, Subvenciones, Fondo provincial, Tesorería, Partidos, Fondos europeos, Ayudas estatales por la DANA y Mapa. El control de Contratos compara también los adjudicatarios y las grandes operaciones al cambiar de fuente y administración. La prueba de Partidos cambia de registro y comprueba que la URL descarta el año del contrato si deja de existir, sin afectar a los ejercicios de las dotaciones. Usa archivos temporales y un origen de prueba sin conexiones externas. Se puede repetir desde `site` con `npm ci && npm run build && npm run test:portal` teniendo instalado Google Chrome, Node y uv.

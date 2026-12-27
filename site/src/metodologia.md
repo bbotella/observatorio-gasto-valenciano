@@ -421,6 +421,12 @@ Los [movimientos de la Generalitat](./tesoreria) se cotejan con NEFIS por period
 
 Los [programas europeos](./europa) distinguen el coste de una operación, la tasa de cofinanciación y el importe neto atribuido a un socio de investigación. Las ubicaciones del ICV son puntos de actuación. Una misma operación puede estar en varias localidades. El mapa del coste FEDER excluye las operaciones con destino compartido.
 
+En el marco 2021–2027, cada [comunicación a la Comisión Europea](https://cohesiondata.ec.europa.eu/d/3git-md5z) acumula lo declarado desde el inicio. La comparación conserva el presupuesto vigente en cada envío. El plan aprobado más reciente se muestra aparte, porque puede haber cambiado la asignación entre prioridades. Los códigos de respuesta a catástrofes permiten localizar partidas que conviene examinar. Por sí solos no identifican una obra ni un pago por la DANA. El [contraste territorial](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/fuentes/programas_ue.md) comprueba el importe de las operaciones seleccionadas y el gasto declarado por intervención para el mismo corte y revisión.
+
+## Ayudas estatales
+
+En las [ayudas por la DANA](./inversiones) se identifican las concesiones del Estado a ayuntamientos y diputaciones mediante su NIF vigente en DIR3. Se mantiene una comprobación documental del anexo de obras, dos límites de ayuda, las renuncias de accesibilidad y adaptación, y las resoluciones del ciclo del agua. Se revisan los convenios de agenda urbana cuando el título y el receptor no concuerdan y se dejan fuera del reparto los importes dudosos. El [detalle de las fuentes y controles](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/fuentes/dana_estado.md) explica el alcance de cada cifra. No se acumulan cantidades con las del visor de inversiones ni se atribuyen los importes de las empresas de agua a los ayuntamientos.
+
 ## Fuentes
 
 El [inventario actualizado](./estado) recoge la cobertura por serie, las descargas, las revisiones y los avisos. Se conservan los cortes válidos cuando falla un control. En las comparaciones de [servicios municipales](./servicios) se exige el mismo tipo de gestión, ejercicio, programa y tramo de población. La [ficha municipal](./entidad) muestra la cobertura propia del ayuntamiento.

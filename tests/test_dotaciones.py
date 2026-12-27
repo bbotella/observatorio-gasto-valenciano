@@ -2,14 +2,17 @@
 
 import datetime as dt
 
+import duckdb
 import polars as pl
 import pytest
 from lxml import html
 
+from analysis import partidos
 from analysis.portal import control
 from ingest import dotaciones as g
 from ingest import financiacion_publica_partidos as f
 from ingest.publicos import escribir_json
+from warehouse.build import build_partidos
 
 
 @pytest.mark.parametrize(
@@ -121,3 +124,69 @@ def test_una_tabla_atrasada_no_pasa_el_control(tmp_path):
     for cambio in ({"hasta": "2036"}, {"importe_ultimo": 300.0}):
         with pytest.raises(control.PerdidaCobertura, match="reparto"):
             control.comprobar_dotaciones(tmp_path, [serie | cambio])
+
+
+@pytest.mark.parametrize(
+    "tramos,completo",
+    [
+        (["anual"], True),
+        (["01/01/2036-31/12/2036"], True),
+        (["17 de junio-31 de diciembre", "1 de enero-16 de junio"], True),
+        (["01/01/2036-29/02/2036", "01/03/2036-31/12/2036"], True),
+        (["01/01/2036-28/02/2036", "01/03/2036-31/12/2036"], False),
+        (["01/01/2036-30/06/2036", "30/06/2036-31/12/2036"], False),
+        (["01/01/2035-31/12/2036"], False),
+        (["anual", "1 de enero-30 de junio"], False),
+        (["hasta fin de mandato"], False),
+    ],
+)
+def test_tramos_cubren_el_anio_sin_saltos(tramos, completo):
+    assert g.ejercicio_completo(2036, tramos) == completo
+
+
+def test_reintegro_de_un_grupo_del_mandato_anterior():
+    def fila(partido, periodo, concepto="asignado"):
+        return dict(partido=partido, ejercicio=2040, periodo=periodo, concepto=concepto, importe=10)
+
+    etapas = ["1 de enero-10 de junio", "11 de junio-31 de diciembre"]
+    datos = [fila(p, t) for t in etapas for p in ("A", "B")]
+    datos += [fila("C", etapas[0]), fila("C", etapas[1], "reintegro")]
+    g.validar(g.VLC, datos)
+    with pytest.raises(ValueError, match="sin total"):
+        g.validar(g.VLC, datos + [fila("D", etapas[1], "reintegro")])
+
+
+def test_periodos_reproducen_el_historico_y_sus_fuentes(tmp_path):
+    with duckdb.connect() as con:
+        build_partidos(con)
+        detalle = pl.from_pandas(partidos.dotaciones_detalle(con))
+        anuales = pl.from_pandas(partidos.dotaciones(con))
+    anuales.write_parquet(tmp_path / "partidos_dotaciones.parquet")
+    archivo = tmp_path / "partidos_dotaciones_detalle.parquet"
+    detalle.write_parquet(archivo)
+    fuentes = list(control.series_dotaciones())
+    control.comprobar_dotaciones(tmp_path, fuentes)
+    control.comprobar_periodos(tmp_path, fuentes)
+    valencia = pl.col("administracion") == g.VLC
+    assert detalle.filter(valencia & (pl.col("ejercicio") == 2012)).height == 4  # OCR
+    pp = valencia & (pl.col("ejercicio") == 2023) & (pl.col("partido") == "PP")
+    assert set(detalle.filter(pp)["representantes"]) == {8, 13}
+    assert anuales.filter(pp)["importe_por_cargo"].item() is None
+    devuelto = detalle.filter(
+        valencia
+        & (pl.col("ejercicio") == 2023)
+        & (pl.col("partido") == "Cs")
+        & pl.col("importe").is_null()
+    )
+    assert devuelto["reintegrado"].item() == 267.69
+    assert devuelto["por_cargo"].item() is None
+    for cambio, razon in (
+        (pl.concat([detalle, detalle.head(1)]), "duplicado"),
+        (detalle.with_columns(pl.col("importe") + 0.01), "totales"),
+        (detalle.slice(1), "cobertura"),
+        (detalle.with_columns(pl.lit("https://otra.invalid/").alias("url")), "origen"),
+        (detalle.with_columns((pl.col("url") + "?token=abc").alias("url")), "origen"),
+    ):
+        cambio.write_parquet(archivo)
+        with pytest.raises(control.PerdidaCobertura, match=razon):
+            control.comprobar_periodos(tmp_path, fuentes)

@@ -8,8 +8,8 @@ contratos (``adjudicaciones``, ``adjudicaciones_regcon``).
 Tablas (solo partidos, grupos, empresas y administraciones; nunca personas físicas):
 
 - ``partidos_proveedores_contratistas``: proveedores y bancos de campañas que nombran la
-  Sindicatura o el Tribunal de Cuentas (solo los que no informaron, art. 133 LOREG) y que son
-  adjudicatarios de contratos públicos en la CV. Coincidencia por nombre normalizado.
+  Sindicatura o el Tribunal de Cuentas (solo los que no informaron, art. 133 LOREG) y posibles
+  coincidencias por nombre con adjudicatarios, por registro, ejercicio y NIF.
 - ``partidos_grupos_nif_partido``: concesiones de ayuntamientos y diputaciones (dotaciones a
   grupos) pagadas al NIF del partido y no al del grupo (Tribunal de Cuentas, informe 1.554).
 - ``partidos_subvencion_electoral``: elecciones a Les Corts. Subvención que corresponde por
@@ -18,7 +18,7 @@ Tablas (solo partidos, grupos, empresas y administraciones; nunca personas físi
 - ``partidos_funcionamiento``: subvención anual de funcionamiento de la Generalitat (BDNS)
   frente a la fórmula ajustada por escaños y votos.
 - ``partidos_dotaciones``: dotaciones a grupos municipales, provinciales y de Les Corts por
-  concejal o diputado.
+  concejal o diputado. ``partidos_dotaciones_detalle`` conserva cada periodo y su documento.
 - ``partidos_deuda``: deuda con entidades de crédito por partido y ejercicio (cuentas de los
   partidos).
 - ``partidos_grupos_parlamentarios``: control de las subvenciones a los grupos de Les Corts
@@ -33,12 +33,16 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from analysis import reparto
+from analysis.export_site import _pj, _tablas
+from pipeline.periodos import PRIMER_ANIO
 from warehouse.build import connect
 
-_NORM = r"""CREATE OR REPLACE TEMP MACRO _nn(s) AS trim(regexp_replace(regexp_replace(
-    lower(strip_accents(coalesce(s, ''))),
-    '[,.()-]|\b(s\s?l\s?u?|s\s?a\s?u?|sociedad limitada|sociedad anonima|slu|sau|sl|sa|sccl'
-    '|limited|inc|nyrt|e)\b', ' ', 'g'), '\s+', ' ', 'g'))"""
+# Quitar primero la puntuación para que «S.A.» y «SA» tengan la misma terminación.
+# Solo al final de la denominación. No borrar letras o siglas interiores.
+_NORM = r"""CREATE OR REPLACE TEMP MACRO _nn(s) AS regexp_replace(
+    trim(regexp_replace(lower(strip_accents(coalesce(s, ''))), '[,.()\s-]+', ' ', 'g')),
+    ' (s ?[al]( ?u)?|sociedad (anonima|limitada)( unipersonal)?|sccl|limited|inc|nyrt)$', '')"""
 
 
 def _existe(con, t: str) -> bool:
@@ -48,42 +52,49 @@ def _existe(con, t: str) -> bool:
 
 
 def proveedores_contratistas(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Candidatos por nombre, sin mezclar expedientes de dos registros ni distintos NIF.
+
+    «posibles» se calcula antes del corte anual y sobre los dos registros. El
+    año o el origen elegidos en la web no pueden resolver una homonimia.
+    """
     con.execute(_NORM)
-    adj = ["SELECT DISTINCT _nn(adjudicatario_nombre) AS k, adjudicatario_nif AS nif, "
-           "contrato_id, 'placsp' AS fuente_contrato FROM adjudicaciones"]  # fmt: skip
-    if _existe(con, "adjudicaciones_regcon"):
+    reparto.adjudicaciones(con)
+    adj = [
+        """SELECT 'PLACSP' AS registro, a.contrato_id, a.nombre, a.nif, a.importe,
+                  c.fecha_ref, c.ambito
+           FROM _reparto a JOIN contratos c ON c.id = a.contrato_id"""
+    ]
+    if {"adjudicaciones_regcon", "contratos_regcon"} <= _tablas(con):
         adj.append(
-            "SELECT DISTINCT _nn(adjudicatario_nombre), adjudicatario_nif, contrato_id, "
-            "'regcon' FROM adjudicaciones_regcon"
+            """SELECT 'REGCON', a.contrato_id, a.adjudicatario_nombre, a.adjudicatario_nif,
+                      c.importe_adjudicacion_sin_iva, c.fecha_ref, c.ambito
+               FROM adjudicaciones_regcon a JOIN contratos_regcon c ON c.id = a.contrato_id"""
         )
-    regcon = _existe(con, "contratos_regcon")
-    imp_regcon = (
-        "(SELECT importe_adjudicacion_sin_iva FROM contratos_regcon r WHERE r.id = a.contrato_id)"
-        if regcon
-        else "NULL"
-    )
     return con.execute(
         f"""WITH prov AS (
               SELECT 'Sindicatura de Comptes' AS fuente, 'Corts ' || eleccion AS proceso,
                      formacion, tipo, nombre, _nn(nombre) AS k
               FROM sind_electoral_entidades
-              UNION ALL
+              UNION
               SELECT 'Tribunal de Cuentas', proceso, formacion, tipo, nombre, _nn(nombre)
-              FROM tcu_electorales_entidades_133),
-            adj AS ({" UNION ALL ".join(adj)}),
-            m AS (
-              SELECT p.*, a.nif, a.contrato_id, a.fuente_contrato,
-                     coalesce(c.importe_adjudicacion_sin_iva, {imp_regcon}) AS importe,
-                     year(c.fecha_ref) AS anio, c.ambito
-              FROM prov p JOIN adj a ON a.k = p.k AND length(p.k) >= 5
-              LEFT JOIN contratos c ON c.id = a.contrato_id)
-            SELECT fuente, proceso, formacion, tipo, nombre,
-                   string_agg(DISTINCT nif, ', ') AS nifs_adjudicatario,
-                   count(DISTINCT contrato_id) AS contratos,
-                   sum(importe) AS importe,
-                   min(anio) AS desde, max(anio) AS hasta,
-                   string_agg(DISTINCT ambito, ', ') AS ambitos
-            FROM m GROUP BY ALL ORDER BY contratos DESC"""
+              FROM tcu_electorales_entidades_133
+            ), adj AS ({" UNION ALL ".join(adj)}),
+            candidatos AS (
+              SELECT _nn(nombre) AS k, nif, registro, year(fecha_ref) AS anio,
+                     contrato_id, importe, ambito
+              FROM adj WHERE {_pj("nif")}
+                  AND fecha_ref BETWEEN DATE '{PRIMER_ANIO}-01-01' AND current_date
+            ), m AS (
+              SELECT p.*, a.nif, a.registro, a.anio, a.contrato_id, a.importe, a.ambito,
+                     count(DISTINCT a.nif) OVER (PARTITION BY p.k) AS posibles
+              FROM prov p JOIN candidatos a ON a.k = p.k AND length(p.k) >= 5
+            )
+            SELECT fuente, proceso, formacion, tipo, nombre, nif AS nifs_adjudicatario,
+                   posibles, registro, anio, count(*) AS contratos,
+                   count(*) - count(importe) AS sin_importe, sum(importe) AS importe,
+                   string_agg(DISTINCT ambito, ', ' ORDER BY ambito) AS ambitos
+            FROM m GROUP BY ALL
+            ORDER BY registro, anio DESC, contratos DESC, nombre, nif, proceso, formacion, tipo"""
     ).df()
 
 
@@ -270,7 +281,9 @@ def dotaciones(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     loc = con.execute(
         """SELECT administracion, nombre_administracion, ejercicio,
                   string_agg(DISTINCT grupo, ' / ') AS grupo, partido,
-                  max(concejales) AS concejales,
+                  CASE WHEN count(DISTINCT concejales) = 1 AND
+                        countif(concejales IS NULL AND concepto IN ('asignado', 'abonado')) = 0
+                       THEN max(concejales) END AS concejales,
                   sum(importe) FILTER (WHERE concepto IN ('asignado', 'abonado')) AS importe,
                   sum(importe) FILTER (WHERE concepto IN ('reintegro', 'reintegrado'))
                     AS reintegrado
@@ -288,6 +301,42 @@ def dotaciones(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     d = pd.concat([loc, corts], ignore_index=True)
     d["importe_por_cargo"] = d["importe"] / d["concejales"].where(d["concejales"] > 0)
     return d
+
+
+def dotaciones_detalle(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Respetar los periodos del documento, también cuando cambia la corporación.
+
+    Los reintegros se muestran en el informe que los recoge. Si ya no existe el
+    grupo se conserva la fila sin adjudicarle una dotación del mandato anterior.
+    """
+    return con.execute(
+        """WITH lineas AS (
+               SELECT administracion, nombre_administracion, ejercicio, periodo, partido,
+                      concejales AS representantes, concepto, importe, url
+               FROM fpp_dotaciones_grupos_locales
+               WHERE concepto IN ('asignado', 'abonado', 'asignado_fijo', 'asignado_variable',
+                                  'justificado', 'reintegro', 'reintegrado', 'solicitado')
+               UNION ALL
+               SELECT 'CORTS', 'Les Corts', ejercicio, periodo, partido,
+                      diputados, concepto, importe_periodo, url
+               FROM fpp_grupos_parlamentarios
+           ), reparto AS (
+               SELECT administracion, nombre_administracion, ejercicio, periodo, partido, url,
+                      max(representantes) AS representantes,
+                      sum(importe) FILTER (concepto IN ('total','asignado','abonado')) AS importe,
+                      sum(importe) FILTER (concepto IN ('fija','asignado_fijo')) AS fija,
+                      sum(importe) FILTER (concepto IN ('variable_diputados','asignado_variable'))
+                          AS variable,
+                      sum(importe) FILTER (concepto = 'variable_personal') AS personal,
+                      sum(importe) FILTER (concepto = 'solicitado') AS solicitado,
+                      sum(importe) FILTER (concepto = 'justificado') AS justificado,
+                      sum(importe) FILTER (concepto IN ('reintegro','reintegrado')) AS reintegrado
+               FROM lineas GROUP BY ALL
+           )
+           SELECT *, CASE WHEN representantes > 0 THEN importe / representantes END AS por_cargo
+           FROM reparto
+           ORDER BY administracion, ejercicio DESC, periodo, importe DESC NULLS LAST, partido"""
+    ).df()
 
 
 def deuda(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
@@ -568,6 +617,7 @@ def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
         "partidos_subvencion_electoral": subvencion_electoral(con),
         "partidos_funcionamiento": funcionamiento(con),
         "partidos_dotaciones": dotaciones(con),
+        "partidos_dotaciones_detalle": dotaciones_detalle(con),
         "partidos_deuda": deuda(con),
         "partidos_grupos_parlamentarios": grupos_parlamentarios(con),
         "partidos_transferencias_grupos": transferencias_grupos(con),

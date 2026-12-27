@@ -26,6 +26,7 @@ import {
   contrato,
 } from "./ui.js";
 import { fuente } from "./estado.js";
+import { proveedoresElectorales } from "./proveedoresElectorales.js";
 import { diccionario, nombreReceptor, conNombres } from "./ficha.js";
 
 const anio = ["anio", "Ejercicio", { obligatorio: true, valor: "ultimo" }];
@@ -231,8 +232,13 @@ async function dana() {
       ["Adjudicado de emergencia", meur(contratos.importe_emergencia), "REGCON · sin IVA"],
     ),
     links(
-      ["./inversiones?plan=dana", "InfoDANA y resoluciones municipio a municipio →"],
+      ["./inversiones?plan=dana", "InfoDANA municipio a municipio →"],
+      ["./inversiones?plan=dana&fase=concesiones", "Ayudas estatales y convenios →"],
+      ["./inversiones?plan=dana&fase=actos", "Contrastar resoluciones, recursos y renuncias →"],
+      ["./inversiones?plan=dana&fase=proyectos", "Proyectos tramitados por las diputaciones →"],
       ["./mapa?medida=infodana", "Inversión sobre el mapa →"],
+      ["./europa?vista=programas&programa=FEDER&prioridad=P2E", "FEDER · prioridad RESTORE →"],
+      ["./europa?vista=programas&programa=FSE%2B&prioridad=R", "FSE+ · respuesta a catástrofes →"],
       ["./subvenciones", "Decretos, programas y revisión de pagos →"],
     ),
     h3("Entidades con ayudas y contratos de la Generalitat"),
@@ -948,22 +954,7 @@ async function partidos() {
     leve(
       "La muestra proviene de informes de fiscalización que citan proveedores o entidades financieras. El cruce puede sugerir varios adjudicatarios por nombre. Estas coincidencias no prueban contraprestación, relación personal ni trato de favor.",
     ),
-    tabla(
-      d.partidos_proveedores_contratistas,
-      [
-        ["nombre", "Entidad", null, "ancha"],
-        ["nifs_adjudicatario", "NIF en contratos", porNif],
-        ["formacion", "Formación"],
-        ["proceso", "Proceso electoral"],
-        ["tipo", "Relación"],
-        ["fuente", "Informe"],
-        ["contratos", "Contratos", num, "derecha"],
-        ["importe", "Importe", dinero, "derecha"],
-        ["desde", "Desde"],
-        ["hasta", "Hasta"],
-      ],
-      { nombre: "Proveedores de campañas", orden: ["importe", -1], limite: 7 },
-    ),
+    proveedoresElectorales(d.partidos_proveedores_contratistas),
     h2("Comunicación en entes instrumentales"),
     leve(
       "En esta tabla se seleccionan específicamente los contratos de comunicación de los entes estudiados. Los menores consecutivos se miden por pareja de organismo y proveedor en ventanas móviles.",

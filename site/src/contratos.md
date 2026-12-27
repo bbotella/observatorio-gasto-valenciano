@@ -23,7 +23,7 @@ display(bloqueEnlaces("ogv",relacionados(["./explorar", "Buscar un expediente �
 </style>
 
 ```js
-import {receptor, param, direccion} from "./components/ui.js";
+import {enlace, param, direccion} from "./components/ui.js";
 import {meur, nf, pct, pct1, fecha, num, filas, aniosDisponibles, periodoAnual} from "./components/fmt.js";
 const anual = filas(await leerParquet(FileAttachment("data/contratos_anual.parquet")));
 const adjudicatarios = filas(await leerParquet(FileAttachment("data/contratos_adjudicatarios.parquet")));
@@ -79,7 +79,6 @@ const ejercicio = view(Inputs.select([null, ...disponibles], {
 ```js
 direccion({fuente, ambito, anio:ejercicio});
 const datos = serieElegida.filter(d => ejercicio == null || d.anio === ejercicio);
-const desglose = adjudicatarios.length && "anio" in adjudicatarios[0];
 const alcance = [ejercicio ?? "Todos los años", ambito ? AMBITO[ambito] : fuente === "gva" ? "Registro de la Generalitat" : "Todas las administraciones"].join(" · ");
 const porAnio = d3.rollups(datos, (v) => ({n: d3.sum(v, (d) => d.n), importe: d3.sum(v, (d) => d.importe), importe_dana: d3.sum(v, (d) => d.importe_dana ?? 0), n_menores: d3.sum(v.filter((d) => d.procedimiento === "Contrato menor"), (d) => d.n)}), (d) => d.anio)
   .map(([anio, v]) => ({anio, ...v})).sort((a, b) => a.anio - b.anio);
@@ -157,18 +156,24 @@ Los contratos **menores** (hasta 15.000 € en servicios y suministros y 40.000 
 
 ## Principales adjudicatarios
 
-Hasta 300 personas jurídicas por importe adjudicado. ${desglose ? alcance + "." : "Esta edición de la tabla abarca toda la serie de la fuente elegida."} Cuando hay varios adjudicatarios, solo se asignan las cuantías de los lotes si coinciden los NIF y los importes cuadran con el expediente. «Sin importe» cuenta los contratos que se muestran sin atribuirles una cuantía. El importe se divide entre la **línea base** (enero de 2019 – junio de 2023) y el **periodo de estudio** (desde julio de 2023).
+Hasta 300 personas jurídicas por importe adjudicado. ${alcance}. Cuando hay varios adjudicatarios, solo se asignan las cuantías de los lotes si coinciden los NIF y los importes cuadran con el expediente. «Sin importe» cuenta los contratos que se muestran sin atribuirles una cuantía. El importe se divide entre la **línea base** (enero de 2019 – junio de 2023) y el **periodo de estudio** (desde julio de 2023).
 
 ```js
-const adjFuente = adjudicatarios.filter((d) => d.fuente === fuente && (!desglose || (d.anio === ejercicio && d.ambito === ambito)));
+const adjFuente = adjudicatarios.filter((d) => d.fuente === fuente && d.anio === ejercicio && d.ambito === ambito);
 const busquedaAdj = view(Inputs.search(adjFuente, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar empresa o NIF…", columns: ["nombre", "nif"]}));
 ```
 
 ```js
+const fichaAdj = (nif, nombre) => {
+  const filtro = new URLSearchParams({nif, fuente: fuente === "gva" ? "REGCON" : "PLACSP"});
+  if (ejercicio != null) filtro.set("anio", ejercicio);
+  if (ambito) filtro.set("ambito", ambito);
+  return enlace("./explorar?" + filtro, nombre || nif);
+};
 display(Inputs.table(busquedaAdj, {
   columns: ["nombre", "importe", "importe_base", "importe_estudio", "contratos", "sin_importe", "organos", "nif"],
   header: {nombre: "Adjudicatario", sin_importe:"Sin importe", nif: "NIF", contratos: "Contratos", organos: "Órganos que contratan", importe: "Importe total", importe_base: "2019 – jun. 2023", importe_estudio: "Desde jul. 2023"},
-  format: {nombre:(v,i,rows)=>receptor(rows[i].nif,v), contratos: num, sin_importe:num, organos: num, importe: meur, importe_base: meur, importe_estudio: meur},
+  format: {nombre:(v,i,rows)=>fichaAdj(rows[i].nif,v), contratos: num, sin_importe:num, organos: num, importe: meur, importe_base: meur, importe_estudio: meur},
   width: {nombre: 225, sin_importe:90, nif: 90, contratos: 75, organos: 90, importe: 95, importe_base: 115, importe_estudio: 115},
   sort: "importe", reverse: true, rows: 15, select: false
 }));
@@ -222,9 +227,9 @@ display(Inputs.table(otrasF, {
 
 ```js
 const grandesF = grandes.filter((d) => d.fuente === fuente &&
-  (!ambito || !desglose || d.ambito === ambito) &&
-  (!ejercicio || (d.anio ?? new Date(d.fecha).getUTCFullYear()) === ejercicio));
-display(htl.html`<p class="muted">${desglose || !ambito ? alcance : "Todas las administraciones de la fuente · " + (ejercicio ?? "Todos los años")}</p>`);
+  (!ambito || d.ambito === ambito) &&
+  (!ejercicio || d.anio === ejercicio));
+display(htl.html`<p class="muted">${alcance}</p>`);
 const busquedaG = view(Inputs.search(grandesF, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar por objeto, órgano o adjudicatario…", columns: ["objeto", "organo", "adjudicatarios"]}));
 ```
 

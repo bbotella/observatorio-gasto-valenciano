@@ -248,7 +248,13 @@ export async function mapaMunicipal() {
     const serie = serieMunicipal(medida, origen);
     const anios = aniosDisponibles(serie);
     if (!anios.includes(anio)) anio = anios[0];
-    const dimension = { pmp: "mes", saldo: "trimestre", fcm: "linea", ue: "fondo" }[medida];
+    const dimension = {
+      pmp: "mes",
+      saldo: "trimestre",
+      fcm: "linea",
+      dana_estado: "linea",
+      ue: "fondo",
+    }[medida];
     const anual = anios.length ? serie.filter((d) => d.anio === anio) : serie;
     const opciones = dimension ? unicos(anual, dimension) : [];
     if (!opciones.map(String).includes(corte)) corte = String(preferido(medida, opciones) ?? "");
@@ -364,6 +370,20 @@ export async function mapaMunicipal() {
         else if (pago) fichaMapa.append(oficial(pago.url, "Resolución " + pago.signatura));
         fichaMapa.append(enlace("./fondos?vista=historico&ine=" + ine, "Histórico del Fondo →"));
       }
+      if (medida === "dana_estado" && hay(m.valor))
+        fichaMapa.append(
+          enlace(
+            "./inversiones?" +
+              new URLSearchParams({
+                plan: "dana",
+                fase: "concesiones",
+                ine,
+                anioAyuda: anio,
+                linea: corte,
+              }),
+            "Ver las concesiones de esta línea →",
+          ),
+        );
       if (["infodana", "reconstruccion"].includes(medida))
         fichaMapa.append(enlace("./inversiones?plan=dana&ine=" + ine, "Desglose de la DANA →"));
     }

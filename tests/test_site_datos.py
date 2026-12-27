@@ -4,25 +4,52 @@ Si una página nueva usa una tabla que todavía no ha generado «Actualizar dato
 «Publicar web» falla («Not found: /data/…»). Al añadir una tabla, súbela con la página
 (``uv run python -m analysis.export_site`` y ``git add site/src/data/<tabla>.parquet``)."""
 
-import re
+import hashlib
 from pathlib import Path
 
+import pytest
+
 from analysis.portal.control import comprobar_manifiesto
+from pipeline.verificar_publicacion import adjuntos, cotejar
 
 SITE = Path(__file__).resolve().parents[1] / "site" / "src"
-RE_ADJ = re.compile(r"""FileAttachment\(\s*["']((?:\.\./|\./)?data/[^"']+)["']\s*\)""")
 
 
 def test_ficheros_de_datos_del_portal_existen():
-    faltan = sorted(
-        {
-            f"{archivo.name}: {m}"
-            for archivo in [*SITE.glob("*.md"), *SITE.glob("components/**/*.js")]
-            for m in RE_ADJ.findall(archivo.read_text(encoding="utf-8"))
-            if not (archivo.parent / m).is_file()
-        }
-    )
-    assert not faltan, "Ficheros de datos que faltan en site/src/data:\n" + "\n".join(faltan)
+    assert adjuntos(SITE)
+
+
+def test_adjuntos_publicados_completos_y_del_mismo_commit(tmp_path):
+    src = tmp_path / "src"
+    base = src / "data"
+    dist = tmp_path / "dist/_file/data"
+    base.mkdir(parents=True)
+    dist.mkdir(parents=True)
+    (src / "components").mkdir()
+    (src / "components" / "datos.js").write_text('FileAttachment("../data/mes.parquet")')
+    (src / "tabla.md").write_text('FileAttachment("data/serie.json")')
+    with pytest.raises(ValueError, match="ausente"):
+        adjuntos(src)
+    contenido = b"prueba"
+    sha = hashlib.sha256(contenido).hexdigest()[:8]
+    for nombre in ["serie.json", "mes.parquet"]:
+        path = base / nombre
+        path.write_bytes(contenido)
+        fichero = dist / f"{path.stem}.{sha}{path.suffix}"
+        fichero.write_bytes(contenido)
+    assert cotejar(tmp_path) == (2, 12)
+    fichero.write_bytes(b"pruebb")
+    with pytest.raises(ValueError, match="difiere"):
+        cotejar(tmp_path)
+    fichero.write_bytes(contenido)
+    sobrante = dist / "anterior.json"
+    sobrante.write_bytes(contenido)
+    with pytest.raises(ValueError, match="otra compilaci"):
+        cotejar(tmp_path)
+    sobrante.unlink()
+    fichero.unlink()
+    with pytest.raises(ValueError, match="Faltan"):
+        cotejar(tmp_path)
 
 
 def test_estado_y_portada_concuerdan_con_los_datos_servidos():

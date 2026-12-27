@@ -59,20 +59,10 @@ jobs:
         env:
           OGV_CACHE_KEY: ${{ secrets.OGV_CACHE_KEY }}
         run: bash pipeline/archivo.sh abrir data/cache/ogv/historico.tar.zst.gpg
-      - name: Importar la última copia de la versión anterior en modo de solo lectura
-        if: steps.historial.outputs.cache-matched-key == ''
-        id: legado
-        uses: actions/cache/restore@v6
-        with:
-          key: raw-${{ github.run_id }}
-          restore-keys: raw-
-          path: |
-            data/raw
-            !data/raw/placsp/*.zip
       - name: Comprobar que hay datos
-        if: steps.historial.outputs.cache-matched-key == '' && steps.legado.outputs.cache-matched-key == ''
+        if: steps.historial.outputs.cache-matched-key == ''
         run: |
-          echo "::error::Falta el histórico. Lanza el workflow 'Carga inicial de datos'."
+          echo "::error::Falta el histórico cifrado. Lanza el workflow 'Carga inicial de datos'."
           exit 1
 
       - name: Descargar, construir y exportar

@@ -7,7 +7,7 @@ toc: false
 
 # Inversión local y reconstrucción
 
-Consulta las actuaciones publicadas en cada provincia o elige un municipio. En la pestaña DANA se distinguen la reconstrucción de infraestructuras y las compensaciones por tributos locales.
+Consulta las actuaciones publicadas en cada provincia o elige un municipio. La pestaña DANA distingue inversión territorial, ayudas estatales, resoluciones, obras y tributos.
 
 ```js
 import {inversiones} from "./components/inversiones.js";

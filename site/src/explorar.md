@@ -7,7 +7,7 @@ toc: false
 
 # Buscador de datos
 
-Busca por municipio, órgano, código DIR3, identificador de perfil de PLACSP, nombre o NIF de empresa o asociación. Para consultar un expediente, una convocatoria BDNS o una concesión, escribe su referencia completa.
+Busca por municipio, órgano, código DIR3, identificador de perfil de PLACSP, nombre o NIF de empresa o asociación. Para consultar un expediente, una convocatoria BDNS o una concesión, escribe su referencia completa. También puedes buscar las ayudas estatales de la DANA por convocatoria, referencia de concesión o NIF de la entidad local.
 
 ```js
 import {explorador} from "./components/buscador.js";

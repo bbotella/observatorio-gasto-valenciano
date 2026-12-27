@@ -67,3 +67,44 @@ def test_transferencias_grupos():
     d = partidos.transferencias_grupos(c).set_index("grupo")
     assert d.loc["PSOE", "cuota_al_partido"] == 0.6
     assert d.loc["PP", "estado"] == "no consta en las cuentas del grupo"
+
+
+def test_proveedores_separan_vistas_registros_homonimos_y_ejercicios():
+    with duckdb.connect() as con:
+        con.execute("""
+            CREATE TABLE sind_electoral_entidades AS
+            SELECT 2015 eleccion, 'Grupo' formacion, 'proveedor' tipo, 'Imprenta' nombre
+            FROM range(2);
+            CREATE TABLE tcu_electorales_entidades_133 AS
+            SELECT 'generales_2011' proceso, 'Otro' formacion, 'proveedor' tipo,
+                   'Empresa sin NIF válido' nombre;
+            CREATE TABLE contratos AS SELECT * FROM (VALUES
+                ('X', DATE '2022-01-03', 'local', 120),
+                ('Y', DATE '2024-01-03', 'local', 180),
+                ('Z', DATE '2015-01-03', 'local', 120),
+                ('S', DATE '2023-01-03', 'local', 1)
+            ) t(id,fecha_ref,ambito,importe_adjudicacion_sin_iva);
+            CREATE TABLE adjudicaciones AS SELECT * FROM (VALUES
+                ('X', 'A12345678', 'Imprenta, S.A.'),
+                ('Y', 'A12345678', 'Imprenta, S.A.'),
+                ('Y', 'B54321567', 'Otro participante'),
+                ('Z', 'B54321567', 'Imprenta'),
+                ('S', 'B00000000', 'Empresa sin NIF válido')
+            ) t(contrato_id,adjudicatario_nif,adjudicatario_nombre);
+            CREATE VIEW contratos_regcon AS SELECT 'X' id, DATE '2021-11-25' fecha_ref,
+              'autonomica' ambito, 290 importe_adjudicacion_sin_iva;
+            CREATE VIEW adjudicaciones_regcon AS SELECT 'X' contrato_id,
+              'B87654321' adjudicatario_nif, 'IMPRENTA SL' adjudicatario_nombre;
+        """)
+        df = partidos.proveedores_contratistas(con).set_index("anio")
+        assert sorted(df.index) == [2021, 2022, 2024]
+        assert set(df["posibles"]) == {2}
+        assert set(df["contratos"]) == {1}
+        assert df.loc[2021, "registro"] == "REGCON"
+        assert df.loc[2021, "nifs_adjudicatario"] == "B87654321"
+        assert df.loc[2021, "importe"] == 290
+        assert df.loc[2022, "importe"] == 120
+        assert df.loc[2024, "sin_importe"] == 1
+        assert df["importe"].isna().sum() == 1
+        con.execute("DROP VIEW contratos_regcon")
+        assert set(partidos.proveedores_contratistas(con)["posibles"]) == {1}

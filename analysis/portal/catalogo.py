@@ -11,12 +11,14 @@ from analysis.portal import (
     cartografia,
     compradores,
     compras,
+    dana_estado,
     europa,
     finanzas,
     fondo_provincial,
     fondos,
     perfiles,
     planes,
+    programas,
     regimenes,
     registros,
     resoluciones,
@@ -26,6 +28,7 @@ from analysis.portal import (
 )
 from ingest import bop_valencia, municipal, provincial, sectores, territorio
 from ingest import canales as feeds
+from ingest import dana_estado as age
 from ingest import europa as eu
 from ingest import fondos as ayudas
 from ingest import regimenes as snpsap
@@ -202,6 +205,19 @@ def catalogo(mun, pob, nombres):
             "reconstruccion.html",
             lambda d: [d.archivo("reconstruccion.html", ayudas.OBRAS, dias=30)],
             lambda r: planes.obras_dana(r[0], mun),
+        ),
+        Fuente(
+            "dana_estado",
+            "DANA · concesiones estatales, resoluciones y renuncias",
+            "BDNS, ministerios y BOE",
+            age.INDICE,
+            "dana-age-indice.json dana-age-[0-9]*.json "
+            "dana-age-obras.json dana-age-obras.pdf dir3-eell.xlsx dana-boe-2025-21715.pdf "
+            + " ".join(f"dana-age-res-{k}.pdf" for k in age.DOCUMENTOS if k != "813044")
+            + " "
+            + " ".join(f"dana-boe-{k}.html" for k in age.DISPOSICIONES.values()),
+            age.descargar,
+            lambda r: dana_estado.preparar(r, mun),
         ),
         Fuente(
             "pla_obert",
@@ -413,6 +429,15 @@ def catalogo(mun, pob, nombres):
             "europa-feder14.xlsx europa-fse14.xlsx europa-kohesio.csv europa-control.csv",
             eu.cohesion,
             lambda r: europa.cohesion(r, mun),
+        ),
+        Fuente(
+            "programas_ue",
+            "FEDER y FSE+ · presupuesto, selección y gasto declarado",
+            "Comisión Europea",
+            eu.EJECUCION,
+            "cohesion-ue-*.json",
+            eu.programas,
+            programas.programas,
         ),
         Fuente(
             "fse_mas",

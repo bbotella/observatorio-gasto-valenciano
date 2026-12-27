@@ -2,7 +2,7 @@
 
 [Estado y documentos de origen](https://bbotella.github.io/observatorio-gasto-valenciano/estado) · [Prospección inicial](ampliacion.md) · [Catálogo ejecutable](../../analysis/portal/catalogo.py) · [Actualización y controles](../despliegue.md)
 
-El catálogo adicional tiene **50 grupos de descarga**. Un grupo puede incluir muchos documentos o compartir un libro con otro. El panel recoge además diez fuentes principales, la fiscalización de la Sindicatura y cuatro series de dotaciones a grupos políticos. En total son 65 grupos. Los índices de búsqueda se calculan a partir de estos datos y no constituyen una fuente adicional. Los recuentos de esta ficha corresponden a la comprobación de diciembre de 2026. La [cobertura publicada](../../site/src/data/estado.json) es la referencia para cada actualización.
+El catálogo adicional tiene **52 grupos de descarga**. Un grupo puede incluir muchos documentos o compartir un libro con otro. El panel recoge además diez fuentes principales, la fiscalización de la Sindicatura y cuatro series de dotaciones a grupos políticos. En total son 67 grupos. Los índices de búsqueda se calculan a partir de estos datos y no constituyen una fuente adicional. Los recuentos de esta ficha corresponden a la comprobación de diciembre de 2026. La [cobertura publicada](../../site/src/data/estado.json) es la referencia para cada actualización.
 
 Las páginas del portal enlazan con el organismo que publica cada serie. En el apartado *Documentos* se pueden buscar las descargas por nombre, filtrar por organismo y obtener las URL y huellas SHA-256 en CSV. Las series con formularios se reproducen con los parámetros de los módulos de descarga. En [Descargar las tablas del análisis](https://bbotella.github.io/observatorio-gasto-valenciano/estado#descargar-las-tablas-del-analisis) se indica la cobertura y el número de filas de cada fichero Parquet de las series adicionales e índices.
 
@@ -28,6 +28,7 @@ La fuente principal [CONPREL](https://serviciostelematicosext.hacienda.gob.es/SG
 | Grupo | Cobertura y reglas |
 |---|---|
 | `compensaciones` | Resoluciones de Hacienda sobre beneficios fiscales de la DANA. Las columnas acumuladas se leen una sola vez. |
+| `dana_estado` | [Ayudas estatales por la DANA](dana_estado.md). Cruce de la BDNS con DIR3 y resoluciones. Se distinguen topes, concesiones, recursos y renuncias. La asignación dudosa de un convenio queda fuera de las cifras municipales. |
 | `reconstruccion` | La [Orden TMD/101/2025](https://www.boe.es/eli/es/o/2025/01/31/tmd101) incluye 74 ayuntamientos valencianos. Se trata de la concesión del anexo inicial, con [modificaciones posteriores](https://www.boe.es/buscar/doc.php?id=BOE-A-2026-605). |
 | `infodana` | [Inversión territorial del visor estatal](https://infodanarecuperacion.es/visor/). Se contrasta el recuento del servicio con el extracto y se separa la Diputación de Valencia. Puede solaparse con las demás líneas de esta sección. |
 | `pla_obert` | [Expedientes de la Diputación de València](https://plaobert.dival.es/). Se distingue el importe declarado del computable tras renuncias y se separan municipios, entidades menores y mancomunidades. |
@@ -78,7 +79,7 @@ La revisión mensual busca los ejercicios en los índices de cada institución. 
 
 | Institución | Qué se muestra | Comprobación de diciembre |
 |---|---|---|
-| [Les Corts](https://www.cortsvalencianes.es/es/parlament-obert/transparencia/economica/presupuesto/subvenciones) | Dotación prevista en las bases de ejecución | 3.569.040 € para 2026 según el [BOCV 177](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf). Se conservó la transcripción del proyecto al no poder volver a leer el PDF en esta comprobación. |
+| [Les Corts](https://www.cortsvalencianes.es/es/parlament-obert/transparencia/economica/presupuesto/subvenciones) | Dotación prevista en las bases de ejecución | Las cuatro dotaciones ordinarias suman 3.569.040 € en el proyecto de 2026. El [BOCV 177, pp. 84–85](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf#page=13) permite cotejar los importes. La comprobación manual se distingue en el [informe de financiación](financiacion_partidos.md#dotaciones-por-periodo) de la descarga automática. |
 | [Ayuntamiento de Alicante](https://www.alicante.es/es/documentos/subvencion-grupos-politicos-municipales-ano-2026) | Asignación por grupo y por concejal | 58.500 € en 2026. Coincidieron 15 filas, incluidos los componentes. |
 | [Ayuntamiento de València](https://www.valencia.es/es/cas/dotacion-economica-grupos-pol%C3%ADticos) | Asignaciones del [informe de Intervención](https://www.valencia.es/documents/d/guest/informe_interventor_general) | 179.987,96 € en 2024. Coincidieron ocho filas de asignaciones y justificaciones. |
 | [Diputación de Alicante](https://abierta.diputacionalicante.es/informacion-institucional-y-organizativa/grupos-politicos/) | Abono por grupo y periodo | 162.102,59 € en 2023. Coincidieron las 40 filas de los dos mandatos. El abono descuenta reintegros de las solicitudes. |
@@ -92,6 +93,7 @@ El histórico inicial se mantiene en [tablas de financiación pública](../../da
 | Grupo | Cobertura y reglas |
 |---|---|
 | `cohesion` | FEDER y FSE de la Comunitat Valenciana en 2014–2020. Se contrastan con [Kohesio](https://cohesiondata.ec.europa.eu/d/557j-pmg8) solo los pares unívocos de programa, título, intervención y fechas. |
+| `programas_ue` | [Ejecución de FEDER y FSE+ 2021–2027](programas_ue.md). Presupuesto, operaciones seleccionadas y gasto declarado por comunicación. Se comprueba el desglose provincial cuando consta la misma revisión. |
 | `fse_mas` | [Operaciones seleccionadas del FSE+](https://www.mites.gob.es/UAFSE/es/FSE21_27/listado_operaciones/index.htm). El coste total de la operación no equivale a los pagos realizados. |
 | `ue_territorio` | [Localizaciones del ICV](https://dadesobertes.gva.es/es/dataset/38fa97fa-512c-4222-a698-adc93431d190). Una actuación puede incluir varios puntos. Si el término de la ficha y las coordenadas discrepan se muestra el contraste. |
 | `cordis` | [Horizonte 2020 y Horizonte Europa](https://cordis.europa.eu/projects). Se seleccionan participaciones con NUTS ES52. El importe procede de la contribución europea neta del socio, sin multiplicar el presupuesto del consorcio. |

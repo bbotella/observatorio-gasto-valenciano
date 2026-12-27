@@ -23,6 +23,7 @@ from analysis.portal import (
     compradores,
     compras,
     control,
+    dana_estado,
     estudios,
     fondos,
     operaciones,
@@ -110,6 +111,18 @@ def renovar(f, d, base, anterior, local):
                 tablas[f.id], pl.read_parquet(path) if path.exists() else None
             )
         archivos = {}
+        prefijo = "fcm-"
+        if f.id == "dana_estado":
+            prefijo = "dana-age-"
+            path = base / "dana_estado.parquet"
+            fechas = {
+                doc["archivo"][len(prefijo) : -5]: doc["fecha"]
+                for doc in anterior.get("documentos", [])
+                if re.fullmatch(r"dana-age-\d+\.json", doc["archivo"])
+            }
+            archivos = dana_estado.contraste(
+                tablas, pl.read_parquet(path) if path.exists() else None, fechas, d.hoy
+            )
         if f.id == "fcm":
             path = base / "fcm.parquet"
             anterior_fcm = pl.read_parquet(path) if path.exists() else None
@@ -153,8 +166,8 @@ def renovar(f, d, base, anterior, local):
             res["documentos"].extend(
                 d
                 for d in anterior.get("documentos", [])
-                if d["archivo"].startswith("fcm-")
-                and d["fecha"] == archivos.get(d["archivo"][4:-5])
+                if d["archivo"].startswith(prefijo)
+                and d["fecha"] == archivos.get(d["archivo"][len(prefijo) : -5])
             )
         if recuperadas:
             res["historicas"] = recuperadas

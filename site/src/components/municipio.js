@@ -133,6 +133,8 @@ export async function situacion(ent, capitulos) {
     "fcm",
     "historico_fcm",
     "reconstruccion",
+    "dana_estado",
+    "dana_proyectos",
     "compensaciones",
     "centros_salud",
     "deporte_local",
@@ -166,6 +168,7 @@ export async function situacion(ent, capitulos) {
       .map((f) => ({ ...f, estado: "Solo anexo" })),
   ].sort(desc("anio"));
   const obras = propias("reconstruccion"),
+    estadoDana = propias("dana_estado"),
     compensaciones = propias("compensaciones");
   const pagos = suma(compensaciones, "euros");
   const centros = propias("centros_salud");
@@ -225,8 +228,15 @@ export async function situacion(ent, capitulos) {
       : null,
     ine === "46244" ? links(["./local?vista=torrent", "Contrastar el perfil de Torrent con PLACSP →"]) : null,
     h2("Transferencias al municipio", "transferencias"),
-    obras.length || compensaciones.length
+    obras.length || compensaciones.length || estadoDana.length
       ? indicadores(
+          estadoDana.length
+            ? [
+                "Concesiones estatales · DANA",
+                num(estadoDana.length),
+                "Incluyen la orden de obras cuando consta en la BDNS",
+              ]
+            : null,
           ["Reconstrucción · concesión", meur(obras[0]?.concesion), "Anexo inicial de la Orden TMD/101/2025"],
           [
             "Compensaciones tributarias",
@@ -284,6 +294,15 @@ export async function situacion(ent, capitulos) {
         : []),
       ["./inversiones?ine=" + ine, "Ver importes y resoluciones →"],
       ["./fondos?vista=planes&adm=" + ine, "Planes estratégicos de ayudas →"],
+      ...(propias("dana_proyectos").length
+        ? [["./inversiones?plan=dana&fase=proyectos&ine=" + ine, "Proyectos provinciales por la DANA →"]]
+        : []),
+      ...(estadoDana.length
+        ? [
+            ["./inversiones?plan=dana&fase=concesiones&ine=" + ine, "Consultar las concesiones del Estado →"],
+            ["./inversiones?plan=dana&fase=actos&ine=" + ine, "Resoluciones y renuncias →"],
+          ]
+        : []),
       ...(obras.length || ent.afectado_dana
         ? [["./inversiones?plan=dana&ine=" + ine, "Consultar InfoDANA →"]]
         : []),
