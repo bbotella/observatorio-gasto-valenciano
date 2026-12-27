@@ -2,8 +2,8 @@
  "actualizado": "2026-12-27",
  "fuentes": {
   "contratos": [
-   623869,
-   "2000-08-02",
+   607837,
+   "2019-01-01",
    "2026-12-26"
   ],
   "subvenciones": [
@@ -11,5 +11,223 @@
    "2022-12-01",
    "2026-12-23"
   ]
- }
+ },
+ "cobertura_contratos": [
+  {
+   "periodo": "estudio",
+   "ambito": "autonomica",
+   "anio": 2023,
+   "n": 15411,
+   "desde": "2023-07-01",
+   "hasta": "2023-12-31"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "autonomica",
+   "anio": 2024,
+   "n": 25603,
+   "desde": "2024-01-01",
+   "hasta": "2024-12-31"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "autonomica",
+   "anio": 2025,
+   "n": 24592,
+   "desde": "2025-01-01",
+   "hasta": "2025-12-31"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "autonomica",
+   "anio": 2026,
+   "n": 21056,
+   "desde": "2026-01-01",
+   "hasta": "2026-12-24"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "estatal_en_cv",
+   "anio": 2023,
+   "n": 1433,
+   "desde": "2023-07-01",
+   "hasta": "2023-12-29"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "estatal_en_cv",
+   "anio": 2024,
+   "n": 2445,
+   "desde": "2024-01-01",
+   "hasta": "2024-12-31"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "estatal_en_cv",
+   "anio": 2025,
+   "n": 2117,
+   "desde": "2025-01-02",
+   "hasta": "2025-12-30"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "estatal_en_cv",
+   "anio": 2026,
+   "n": 1985,
+   "desde": "2026-01-02",
+   "hasta": "2026-12-24"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "local",
+   "anio": 2023,
+   "n": 29929,
+   "desde": "2023-07-01",
+   "hasta": "2023-12-31"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "local",
+   "anio": 2024,
+   "n": 66390,
+   "desde": "2024-01-01",
+   "hasta": "2024-12-31"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "local",
+   "anio": 2025,
+   "n": 71054,
+   "desde": "2025-01-01",
+   "hasta": "2025-12-31"
+  },
+  {
+   "periodo": "estudio",
+   "ambito": "local",
+   "anio": 2026,
+   "n": 65567,
+   "desde": "2026-01-01",
+   "hasta": "2026-12-26"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "autonomica",
+   "anio": 2019,
+   "n": 9782,
+   "desde": "2019-01-01",
+   "hasta": "2019-12-31"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "autonomica",
+   "anio": 2020,
+   "n": 16467,
+   "desde": "2020-01-01",
+   "hasta": "2020-12-31"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "autonomica",
+   "anio": 2021,
+   "n": 21264,
+   "desde": "2021-01-01",
+   "hasta": "2021-12-31"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "autonomica",
+   "anio": 2022,
+   "n": 33583,
+   "desde": "2022-01-01",
+   "hasta": "2022-12-31"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "autonomica",
+   "anio": 2023,
+   "n": 14533,
+   "desde": "2023-01-01",
+   "hasta": "2023-06-30"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "estatal_en_cv",
+   "anio": 2019,
+   "n": 761,
+   "desde": "2019-01-07",
+   "hasta": "2019-12-30"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "estatal_en_cv",
+   "anio": 2020,
+   "n": 1039,
+   "desde": "2020-01-01",
+   "hasta": "2020-12-31"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "estatal_en_cv",
+   "anio": 2021,
+   "n": 3087,
+   "desde": "2021-01-01",
+   "hasta": "2021-12-31"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "estatal_en_cv",
+   "anio": 2022,
+   "n": 3057,
+   "desde": "2022-01-01",
+   "hasta": "2022-12-30"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "estatal_en_cv",
+   "anio": 2023,
+   "n": 1536,
+   "desde": "2023-01-02",
+   "hasta": "2023-06-30"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "local",
+   "anio": 2019,
+   "n": 13905,
+   "desde": "2019-01-01",
+   "hasta": "2019-12-31"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "local",
+   "anio": 2020,
+   "n": 18676,
+   "desde": "2020-01-01",
+   "hasta": "2020-12-31"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "local",
+   "anio": 2021,
+   "n": 48402,
+   "desde": "2021-01-01",
+   "hasta": "2021-12-31"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "local",
+   "anio": 2022,
+   "n": 61999,
+   "desde": "2022-01-01",
+   "hasta": "2022-12-31"
+  },
+  {
+   "periodo": "linea_base",
+   "ambito": "local",
+   "anio": 2023,
+   "n": 32164,
+   "desde": "2023-01-01",
+   "hasta": "2023-06-30"
+  }
+ ]
 }
