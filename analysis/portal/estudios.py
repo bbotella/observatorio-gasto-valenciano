@@ -206,3 +206,25 @@ def comparativa_gobierno(con, elecciones):
         """).pl()
     finally:
         con.unregister("_portal_alcaldias")
+
+
+def ayudas_concedidas(con):
+    """También las convocatorias sin personas jurídicas. Sin campos libres de beneficiarios."""
+    return con.sql(f"""
+        WITH grupo AS (
+            SELECT cod_convocatoria AS codigo, nullif(trim(cod_bdns),'') AS bdns,
+                   min(fecha_concesion)::VARCHAR AS primera,
+                   max(fecha_concesion)::VARCHAR AS ultima,
+                   count(DISTINCT concedente) AS organismos,
+                   CASE WHEN count(DISTINCT concedente) = 1 THEN min(concedente) END AS organo,
+                   CASE WHEN count(DISTINCT finalidad) = 1 THEN min(finalidad) END AS finalidad,
+                   count(*) AS concesiones, round(sum(importe),2) AS concedido,
+                   round(sum(pagado),2) AS pagado, round(sum(reintegros),2) AS reintegros,
+                   round(sum(devoluciones),2) AS devoluciones,
+                   count(*) FILTER(WHERE pagado>importe+0.005) AS pago_superior
+            FROM subvenciones_gva
+            WHERE regexp_full_match(cod_convocatoria, '[0-9]+')
+            GROUP BY 1,2
+        )
+        SELECT * REPLACE ({_sin_personas("organo")} AS organo) FROM grupo
+    """).pl()

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from analysis import reparto
 from warehouse.build import connect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,7 +29,20 @@ def _tablas(con) -> set[str]:
 
 # Columnas de texto libre (objetos, títulos…) que pueden nombrar a personas físicas: se les
 # quitan DNI/NIE y nombres precedidos de tratamiento («D. Nombre Apellido», «Doña …»).
-TEXTO_LIBRE = {"objeto", "titulo", "descripcion", "convocatoria", "motivos", "asunto"}
+TEXTO_LIBRE = {
+    "objeto",
+    "titulo",
+    "descripcion",
+    "convocatoria",
+    "motivos",
+    "asunto",
+    "expediente",
+    "adjudicatarios",
+    "adjudicatario",
+    "receptor",
+    "proveedor",
+    "beneficiario",
+}
 _RE_TRATAMIENTO = (
     r"(^|[^A-Za-zÁÉÍÓÚáéíóúÑñ])(D\.|D[ªñÑ]a\.?|Don|Doña|DON|DOÑA|Sr\.|Sra\.)"
     r"(\s+[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚáéíóúÑñ.-]*){1,4}"
@@ -39,7 +53,8 @@ _RE_TRATAMIENTO_MIN = r"(^|[^a-záéíóúñ])(don|doña|dña\.?)(\s+[a-záéí�
 
 def _sin_personas(col: str) -> str:
     """Expresión SQL: texto sin DNI/NIE ni nombres de personas con tratamiento."""
-    con_mayus = f"regexp_replace({_sin_dni(col)}, '{_RE_TRATAMIENTO}', '\\1[persona]', 'g')"
+    sin_correo = rf"regexp_replace({_sin_dni(col)}, '[\w.+-]+@[\w.-]+\.[\w.-]+', '[correo]', 'g')"
+    con_mayus = f"regexp_replace({sin_correo}, '{_RE_TRATAMIENTO}', '\\1[persona]', 'g')"
     # también en minúsculas («don antonio linares ortiz»): dos a cuatro palabras tras el
     # tratamiento
     return f"regexp_replace({con_mayus}, '{_RE_TRATAMIENTO_MIN}', '\\1[persona]', 'gi')"
@@ -57,8 +72,11 @@ def _parquet(con, sql: str, nombre: str) -> None:
 
 
 def _pj(col: str) -> str:
-    """Condición SQL: el NIF es de persona jurídica (excluye DNI/NIE de personas físicas)."""
-    return f"regexp_matches(coalesce({col}, ''), '^[ABCDEFGHJNPQRSUVW][0-9]{{7}}[0-9A-J]$')"
+    """Formato de persona jurídica. Excluir DNI/NIE y códigos ficticios de relleno."""
+    return (
+        f"(regexp_matches(coalesce({col}, ''), '^[ABCDEFGHJNPQRSUVW][0-9]{{7}}[0-9A-J]$') "
+        f"AND right({col}, 8) NOT IN ('00000000', '99999999'))"
+    )
 
 
 def _sin_dni(col: str) -> str:
@@ -221,33 +239,33 @@ def _exporta_contratos(con, t: set[str]) -> None:
         return
     _parquet(con, " UNION ALL ".join(partes) + " ORDER BY ALL", "contratos_anual.parquet")
 
-    # Adjudicatarios (solo personas jurídicas). Con varios adjudicatarios se reparte el importe.
+    # Mismo criterio de atribución que en el buscador y la ficha de cada persona jurídica.
     adj = []
     if "adjudicaciones_regcon" in t:
         adj.append(
             """SELECT 'gva' AS fuente, c.id, c.organo_nombre, c.fecha_ref,
-               c.importe_adjudicacion_sin_iva AS importe,
-                      a.adjudicatario_nif AS nif, a.adjudicatario_nombre AS nombre,
-                      count(*) OVER (PARTITION BY c.id) AS k
+                      c.importe_adjudicacion_sin_iva AS importe,
+                      a.adjudicatario_nif AS nif, a.adjudicatario_nombre AS nombre
                FROM contratos_regcon c JOIN adjudicaciones_regcon a ON a.contrato_id = c.id
-               WHERE year(c.fecha_ref) BETWEEN 2019 AND year(current_date)"""
+               WHERE c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date"""
         )
     if "adjudicaciones" in t:
+        reparto.adjudicaciones(con)
         adj.append(
-            """SELECT 'placsp', c.id, c.organo_nombre, c.fecha_ref, c.importe_adjudicacion_sin_iva,
-                      a.adjudicatario_nif, a.adjudicatario_nombre, count(*) OVER (PARTITION BY c.id)
-               FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id
-               WHERE year(c.fecha_ref) BETWEEN 2019 AND year(current_date)"""
+            """SELECT 'placsp' AS fuente, c.id, c.organo_nombre, c.fecha_ref,
+                      a.importe, a.nif, a.nombre
+               FROM contratos c JOIN _reparto a ON a.contrato_id = c.id
+               WHERE c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date"""
         )
     con.execute("CREATE OR REPLACE TEMP TABLE _adj AS " + " UNION ALL ".join(adj))
     _parquet(
         con,
         f"""WITH x AS (
-                SELECT fuente, nif, nombre, id, organo_nombre, fecha_ref, importe / k AS imp
+                SELECT fuente, nif, nombre, id, organo_nombre, fecha_ref, importe AS imp
                 FROM _adj WHERE {_pj("nif")}),
             g AS (
                 SELECT fuente, nif, mode(nombre) AS nombre, count(DISTINCT id) AS contratos,
-                       sum(imp) AS importe,
+                       sum(imp) AS importe, count(*) FILTER(WHERE imp IS NULL) AS sin_importe,
                        sum(imp) FILTER (WHERE fecha_ref < DATE '2023-07-01') AS importe_base,
                        sum(imp) FILTER (WHERE fecha_ref >= DATE '2023-07-01') AS importe_estudio,
                        count(DISTINCT organo_nombre) AS organos
@@ -541,12 +559,17 @@ def _exporta_normativa(con, t: set[str]) -> None:
 def _exporta_resumen(con, t: set[str]) -> None:
     r: dict = {"actualizado": _uno(con, "SELECT current_date::VARCHAR")[0]}
     if "borme_inscripciones" in t:
-        r["borme"] = dict(zip(
-            ("n", "desde", "hasta"),
-            _uno(con, """SELECT count(*), min(fecha_borme)::VARCHAR,
-                         max(fecha_borme)::VARCHAR FROM borme_inscripciones"""),
-            strict=True,
-        ))
+        r["borme"] = dict(
+            zip(
+                ("n", "desde", "hasta"),
+                _uno(
+                    con,
+                    """SELECT count(*), min(fecha_borme)::VARCHAR,
+                         max(fecha_borme)::VARCHAR FROM borme_inscripciones""",
+                ),
+                strict=True,
+            )
+        )
     if "contratos_regcon" in t:
         r["regcon"] = dict(
             zip(
@@ -807,6 +830,8 @@ def _exporta_entidades(con, t: set[str]) -> None:
     administración (INE del municipio o DIP03/DIP12/DIP46)."""
     if "contratos" not in t:
         return
+    if "_reparto" not in _tablas(con):
+        reparto.adjudicaciones(con)
     _parquet(
         con,
         """SELECT c.administracion, year(c.fecha_ref) AS anio, c.feed, count(*) AS n,
@@ -834,18 +859,18 @@ def _exporta_entidades(con, t: set[str]) -> None:
     _parquet(
         con,
         f"""SELECT * FROM (
-              SELECT c.administracion, any_value(a.adjudicatario_nombre) AS adjudicatario,
-                     a.adjudicatario_nif AS nif, count(*) AS contratos,
-                     sum(coalesce(c.importe_adjudicacion_sin_iva, 0)) AS importe,
+              SELECT c.administracion, mode(a.nombre) AS adjudicatario,
+                     a.nif, count(*) AS contratos,
+                     count(*) FILTER(WHERE a.importe IS NULL) AS sin_importe,
+                     sum(a.importe) AS importe,
                      row_number() OVER (PARTITION BY c.administracion
-                                        ORDER BY sum(coalesce(c.importe_adjudicacion_sin_iva, 0))
-                                        DESC) AS rk
-              FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id
-              WHERE {_pj("a.adjudicatario_nif")}
-                AND year(c.fecha_ref) BETWEEN 2019 AND year(current_date)
+                                        ORDER BY sum(a.importe) DESC NULLS LAST, a.nif) AS rk
+              FROM contratos c JOIN _reparto a ON a.contrato_id = c.id
+              WHERE {_pj("a.nif")}
+                AND c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date
                 AND (c.administracion LIKE 'DIP%'
                      OR regexp_matches(c.administracion, '^[0-9]{{5}}$'))
-              GROUP BY c.administracion, a.adjudicatario_nif)
+              GROUP BY c.administracion, a.nif)
             WHERE rk <= 15""",
         "entidad_adjudicatarios.parquet",
     )

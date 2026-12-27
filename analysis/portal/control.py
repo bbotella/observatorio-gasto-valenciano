@@ -95,21 +95,43 @@ def cobertura(df):
     return info
 
 
-def comprobar(actual, anterior):
+class PerdidaCobertura(ValueError):
+    """Detalle publicable, exclusivamente con nombres de tablas y recuentos."""
+
+
+def comprobar(actual, anterior, tabla=""):
     if not actual["filas"]:
-        raise ValueError("Tabla vacía")
+        raise PerdidaCobertura(f"Tabla vacía · {tabla}")
     for campo in ("filas", "municipios", "apuntes", "entidades"):
         if actual.get(campo, 0) < anterior.get(campo, 0) * 0.85:
-            raise ValueError("Pérdida de cobertura en " + campo)
-    for periodo, n in anterior.get("periodos", {}).items():
-        if actual.get("periodos", {}).get(periodo, 0) < n * 0.8:
-            raise ValueError(f"Pérdida de cobertura en {periodo}")
+            raise PerdidaCobertura(f"Pérdida de cobertura en {campo} · {tabla}")
+    # Estas tablas dependen de la univocidad de los nombres. Las señales raras
+    # de un mes pueden desaparecer al resolverse una ambigüedad. Los apuntes
+    # completos se validan en su tabla mensual y por centro, en el mismo lote.
+    if tabla in {
+        "caja_repeticiones",
+        "caja_entidades",
+        "movimientos_entidades",
+        "sectores_terceros",
+    }:
+        return
+    previos = anterior.get("periodos", {})
+    nuevos = actual.get("periodos", {})
+    if tabla == "ejecucion_pagos":
+        # Cada año tiene una sola foto acumulada, cuyo mes avanza con el corte de NEFIS.
+        if actual.get("hasta", "") < anterior.get("hasta", ""):
+            raise PerdidaCobertura("Retroceso del último mes de ejecución")
+        previos = {k[:4]: n for k, n in previos.items()}
+        nuevos = {k[:4]: n for k, n in nuevos.items()}
+    for periodo, n in previos.items():
+        if nuevos.get(periodo, 0) < n * 0.8:
+            raise PerdidaCobertura(f"Pérdida de cobertura por periodo · {tabla}")
 
 
 def guardar(ruta: Path, df, previa=None):
     f = limpiar(df)
     res = cobertura(f)
-    comprobar(res, previa or {})
+    comprobar(res, previa or {}, ruta.stem)
     # Orden total para evitar reescrituras por el paralelismo de SQL/Polars.
     if not ruta.stem.startswith(("ficha_", "referencias_")):
         f = f.sort(f.columns, nulls_last=True)

@@ -878,7 +878,8 @@ ALIAS_INE: dict[str, str] = {
     "Sinarques": "Sinarcas", "Sot de Xera": "Sot de Chera",
     "Teresa de Cofrents": "Teresa de Cofrentes",
     "Titaigües": "Titaguas", "Toixa": "Tuéjar", "Torrebaixa": "Torrebaja", "Torís": "Turís",
-    "Vilanova de Castelló": "Villanueva de Castellón", "Xalans": "Jalance", "Xarafull": "Jarafuel",
+    "Vilanova de Castelló": "Castelló", "Villanueva de Castellón": "Castelló",
+    "Xalans": "Jalance", "Xarafull": "Jarafuel",
     "Xella": "Chella", "Xelva": "Chelva", "Xera": "Chera", "Xest": "Cheste",
     "Xestalgar": "Gestalgar", "Xiva": "Chiva", "Xulilla": "Chulilla",
 }  # fmt: skip

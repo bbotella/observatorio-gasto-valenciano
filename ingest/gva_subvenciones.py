@@ -10,7 +10,7 @@ Datasets ``eco-gvo-subv-AAAA`` (2022 en adelante), con un CSV por mes de concesi
 
 Cada CSV se descarga, se reduce a las columnas útiles y se guarda en
 ``data/raw/gva_subv/AAAAMM.parquet``; el CSV se borra. Es reanudable: se saltan los meses
-ya convertidos, salvo los dos últimos publicados, que se rehacen.
+ya convertidos si la edición coincide. Los dos últimos publicados se rehacen siempre.
 
 Uso:  uv run python -m ingest.gva_subvenciones [--desde 2022]
 """
@@ -115,7 +115,7 @@ def convertir(mes: str, url: str) -> int:
     return out.height
 
 
-def descargar(desde: int = PRIMER_ANIO) -> None:
+def descargar(desde: int = PRIMER_ANIO, *, completo=False) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     pendientes, fallos = [], []
     for anio in range(desde, dt.date.today().year + 1):
@@ -126,10 +126,20 @@ def descargar(desde: int = PRIMER_ANIO) -> None:
             fallos.append(str(anio))
     rehacer = {m for m, _ in pendientes[-2:]}
     for mes, url in pendientes:
-        if (OUT_DIR / f"{mes}.parquet").exists() and mes not in rehacer:
+        # La Generalitat sustituye también ficheros de ejercicios cerrados al revisar
+        # concesiones, pagos y reintegros. El nombre del recurso contiene la fecha de edición.
+        version = OUT_DIR / f"{mes}.url"
+        if (
+            not completo
+            and (OUT_DIR / f"{mes}.parquet").exists()
+            and mes not in rehacer
+            and version.exists()
+            and version.read_text() == url
+        ):
             continue
         try:
             n = convertir(mes, url)
+            version.write_text(url)
             print(f"OK {mes}: {n} concesiones", flush=True)
         except Exception as e:  # sigue con el resto; se reintenta en la próxima ejecución
             print(f"FALLO {mes}: {type(e).__name__}", flush=True)

@@ -88,9 +88,13 @@ def mensual(df):
         _euros().alias("euros"),
         (pl.col("centimos").clip(lower_bound=0).sum() / 100).alias("positivos"),
         (
-            pl.col("centimos").filter(pl.col("nif").is_not_null()).clip(lower_bound=0).sum() / 100
+            pl.col("centimos")
+            .filter(pl.col("nif").is_not_null() & ~pl.col("endoso"))
+            .clip(lower_bound=0)
+            .sum()
+            / 100
         ).alias("vinculado"),
-        pl.col("nif").count().alias("con_entidad"),
+        pl.col("nif").filter(~pl.col("endoso")).count().alias("con_entidad"),
         pl.col("endoso").sum().alias("endosos"),
         (pl.col("dias") < 0).sum().alias("fechas_invertidas"),
         pl.col("dias").filter(pl.col("dias") >= 0).count().alias("con_plazo"),

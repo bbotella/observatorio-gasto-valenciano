@@ -439,6 +439,7 @@ WITH d AS (
 u AS (SELECT id, unnest(resultados) AS r FROM d WHERE rn = 1 AND len(resultados) > 0)
 SELECT id AS contrato_id, r.lote, r.resultado_code, r.contrato_id AS numero_contrato,
        r.importe_sin_iva, r.importe_con_iva, r.adjudicatarios[1].nif_norm AS adjudicatario_nif,
+       coalesce(len(r.adjudicatarios) = 1, false) AS adjudicatario_unico,
        fecha_ok(r.fecha_formalizacion) AS fecha_formalizacion,
        fecha_ok(r.fecha_inicio_contrato) AS fecha_inicio_contrato
 FROM u;

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import polars as pl
 
+from analysis import reparto
 from analysis.export_site import _pj, _sin_personas
 from analysis.portal.identidad import PATRON_PJ
 from pipeline.periodos import PRIMER_ANIO
@@ -31,31 +32,14 @@ def _enlace(expr):
 
 def preparar(con):
     """Solo tablas temporales. Trabajar también sobre una conexión de solo lectura."""
+    reparto.adjudicaciones(con)
     con.execute(f"""
-        CREATE OR REPLACE TEMP TABLE _portal_lotes AS
-        WITH base AS (
-          SELECT contrato_id, adjudicatario_nif AS nif, sum(importe_sin_iva) AS valor
-          FROM resultados GROUP BY 1,2
-        ), validados AS (
-          SELECT contrato_id, sum(valor) AS total, count(*) AS n FROM base
-          GROUP BY 1 HAVING bool_and(nif IS NOT NULL AND valor IS NOT NULL AND valor >= 0)
-        )
-        SELECT b.contrato_id, b.nif, b.valor FROM base b
-        JOIN validados v USING(contrato_id) JOIN contratos c ON c.id=b.contrato_id
-        WHERE abs(v.total-c.importe_adjudicacion_sin_iva)<0.005 AND v.n>1;
-
         CREATE OR REPLACE TEMP TABLE _portal_placsp AS
-        WITH adj AS (
-          SELECT contrato_id, adjudicatario_nif AS nif,
-                 count(*) OVER (PARTITION BY contrato_id) AS n
-          FROM adjudicaciones
-        )
         SELECT 'PLACSP' AS fuente, a.nif, c.fecha_ref AS fecha,
                {_referencia("c.expediente")} AS referencia,
                regexp_extract(c.id, '([0-9]+)$',1) AS identificador, {_enlace("c.link")} AS enlace,
                {_sin_personas("c.organo_nombre")} AS organo, c.administracion AS adm,
-               CASE WHEN a.n=1 AND coalesce(c.n_adjudicatarios, 1)<=1
-                    THEN c.importe_adjudicacion_sin_iva ELSE l.valor END AS importe,
+               a.importe,
                c.procedimiento AS clase, c.tipo_contrato AS categoria,
                c.feed='menores' AS menor, c.cpv_division AS cpv,
                coalesce(u.fondos_ue,false) AS europeo, coalesce(u.prtr,false) AS prtr,
@@ -64,8 +48,7 @@ def preparar(con):
                (c.fecha_ref >= DATE '2024-10-29' AND regexp_matches(
                   upper(strip_accents(coalesce(c.objeto,''))), '\\bDANA\\b|\\bD\\.A\\.N\\.A\\b'))
                    AS dana
-        FROM contratos c JOIN adj a ON c.id=a.contrato_id
-        LEFT JOIN _portal_lotes l ON l.contrato_id=c.id AND a.nif=l.nif
+        FROM contratos c JOIN _reparto a ON c.id=a.contrato_id
         LEFT JOIN financiacion_ue u ON u.contrato_id=c.id
         WHERE {_pj("a.nif")} AND c.estado_code IN ('ADJ','RES')
               AND c.fecha_ref BETWEEN DATE '{PRIMER_ANIO}-01-01' AND current_date;

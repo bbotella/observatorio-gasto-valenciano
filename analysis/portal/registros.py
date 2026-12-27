@@ -13,7 +13,8 @@ def csv_publico(path, **opciones):
 
 
 def nif(col):
-    return pl.col(col).str.strip_chars().str.to_uppercase().alias("nif")
+    valor = pl.col(col).str.strip_chars().str.to_uppercase()
+    return pl.when(~valor.str.contains("^[A-Z](00000000|99999999)$")).then(valor).alias("nif")
 
 
 def _municipio():

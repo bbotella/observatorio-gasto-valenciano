@@ -95,13 +95,14 @@ def ted(completo: bool) -> None:
 def gva_subvenciones(completo: bool) -> None:
     from ingest import gva_subvenciones as g
 
-    g.descargar(g.PRIMER_ANIO)  # reanudable: rehace siempre los dos últimos meses
+    g.descargar(g.PRIMER_ANIO, completo=completo)
 
 
 def regcon(completo: bool) -> None:
     """Relee también el ejercicio anterior cuando la ventana reciente cruza enero."""
     base = RAW_DIR / "gva_oberta"
-    _py("ingest.gva_oberta", "contratos", str(PRIMER_ANIO), str(HOY.year), str(_mes(HOY, 2).year))
+    refrescar = PRIMER_ANIO if completo else _mes(HOY, 2).year
+    _py("ingest.gva_oberta", "contratos", str(PRIMER_ANIO), str(HOY.year), str(refrescar))
     # Solo cuando el nuevo se ha generado: los de años anteriores (regcon_2019_AAAA).
     for viejo in base.glob("regcon_*.jsonl"):
         if viejo.name != f"regcon_{PRIMER_ANIO}_{HOY.year}.jsonl":
@@ -283,6 +284,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"   {nombre}: OK ({time.time() - t0:.0f} s)", flush=True)
         except Exception:  # noqa: BLE001 - se sigue con las demás fuentes
             traceback.print_exc()
+            if (
+                a.sin_construir
+                and nombre == "sindicatura"
+                and SEMILLA_SINDICATURA.is_file()
+                and (SEMILLA_SINDICATURA.parent / "incidencias_contratacion.jsonl").is_file()
+            ):
+                print(
+                    "::warning::Sindicatura sin conexión. Se usan los informes versionados."
+                )
+                continue
             fallos.append(nombre)
             print(f"   {nombre}: FALLO ({time.time() - t0:.0f} s)", flush=True)
 

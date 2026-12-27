@@ -17,3 +17,6 @@ def test_enmascara_nombres_y_dni():
     assert _limpia("titular 12345678Z") == "titular [DNI]"
     assert _limpia("Iglesia de Ntra. Sra. de la Salud") == "Iglesia de Ntra. Sra. de la Salud"
     assert _limpia("Servicio de limpieza") == "Servicio de limpieza"
+
+def test_quita_correos_de_campos_libres():
+    assert _limpia("Pedido a contacto+test@example.org de hoy") == "Pedido a [correo] de hoy"

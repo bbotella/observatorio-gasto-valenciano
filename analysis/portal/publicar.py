@@ -25,6 +25,8 @@ from warehouse.build import connect
 
 
 def _causa(error):
+    if isinstance(error, control.PerdidaCobertura):
+        return str(error)
     if isinstance(error, httpx.HTTPStatusError):
         return f"Respuesta HTTP {error.response.status_code}"
     if isinstance(error, httpx.TransportError):
@@ -115,6 +117,7 @@ def indices(con, base, nombres, anterior):
         "directorio": directorio,
         "organismos": estudios.organismos(con),
         "financiacion_convocatorias": estudios.europeas(con),
+        "convocatorias_gva": estudios.ayudas_concedidas(con),
         "dependencia": estudios.concentracion(con),
         "sectores": estudios.sectores(con, etiquetas),
         "alternancia": estudios.comparativa_gobierno(con, tablas["gobierno_municipal"]),

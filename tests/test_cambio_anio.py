@@ -30,13 +30,16 @@ def test_exporta_en_enero(tmp_path, monkeypatch, anio):
                      'obras' AS tipo_contrato, 'A' AS organo_nombre, 'A' AS organo_superior,
                      false AS dana, 'obra' AS objeto, 1 AS n_ofertas_max, 'url' AS link,
                      'url' AS url_placsp, '46001' AS administracion, '46001' AS codigo_ine,
-                     'licitaciones' AS feed, '1' AS sistema_contratacion_code
+                     'licitaciones' AS feed, '1' AS sistema_contratacion_code,
+                     'ADJ' AS estado_code, 1 AS n_adjudicatarios
               FROM (VALUES (2018), (2019), ({anio - 1}), ({anio}), ({anio + 1})) AS t(y);
             CREATE VIEW contratos_regcon AS SELECT * FROM contratos;
             CREATE TABLE adjudicaciones AS
               SELECT id AS contrato_id, 'B12345678' AS adjudicatario_nif,
                      'Sociedad' AS adjudicatario_nombre FROM contratos;
             CREATE VIEW adjudicaciones_regcon AS SELECT * FROM adjudicaciones;
+            CREATE TABLE resultados(contrato_id INT, adjudicatario_nif VARCHAR,
+                                    importe_sin_iva DOUBLE, adjudicatario_unico BOOLEAN);
             CREATE TABLE riesgo_contratos AS
               SELECT id AS contrato_id, 1.0 AS puntuacion, ['i'] AS indicadores FROM contratos;
             CREATE TABLE alertas_contratos AS SELECT id AS contrato_id, 'i' AS indicador

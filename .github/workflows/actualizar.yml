@@ -19,6 +19,9 @@ on:
         type: string
         default: ""
   workflow_call:
+    secrets:
+      OGV_CACHE_KEY:
+        required: true
 
 permissions:
   contents: write
@@ -44,8 +47,21 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
 
-      - name: Recuperar datos brutos
-        id: cache
+      - name: Recuperar el histórico cifrado
+        id: historial
+        uses: actions/cache/restore@v6
+        with:
+          key: cifrada-v1-${{ github.run_id }}
+          restore-keys: cifrada-v1-
+          path: data/cache/ogv/historico.tar.zst.gpg
+      - name: Abrir solo en el runner
+        if: steps.historial.outputs.cache-matched-key != ''
+        env:
+          OGV_CACHE_KEY: ${{ secrets.OGV_CACHE_KEY }}
+        run: bash pipeline/archivo.sh abrir data/cache/ogv/historico.tar.zst.gpg
+      - name: Importar la última copia de la versión anterior en modo de solo lectura
+        if: steps.historial.outputs.cache-matched-key == ''
+        id: legado
         uses: actions/cache/restore@v6
         with:
           key: raw-${{ github.run_id }}
@@ -54,9 +70,9 @@ jobs:
             data/raw
             !data/raw/placsp/*.zip
       - name: Comprobar que hay datos
-        if: steps.cache.outputs.cache-matched-key == ''
+        if: steps.historial.outputs.cache-matched-key == '' && steps.legado.outputs.cache-matched-key == ''
         run: |
-          echo "::error::No hay datos brutos en la caché de Actions. Lanza el workflow 'Carga inicial de datos'."
+          echo "::error::Falta el histórico. Lanza el workflow 'Carga inicial de datos'."
           exit 1
 
       - name: Descargar, construir y exportar
@@ -93,6 +109,18 @@ jobs:
           if [[ "${{ steps.pipeline.outcome }}" == failure ]]; then
             echo "::warning::Actualización parcial. Consulta el estado por fuente en el portal."
           fi
+
+      - name: Preparar la siguiente lectura verificada en main
+        if: github.ref == 'refs/heads/main'
+        env:
+          OGV_CACHE_KEY: ${{ secrets.OGV_CACHE_KEY }}
+        run: bash pipeline/archivo.sh guardar data/cache/ogv/historico.tar.zst.gpg
+      - name: Guardar exclusivamente la copia cifrada
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          key: cifrada-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: data/cache/ogv/historico.tar.zst.gpg
 
       - name: Subir los datos del portal
         id: commit

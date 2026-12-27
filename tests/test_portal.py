@@ -173,3 +173,44 @@ def test_proteccion_del_resumen_general():
     control.proteger_resumen(antes, antes)
     with pytest.raises(ValueError):
         control.proteger_resumen(antes, antes | {"bdns": {"n": 85}})
+
+
+def test_corte_de_nefis_avanza_sin_perder_otros_ejercicios():
+    antes = {"filas": 1000, "hasta": "2030-10", "periodos": {"2029-12": 500, "2030-10": 500}}
+    despues = {"filas": 1010, "hasta": "2030-11", "periodos": {"2029-12": 500, "2030-11": 510}}
+    control.comprobar(despues, antes, "ejecucion_pagos")
+    with pytest.raises(ValueError):
+        control.comprobar(antes, despues, "ejecucion_pagos")
+    with pytest.raises(ValueError):
+        control.comprobar(despues, antes, "movimientos_mes")
+    with pytest.raises(ValueError):
+        control.comprobar(despues | {"periodos": {"2030-11": 1010}}, antes, "ejecucion_pagos")
+
+
+def test_lotes_atribuidos_solo_con_nif_inequivoco_y_total_verificado():
+    from analysis import reparto
+
+    with duckdb.connect() as con:
+        con.execute("""
+          CREATE TABLE contratos AS SELECT id, 1000 AS importe_adjudicacion_sin_iva,
+            'ADJ' AS estado_code, IF(id=1,1,2) AS n_adjudicatarios FROM range(1,9) t(id);
+          CREATE TABLE adjudicaciones AS
+            SELECT id AS contrato_id, n AS adjudicatario_nif, n AS adjudicatario_nombre
+            FROM contratos CROSS JOIN (VALUES ('A12345678'), ('B00222222')) t(n)
+            WHERE id>1 OR n='A12345678';
+          CREATE TABLE resultados AS
+            SELECT contrato_id, IF(contrato_id=5 AND adjudicatario_nif='A12345678',
+              'F11334455',adjudicatario_nif) AS adjudicatario_nif,
+              CASE WHEN adjudicatario_nif='A12345678' THEN 300
+                   WHEN contrato_id=3 THEN 699
+                   WHEN contrato_id=4 THEN NULL ELSE 700 END AS importe_sin_iva,
+              contrato_id!=6 AS adjudicatario_unico FROM adjudicaciones
+            WHERE contrato_id NOT IN (1,7)
+            UNION ALL SELECT 8, 'A12345678', NULL, true;
+        """)
+        reparto.adjudicaciones(con)
+        filas = con.sql("""
+          SELECT contrato_id, nif, importe FROM _reparto ORDER BY 1,2
+        """).fetchall()
+        assert [x[2] for x in filas[:3]] == [1000, 300, 700]
+        assert len(filas) == 15 and all(x[2] is None for x in filas[3:])
