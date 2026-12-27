@@ -75,3 +75,13 @@ def publicidad(d: Descargas):
             continue
         rutas.append(d.archivo("campanas-" + archivo, href, dias=30))
     return rutas
+
+
+COMPRAS = "https://www.san.gva.es/es/web/compra-centralitzada-sanitaria/"
+
+
+def compras(d):
+    return [
+        d.archivo("san-compras.html", COMPRAS + "contractes-en-execucio"),
+        d.archivo("san-pub.html", COMPRAS + "contractes-publicats"),
+    ]

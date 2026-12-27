@@ -7,16 +7,23 @@ from dataclasses import dataclass
 
 from analysis.portal import (
     campanas,
+    canales,
     cartografia,
+    compras,
     finanzas,
     fondos,
+    perfiles,
     planes,
+    regimenes,
     registros,
     servicios,
     tesoreria,
+    valencia,
 )
+from ingest import canales as feeds
 from ingest import fondos as ayudas
-from ingest import municipal, provincial, sectores
+from ingest import municipal, provincial, sectores, territorio
+from ingest import regimenes as snpsap
 from ingest import tesoreria as pagos
 from ingest.publicos import GVA, Descargas, recibo
 
@@ -83,18 +90,60 @@ def catalogo(mun, pob, nombres):
             lambda r: tesoreria.tesoreria(r, nombres, caja),
         )
 
+    def vlc(codigo, titulo, transformar):
+        return Fuente(
+            "vlc_" + codigo.replace("-", "_"),
+            titulo,
+            "Ajuntament de València",
+            territorio.VALENCIA + territorio.VALENCIANOS[codigo],
+            "valencia-" + codigo + ".csv",
+            lambda d: [territorio.valencia(d, codigo)],
+            lambda r: transformar(r[0]),
+        )
+
+    def canal(codigo, titulo):
+        return Fuente(
+            codigo.lower(),
+            titulo,
+            "PLACSP",
+            feeds.base(codigo) + ".atom",
+            codigo + "_*.zip",
+            lambda d: feeds.descargas(d, codigo),
+            lambda r: canales.preparar(r, codigo),
+        )
+
+    def regimen(vista):
+        return Fuente(
+            vista,
+            snpsap.REGIMENES[vista],
+            "BDNS",
+            snpsap.API + "/" + vista + "/busqueda?vpd=GE&page=0&pageSize=10",
+            "org-pes-?.json reg-" + vista + "-*.json",
+            lambda d: snpsap.regimen(d, vista),
+            lambda r: regimenes.concesiones(r, vista),
+        )
+
     return [
         local(
             "saldo",
             "Gastos pendientes · cuenta 413",
             "cuenta413.xlsx",
-            lambda r: finanzas.saldo(r[0], mun, pob),
+            lambda r: {
+                "saldo": finanzas.saldo(r[0], mun, pob),
+                "saldo_provincial": finanzas.saldos(r[0], mun, True),
+            },
         ),
         local(
             "deuda",
             "Deuda viva",
             "deuda-????.xlsx deuda-????.xls",
             lambda r: finanzas.deuda(r, mun, pob),
+        ),
+        local(
+            "deuda_provincial",
+            "Deuda viva de las diputaciones",
+            "deuda_provincial-????.xlsx deuda_provincial-????.xls",
+            finanzas.deuda_provincial,
         ),
         Fuente(
             "pmp",
@@ -236,5 +285,81 @@ def catalogo(mun, pob, nombres):
         serie("caja", "Caja fija", "caja-????.csv"),
         serie(
             "movimientos", "Movimientos de gasto", "movimientos-????-??.zip movimientos-????-??.csv"
+        ),
+        Fuente(
+            "torrent",
+            "Menores y formalizados",
+            "Ajuntament de Torrent",
+            territorio.TORRENT,
+            "torrent-formalizados-????.xlsx torrent-menores-????-?.xlsx",
+            territorio.torrent,
+            perfiles.torrent,
+        ),
+        Fuente(
+            "ligate",
+            "Contratos menores · LIGATE",
+            "Diputación de Alicante",
+            territorio.ALICANTE,
+            "ligate-????-*.xlsx",
+            territorio.ligate,
+            perfiles.ligate,
+        ),
+        Fuente(
+            "encargos_alicante",
+            "Encargos a medios propios",
+            "Diputación de Alicante",
+            territorio.ENCARGOS,
+            "medio-propio-????.xlsx",
+            territorio.encargos,
+            perfiles.encargos,
+        ),
+        Fuente(
+            "caja_dip",
+            "Caja fija por áreas",
+            "Diputación de Alicante",
+            territorio.CAJA,
+            "caja-dip-????-?.xlsx",
+            territorio.caja,
+            perfiles.caja,
+        ),
+        vlc("ejecucion-gastos", "Ejecución mensual de gastos", valencia.ejecucion),
+        vlc(
+            "ejecucion-ingresos",
+            "Ejecución mensual de ingresos",
+            lambda p: valencia.ejecucion(p, False),
+        ),
+        vlc("caja-fija", "Caja fija por centro", valencia.caja),
+        vlc("nominativas", "Subvenciones nominativas", valencia.nominativas),
+        vlc("pmp", "Periodo medio de pago", valencia.plazos),
+        canal("EMP", "Encargos a medios propios"),
+        canal("CPM", "Consultas preliminares de mercado"),
+        Fuente(
+            "planes_ayudas",
+            "Planes estratégicos de subvenciones",
+            "BDNS",
+            snpsap.API + "/planesestrategicos/busqueda?page=0&pageSize=10",
+            "agrupa-?.json indice-pes-*.json plan-pes-*.json",
+            snpsap.planes,
+            lambda r: regimenes.planes(r, mun),
+        ),
+        regimen("ayudasestado"),
+        regimen("minimis"),
+        Fuente(
+            "infodana",
+            "InfoDANA · inversión por entidad",
+            "Política Territorial",
+            ayudas.INFODANA,
+            "infodana-municipios.json infodana-total.json",
+            ayudas.infodana,
+            lambda r: planes.infodana(r, mun),
+        ),
+        Fuente(
+            "compras_sanidad",
+            "Compra centralizada sanitaria",
+            "Conselleria de Sanidad",
+            sectores.COMPRAS + "contractes-en-execucio",
+            "san-compras.html san-pub.html",
+            sectores.compras,
+            compras.sanitarias,
         ),
     ]

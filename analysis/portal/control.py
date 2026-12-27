@@ -75,6 +75,12 @@ def cobertura(df):
         info["entidades"] = df["nif"].drop_nulls().n_unique()
     if "apuntes" in df.columns:
         info["apuntes"] = df["apuntes"].sum()
+    # Fechas de corte y de observación de un índice vivo. El próximo
+    # corte sustituye al anterior, sin constituir otro periodo contable.
+    if "corte" in df.columns:
+        info.update(desde=df["corte"].min(), hasta=df["corte"].max())
+    if {"primera", "ultima"} <= set(df.columns):
+        info.update(desde=df["primera"].min(), hasta=df["ultima"].max())
     if "anio" in df.columns:
         serie = pl.col("anio").cast(pl.String)
         if "mes" in df.columns:
@@ -102,6 +108,10 @@ class PerdidaCobertura(ValueError):
 def comprobar(actual, anterior, tabla=""):
     if not actual["filas"]:
         raise PerdidaCobertura(f"Tabla vacía · {tabla}")
+    if tabla in {"infodana", "compras_sanidad"} and actual.get("hasta", "") < anterior.get(
+        "hasta", ""
+    ):
+        raise PerdidaCobertura(f"Retroceso del último corte · {tabla}")
     for campo in ("filas", "municipios", "apuntes", "entidades"):
         if actual.get(campo, 0) < anterior.get(campo, 0) * 0.85:
             raise PerdidaCobertura(f"Pérdida de cobertura en {campo} · {tabla}")
@@ -126,6 +136,42 @@ def comprobar(actual, anterior, tabla=""):
     for periodo, n in previos.items():
         if nuevos.get(periodo, 0) < n * 0.8:
             raise PerdidaCobertura(f"Pérdida de cobertura por periodo · {tabla}")
+
+
+def recuperar_saldos(base, tablas, anterior):
+    """Conservar el comienzo de la serie si Hacienda desplaza la ventana de la 413.
+
+    Se admite solo el desplazamiento del borde izquierdo al avanzar el corte.
+    No completar huecos interiores ni reemplazar revisiones dentro de la ventana.
+    """
+
+    def orden():
+        return pl.col("anio") * 10 + pl.when(pl.col("trimestre") == 0).then(5).otherwise(
+            pl.col("trimestre")
+        )
+
+    arrastrado = {}
+    for k in ("saldo", "saldo_provincial"):
+        archivo = base / (k + ".parquet")
+        if k not in anterior.get("tablas", {}) or not archivo.exists():
+            continue
+        viejo = pl.read_parquet(archivo)
+        nuevo = tablas[k]
+        inicio = nuevo.select(orden().min()).item()
+        fin = nuevo.select(orden().max()).item()
+        if not inicio or not fin or fin < viejo.select(orden().max()).item():
+            raise PerdidaCobertura("Retroceso del último corte de la cuenta 413")
+        previos = viejo.filter(orden() < inicio)
+        if previos.height:
+            if fin == viejo.select(orden().max()).item() and previos.height > anterior.get(
+                "historicas", {}
+            ).get(k, 0):
+                raise PerdidaCobertura("Desaparecen cortes de la cuenta 413 sin avanzar el periodo")
+            if not viejo.filter(orden() >= inicio).height:
+                raise PerdidaCobertura("Las ventanas de la cuenta 413 no se solapan")
+            tablas[k] = pl.concat([previos, nuevo], how="vertical_relaxed")
+            arrastrado[k] = previos.height
+    return arrastrado
 
 
 def guardar(ruta: Path, df, previa=None):

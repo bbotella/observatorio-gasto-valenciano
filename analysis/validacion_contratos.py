@@ -55,12 +55,15 @@ def _norm_sql(col: str) -> str:
 
 def emparejar(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Un registro por contrato de la Sindicatura emparejado con PLACSP, con sus alertas."""
-    path = FUENTE if FUENTE.exists() else SEMILLA
+    # Una caché del runner puede contener una extracción parcial o más antigua.
+    # El proceso de descarga renueva esta copia solo tras validar ambos informes.
+    path = SEMILLA if SEMILLA.is_file() else FUENTE
     con.execute(
-        f"""CREATE OR REPLACE TEMP TABLE _sind AS
+        """CREATE OR REPLACE TEMP TABLE _sind AS
             SELECT row_number() OVER () AS iid, *
-            FROM read_json('{path}', format='newline_delimited', union_by_name=true,
-                           sample_size=-1)"""
+            FROM read_json(?, format='newline_delimited', union_by_name=true,
+                           sample_size=-1)""",
+        [str(path)],
     )
     return con.execute(
         f"""
@@ -178,8 +181,35 @@ def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
             }
         ]
     )
+    # Exportar la referencia documental y el tamaño de la muestra emparejada.
+    # Se excluyen textos libres, proveedores y personas de los párrafos originales.
+    # Las extracciones antiguas solo guardaban las variables del contraste.
+    for campo, tipo in {
+        "titulo_informe": "VARCHAR",
+        "url": "VARCHAR",
+        "num": "VARCHAR",
+        "pagina_tabla": "INTEGER",
+        "pagina": "INTEGER",
+        "pagina_codigo": "INTEGER",
+        "en_muestra": "BOOLEAN",
+    }.items():
+        con.execute(f"ALTER TABLE _sind ADD COLUMN IF NOT EXISTS {campo} {tipo}")
+    con.register("_vinculados", d[["iid"]])
+    try:
+        muestra = con.sql("""
+           SELECT s.titulo_informe AS informe, s.tipo_informe, s.ejercicio, s.url,
+                  s.num, s.expediente, s.pagina_tabla, s.pagina, s.pagina_codigo,
+                  s.en_muestra, s.con_incidencia,
+                  array_to_string(s.tipo_incidencia, ' · ') AS categorias,
+                  e.iid IS NOT NULL AS emparejado
+           FROM _sind s LEFT JOIN _vinculados e ON e.iid=s.iid
+           ORDER BY ejercicio DESC, informe, pagina_tabla, num, expediente
+        """).df()
+    finally:
+        con.unregister("_vinculados")
     return {
         "validacion_contratos_resumen": resumen,
+        "validacion_contratos_muestra": muestra,
         "validacion_contratos_indicadores": por_indicador(d),
         "validacion_contratos_categorias": por_categoria(d),
     }

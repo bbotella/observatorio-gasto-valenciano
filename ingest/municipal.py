@@ -20,6 +20,7 @@ TELE = "https://serviciostelematicosext.hacienda.gob.es/sgcief/"
 INDICES = {
     "saldo": HACIENDA + "InformacionPresupuestaria/InformacionCCLLs/Saldo-cuenta-413.aspx",
     "deuda": LOCAL + "DeudaViva.aspx",
+    "deuda_provincial": LOCAL + "DeudaViva.aspx",
     "compensaciones": LOCAL + "SubvencionesCompensacionesEL.aspx",
     "cesel": TELE + "Cesel/Consulta/mapa/ConsultaMapa.aspx",
     "pmp": TELE + "pmp_net/aspx/consulta/consulta.aspx?tipopublicacion=2",
@@ -35,6 +36,7 @@ def libros(d: Descargas, nombre: str) -> list:
     base = INDICES[nombre]
     patron = {
         "saldo": r"413.*\.xlsx$",
+        "deuda_provincial": r"deuda[-_]viva[-_]dipycab.*\.xlsx?$",
         "deuda": r"deuda[-_]viva[-_]ayuntam.*\.xlsx?$",
         "compensaciones": r"compensac.*tributos.locales.*\.xlsx$",
     }[nombre]
@@ -49,7 +51,7 @@ def libros(d: Descargas, nombre: str) -> list:
         if m := re.search(r"/(20\d\d)/", url):
             anio = int(m[1])
             # La pestaña de compensaciones por la DANA de octubre de 2024 comienza en 2025.
-            if anio < (PRIMER_ANIO if nombre == "deuda" else 2025):
+            if anio < (2025 if nombre == "compensaciones" else PRIMER_ANIO):
                 continue
             dias = 14 if anio >= d.hoy.year - 1 else 180
             resultado.append(d.archivo(f"{nombre}-{anio}.{url.split('.')[-1]}", url, dias=dias))

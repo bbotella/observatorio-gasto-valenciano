@@ -29,6 +29,7 @@ TOPONIMOS = {
     "ALQUERIADELACOMTESSAL": "Alqueria de la Comtessa, l'",
 }
 PROVINCIAS = PROV | {"Valencia": "46", "Alicante": "03", "Castellón": "12"}
+DIPUTACIONES = {"03", "12", "46"}
 
 
 def importe(v):
@@ -57,8 +58,29 @@ def deuda(paths, municipios, poblacion):
     )
 
 
-def saldo(path, municipios, poblacion):
-    cab, datos = cabecera(tabla(path, "T_AA_final_publicar"), "Codigo de la entidad local")
+def deuda_provincial(paths):
+    filas = []
+    for path in paths:
+        cab, datos = cabecera(tabla(path, "Datos"), "Ejercicio")
+        i = _columna(cab, "Deuda viva")
+        if "miles de" not in cab[i].lower():
+            raise ValueError("Verificar la unidad de la deuda de las diputaciones")
+        for r in datos:
+            if r[1] == "17" and r[3] in DIPUTACIONES:
+                filas.append(
+                    ("DIP" + r[3], int(r[0]), round(r[i] * 1000, 2) if r[i] != "" else None)
+                )
+    df = unico(marco(filas, "adm", "anio", "euros"), "adm", "anio")
+    if df.height != len(paths) * len(DIPUTACIONES):
+        raise ValueError("Falta una diputación o un ejercicio")
+    return df
+
+
+def saldos(path, municipios, provincial):
+    codigo = "D" if provincial else "A"
+    cab, datos = cabecera(
+        tabla(path, f"T_{codigo}{codigo}_final_publicar"), "Codigo de la entidad local"
+    )
     filas = []
     for i, campo in enumerate(cab):
         if "Trimestre" not in campo and "Liquidación" not in campo:
@@ -66,14 +88,25 @@ def saldo(path, municipios, poblacion):
         anio = int(campo[-4:])
         trimestre = 0 if "Liquidación" in campo else int(campo[0])
         for r in datos:
-            if r[2:4] != ["A", "A"] or (ine := r[0] + r[1]) not in municipios:
+            if r[2:4] != [codigo, codigo]:
+                continue
+            if provincial:
+                if r[0] not in DIPUTACIONES or r[1] != "000":
+                    continue
+                ine = "DIP" + r[0]
+            elif (ine := r[0] + r[1]) not in municipios:
                 continue
             euros = importe(r[i])
             estado = "cifra" if euros is not None else ("negativo" if r[i] else "sin dato")
             filas.append((ine, anio, trimestre, euros, estado))
-    df = marco(filas, "ine", "anio", "trimestre", "euros", "estado")
+    entidad = "adm" if provincial else "ine"
+    df = marco(filas, entidad, "anio", "trimestre", "euros", "estado")
+    return unico(df, entidad, "anio", "trimestre")
+
+
+def saldo(path, municipios, poblacion):
     return (
-        unico(df, "ine", "anio", "trimestre")
+        saldos(path, municipios, False)
         .join(poblacion, on=["ine", "anio"], how="left")
         .with_columns(
             pl.when(pl.col("trimestre") == 0)
@@ -107,19 +140,24 @@ def plazos(paths: list[Path], municipios):
                 )
             ]
             for r in datos:
-                if r[4] != "Ayuntamiento" or not str(r[3]).startswith("17-"):
+                if not str(r[3]).startswith("17-"):
                     continue
-                ine = _ine(r[3])
-                if ine in municipios:
-                    filas.append(
-                        (
-                            ine,
-                            int(a),
-                            int(m),
-                            "mensual" if hoja == "Cesión" else "trimestral",
-                            *(importe(r[i]) for i in columnas),
-                        )
+                prov = r[3][3:5]
+                if prov in DIPUTACIONES and r[3] == f"17-{prov}-000-D-D-000":
+                    ine = "DIP" + prov
+                elif r[4] == "Ayuntamiento" and _ine(r[3]) in municipios:
+                    ine = _ine(r[3])
+                else:
+                    continue
+                filas.append(
+                    (
+                        ine,
+                        int(a),
+                        int(m),
+                        "mensual" if hoja == "Cesión" else "trimestral",
+                        *(importe(r[i]) for i in columnas),
                     )
+                )
     df = marco(
         filas,
         "ine",
@@ -132,7 +170,9 @@ def plazos(paths: list[Path], municipios):
         "ratio_pendientes",
         "pendiente",
     )
-    return unico(df, "ine", "anio", "mes")
+    unico(df, "ine", "anio", "mes")
+    dip = pl.col("ine").str.starts_with("DIP")
+    return {"pmp": df.filter(~dip), "pmp_provincial": df.filter(dip).rename({"ine": "adm"})}
 
 
 def alcaldias(paths, municipios):

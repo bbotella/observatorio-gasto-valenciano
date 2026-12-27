@@ -163,22 +163,12 @@ SEMILLA_SINDICATURA = RAW_DIR.parent / "semillas" / "sindicatura" / "control_int
 
 
 def sindicatura(completo: bool) -> None:
-    """sindicom.gva.es no responde desde GitHub Actions (tiempo de conexión agotado). Si
-    falla, se sigue con la copia versionada en data/semillas, que se refresca en local:
-    tras descargar, se copia ahí para que el repositorio lleve la última versión."""
-    try:
-        _py("ingest.sindicatura_control")
-    except subprocess.CalledProcessError:
-        if not SEMILLA_SINDICATURA.exists():
-            raise
-        print("   Sindicatura inaccesible: se usa la copia de data/semillas", flush=True)
-        raise
-    shutil.copy(RAW_DIR / "sindicatura" / "control_intern.csv", SEMILLA_SINDICATURA)
-    # Informes de fiscalización de la contratación (etiquetas a nivel de contrato).
+    """Versionar ambas extracciones solo si se verifica toda la serie."""
+    from ingest.semilla_fiscalizacion import versionar
+
+    _py("ingest.sindicatura_control")
     _py("ingest.sindicatura_contratacion")
-    incid = RAW_DIR / "sindicatura" / "contratacion" / "incidencias.jsonl"
-    if incid.exists():
-        shutil.copy(incid, SEMILLA_SINDICATURA.parent / "incidencias_contratacion.jsonl")
+    versionar()
 
 
 def bdgel(completo: bool) -> None:

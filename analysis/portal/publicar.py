@@ -16,11 +16,12 @@ from tempfile import TemporaryDirectory
 import httpx
 import polars as pl
 
-from analysis.portal import control, estudios, operaciones
+from analysis.portal import canales, compras, control, estudios, operaciones, perfiles, regimenes
 from analysis.portal.catalogo import catalogo
 from analysis.portal.comun import DATA, municipios, poblaciones
 from analysis.portal.identidad import razones
 from ingest.publicos import Descargas, recibo
+from ingest.semilla_fiscalizacion import DESTINO, META
 from warehouse.build import connect
 
 
@@ -45,6 +46,11 @@ def renovar(f, d, base, anterior, local):
         recibos = [recibo(p) for p in rutas]
         huella = hashlib.sha256("".join(sorted(x["sha256"] for x in recibos)).encode()).hexdigest()
         tablas = f.procesar(rutas)
+        if f.id == "compras_sanidad" and f.id in anterior.get("tablas", {}):
+            tablas[f.id] = compras.historico(
+                tablas[f.id], pl.read_parquet(base / (f.id + ".parquet"))
+            )
+        recuperadas = control.recuperar_saldos(base, tablas, anterior) if f.id == "saldo" else {}
         info = control.publicar_grupo(base, tablas, anterior.get("tablas", {}))
         clave = {
             "icv": "municipios_riesgo",
@@ -67,6 +73,12 @@ def renovar(f, d, base, anterior, local):
                 for p, r in zip(rutas, recibos, strict=True)
             ],
         }
+        if recuperadas:
+            res["historicas"] = recuperadas
+            vistos = {d["sha256"] for d in res["documentos"]}
+            res["documentos"].extend(
+                d for d in anterior.get("documentos", []) if d["sha256"] not in vistos
+            )
     except Exception as e:
         # No dejar que un fallo de la primera carga se confunda con una actualización parcial.
         if not anterior.get("tablas") or any(
@@ -95,6 +107,15 @@ def indices(con, base, nombres, anterior):
         "gobierno_municipal",
         "partidos_proveedores_contratistas",
         "partidos_instrumentales_comunicacion",
+        "ligate",
+        "torrent",
+        "vlc_nominativas",
+        "encargos_alicante",
+        "emp",
+        "cpm",
+        "compras_sanidad",
+        "ayudasestado",
+        "minimis",
     ]
     tablas = {}
     for clave in claves:
@@ -113,6 +134,7 @@ def indices(con, base, nombres, anterior):
         .join(directorio, on="nif", how="anti")
     )
     directorio = pl.concat([directorio, extras], how="diagonal")
+    directorio = regimenes.directorio_ampliado(directorio, tablas)
     resumen = {
         "directorio": directorio,
         "organismos": estudios.organismos(con),
@@ -121,9 +143,14 @@ def indices(con, base, nombres, anterior):
         "dependencia": estudios.concentracion(con),
         "sectores": estudios.sectores(con, etiquetas),
         "alternancia": estudios.comparativa_gobierno(con, tablas["gobierno_municipal"]),
+        "contraste_local": perfiles.cruzar(con, tablas["torrent"], tablas["ligate"]),
+        "nominativas_bdns": perfiles.nominativas(con, tablas["vlc_nominativas"]),
+        "encargos_contraste": canales.alicante(tablas["encargos_alicante"], tablas["emp"]),
+        "regimen_contraste": regimenes.contrastar(con, tablas),
+        "compras_contraste": compras.contraste(con, tablas["compras_sanidad"]),
     }
     info = control.publicar_grupo(base, resumen, anterior.get("tablas", {}))
-    operaciones.preparar_expedientes(con)
+    operaciones.preparar_expedientes(con, tablas)
     filas = {"ficha": 0, "referencias": 0}
     with TemporaryDirectory(dir=base) as tmp:
         for i in range(operaciones.PARTES):
@@ -173,6 +200,19 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
             viejo = {"fuentes": anteriores}
             previo = {s["id"]: s for s in anteriores}
     fuentes = list(control.basicas(resumen, previo, avisos, elegidas))
+    if fiscalizacion := control.leer(DESTINO / META):
+        fiscalizacion["estado"] = (
+            "conservada"
+            if "sindicatura" in avisos
+            else "ok"
+            if "sindicatura" in elegidas
+            else "sin consultar"
+        )
+        if "sindicatura" in avisos:
+            fiscalizacion["aviso"] = (
+                "Se han utilizado los informes de la última revisión verificada"
+            )
+        fuentes.append(fiscalizacion)
     d = Descargas()
     try:
         with connect(read_only=True) as con:
@@ -188,7 +228,7 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
     finally:
         d.sesion.close()
     control.publicar_estado(base, viejo, fuentes, dia, avisos)
-    return [s["id"] for s in fuentes if s["estado"] == "conservada"]
+    return [s["id"] for s in fuentes if s["estado"] == "conservada" and s["id"] not in avisos]
 
 
 if __name__ == "__main__":

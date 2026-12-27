@@ -1127,6 +1127,7 @@ def _exporta_cruces(con, t: set[str]) -> None:
             "regcon_sin_placsp.parquet",
         )
     for tabla in (
+        "validacion_contratos_muestra",
         "validacion_contratos_categorias",
         "validacion_contratos_indicadores",
         "validacion_prediccion",

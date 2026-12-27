@@ -61,3 +61,21 @@ def fondo(d: Descargas) -> list:
     if len(rutas) <= 2:
         raise ValueError("El índice no devuelve convocatorias de la Comunitat")
     return rutas
+
+
+INFODANA = "https://infodanarecuperacion.es/visor/"
+CAPA = "https://infodanarecuperacion.es/arcgis/rest/services/ifDANA/dana_view/FeatureServer/0"
+
+
+def infodana(d):
+    parametros = {
+        "where": "1=1",
+        "outFields": "*",
+        "returnGeometry": "false",
+        "orderByFields": "objectid",
+        "f": "json",
+    }
+    return [
+        d.archivo("infodana-total.json", CAPA + "/query?where=1%3D1&returnCountOnly=true&f=json"),
+        d.archivo("infodana-municipios.json", CAPA + "/query?" + urlencode(parametros)),
+    ]

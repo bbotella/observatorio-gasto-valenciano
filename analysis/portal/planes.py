@@ -264,3 +264,48 @@ def planifica(paths, municipios):
         "planifica": unico(base, "periodo", "obra"),
         "planifica_reajustes": unico(cambios, "periodo", "obra", "fecha", "anio"),
     }
+
+
+def infodana(paths, municipios):
+    """Corte de la capa municipal. El resumen de la portada deja n7 sin rótulo.
+
+    Se conserva la precisión original en las partidas. Los totales se cotejan
+    antes del redondeo, incluyendo el desglose de cada bloque con subpartidas.
+    """
+    from zoneinfo import ZoneInfo
+
+    datos = {p.stem: json.loads(p.read_bytes()) for p in paths}
+    capa = datos["infodana-municipios"]
+    if (
+        capa.get("exceededTransferLimit")
+        or len(capa["features"]) != datos["infodana-total"]["count"]
+    ):
+        raise ValueError("InfoDANA ha devuelto un corte parcial")
+    partidas = ["n" + str(k) for k in range(1, 8)]
+    filas = []
+    fechas = set()
+    for f in capa["features"]:
+        r = f["attributes"]
+        if abs(sum(r[k] for k in partidas) - r["inversion"]) > 0.005:
+            raise ValueError("No cuadra el total por municipio de InfoDANA")
+        for bloque in partidas:
+            sub = [
+                v for k, v in r.items() if k.startswith(bloque) and k != bloque and k[1:].isdigit()
+            ]
+            if sub and abs(sum(sub) - r[bloque]) > 0.005:
+                raise ValueError("No cuadran los desgloses de InfoDANA")
+        codigo = str(r["ine_txt"]).zfill(5)
+        if codigo == "46000" and "DIPUTACION" in clave(r["municipio"]):
+            codigo = "DIP46"
+        elif codigo not in municipios:
+            if r.get("pro") in (3, 12, 46):
+                raise ValueError("Entidad valenciana sin identificar en InfoDANA")
+            continue
+        corte = dt.datetime.fromtimestamp(r["fecha"] / 1000, ZoneInfo("Europe/Madrid")).date()
+        fechas.add(corte)
+        filas.append(
+            (codigo, corte.isoformat(), float(r["inversion"]), *(float(r[k]) for k in partidas))
+        )
+    if len(fechas) != 1:
+        raise ValueError("InfoDANA mezcla cortes distintos")
+    return unico(marco(filas, "adm", "corte", "inversion", *partidas), "adm")

@@ -74,7 +74,7 @@ def test_exporta_en_enero(tmp_path, monkeypatch, anio):
 
 def test_periodo_de_fiscalizacion_solo_de_los_emparejados(tmp_path, monkeypatch):
     fuente = tmp_path / "informes.jsonl"
-    monkeypatch.setattr(validacion_contratos, "FUENTE", fuente)
+    monkeypatch.setattr(validacion_contratos, "SEMILLA", fuente)
     monkeypatch.setattr(web, "OUT", tmp_path)
     fuente.write_text(
         "".join(

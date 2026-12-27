@@ -94,6 +94,9 @@ def preparar(con):
         FROM subvenciones_gva s WHERE {_pj("s.beneficiario_nif")}
               AND s.fecha_concesion BETWEEN DATE '{PRIMER_ANIO}-01-01' AND current_date;
 
+        CREATE OR REPLACE TEMP TABLE _portal_regimenes (
+            codigo VARCHAR PRIMARY KEY, etiqueta VARCHAR
+        );
         CREATE OR REPLACE TEMP VIEW _portal_hechos AS
           SELECT * FROM _portal_placsp UNION ALL BY NAME SELECT * FROM _portal_regcon
           UNION ALL BY NAME SELECT * FROM _portal_bdns UNION ALL BY NAME SELECT * FROM _portal_gva
@@ -133,17 +136,59 @@ def ficha(con, parte):
         )
         SELECT h.* REPLACE (fecha::VARCHAR AS fecha),
                z.n AS mismo_enlace, a.n AS misma_convocatoria,
-               round(a.total, 2) AS importe_otra_fuente
+               round(a.total, 2) AS importe_otra_fuente, g.etiqueta AS regimen
         FROM base h
         LEFT JOIN cruces z ON z.nif=h.nif AND h.enlace=z.enlace AND h.fuente<>z.fuente
         LEFT JOIN ayudas a ON a.nif=h.nif AND a.referencia=h.referencia
                 AND h.fuente<>a.fuente AND h.fuente IN ('BDNS','GVA')
+        LEFT JOIN _portal_regimenes g ON h.fuente='BDNS' AND h.identificador=g.codigo
         ORDER BY nif, fecha DESC, fuente, identificador, referencia, importe
     """).pl()
 
 
-def preparar_expedientes(con):
+def otras_referencias(tablas):
+    referencias = []
+    for k, etiqueta in (("emp", "Encargo"), ("cpm", "Consulta previa")):
+        t = tablas[k]
+        referencias.append(
+            t.select(
+                "referencia",
+                pl.lit(etiqueta).alias("fuente"),
+                "organo",
+                pl.col("publicado").alias("fecha"),
+                (pl.col("euros") if k == "emp" else pl.lit(None)).alias("importe"),
+                pl.col("link").alias("enlace"),
+                "clase",
+                (pl.col("nif") if k == "emp" else pl.lit(None)).alias("nif"),
+            )
+        )
+    for k, etiqueta in (("ayudasestado", "Ayuda de Estado"), ("minimis", "De minimis")):
+        t = tablas[k]
+        referencias.append(
+            t.select(
+                pl.col("codigo").alias("referencia"),
+                pl.lit(etiqueta).alias("fuente"),
+                pl.col("convocante").alias("organo"),
+                "fecha",
+                pl.col("equivalente").alias("importe"),
+                pl.lit(None).alias("enlace"),
+                pl.col("bdns").alias("clase"),
+                "nif",
+            )
+        )
+    return pl.concat(referencias, how="vertical_relaxed")
+
+
+def preparar_expedientes(con, tablas=None):
     """Referencias completas, incluso expedientes sin adjudicatario publicable."""
+    otros = ""
+    if tablas is not None:
+        con.register("_portal_otros", otras_referencias(tablas))
+        otros = f"""
+            UNION ALL
+            SELECT {_referencia("referencia")},fuente,organo,fecha::DATE,importe,enlace,clase,nif
+            FROM _portal_otros
+        """
     con.execute(f"""
         CREATE OR REPLACE TEMP TABLE _portal_refs AS WITH refs AS (
             SELECT {_referencia("c.expediente")} AS referencia, 'PLACSP' AS fuente,
@@ -170,11 +215,14 @@ def preparar_expedientes(con):
             UNION ALL
             SELECT identificador, 'BDNS', organo, fecha, importe, NULL, referencia, nif
             FROM _portal_bdns
+            {otros}
         )
         SELECT * REPLACE (fecha::VARCHAR AS fecha),
                try_cast(right(regexp_replace(referencia,'[^0-9]','','g'),6) AS INTEGER)
                % {PARTES} AS parte FROM refs WHERE referencia IS NOT NULL
     """)
+    if tablas is not None:
+        con.unregister("_portal_otros")
 
 
 def expedientes(con, parte):

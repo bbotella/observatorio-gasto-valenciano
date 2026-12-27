@@ -382,6 +382,9 @@ _ID_HDR_RE = re.compile(
 
 def _columnas(cabecera: list[str]) -> list[Columna]:
     """Columnas a partir de las líneas de cabecera (fusiona trozos solapados en vertical)."""
+    # En encabezados compactos el número de orden y el órgano se tocan. Mantener el
+    # ancho de ambas columnas para separar también los organismos de varias líneas.
+    cabecera = [re.sub(r"(?i)(núm)\. (?=conselleria\b)", r"\1  ", t) for t in cabecera]
     trozos = sorted((c for t in cabecera for c in _celdas(t)), key=lambda c: c[0])
     cols: list[Columna] = []
     for ini, fin, txt in trozos:
@@ -928,6 +931,32 @@ def _parece_contrato(texto: str) -> bool:
     return bool(_CONTRATO_RE.search(cab)) and not _NO_CONTRATO_RE.search(cab)
 
 
+def codigos_explicitos(ls: list[Linea]) -> dict[int, tuple[str, int]]:
+    """Referencias unívocas entre número de muestra y expediente en el mismo informe.
+
+    Las alegaciones pueden identificar el contrato al que responden. No se usan
+    para clasificar la incidencia ni para cambiar las conclusiones de fiscalización.
+    """
+    patron = re.compile(
+        r"\bexpediente?\s+n[úu]m(?:ero)?\.?\s*(\d{1,3})\s*[:.-]?\s+"
+        r"(CMAYOR/\d{4}/[A-Z0-9]+/\d+)\b",
+        re.I,
+    )
+    por_numero: dict[int, dict[str, int]] = {}
+    por_codigo: dict[str, set[int]] = {}
+    for linea in ls:
+        for m in patron.finditer(linea.texto):
+            num, cod = int(m[1]), m[2].upper()
+            por_numero.setdefault(num, {}).setdefault(cod, linea.pagina)
+            por_codigo.setdefault(cod, set()).add(num)
+    return {
+        num: (cod, pagina)
+        for num, codigos in por_numero.items()
+        for cod, pagina in codigos.items()
+        if len(codigos) == 1 and len(por_codigo[cod]) == 1
+    }
+
+
 def extraer(ls: list[Linea], informe: Informe | None = None) -> list[dict]:
     """Contratos de la muestra con sus incidencias (y los citados en el texto con incidencias).
 
@@ -1058,6 +1087,7 @@ def extraer(ls: list[Linea], informe: Informe | None = None) -> list[dict]:
             }
         )
 
+    referencias = codigos_explicitos(ls)
     for k, f in claves.items():
         datos = {
             "num": f.num,
@@ -1071,6 +1101,11 @@ def extraer(ls: list[Linea], informe: Informe | None = None) -> list[dict]:
             "adjudicatario": f.adjudicatario,
             "pagina_tabla": f.pagina,
         }
+        if f.num in referencias and not f.expediente and len(por_num[f.num]) == 1:
+            ref, pagina = referencias[f.num]
+            if _base_codigo(ref) not in por_codigo:
+                datos["expediente"] = ref
+                datos["pagina_codigo"] = pagina
         fila_salida(k, datos, True, f.pagina, ts[k[1]].titulo)
     for k, e in extra.items():
         if k not in incid:

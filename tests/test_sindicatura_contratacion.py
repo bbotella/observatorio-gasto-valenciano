@@ -141,3 +141,33 @@ def test_persona_juridica_y_anonimizar():
     assert sc.persona_juridica("Maria Pérez Garcia") is None
     assert "[DNI]" in sc.anonimizar("adjudicat a 12345678Z")
     assert "Garcia" not in sc.anonimizar("signat pel Sr. Joan Garcia Ferrer")
+
+
+def test_conselleria_multilinea_no_se_interpreta_como_expediente():
+    cols = sc._columnas(
+        [" Núm. Conselleria                    Objecte          Tramitació  Import"]
+    )
+    assert [c.nombre for c in cols][:2] == ["Núm", "Conselleria"]
+    lineas = [
+        "             Medi        Servei de transport",
+        "    8                    per carretera                Ordinari     4,0",
+        "             Ambient",
+    ]
+    fila = sc._fila(cols, list(enumerate(sc.lineas(["\n".join(lineas)]))), 1e6)
+    assert fila.num == 8
+    assert fila.expediente is None
+    assert fila.organo == "Medi Ambient"
+
+
+def test_codigo_en_alegaciones_tiene_que_ser_univoco_en_ambos_sentidos():
+    lineas = sc.lineas(
+        [
+            "Expediente núm. 8 CMAYOR/2031/ABC12/0001 Informe\n"
+            "Expediente núm. 9 CMAYOR/2030/ABC12/0020\n"
+            "Expediente núm. 9 CMAYOR/2031/ABC12/0021",
+            "Expediente núm. 8 CMAYOR/2031/ABC12/0001\n"
+            "Expediente núm. 10 CMAYOR/2031/ABC12/0003\n"
+            "Expediente núm. 11 CMAYOR/2031/ABC12/0003",
+        ]
+    )
+    assert sc.codigos_explicitos(lineas) == {8: ("CMAYOR/2031/ABC12/0001", 1)}
