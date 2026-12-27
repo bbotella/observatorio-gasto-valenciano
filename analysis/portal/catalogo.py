@@ -1,0 +1,240 @@
+"""Catálogo de series públicas. Cada grupo se valida y se renueva de forma independiente."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from analysis.portal import (
+    campanas,
+    cartografia,
+    finanzas,
+    fondos,
+    planes,
+    registros,
+    servicios,
+    tesoreria,
+)
+from ingest import fondos as ayudas
+from ingest import municipal, provincial, sectores
+from ingest import tesoreria as pagos
+from ingest.publicos import GVA, Descargas, recibo
+
+
+@dataclass(frozen=True)
+class Fuente:
+    id: str
+    nombre: str
+    organismo: str
+    url: str
+    patrones: str
+    descargar: Callable
+    transformar: Callable
+
+    def archivos(self, d: Descargas, local=False):
+        if local:
+            rutas = sorted(
+                p for patron in self.patrones.split() for p in d.base.glob(patron) if recibo(p)
+            )
+        else:
+            rutas = self.descargar(d)
+        if not rutas or len(set(rutas)) != len(rutas):
+            raise ValueError(f"Faltan archivos o están repetidos en {self.id}")
+        return rutas
+
+    def procesar(self, rutas):
+        res = self.transformar(rutas)
+        return res if isinstance(res, dict) else {self.id: res}
+
+
+def catalogo(mun, pob, nombres):
+    def local(codigo, titulo, patrones, fn):
+        return Fuente(
+            codigo,
+            titulo,
+            "Hacienda",
+            municipal.INDICES[codigo],
+            patrones,
+            lambda d: municipal.libros(d, codigo),
+            fn,
+        )
+
+    def gva(codigo, titulo, fn):
+        return Fuente(
+            codigo,
+            titulo,
+            "Generalitat",
+            GVA + sectores.CATALOGOS[codigo],
+            f"{codigo}.csv",
+            lambda d: sectores.descargar_catalogo(d, codigo),
+            lambda r: fn(r[0]),
+        )
+
+    def serie(codigo, titulo, patron):
+        caja = codigo == "caja"
+        slug = "tes-caja-fija-" if caja else "tes-mov-cont-nostd-"
+        return Fuente(
+            codigo,
+            titulo,
+            "Generalitat",
+            GVA + "?q=" + slug,
+            patron,
+            lambda d: pagos.serie(d, codigo),
+            lambda r: tesoreria.tesoreria(r, nombres, caja),
+        )
+
+    return [
+        local(
+            "saldo",
+            "Gastos pendientes · cuenta 413",
+            "cuenta413.xlsx",
+            lambda r: finanzas.saldo(r[0], mun, pob),
+        ),
+        local(
+            "deuda",
+            "Deuda viva",
+            "deuda-????.xlsx deuda-????.xls",
+            lambda r: finanzas.deuda(r, mun, pob),
+        ),
+        Fuente(
+            "pmp",
+            "Pago a proveedores locales",
+            "Hacienda",
+            municipal.INDICES["pmp"],
+            "pmp-????-??.xlsx",
+            municipal.pmp,
+            lambda r: finanzas.plazos(r, mun),
+        ),
+        Fuente(
+            "ispa",
+            "Retribución de alcaldías",
+            "Función Pública",
+            municipal.INDICES["ispa"],
+            "ispa-*-????.xlsx ispa-*-????.xls",
+            municipal.ispa,
+            lambda r: finanzas.alcaldias(r, mun),
+        ),
+        Fuente(
+            "cesel",
+            "Coste efectivo de los servicios locales",
+            "Hacienda",
+            municipal.INDICES["cesel"],
+            "cesel-????.xlsx",
+            municipal.cesel,
+            lambda r: servicios.servicios(r, mun, pob),
+        ),
+        Fuente(
+            "icv",
+            "Geometrías y riesgo de despoblamiento",
+            "ICV",
+            municipal.INDICES["icv"] + "?service=WFS&version=2.0.0&request=GetCapabilities",
+            "icv-beneficiarios.csv icv-despoblamiento.csv",
+            municipal.icv,
+            lambda r: cartografia.icv(r, mun),
+        ),
+        local(
+            "compensaciones",
+            "Compensación de tributos locales · DANA",
+            "compensaciones-????.xlsx",
+            lambda r: finanzas.compensaciones(r, mun),
+        ),
+        Fuente(
+            "reconstruccion",
+            "Reconstrucción municipal · anexo TMD/101",
+            "BOE",
+            ayudas.OBRAS,
+            "reconstruccion.html",
+            lambda d: [d.archivo("reconstruccion.html", ayudas.OBRAS, dias=30)],
+            lambda r: planes.obras_dana(r[0], mun),
+        ),
+        Fuente(
+            "pla_obert",
+            "Pla Obert",
+            "Diputació de València",
+            "https://plaobert.dival.es/",
+            "pla-obert.json",
+            lambda d: [d.archivo("pla-obert.json", ayudas.PLA)],
+            lambda r: planes.pla_obert(r[0], mun),
+        ),
+        Fuente(
+            "impulsa",
+            "Plan Impulsa",
+            "Diputación de Castellón",
+            provincial.DIPCAS,
+            "impulsa-????-????.pdf",
+            provincial.impulsa,
+            lambda r: planes.impulsa(r, mun),
+        ),
+        Fuente(
+            "planifica",
+            "Plan Planifica",
+            "Diputación de Alicante",
+            provincial.DIPAL,
+            "planifica-[0-9]*.pdf",
+            provincial.planifica,
+            lambda r: planes.planifica(r, mun),
+        ),
+        Fuente(
+            "fcm",
+            "Fondo de Cooperación Municipal",
+            "BDNS · GVA",
+            ayudas.FONDO,
+            "consulta-fondo.json dir3-eell.xlsx conv-*.json fcm-*.pdf fcm-*.json",
+            ayudas.fondo,
+            lambda r: fondos.fondo(r[0].parent, mun),
+        ),
+        Fuente(
+            "campanas",
+            "Publicidad institucional",
+            "Diputación de Alicante",
+            sectores.PUBLICIDAD,
+            "campanas-[A-Z]*.xlsx",
+            sectores.publicidad,
+            campanas.campanas,
+        ),
+        Fuente(
+            "centros_salud",
+            "Centros de salud",
+            "ICV",
+            sectores.SALUD,
+            "gva-centros-salud.csv",
+            lambda d: [d.archivo("gva-centros-salud.csv", sectores.SALUD, dias=7)],
+            lambda r: registros.salud(r[0], mun),
+        ),
+        Fuente(
+            "sanidad_feder",
+            "Operaciones FEDER de Sanidad",
+            "Generalitat",
+            sectores.FEDER,
+            "sanidad-feder.xlsx",
+            lambda d: [d.archivo("sanidad-feder.xlsx", sectores.FEDER, dias=7)],
+            lambda r: registros.feder(r[0]),
+        ),
+        gva("incliva", "Proyectos de investigación de INCLIVA", registros.investigacion),
+        gva("deporte", "Registro de entidades deportivas", lambda p: registros.deporte(p, mun)),
+        gva("docentes", "Centros docentes y titulares", registros.educacion),
+        gva("cooperativas", "Registro de cooperativas", registros.economia_social),
+        gva("laborales", "Sociedades laborales", registros.economia_social),
+        gva("asociaciones", "Asociaciones activas", lambda p: registros.asociaciones(p, nombres)),
+        gva(
+            "cooperacion",
+            "Cooperación y acción humanitaria",
+            lambda p: registros.cooperacion(p, nombres),
+        ),
+        Fuente(
+            "plazos_gva",
+            "Pago a proveedores y de ayudas",
+            "Generalitat",
+            GVA + sectores.CATALOGOS["pmp_proveedores"],
+            "proveedores-*.csv pmp_ayudas.csv",
+            lambda d: (
+                sectores.descargar_catalogo(d, "pmp_proveedores")
+                + sectores.descargar_catalogo(d, "pmp_ayudas")
+            ),
+            registros.plazos,
+        ),
+        serie("caja", "Caja fija", "caja-????.csv"),
+        serie(
+            "movimientos", "Movimientos de gasto", "movimientos-????-??.zip movimientos-????-??.csv"
+        ),
+    ]

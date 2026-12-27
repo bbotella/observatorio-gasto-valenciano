@@ -1,0 +1,175 @@
+"""Defensas del catálogo ampliado. Todas las pruebas usan datos sintéticos."""
+
+import datetime as dt
+import gzip
+
+import duckdb
+import polars as pl
+import pytest
+
+from analysis.portal import control, estudios, fondos, identidad, publicar, servicios, tesoreria
+from analysis.portal.catalogo import Fuente
+from ingest import municipal, placsp_bulk
+from ingest import tesoreria as pagos
+
+
+def test_referencias_de_personas_y_canales_de_contacto():
+    with pytest.raises(ValueError):
+        control.limpiar(pl.DataFrame({"nif": ["12345678X"]}))
+    with pytest.raises(ValueError):
+        control.limpiar(pl.DataFrame({"factura": ["ABC"]}))
+    f = control.limpiar(
+        pl.DataFrame(
+            {"nif": ["B12345678"], "texto": ["A · X1234567Z / 12345678T / algo@example.org"]}
+        )
+    )
+    assert f.item(0, "texto") == "A · [omitido] / [omitido] / [omitido]"
+    assert f.item(0, "nif") == "B12345678"
+
+
+def test_no_asigna_terceros_con_varios_nif_ni_suprime_forma_social():
+    f = identidad.con_nombre(
+        pl.DataFrame(
+            {
+                "nombre": ["COMPAÑÍA S.A.", "Compañia SA", "Compania SL", "Tercero protegido"],
+                "nif": ["B12345678", "A12345678", "B11111111", "P22222222"],
+            }
+        )
+    )
+    vinculos = identidad.directorio_univoco(f)
+    t = tesoreria.vincular(pl.DataFrame({"tercero": ["Compañía SA", "COMPAÑÍA S.L."]}), vinculos)
+    assert t["nif"].to_list() == [None, "B11111111"]
+
+
+def test_ue_valor_repetido_solo_una_vez_y_versiones_no_comparables():
+    with duckdb.connect() as con:
+        con.execute("""CREATE TABLE subvenciones_gva AS
+          SELECT * FROM (VALUES
+          ('1212', DATE '2031-02-02', 'X', 700, 10),
+          ('1212', DATE '2031-02-03', 'X', 700, 15),
+          ('1234', DATE '2031-02-02', 'X', 700, 10),
+          ('1234', DATE '2031-02-20', 'X', 900, 12)
+          ) v(cod_bdns,fecha_concesion,conselleria,financiacion_ue,importe)""")
+        reales = estudios.europeas(con)
+    assert reales["financiacion"].to_list() == [700, None]
+    assert reales["concedido"].to_list() == [25, 22]
+    assert reales["versiones"].to_list() == [1, 2]
+
+
+def test_fcm_no_acusa_falta_si_no_se_publica_la_convocatoria():
+    assert fondos.contraste(10, 10, None, False) == "Coinciden anexo y BDNS"
+    assert fondos.contraste(10, 10, None) == "Sin fila en GVA"
+    assert fondos.contraste(10, None, None) == "Sin fila en ambos registros"
+    assert fondos.contraste(10, 10, 9) == "Cuantías distintas"
+
+
+def test_senales_robustas_solo_con_pares_y_variabilidad():
+    f = pl.DataFrame(
+        {"ine": [str(i) for i in range(20)], "por_habitante": [*range(40, 59), 200]}
+    ).with_columns(
+        anio=2031,
+        programa=1,
+        servicio=pl.lit("Alumbrado"),
+        gestion=pl.lit("Directa"),
+        tramo=pl.lit("b"),
+    )
+    r = servicios.comparar(f)
+    assert r.filter(pl.col("destaca"))["ine"].to_list() == ["19"]
+    assert servicios.comparar(f.tail(10))["muestra"].count() == 0
+    sin_dispersion = f.with_columns(
+        pl.when(pl.col("ine") != "19").then(2).otherwise(200).alias("por_habitante")
+    )
+    assert not servicios.comparar(sin_dispersion)["destaca"].any()
+
+
+def test_factura_con_varias_lineas_no_se_cuenta_varias_veces():
+    pagos = pl.DataFrame(
+        {"centimos": [100_000, 100_000, 200_000, 200_000], "factura": ["a", "a", "b", "c"]}
+    ).with_columns(
+        anio=2031,
+        mes=1,
+        centro=2,
+        seccion=3,
+        caja=4,
+        organo=5,
+        unidad=6,
+        economica=7,
+        concepto=8,
+        nif=pl.lit("A12345678"),
+        registro=pl.lit(dt.date(2031, 1, 1)),
+    )
+    assert not tesoreria.repeticion(pagos.head(3)).height
+    repetida = tesoreria.repeticion(pagos)
+    assert repetida.item(0, "codigos") == 3
+    assert repetida.item(0, "euros") == 6000
+    assert "factura" not in repetida.columns
+
+
+def test_calendarios_publicados_y_recursos_parciales():
+    meses = pagos.periodos(
+        {
+            "a_csv.zip": "2032_01 Enero",
+            "ultimos.csv": "2032_02",
+            "b.csv.zip": "2032_11 Noviembre",
+            "c.csv": "2031_12",
+        },
+        2032,
+    )
+    assert meses == {"01": "a_csv.zip", "11": "b.csv.zip"}
+    with pytest.raises(ValueError):
+        pagos.periodos({"a.csv": "2032_01", "b.csv": "2032-01"}, 2032)
+    xml = b"""<WFS><FeatureType><Name>a:Despoblamiento.2031</Name></FeatureType>
+          <FeatureType><Name>Beneficiarios.2032</Name></FeatureType></WFS>"""
+    assert municipal.capas(xml)["Beneficiarios"] == ["Beneficiarios.2032"]
+
+
+def test_grupo_no_reemplaza_tablas_si_falta_un_periodo(tmp_path):
+    a = pl.DataFrame({"anio": [2030, 2031], "mes": [12, 1], "apuntes": [50, 100]})
+    previa = control.publicar_grupo(tmp_path, {"a": a, "b": a}, {})
+    with pytest.raises(ValueError):
+        control.publicar_grupo(
+            tmp_path, {"a": a.with_columns(apuntes=200), "b": a.with_columns(anio=2031)}, previa
+        )
+    for k in ("a", "b"):
+        assert pl.read_parquet(tmp_path / f"{k}.parquet").equals(a)
+
+
+def test_se_recupera_tras_cambio_de_formato_y_hay_aviso(tmp_path):
+    def fallar(_):
+        raise KeyError("valor que no debe llegar a la web")
+
+    f = Fuente("prueba", "Nombre", "Editor", "https://example.org", "prueba.csv", fallar, fallar)
+    with pytest.raises(RuntimeError):
+        publicar.renovar(f, None, tmp_path, {}, False)
+    previa = control.publicar_grupo(tmp_path, {"a": pl.DataFrame({"cantidad": [1]})}, {})
+    antes = {
+        "id": "prueba",
+        "tablas": previa,
+        "verificado": "2030-10-10",
+        "filas": 1,
+        "estado": "ok",
+    }
+    resultado = publicar.renovar(f, None, tmp_path, antes, False)
+    assert resultado["estado"] == "conservada" and "valor" not in resultado["aviso"]
+    assert resultado["verificado"] == "2030-10-10"
+    historial = control.novedades({"fuentes": [antes]}, [resultado], "2030-11-02")
+    assert historial[0]["cambios"] == [{"id": "prueba", "tipo": "estado", "estado": "conservada"}]
+
+
+def test_placsp_no_borra_la_copia_si_falla_una_relectura(monkeypatch, tmp_path):
+    monkeypatch.setattr(placsp_bulk, "CV_DIR", tmp_path)
+    destino = placsp_bulk.destino("menores", 2031, 1)
+    destino.parent.mkdir()
+    destino.write_bytes(gzip.compress(b"registro\n" * 500))
+    monkeypatch.setattr(placsp_bulk.placsp, "download_zip", lambda *a, **kw: tmp_path / "nuevo.zip")
+    monkeypatch.setattr(placsp_bulk.placsp, "iter_cv", lambda p: iter([{"id": "ejemplo"}]))
+    with pytest.raises(ValueError):
+        placsp_bulk.procesar("menores", 2031, 1, renovar=True)
+    assert gzip.decompress(destino.read_bytes()) == b"registro\n" * 500
+
+
+def test_proteccion_del_resumen_general():
+    antes = {k: {"n": 100} for k in control.PRINCIPALES}
+    control.proteger_resumen(antes, antes)
+    with pytest.raises(ValueError):
+        control.proteger_resumen(antes, antes | {"bdns": {"n": 85}})

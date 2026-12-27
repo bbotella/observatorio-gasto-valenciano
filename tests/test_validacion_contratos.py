@@ -31,3 +31,12 @@ def test_por_indicador_calcula_tasas():
         d.loc["fraccionamiento", "incidencia_con_alerta"]
         > d.loc["fraccionamiento", "incidencia_sin_alerta"]
     )
+
+
+def test_intervalos_y_ajuste_multiple():
+    resultado = v.por_indicador(_datos())
+    assert (resultado.n_con_alerta + resultado.n_sin_alerta == len(_datos())).all()
+    assert (resultado.inferior <= resultado.incidencia_con_alerta).all()
+    assert (resultado.superior >= resultado.incidencia_con_alerta).all()
+    assert (resultado.q_bh >= resultado.p_fisher).all()
+    assert (resultado.q_bh <= 1).all()

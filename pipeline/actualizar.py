@@ -55,18 +55,8 @@ def _py(*args: str) -> None:
 
 
 def placsp(completo: bool, desde: str | None = None, hasta: str | None = None) -> None:
-    from ingest import placsp as p
-    from ingest import placsp_bulk
-
     desde = desde or (f"{PRIMER_ANIO}-01" if completo else f"{_mes(HOY, 2):%Y-%m}")
     hasta = hasta or f"{HOY:%Y-%m}"
-    if not completo:
-        # Los meses en curso y anterior se descargaron incompletos: se rehacen, también el
-        # ZIP si quedó en disco (en local; en Actions se borra tras procesarlo).
-        for m in (_mes(HOY, 0), _mes(HOY, 1)):
-            for t in placsp_bulk.TIPOS:
-                placsp_bulk.destino(t, m.year, m.month).unlink(missing_ok=True)
-                (p.DEST_DIR / p.zip_name(t, m.year, m.month)).unlink(missing_ok=True)
     _py("ingest.placsp_bulk", "--desde", desde, "--hasta", hasta, "--workers", "2",
         "--borrar-zip")  # fmt: skip
 
@@ -89,7 +79,8 @@ def borme(completo: bool) -> None:
     else:
         dias = sorted((RAW_DIR / "borme").glob("*/*.jsonl"))
         ultimo = dt.datetime.strptime(dias[-1].stem, "%Y%m%d").date() if dias else None
-        desde = (ultimo + dt.timedelta(days=1)) if ultimo else HOY - dt.timedelta(days=30)
+        # Revisar también huecos entre boletines ya presentes. Los días completos se omiten.
+        desde = min(ultimo or HOY, HOY - dt.timedelta(days=30))
     b.descargar(desde, HOY)
 
 
@@ -110,8 +101,6 @@ def gva_subvenciones(completo: bool) -> None:
 def regcon(completo: bool) -> None:
     """Relee también el ejercicio anterior cuando la ventana reciente cruza enero."""
     base = RAW_DIR / "gva_oberta"
-    if not completo:
-        shutil.rmtree(base / "sec-regia-actividades", ignore_errors=True)
     _py("ingest.gva_oberta", "contratos", str(PRIMER_ANIO), str(HOY.year), str(_mes(HOY, 2).year))
     # Solo cuando el nuevo se ha generado: los de años anteriores (regcon_2019_AAAA).
     for viejo in base.glob("regcon_*.jsonl"):
@@ -136,11 +125,17 @@ def nefis(completo: bool) -> None:
 
 
 def legal(completo: bool) -> None:
-    _py("legal.boe", "--todas")
-    _py("legal.dogv", "--todas")
     from analysis import dana
 
+    fallos = []
+    for modulo in ("legal.boe", "legal.dogv"):
+        try:
+            _py(modulo, "--todas")
+        except subprocess.CalledProcessError:
+            fallos.append(modulo)
     dana.decretos_dana(refrescar=True)
+    if fallos:
+        raise RuntimeError("Sin actualizar " + ", ".join(fallos))
 
 
 def festivos(completo: bool) -> None:
@@ -176,7 +171,7 @@ def sindicatura(completo: bool) -> None:
         if not SEMILLA_SINDICATURA.exists():
             raise
         print("   Sindicatura inaccesible: se usa la copia de data/semillas", flush=True)
-        return
+        raise
     shutil.copy(RAW_DIR / "sindicatura" / "control_intern.csv", SEMILLA_SINDICATURA)
     # Informes de fiscalización de la contratación (etiquetas a nivel de contrato).
     _py("ingest.sindicatura_contratacion")
@@ -292,8 +287,21 @@ def main(argv: list[str] | None = None) -> int:
             print(f"   {nombre}: FALLO ({time.time() - t0:.0f} s)", flush=True)
 
     if not a.sin_construir:
+        from analysis.portal import control, publicar
+        from analysis.portal.comun import DATA
+
+        marca = RAW_DIR.parent / "logs" / "portal.validado"
+        marca.unlink(missing_ok=True)
+        anterior = control.leer(DATA / "resumen.json")
         print("== almacén, indicadores y exportación", flush=True)
         fallos += construir()
+        print("== series municipales, tesorería, investigaciones e índices", flush=True)
+        conservadas = publicar.construir(
+            DATA, elegidas=elegidas, avisos=fallos, red=not a.fuentes, antes=anterior
+        )
+        marca.parent.mkdir(exist_ok=True, parents=True)
+        marca.write_text(HOY.isoformat())
+        fallos += conservadas
     if fallos:
         print(f"Fuentes con fallos: {', '.join(fallos)}", file=sys.stderr)
         return 1

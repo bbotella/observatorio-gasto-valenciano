@@ -540,6 +540,13 @@ def _exporta_normativa(con, t: set[str]) -> None:
 # ------------------------------------------------------------------------- Portada
 def _exporta_resumen(con, t: set[str]) -> None:
     r: dict = {"actualizado": _uno(con, "SELECT current_date::VARCHAR")[0]}
+    if "borme_inscripciones" in t:
+        r["borme"] = dict(zip(
+            ("n", "desde", "hasta"),
+            _uno(con, """SELECT count(*), min(fecha_borme)::VARCHAR,
+                         max(fecha_borme)::VARCHAR FROM borme_inscripciones"""),
+            strict=True,
+        ))
     if "contratos_regcon" in t:
         r["regcon"] = dict(
             zip(

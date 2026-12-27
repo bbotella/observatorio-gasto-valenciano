@@ -1,0 +1,209 @@
+"""Control de cobertura. Ninguna extracción incompleta debe sustituir a la última válida."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import polars as pl
+
+from analysis.portal.operaciones import verificar_personas
+from ingest.publicos import escribir_json
+
+# Nada de mensajes de excepción originales en la web. Pueden incluir valores o rutas privadas.
+PERSONAL = r"(?i)\b(?:[xyz][0-9]{7}|[0-9]{8})[a-z]\b|[\w.+-]+@[\w.-]+\.[\w.-]+"
+PROHIBIDAS = {
+    "tercero",
+    "nombre_tercero",
+    "factura",
+    "cod_factura",
+    "domicilio",
+    "beneficiario_nombre",
+    "adjudicatario_nombre",
+    "telefono",
+    "endosatario",
+}
+PRINCIPALES = {
+    "placsp": ("Contratación estatal y local", "PLACSP", "https://contrataciondelestado.es/"),
+    "regcon": ("Contratos de la Generalitat", "REGCON", "https://gvaoberta.gva.es/es/contratos"),
+    "bdns": ("Concesiones", "BDNS", "https://www.infosubvenciones.es/bdnstrans/GE/es/concesiones"),
+    "borme": ("Inscripciones de sociedades", "BORME", "https://www.boe.es/diario_borme/"),
+    "gva_oberta": ("Ayudas y pagos", "GVA Oberta", "https://gvaoberta.gva.es/es/subvenciones"),
+    "ted": ("Contratos europeos", "TED", "https://ted.europa.eu/es/"),
+    "regia": ("Registro de grupos de interés", "REGIA", "https://regia.gva.es/"),
+    "eell": (
+        "Presupuestos y liquidaciones",
+        "CONPREL",
+        "https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL/",
+    ),
+    "presupuesto_gva": ("Ejecución presupuestaria", "NEFIS", "https://dadesobertes.gva.es/"),
+    "articulos": ("Artículos y normas", "BOE · DOGV", "https://www.boe.es/"),
+}
+EN_PIPELINE = {
+    "gva_oberta": "gva_subvenciones",
+    "presupuesto_gva": "nefis",
+    "articulos": "legal",
+    "eell": "hacienda",
+    "regia": "regcon",
+}
+
+
+def leer(path):
+    return json.loads(path.read_bytes()) if path.exists() else {}
+
+
+def limpiar(df):
+    verificar_personas(df)
+    if PROHIBIDAS.intersection(df.columns):
+        raise ValueError("La tabla conserva campos de uso interno")
+    textos = [
+        k
+        for k, t in df.schema.items()
+        if t == pl.String and k not in ("url", "d", "enlace", "pdf", "nif")
+    ]
+    if textos:
+        df = df.with_columns(pl.col(textos).str.replace_all(PERSONAL, "[omitido]"))
+    return df
+
+
+def cobertura(df):
+    info = {"filas": df.height}
+    if "ine" in df.columns:
+        info["municipios"] = df["ine"].drop_nulls().n_unique()
+    if "nif" in df.columns:
+        info["entidades"] = df["nif"].drop_nulls().n_unique()
+    if "apuntes" in df.columns:
+        info["apuntes"] = df["apuntes"].sum()
+    if "anio" in df.columns:
+        serie = pl.col("anio").cast(pl.String)
+        if "mes" in df.columns:
+            serie = serie + "-" + pl.col("mes").cast(pl.String).str.pad_start(2, "0")
+    elif "periodo" in df.columns:
+        serie = pl.col("periodo")
+    elif "fecha" in df.columns:
+        serie = pl.col("fecha").cast(pl.String).str.slice(0, 4)
+    else:
+        return info
+    periodos = df.group_by(serie.alias("periodo")).len().drop_nulls("periodo").sort("periodo")
+    if periodos.height:
+        info.update(
+            desde=periodos.item(0, 0),
+            hasta=periodos.item(-1, 0),
+            periodos=dict(periodos.iter_rows()),
+        )
+    return info
+
+
+def comprobar(actual, anterior):
+    if not actual["filas"]:
+        raise ValueError("Tabla vacía")
+    for campo in ("filas", "municipios", "apuntes", "entidades"):
+        if actual.get(campo, 0) < anterior.get(campo, 0) * 0.85:
+            raise ValueError("Pérdida de cobertura en " + campo)
+    for periodo, n in anterior.get("periodos", {}).items():
+        if actual.get("periodos", {}).get(periodo, 0) < n * 0.8:
+            raise ValueError(f"Pérdida de cobertura en {periodo}")
+
+
+def guardar(ruta: Path, df, previa=None):
+    f = limpiar(df)
+    res = cobertura(f)
+    comprobar(res, previa or {})
+    # Orden total para evitar reescrituras por el paralelismo de SQL/Polars.
+    if not ruta.stem.startswith(("ficha_", "referencias_")):
+        f = f.sort(f.columns, nulls_last=True)
+    f.write_parquet(ruta, compression="zstd", compression_level=8)
+    if pl.scan_parquet(ruta).select(pl.len()).collect().item() != f.height:
+        raise ValueError("Parquet truncado")
+    return res
+
+
+def publicar_grupo(base, tablas, previa):
+    """El único destino del proceso de despliegue es Git, después de todas las validaciones."""
+    stats = {}
+    if set(previa) - set(tablas):
+        raise ValueError("Se perderían tablas publicadas")
+    with TemporaryDirectory(dir=base) as tmp:
+        for clave, df in tablas.items():
+            path = Path(tmp) / (clave + ".parquet")
+            stats[clave] = guardar(path, df, previa.get(clave))
+        for path in Path(tmp).iterdir():
+            path.replace(base / path.name)
+    return stats
+
+
+def proteger_resumen(antes, despues):
+    for id_ in PRINCIPALES:
+        original, nueva = antes.get(id_, {}), despues.get(id_, {})
+        if not nueva:
+            raise ValueError(f"Falta {id_} en el resumen")
+        for k in ("n", "entidades", "normas"):
+            if original.get(k, 0) and nueva.get(k, 0) < original[k] * 0.95:
+                raise ValueError(f"Pérdida de cobertura en {id_}")
+        if id_ == "presupuesto_gva" and nueva.get("anio", 0) < original.get("anio", 0):
+            raise ValueError("La ejecución ha retrocedido de ejercicio")
+
+
+def basicas(resumen, previo, errores, elegidas):
+    for key, (titulo, editor, url) in PRINCIPALES.items():
+        f = resumen.get(key, {})
+        si = EN_PIPELINE.get(key, key)
+        actual = f.get("n", f.get("entidades", f.get("normas")))
+        hasta = f.get("hasta")
+        if "mes" in f:
+            hasta = f"{f['anio']}-{f['mes']:02d}"
+        estado = "parcial" if si in errores else "ok" if si in elegidas else "sin consultar"
+        yield {
+            "id": key,
+            "nombre": titulo,
+            "organismo": editor,
+            "url": url,
+            "estado": estado,
+            "filas": actual,
+            "desde": f.get("desde"),
+            "hasta": hasta,
+            "verificado": (
+                resumen["actualizado"] if estado == "ok" else previo.get(key, {}).get("verificado")
+            ),
+        }
+
+
+def novedades(antes, fuentes, fecha):
+    anterior = {s["id"]: s for s in antes.get("fuentes", [])}
+    historial = antes.get("historial", [])
+    cambios = []
+    for f in fuentes:
+        vieja = anterior.get(f["id"])
+        if not vieja:
+            cambios.append({"id": f["id"], "tipo": "alta", "hasta": f.get("hasta")})
+            continue
+        if f["estado"] != vieja["estado"]:
+            cambios.append({"id": f["id"], "tipo": "estado", "estado": f["estado"]})
+        if f["estado"] not in ("ok", "parcial"):
+            continue
+        clave = "apuntes" if "apuntes" in f else "filas"
+        delta = (f.get(clave) or 0) - (vieja.get(clave) or 0)
+        if delta or f.get("hasta") != vieja.get("hasta") or f.get("huella") != vieja.get("huella"):
+            cambios.append(
+                {
+                    "id": f["id"],
+                    "tipo": "datos",
+                    "delta": delta,
+                    "desde": vieja.get("hasta"),
+                    "hasta": f.get("hasta"),
+                }
+            )
+    if cambios:
+        historial = [{"fecha": fecha, "cambios": cambios}, *historial]
+    return historial[:36]
+
+
+def publicar_estado(base, viejo, fuentes, fecha, avisos):
+    estado = {
+        "fecha": fecha,
+        "fuentes": fuentes,
+        "avisos": sorted(set(avisos)),
+        "historial": novedades(viejo, fuentes, fecha),
+    }
+    escribir_json(base / "estado.json", estado)

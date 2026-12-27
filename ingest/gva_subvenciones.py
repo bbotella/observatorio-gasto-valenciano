@@ -22,10 +22,11 @@ import datetime as dt
 import re
 
 import polars as pl
+from lxml import html
 
-from ingest.http import RAW_DIR, download, get_json
+from ingest.http import RAW_DIR, _get, download
+from ingest.publicos import GVA, recursos_gva
 
-CKAN = "https://dadesobertes.gva.es/api/3/action"
 OUT_DIR = RAW_DIR / "gva_subv"
 PRIMER_ANIO = 2022
 
@@ -64,16 +65,17 @@ _MES = re.compile(r"_(\d{6})-\d{8}\.csv$")
 
 def recursos(anio: int) -> list[tuple[str, str]]:
     """[(AAAAMM, url)] de los CSV mensuales del dataset de ``anio`` (vacío si no existe)."""
-    try:
-        res = get_json(f"{CKAN}/package_show", {"id": f"eco-gvo-subv-{anio}"}, cache=False)
-    except Exception:
+    pagina = _get(f"{GVA}eco-gvo-subv-{anio}")
+    if pagina.status_code == 404 and anio == dt.date.today().year:
         return []
-    out = []
-    for r in res["result"]["resources"]:
-        m = _MES.search(r["url"])
-        if m and (r.get("format") or "").upper() == "CSV":
-            out.append((m.group(1), r["url"]))
-    return sorted(out)
+    pagina.raise_for_status()
+    out = {}
+    for url in recursos_gva(html.fromstring(pagina.content)):
+        if (m := _MES.search(url)) and m[1].startswith(str(anio)):
+            out[m[1]] = max(out.get(m[1], url), url, key=lambda x: x[-12:])
+    if not out:
+        raise ValueError(f"No se reconocen los CSV de concesiones de {anio}")
+    return sorted(out.items())
 
 
 def normalizar(df: pl.DataFrame) -> pl.DataFrame:
@@ -100,14 +102,28 @@ def convertir(mes: str, url: str) -> int:
         csv, separator=";", infer_schema=False, encoding="utf8-lossy", truncate_ragged_lines=True
     )
     out = normalizar(df)
-    out.write_parquet(OUT_DIR / f"{mes}.parquet", compression="zstd")
+    if not out.height or not {"importe", "beneficiario_nif", "pagado", "cod_bdns"} <= set(
+        out.columns
+    ):
+        raise ValueError("CSV de ayudas vacío o sin las columnas esperadas")
+    ruta = OUT_DIR / f"{mes}.parquet"
+    if ruta.exists() and out.height < pl.scan_parquet(ruta).select(pl.len()).collect().item() * 0.9:
+        raise ValueError(f"Pérdida de concesiones en {mes}")
+    out.write_parquet(ruta.with_suffix(".part"), compression="zstd")
+    ruta.with_suffix(".part").replace(ruta)
     csv.unlink()
     return out.height
 
 
 def descargar(desde: int = PRIMER_ANIO) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    pendientes = [x for a in range(desde, dt.date.today().year + 1) for x in recursos(a)]
+    pendientes, fallos = [], []
+    for anio in range(desde, dt.date.today().year + 1):
+        try:
+            pendientes.extend(recursos(anio))
+        except Exception as e:
+            print(f"FALLO índice {anio}: {type(e).__name__}", flush=True)
+            fallos.append(str(anio))
     rehacer = {m for m, _ in pendientes[-2:]}
     for mes, url in pendientes:
         if (OUT_DIR / f"{mes}.parquet").exists() and mes not in rehacer:
@@ -116,7 +132,10 @@ def descargar(desde: int = PRIMER_ANIO) -> None:
             n = convertir(mes, url)
             print(f"OK {mes}: {n} concesiones", flush=True)
         except Exception as e:  # sigue con el resto; se reintenta en la próxima ejecución
-            print(f"FALLO {mes}: {e}", flush=True)
+            print(f"FALLO {mes}: {type(e).__name__}", flush=True)
+            fallos.append(mes)
+    if fallos:
+        raise RuntimeError("Subvenciones pendientes de actualizar en " + ", ".join(fallos))
 
 
 if __name__ == "__main__":

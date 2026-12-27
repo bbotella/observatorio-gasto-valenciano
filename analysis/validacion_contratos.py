@@ -29,6 +29,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import fisher_exact
 from sklearn.metrics import roc_auc_score
+from statsmodels.stats.multitest import multipletests
+from statsmodels.stats.proportion import proportion_confint
 
 from ingest.http import RAW_DIR
 from warehouse.build import connect
@@ -110,8 +112,12 @@ def por_indicador(d: pd.DataFrame) -> pd.DataFrame:
             int((~d.loc[~x, "incidencia"].astype(bool)).sum()),
         )
         odds, p = fisher_exact([[a, b], [c_, e]])
+        inferior, superior = proportion_confint(a, a + b, method="wilson")
         filas.append(
             {
+                "n_sin_alerta": c_ + e,
+                "inferior": float(inferior),
+                "superior": float(superior),
                 "indicador": ind,
                 "n_con_alerta": int(x.sum()),
                 "incidencia_con_alerta": a / max(a + b, 1),
@@ -120,7 +126,11 @@ def por_indicador(d: pd.DataFrame) -> pd.DataFrame:
                 "p_fisher": p,
             }
         )
-    return pd.DataFrame(filas)
+    resultado = pd.DataFrame(filas)
+    if filas:
+        # Una única familia con todos los indicadores contrastados en la muestra.
+        resultado["q_bh"] = multipletests(resultado.p_fisher, method="fdr_bh")[1]
+    return resultado
 
 
 def por_categoria(d: pd.DataFrame) -> pd.DataFrame:

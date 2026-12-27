@@ -461,7 +461,7 @@ def normalizar_regia(
 
 
 def cargar_regia() -> pl.DataFrame:
-    rutas = {p.name: p for p in descargar_dataset(DATASET_REGIA)}
+    rutas = {p.name: p for p in descargar_dataset(DATASET_REGIA, overwrite=True)}
 
     def buscar(sufijo: str) -> pl.DataFrame:
         (p,) = [v for k, v in rutas.items() if k.endswith(sufijo)]
@@ -486,7 +486,11 @@ def inventario() -> pl.DataFrame:
 def _guardar(df: pl.DataFrame, nombre: str) -> Path:
     dest = RAW / f"{nombre}.jsonl"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    df.write_ndjson(dest)
+    if df.is_empty():
+        raise ValueError(f"{nombre} sin datos")
+    tmp = dest.with_suffix(".part")
+    df.write_ndjson(tmp)
+    tmp.replace(dest)
     return dest
 
 

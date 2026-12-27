@@ -309,22 +309,30 @@ def inscripciones_dia(
 
 def descargar(desde: dt.date, hasta: dt.date) -> None:
     """Vuelca a data/raw/borme/AAAA/AAAAMMDD.jsonl las inscripciones de la CV."""
-    d = desde
-    while d <= hasta:
+    d = hasta
+    fallos = []
+    while d >= desde:
         dest = OUT_DIR / f"{d:%Y}" / f"{d:%Y%m%d}.jsonl"
         if d.weekday() < 5 and not dest.exists():
             try:
                 filas = list(inscripciones_dia(d))
             except Exception as e:  # noqa: BLE001 - se informa y se sigue con el día siguiente
                 print(f"{d}: FALLO {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                fallos.append(d)
+                if isinstance(e, httpx.TransportError) and len(fallos) >= 2:
+                    break  # Evitar horas de reintentos si el BOE no responde desde el runner.
                 filas = []
             if filas:
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                with dest.open("w", encoding="utf-8") as f:
+                tmp = dest.with_suffix(".part")
+                with tmp.open("w", encoding="utf-8") as f:
                     for r in filas:
                         f.write(json.dumps(r, ensure_ascii=False) + "\n")
+                tmp.replace(dest)
                 print(f"{d}: {len(filas)} inscripciones", file=sys.stderr, flush=True)
-        d += dt.timedelta(days=1)
+        d -= dt.timedelta(days=1)
+    if fallos:
+        raise RuntimeError(f"BORME incompleto desde {min(fallos)}")
 
 
 if __name__ == "__main__":
