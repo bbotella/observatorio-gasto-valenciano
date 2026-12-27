@@ -1263,7 +1263,7 @@ def procesar_alicante(origen: Path = RAW / "ayuntamiento_alicante") -> list[dict
 
 # --- Diputación de Valencia ------------------------------------------------- #
 DIVAL = "https://www.dival.es"
-DIVAL_EJERCICIOS = range(2017, 2027)
+DIVAL_PRIMER_EJERCICIO = 2017
 
 
 _RE_DIVAL_LINEA = re.compile(
@@ -1312,7 +1312,7 @@ def parse_presupuesto_dival(texto: str) -> list[dict]:
 
 def descargar_dival(destino: Path = RAW / "diputacion_valencia") -> None:
     destino.mkdir(parents=True, exist_ok=True)
-    for a in DIVAL_EJERCICIOS:
+    for a in range(DIVAL_PRIMER_EJERCICIO, dt.date.today().year + 1):
         url = f"{DIVAL}/es/transparencia/presupuesto-{a}"
         try:
             html = pagina(url, destino / f"presupuesto_{a}.html")

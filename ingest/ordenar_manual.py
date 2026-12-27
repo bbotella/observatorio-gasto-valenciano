@@ -111,7 +111,7 @@ _TRIM = (
     re.compile(r"(?i)(?<![0-9])([1-4])\s*T(?:RIM)?(?:[\s_-]|$)"),
 )
 _TRIM_TEXTO = re.compile(r"(?i)(primer|primero|segundo|tercer|tercero|cuarto)\s+trim")
-_ANIO = re.compile(r"(?<![0-9])(20[12]\d)(?![0-9])")
+_ANIO = re.compile(r"(?<![0-9])(20[1-9]\d)(?![0-9])")
 
 
 def ruta_compatibilidades(nombre: str) -> tuple[str, str]:
@@ -130,7 +130,7 @@ def ruta_compatibilidades(nombre: str) -> tuple[str, str]:
     # trimestre pero no el año
     cuerpo = re.sub(r"^.*?__\d+_", "", unquote_plus(nombre))
     anios = _ANIO.findall(cuerpo) or _ANIO.findall(t)
-    if not anios and (m := re.search(r"(?<![0-9])(20[12]\d)[01]\d[0-3]\d(?![0-9])", t)):
+    if not anios and (m := re.search(r"(?<![0-9])(20[1-9]\d)[01]\d[0-3]\d(?![0-9])", t)):
         anios = [m.group(1)]  # solo hay marca de tiempo (AAAAMMDD): se usa su año
     anio = anios[0] if anios else "sin_fecha"
     return anio, f"T{trim}_" if trim else ""

@@ -58,7 +58,6 @@ RESULTADOS = {
 
 PROVINCIAS = {"03": "Alicante/Alacant", "12": "Castellón/Castelló", "46": "Valencia/València"}
 
-LEGISLATURAS = (1979, 1983, 1987, 1991, 1995, 1999, 2003, 2007, 2011, 2015, 2019, 2023)
 LEGISLATURAS_CON_RESULTADOS = tuple(RESULTADOS)
 
 # Tabla de códigos de partido del servicio ICV. Fuente: plantilla HTML de la respuesta
@@ -224,7 +223,7 @@ def leer_partido_gobernante(contenido: bytes) -> pl.DataFrame:
         df = _gml_a_df(contenido)
     else:
         df = pl.read_csv(io.BytesIO(contenido), infer_schema=False).drop("WKT", strict=False)
-    cols = [f"p_{a}" for a in LEGISLATURAS if f"p_{a}" in df.columns]
+    cols = sorted(c for c in df.columns if re.fullmatch(r"p_[0-9]{4}", c))
     largo = (
         df.select(
             pl.col("cod_ine").str.zfill(5),

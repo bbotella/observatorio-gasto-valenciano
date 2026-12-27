@@ -23,7 +23,7 @@ son hechos legales y habituales.
 </style>
 
 ```js
-import {meur, nf, pct, fecha, num, filas, MESES} from "./components/fmt.js";
+import {meur, nf, pct, fecha, num, filas, MESES, periodoAnual} from "./components/fmt.js";
 const municipios = filas(await FileAttachment("data/gobierno_municipal.parquet").parquet());
 const gobiernos = await FileAttachment("data/gobiernos.json").json();
 const regia = filas(await FileAttachment("data/regia_anual.parquet").parquet());
@@ -31,6 +31,8 @@ const regiaCargos = filas(await FileAttachment("data/regia_cargos.parquet").parq
 const lobby = filas(await FileAttachment("data/lobby_resumen.parquet").parquet());
 const resumen = await FileAttachment("data/resumen.json").json();
 const efecto = filas(await FileAttachment("data/efecto_cambio_gobierno.parquet").parquet());
+const eventos = filas(await FileAttachment("data/efecto_cambio_gobierno_eventos.parquet").parquet());
+const periodoPanel = (fuente) => periodoAnual(eventos.filter((d) => d.fuente === fuente), "ejercicio");
 const retrib = filas(await FileAttachment("data/retribuciones_puestos.parquet").parquet());
 const agendaEmp = filas(await FileAttachment("data/agenda_empresas.parquet").parquet());
 const agendaNC = filas(await FileAttachment("data/agenda_no_competitivos.parquet").parquet());
@@ -214,9 +216,9 @@ display(resize((width) => Plot.plot({
 
 </div>
 
-- **Reparos** (Sindicatura de Comptes, 2019–2024): si el ayuntamiento comunicó acuerdos contrarios a reparos u omisiones de fiscalización ese año.
-- **Contratación** (Plataforma de Contratación, 2021–2026): proporciones calculadas con los contratos del propio ayuntamiento.
-- **Resultado:** ningún efecto significativo (es decir, distinguible del azar) para los ayuntamientos que pasan a gobernar el PP. La única diferencia significativa (menos peso de los menores en «otro cambio de partido») ya se veía antes de 2023 y, con 12 comparaciones, es esperable que una salga así por azar.
+- **Reparos.** La Sindicatura de Comptes indica si el ayuntamiento comunicó acuerdos contrarios a reparos u omisiones de fiscalización ese año.
+- **Contratación.** Las proporciones se calculan con los contratos del propio ayuntamiento publicados en la Plataforma de Contratación.
+- **Comparación anual.** Además del efecto conjunto del gráfico, se estima cada ejercicio respecto a **2022**. Hay estimaciones para la Sindicatura de Comptes (${periodoPanel("sindicatura")}) y para la Plataforma de Contratación (${periodoPanel("placsp")}).
 - **Vigilancia automática:** en cada actualización se comprueba si algún efecto es significativo dos años seguidos con el mismo signo (un año suelto es esperable por azar). ${(() => { const p = seguimiento.filter((d) => d.persistente); return p.length ? htl.html`<strong>Efectos persistentes:</strong> ${p.map((d) => `${RES[d.resultado] ?? d.resultado} (${(GRP[`post_${d.grupo}`] ?? d.grupo).toLowerCase()}: ${String(d.anios_significativos).replaceAll(",", ", ").replace(/,  /g, ", ")})`).join("; ")}.` : "Ahora mismo no hay ninguno."; })()}
 - El partido es el del inicio de la legislatura, así que no se recogen las mociones de censura. Detalle técnico en el repositorio del proyecto (<code>docs/analisis/cambio_gobierno.md</code>).
 
@@ -343,7 +345,7 @@ display(Inputs.table(retrib.filter((d) => d.tipo === tipoR), {
 
 ## Agenda de los altos cargos y empresas
 
-La agenda pública de los altos cargos de la Generalitat (GVA Oberta, julio de 2023 – hoy) registra reuniones, visitas y actos.
+La agenda pública de los altos cargos de la Generalitat (GVA Oberta, desde julio de 2023) registra reuniones, visitas y actos.
 Aquí se buscan las **empresas mencionadas en esos actos** («Reunión con…», «Visita a…») y lo que después contrataron o recibieron
 **de la misma conselleria** en los 365 días siguientes. Completa el registro de grupos de interés: muchas reuniones con empresas no figuran en él.
 Reunirse con empresas es parte normal de la gestión; la secuencia interesa sobre todo cuando el contrato posterior no fue competitivo

@@ -14,6 +14,7 @@ Datasets relevantes para presupuestos y ejecución (ver docs/fuentes/presupuesto
 from __future__ import annotations
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import polars as pl
 
@@ -22,7 +23,7 @@ from ingest.http import RAW_DIR, download, get_json
 CKAN = "https://dadesobertes.gva.es/api/3/action"
 RAW = RAW_DIR / "gva"
 
-DATASETS_EJECUCION = {a: f"sec-nefis-visor-{a}" for a in (2024, 2025, 2026)}
+PRIMER_ANIO_NEFIS = 2024
 DATASETS_PMP = ("hac-pmp-proveedores-2014-2023", "hac-pmp-proveedores")
 
 COLUMNAS = [
@@ -127,8 +128,8 @@ def buscar_datasets(
     return pl.DataFrame(list(vistos.values())).sort("nombre")
 
 
-def recursos(nombre: str, formato: str | None = "CSV") -> pl.DataFrame:
-    p = package_show(nombre)
+def recursos(nombre: str, formato: str | None = "CSV", *, cache: bool = True) -> pl.DataFrame:
+    p = package_show(nombre, cache=cache)
     filas = [
         {
             "id": r["id"],
@@ -139,6 +140,16 @@ def recursos(nombre: str, formato: str | None = "CSV") -> pl.DataFrame:
         }
         for r in p["resources"]
     ]
+    if not filas:
+        return pl.DataFrame(
+            schema={
+                "id": pl.String,
+                "nombre": pl.String,
+                "formato": pl.String,
+                "url": pl.String,
+                "datastore": pl.Boolean,
+            }
+        )
     df = pl.DataFrame(filas)
     return df.filter(pl.col("formato").str.to_uppercase() == formato) if formato else df
 
@@ -148,19 +159,53 @@ def recursos(nombre: str, formato: str | None = "CSV") -> pl.DataFrame:
 # ---------------------------------------------------------------------------
 
 
-def descargar_ejecucion(anio: int, tipo: str = "gasto") -> Path:
+def descargar_ejecucion(anio: int, tipo: str = "gasto", *, actualizar: bool = False) -> Path:
     """Descarga el CSV de ejecución (``tipo`` 'gasto' | 'ingreso') del ejercicio."""
-    if anio not in DATASETS_EJECUCION:
-        raise ValueError(f"Ejecución GVA en CKAN solo para {sorted(DATASETS_EJECUCION)}")
+    if anio < PRIMER_ANIO_NEFIS:
+        raise ValueError(f"Ejecución GVA en CKAN desde {PRIMER_ANIO_NEFIS}")
+    dest = RAW / f"ejecucion_{tipo}s_{anio}.csv"
+    if dest.exists() and not actualizar:
+        return dest
+    dataset = f"sec-nefis-visor-{anio}"
     clave = "GASTOS" if tipo == "gasto" else "INGRESOS"
-    rec = recursos(DATASETS_EJECUCION[anio]).filter(pl.col("nombre").str.contains(clave))
+    rec = recursos(dataset, cache=False).filter(pl.col("nombre").str.contains(clave))
     if rec.is_empty():
-        raise RuntimeError(f"No hay CSV de {clave} en {DATASETS_EJECUCION[anio]}")
-    return download(rec["url"][0], RAW / f"ejecucion_{tipo}s_{anio}.csv")
+        raise RuntimeError(f"No hay CSV de {clave} en {dataset}")
+    # El catálogo puede anunciar el nuevo CSV antes de que tenga datos. Un HTTP
+    # 200 vacío o de otro ejercicio no debe sustituir la última copia utilizable.
+    RAW.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=RAW) as tmp:
+        nuevo = download(rec["url"][0], Path(tmp) / dest.name, overwrite=actualizar)
+        mes = ultimo_mes(nuevo, anio)
+        if dest.exists() and mes < ultimo_mes(dest, anio):
+            raise ValueError(f"{dataset}: la publicación de {tipo} retrocede al mes {mes}")
+        return nuevo.replace(dest)
 
 
 def leer_csv_ejecucion(path: Path) -> pl.DataFrame:
     return pl.read_csv(path, separator=";", infer_schema=False, encoding="utf8-lossy")
+
+
+def ultimo_mes(path: Path, anio: int) -> int:
+    """Valida la cobertura sin cargar el detalle de todas las partidas en memoria."""
+    csv = pl.scan_csv(path, separator=";", infer_schema=False, encoding="utf8-lossy")
+    campos = {
+        "ejercicio",
+        "ac_mes",
+        "cd_org_ent",
+        "ds_org_ent_c",
+        "cd_sco",
+        "ds_eco_sub_c",
+        "im_recon",
+    }
+    if faltan := campos.difference(csv.collect_schema().names()):
+        raise ValueError(f"NEFIS {anio}: faltan columnas {sorted(faltan)}")
+    mes = pl.col("ac_mes").cast(pl.Int32)
+    valido = (pl.col("ejercicio").cast(pl.Int32) == anio) & mes.is_between(1, 12)
+    correcto, ultimo = csv.select(valido.fill_null(False).all(), mes.max()).collect().row(0)
+    if not correcto or ultimo is None:
+        raise ValueError(f"NEFIS {anio}: sin datos o con fechas incorrectas")
+    return ultimo
 
 
 def _sin_prefijo(col: str) -> pl.Expr:

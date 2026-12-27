@@ -8,8 +8,8 @@ señala ante la Sindicatura? Las etiquetas salen de los informes de control inte
   contratación: la etiqueta más cercana a la contratación irregular);
 - ``aco``: acuerdos contrarios a reparos de la Intervención.
 
-Panel ayuntamiento × ejercicio 2021–2024 (antes de 2021 la cobertura de PLACSP es baja;
-2024 es el último ejercicio con informes). Para cada indicador, la proporción de contratos
+Panel ayuntamiento × ejercicio desde 2021 hasta el último informe disponible (antes de 2021
+la cobertura de PLACSP es baja). Para cada indicador, la proporción de contratos
 del ayuntamiento con esa alerta (sobre menores o licitaciones, según el indicador).
 
 Tres pruebas:
@@ -18,7 +18,7 @@ Tres pruebas:
    medias en ayuntamientos con y sin incidencia.
 2. ``validacion_modelo``: regresión logística con todos los indicadores más controles de
    tamaño (log de población y nº de contratos) y año. Odds ratio por desviación típica.
-3. ``validacion_prediccion``: entrenando con 2021–2022 y evaluando en 2023–2024, AUC del
+3. ``validacion_prediccion``: entrenando con 2021–2022 y evaluando desde 2023, AUC del
    modelo con indicadores frente al modelo que solo conoce el tamaño. Si los indicadores
    aportan señal, el primero supera al segundo fuera de muestra.
 
@@ -52,7 +52,6 @@ INDICADORES = {
 CONTROLES = ("log_poblacion", "log_contratos")
 MIN_CONTRATOS = 10
 ENTRENAMIENTO = (2021, 2022)
-PRUEBA = (2023, 2024)
 
 
 def panel(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
@@ -72,7 +71,8 @@ def panel(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
         WITH c AS (
             SELECT id, feed, codigo_ine, year(fecha_ref) AS ejercicio
             FROM contratos
-            WHERE administracion = codigo_ine AND year(fecha_ref) BETWEEN 2021 AND 2024
+            WHERE administracion = codigo_ine
+              AND year(fecha_ref) BETWEEN {min(ENTRENAMIENTO)} AND year(current_date)
               AND procedimiento IS DISTINCT FROM 'Derivado de acuerdo marco'),
         x AS (
             SELECT c.codigo_ine, c.ejercicio, count(DISTINCT c.id) AS contratos,
@@ -153,10 +153,10 @@ def modelo(d: pd.DataFrame) -> pd.DataFrame:
 
 
 def prediccion(d: pd.DataFrame) -> pd.DataFrame:
-    """AUC fuera de muestra (entrena en 2021–22, evalúa en 2023–24). Los efectos de año
+    """AUC fuera de muestra (entrena en 2021–22, evalúa desde 2023). Los efectos de año
     no se usan: el año de prueba no existe en el entrenamiento."""
     ent = d[d["ejercicio"].isin(ENTRENAMIENTO)]
-    pru = d[d["ejercicio"].isin(PRUEBA)]
+    pru = d[d["ejercicio"] > max(ENTRENAMIENTO)]
     filas = []
     for y in ETIQUETAS:
         for nombre, cols in (
@@ -180,19 +180,20 @@ def prediccion(d: pd.DataFrame) -> pd.DataFrame:
     # Persistencia: ¿basta con saber si el ayuntamiento ya tuvo incidencia el año anterior?
     prev = d.sort_values("ejercicio").groupby("codigo_ine")
     for y in ETIQUETAS:
-        z = d.assign(previo=prev[y].shift(1))
-        z = z[z["ejercicio"].isin(PRUEBA) & z["previo"].notna()]
+        z = d.assign(previo=prev[y].shift(1), anterior=prev["ejercicio"].shift(1))
+        z = z[(z["ejercicio"] > max(ENTRENAMIENTO)) & (z["ejercicio"] == z["anterior"] + 1)]
+        z = z.dropna(subset=["previo"])
         filas.append(
             {
                 "etiqueta": y,
                 "modelo": "incidencia_año_anterior",
-                "auc_prueba": roc_auc_score(z[y], z["previo"]),
+                "auc_prueba": roc_auc_score(z[y], z["previo"]) if z[y].nunique() > 1 else np.nan,
                 "n_entrenamiento": 0,
                 "n_prueba": len(z),
                 "tasa_prueba": float(z[y].mean()),
             }
         )
-    return pd.DataFrame(filas)
+    return pd.DataFrame(filas).assign(hasta=int(pru["ejercicio"].max()))
 
 
 def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:

@@ -33,8 +33,8 @@ import traceback
 from collections.abc import Callable
 
 from ingest.http import RAW_DIR
+from pipeline.periodos import PRIMER_ANIO
 
-PRIMER_ANIO = 2019
 HOY = dt.date.today()
 
 
@@ -58,7 +58,7 @@ def placsp(completo: bool, desde: str | None = None, hasta: str | None = None) -
     from ingest import placsp as p
     from ingest import placsp_bulk
 
-    desde = desde or ("2019-01" if completo else f"{_mes(HOY, 2):%Y-%m}")
+    desde = desde or (f"{PRIMER_ANIO}-01" if completo else f"{_mes(HOY, 2):%Y-%m}")
     hasta = hasta or f"{HOY:%Y-%m}"
     if not completo:
         # Los meses en curso y anterior se descargaron incompletos: se rehacen, también el
@@ -94,7 +94,8 @@ def borme(completo: bool) -> None:
 
 
 def ted(completo: bool) -> None:
-    args = ["ingest.ted", "--desde", "2019-01" if completo else f"{_mes(HOY, 2):%Y-%m}"]
+    desde = f"{PRIMER_ANIO}-01" if completo else f"{_mes(HOY, 2):%Y-%m}"
+    args = ["ingest.ted", "--desde", desde]
     if not completo:
         args.append("--forzar")
     _py(*args)
@@ -107,16 +108,11 @@ def gva_subvenciones(completo: bool) -> None:
 
 
 def regcon(completo: bool) -> None:
-    """Registro de contratos y REGIA (GVA Oberta). Se rehacen los CSV del año en curso y
-    los de la DANA, que se actualizan con el mismo nombre de fichero."""
-    from ingest import gva_oberta as g
-
+    """Relee también el ejercicio anterior cuando la ventana reciente cruza enero."""
     base = RAW_DIR / "gva_oberta"
     if not completo:
-        for d in (g.dataset_contratos(HOY.year), g.DATASET_CONTRATOS_DANA):
-            shutil.rmtree(base / d, ignore_errors=True)
         shutil.rmtree(base / "sec-regia-actividades", ignore_errors=True)
-    _py("ingest.gva_oberta", "contratos", str(PRIMER_ANIO), str(HOY.year))
+    _py("ingest.gva_oberta", "contratos", str(PRIMER_ANIO), str(HOY.year), str(_mes(HOY, 2).year))
     # Solo cuando el nuevo se ha generado: los de años anteriores (regcon_2019_AAAA).
     for viejo in base.glob("regcon_*.jsonl"):
         if viejo.name != f"regcon_{PRIMER_ANIO}_{HOY.year}.jsonl":
@@ -125,10 +121,18 @@ def regcon(completo: bool) -> None:
 
 
 def nefis(completo: bool) -> None:
-    """Ejecución presupuestaria de la Generalitat: se borra el CSV del año en curso para
-    que el almacén lo vuelva a descargar (se descarga al construir)."""
-    for f in (RAW_DIR / "gva").glob(f"ejecucion_*_{HOY.year}.csv"):
-        f.unlink()
+    """El almacén descarga los CSV ausentes. Refresca los abiertos sin borrar la copia
+    previa si falla la descarga, incluido el ejercicio anterior hasta publicar diciembre."""
+    from ingest import gva_ckan as g
+
+    for anio in (HOY.year - 1, HOY.year):
+        for tipo in ("gasto", "ingreso"):
+            fichero = g.RAW / f"ejecucion_{tipo}s_{anio}.csv"
+            if not fichero.exists():
+                continue
+            if anio < HOY.year and g.ultimo_mes(fichero, anio) == 12:
+                continue
+            g.descargar_ejecucion(anio, tipo, actualizar=True)
 
 
 def legal(completo: bool) -> None:
@@ -137,6 +141,10 @@ def legal(completo: bool) -> None:
     from analysis import dana
 
     dana.decretos_dana(refrescar=True)
+
+
+def festivos(completo: bool) -> None:
+    _py("ingest.calendario_laboral")
 
 
 def hacienda(completo: bool) -> None:
@@ -205,6 +213,7 @@ SEMANALES: dict[str, Callable[[bool], None]] = {
     "legal": legal,
 }
 MENSUALES: dict[str, Callable[[bool], None]] = {
+    "festivos": festivos,
     "hacienda": hacienda,
     "sindicatura": sindicatura,
     "registros": registros,

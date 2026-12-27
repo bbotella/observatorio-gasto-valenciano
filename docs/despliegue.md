@@ -15,7 +15,7 @@ Tres workflows de GitHub Actions mantienen el portal al día:
 1. Subir el repositorio a GitHub.
 2. En *Settings → Pages*, elegir **GitHub Actions** como origen.
 3. En *Settings → Actions → General*, dar a `GITHUB_TOKEN` permiso de **lectura y escritura**, porque «Actualizar datos» hace commit en `main`. Si `main` está protegida, permitir el push a GitHub Actions o publicar los datos en otra rama.
-4. Lanzar **Carga inicial de datos** desde la pestaña *Actions*. Tarda varias horas: 8 trabajos de PLACSP (uno por año) y uno por fuente, en paralelo. Al terminar lanza una actualización y publica la web.
+4. Lanzar **Carga inicial de datos** desde la pestaña *Actions*. Tarda varias horas. Ejecuta en paralelo un trabajo de PLACSP por año desde 2019 y uno por cada una de las demás fuentes. Al terminar lanza una actualización y publica la web.
 
 Para publicar la web por primera vez sin datos nuevos basta con lanzar **Publicar web**: los ficheros de `site/src/data` ya están en el repositorio.
 
@@ -36,8 +36,8 @@ Para publicar la web por primera vez sin datos nuevos basta con lanzar **Publica
 | BORME | Días posteriores al último descargado | |
 | TED | Los tres últimos meses | |
 | GVA Oberta: subvenciones | Meses nuevos y los dos últimos | |
-| GVA Oberta: REGCON y REGIA | Año en curso y contratos DANA | Se regenera el REGCON completo desde los CSV |
-| Ejecución presupuestaria GVA (NEFIS) | El año en curso se vuelve a descargar | |
+| GVA Oberta · REGCON y REGIA | Año en curso y contratos DANA | También el año anterior en enero y febrero. REGCON se reconstruye desde los CSV |
+| Ejecución presupuestaria GVA (NEFIS) | El año en curso y el anterior si aún falta diciembre | El almacén busca ejercicios ausentes desde 2024 |
 | Normativa (BOE, DOGV) y decretos DANA | Todo (es pequeño) | |
 | Hacienda (CONPREL) | | En la primera ejecución de cada mes: ejercicios nuevos |
 | Sindicatura (control interno) | | En la primera ejecución de cada mes |
@@ -55,6 +55,35 @@ uv run python -m pipeline.actualizar --completo          # todo el histórico (h
 ```
 
 En local, las liquidaciones de Hacienda necesitan `mdbtools` (`brew install mdbtools`).
+
+## Cambio de año
+
+La matriz de PLACSP se calcula con `python3 -m pipeline.periodos`, hasta el mes actual incluido.
+Los límites superiores de las series anuales dependen del reloj de la carga. Los selectores y
+las etiquetas de la web salen de los ejercicios y meses de los ficheros exportados. Publicar
+la web sin actualizar los datos conserva la cobertura de la última exportación.
+
+Al empezar el año pueden faltar catálogos y cierres. REGCON admite que aún no exista el
+catálogo del año corriente si hay histórico y no se había descargado ese ejercicio. La
+Cuenta General tiene prioridad para cada ejercicio cerrado. En su ausencia se muestra el
+último acumulado NEFIS, con su mes, sin sumar las dos fuentes. Se reintentan los ejercicios
+sin semilla.
+
+La carga mensual de `festivos` consulta el [índice de calendarios laborales](https://administracion.gob.es/informacion/calendarios/laborales)
+en la franja de visita del portal (01:00–06:45 UTC). Incorpora las resoluciones nuevas
+del BOE a [la tabla versionada](../config/festivos_cv.yaml) y conserva la copia anterior
+si falla la validación. La serie de 2018, anterior al índice, procede de
+[BOE-A-2017-11639](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2017-11639).
+El análisis funciona sin red. Estima los festivos de ejercicios sin tabla hasta el año
+siguiente y excluye las fiestas locales del cálculo.
+
+Se conservan los cortes que definen un estudio (elecciones de 2023, ventanas simétricas,
+entrenamiento de modelos), las fechas de hechos como la DANA y los documentos concretos
+de leyes, informes y revisiones manuales. Una nueva ley o elección requiere comprobar
+su contenido antes de atribuir importes o gobiernos. Los cambios de ejercicio por sí solos
+no requieren editar estos cortes. Las pruebas de regresión cubren la
+[carga y exportación](../tests/test_cambio_anio.py), los [calendarios](../tests/test_festivos.py)
+y las [etiquetas y listas de ejercicios](../site/test/periodos.test.js).
 
 ## Límites conocidos
 

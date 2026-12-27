@@ -45,3 +45,34 @@ def test_cooperativas_con_comillas(tmp_path):
     df = r.normalizar_cooperativas(r._leer(p))
     assert df.row(0, named=True)["nombre"] == '"COPSERTEL" SDAD. COOP. LTDA.'
     assert df.row(0, named=True)["codigo_ine"] == "12010"
+
+
+def test_elige_por_fecha_y_refresca_el_csv_del_mismo_ejercicio(tmp_path, monkeypatch):
+    prefijo = "soc-cooperativas-"
+    mayo = "https://example.org/fcfc/download/cooperativas-valencianas_203105.csv"
+    noviembre = "https://example.org/16de/download/cooperativas-valencianas_203111.csv?idioma=es"
+    paquetes = [
+        {"name": prefijo + "2032", "resources": []},
+        {
+            "name": prefijo + "2031",
+            "resources": [
+                {"format": "CSV", "url": mayo},
+                {"format": "CSV", "url": noviembre},
+            ],
+        },
+    ]
+    monkeypatch.setattr(r, "get_json", lambda *a, **k: {"result": {"results": paquetes}})
+    monkeypatch.setattr(r, "OUT_DIR", tmp_path)
+    monkeypatch.setattr(r, "SALIDA", tmp_path / "salida.parquet")
+    monkeypatch.setattr(r, "FUENTES", {prefijo: r.normalizar_cooperativas})
+    (tmp_path / (prefijo + "2031.csv")).write_text("antiguo")
+
+    def descargar(url, destino, *, overwrite=False):
+        assert url == noviembre and overwrite
+        destino.write_text(COOP)
+        return destino
+
+    monkeypatch.setattr(r, "download", descargar)
+    assert r.descargar()["codigo_ine"].to_list() == ["12010"]
+    paquetes[0]["resources"].append({"format": "CSV", "url": "https://example.org/203201.csv"})
+    assert r._ultimo_recurso_csv(prefijo)[0] == prefijo + "2032"

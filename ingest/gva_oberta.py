@@ -22,12 +22,13 @@ entre descargas de ficheros no cacheados.
 Uso:
     uv run python -m ingest.gva_oberta inventario
     uv run python -m ingest.gva_oberta convenios 2019 2022
-    uv run python -m ingest.gva_oberta contratos 2019 2026
+    uv run python -m ingest.gva_oberta contratos
     uv run python -m ingest.gva_oberta regia
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import io
 import re
 import sys
@@ -35,6 +36,7 @@ import time
 import unicodedata
 from pathlib import Path
 
+import httpx
 import polars as pl
 
 from ingest import gva_ckan
@@ -136,8 +138,8 @@ def normalizar_nif(col: str) -> pl.Expr:
 # --------------------------------------------------------------------------- #
 
 
-def recursos_csv(dataset: str) -> list[dict]:
-    p = gva_ckan.package_show(dataset)
+def recursos_csv(dataset: str, *, cache: bool = True) -> list[dict]:
+    p = gva_ckan.package_show(dataset, cache=cache)
     return [
         {"id": r["id"], "nombre": r.get("name"), "url": r["url"]}
         for r in p["resources"]
@@ -148,7 +150,7 @@ def recursos_csv(dataset: str) -> list[dict]:
 def descargar_dataset(dataset: str, *, overwrite: bool = False) -> list[Path]:
     """Descarga los CSV de un dataset a data/raw/gva_oberta/<dataset>/ con pausa cortés."""
     rutas = []
-    for r in recursos_csv(dataset):
+    for r in recursos_csv(dataset, cache=not overwrite):
         dest = RAW / dataset / r["url"].rsplit("/", 1)[-1]
         if overwrite or not dest.exists():
             download(r["url"], dest, overwrite=overwrite)
@@ -380,13 +382,37 @@ def normalizar_contratos(df: pl.DataFrame, fuente: str = "eco-gvo-contratos") ->
     )
 
 
-def cargar_contratos(anios, *, dana: bool = False) -> pl.DataFrame:
+def cargar_contratos(
+    anios, *, dana: bool = False, actualizar_desde: int | None = None
+) -> pl.DataFrame:
     partes = []
     for a in anios:
-        for p in descargar_dataset(dataset_contratos(a)):
+        dataset = dataset_contratos(a)
+        actualizar = actualizar_desde is not None and a >= actualizar_desde
+        sin_publicar = (
+            a == dt.date.today().year and bool(partes) and not any((RAW / dataset).glob("*.csv"))
+        )
+        try:
+            rutas = descargar_dataset(dataset, overwrite=actualizar)
+        except httpx.HTTPStatusError as exc:
+            # A principios de año el catálogo del nuevo ejercicio puede no existir aún.
+            # Un fichero roto o una caída del servidor sí deben avisar al pipeline.
+            if (
+                not sin_publicar
+                or exc.response.status_code != 404
+                or not exc.request.url.path.endswith("/package_show")
+            ):
+                raise
+            rutas = []
+        if not rutas:
+            if sin_publicar:
+                print(f"REGCON {a}: ejercicio aún no publicado", file=sys.stderr)
+                continue
+            raise RuntimeError(f"REGCON {a}: el catálogo no contiene CSV")
+        for p in rutas:
             partes.append(normalizar_contratos(leer_csv_gva(p)))
     if dana:
-        for p in descargar_dataset(DATASET_CONTRATOS_DANA):
+        for p in descargar_dataset(DATASET_CONTRATOS_DANA, overwrite=actualizar_desde is not None):
             partes.append(normalizar_contratos(leer_csv_gva(p), fuente=DATASET_CONTRATOS_DANA))
     return pl.concat(partes, how="diagonal_relaxed")
 
@@ -478,8 +504,9 @@ def main(argv: list[str]) -> None:
         print(_guardar(conv, f"convenios_{a0}_{a1}"), conv.height)
         print(_guardar(partes, f"convenios_partes_{a0}_{a1}"), partes.height)
     elif cmd == "contratos":
-        a0, a1 = (int(args[0]), int(args[1])) if args else (2019, 2026)
-        df = cargar_contratos(range(a0, a1 + 1), dana=True)
+        a0, a1 = (int(args[0]), int(args[1])) if args else (2019, dt.date.today().year)
+        desde = int(args[2]) if len(args) > 2 else None
+        df = cargar_contratos(range(a0, a1 + 1), dana=True, actualizar_desde=desde)
         print(_guardar(df, f"regcon_{a0}_{a1}"), df.height)
     elif cmd == "regia":
         df = cargar_regia()

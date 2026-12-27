@@ -169,7 +169,8 @@ def _regcon(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                                                  '(?i)sin publicidad', ''), '{RE_OBJETO}')
                      AS objeto_publicidad
             FROM regcon
-            WHERE coalesce(fecha_adjudicacion, fecha_formalizacion) >= DATE '{INICIO}'
+            WHERE coalesce(fecha_adjudicacion, fecha_formalizacion)
+                  BETWEEN DATE '{INICIO}' AND current_date
               AND adjudicatario_nombre IS NOT NULL"""
     ).df()
 
@@ -200,7 +201,7 @@ def contratos(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                  AS objeto_publicidad
         FROM contratos c JOIN a ON a.contrato_id = c.id JOIN n ON n.contrato_id = c.id
         LEFT JOIN r ON r.contrato_id = c.id AND r.nif = a.nif
-        WHERE c.fecha_ref >= DATE '{INICIO}'
+        WHERE c.fecha_ref BETWEEN DATE '{INICIO}' AND current_date
         """
     ).df()
     d["fuente"] = "placsp"

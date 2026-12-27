@@ -89,7 +89,7 @@ def build_ted(con: duckdb.DuckDBPyConnection) -> None:
               AND estado <> 'Anuncio previo'
               -- Expedientes de 2022 o antes: la licitación se anunció con el esquema antiguo
               -- de TED, que no trae expediente (no se puede cruzar por esta vía).
-              AND coalesce(TRY_CAST(regexp_extract(expediente, '(20[12][0-9])', 1) AS INT),
+              AND coalesce(TRY_CAST(regexp_extract(expediente, '(20[1-9][0-9])', 1) AS INT),
                            2099) >= 2023),
         por_nif AS (
             SELECT p.id, min(t.fecha_doue) AS fecha_doue, any_value(t.publicacion) AS pub

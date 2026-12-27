@@ -88,7 +88,7 @@ def _texto(el) -> str:
 
 
 def _anyo(s: str) -> int | None:
-    m = re.findall(r"(?<!\d)(20[0-3]\d)(?!\d)", s)
+    m = re.findall(r"(?<!\d)(20\d{2})(?!\d)", s)
     return int(m[-1]) if m else None
 
 
@@ -968,7 +968,7 @@ def donaciones_declaradas_cs(arbol: lhtml.HtmlElement, url: str) -> list[dict]:
     filas = []
     for m in _DECLARADAS.finditer(texto.replace("\n", " ")):
         previo = texto.replace("\n", " ")[: m.start()]
-        anyos = re.findall(r"(?<![\d.,/])(20[0-3]\d)(?![\d.,/])", previo)
+        anyos = re.findall(r"(?<![\d.,/])(20\d{2})(?![\d.,/])", previo)
         n, valor, clase = int(m.group(1)), float(m.group(3).replace(".", "")), m.group(2)
         for _ in range(n):
             filas.append({

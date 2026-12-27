@@ -38,12 +38,12 @@ from typing import Any
 import duckdb
 import numpy as np
 import pandas as pd
-import yaml
 
 from analysis import revision_ejecucion as RE_
 from analysis import revision_menores as RM
 from analysis import revision_procedimientos as RP
 from analysis import revision_sobre_presupuesto as RS
+from analysis.indicadores import festivos
 from analysis.indicadores import reglas as R
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -193,13 +193,7 @@ def muestra(al: pd.DataFrame, indicador: str, semilla: int = SEMILLA) -> pd.Data
 # =============================================================================
 # Rasgos
 # =============================================================================
-FESTIVOS = {
-    dt.date.fromisoformat(str(x["fecha"]))
-    for fs in yaml.safe_load((ROOT / "config" / "festivos_cv.yaml").read_text())[
-        "festivos"
-    ].values()
-    for x in fs
-}
+FESTIVOS = set(festivos.fechas())
 RE_CORREOS = re.compile(r"correos|aena|autoridad portuaria|puertos del estado", re.IGNORECASE)
 RE_MEDIOS = re.compile(
     r"prensa|editorial|radio|televisi|mediterr[aá]neo|levante|informaci[oó]n|publicidad|"

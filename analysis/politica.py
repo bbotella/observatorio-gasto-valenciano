@@ -1,6 +1,6 @@
 """¿Cambian los indicadores de control de los ayuntamientos tras el cambio de gobierno de 2023?
 
-Diseño de diferencias en diferencias sobre un panel ayuntamiento × ejercicio (2019–2024):
+Diseño de diferencias en diferencias sobre un panel ayuntamiento × ejercicio (desde 2019):
 
     y_it = α_i + γ_t × tramo_i + Σ_g β_g · post_t · grupo_ig + δ · post_t · dana_i + ε_it
 
@@ -9,7 +9,7 @@ Diseño de diferencias en diferencias sobre un panel ayuntamiento × ejercicio (
 - ``grupo``: transición de 2023 según el partido gobernante al inicio de la legislatura
   (ICV): ``a_pp`` (cambia y pasa a gobernar el PP), ``desde_pp`` (el PP pierde la
   alcaldía), ``otro_cambio`` y la referencia ``sin_cambio``.
-- ``post``: ejercicios 2023–2024 (especificación ``post_2023``) o solo 2024, descartando el
+- ``post``: desde 2023 (especificación ``post_2023``) o desde 2024, descartando el
   ejercicio mixto de 2023 (``sin_2023``).
 - Efectos fijos de ayuntamiento y de año por tramo de población; control de municipios
   afectados por la DANA a partir de 2024. Errores agrupados por ayuntamiento.
@@ -34,7 +34,7 @@ from warehouse.build import connect
 
 GRUPOS = ("a_pp", "desde_pp", "otro_cambio")
 RESULTADOS = ("aco", "ofp")
-# Indicadores de contratación por ayuntamiento y año (PLACSP). Panel 2021-2026: antes de
+# Indicadores de contratación por ayuntamiento y año (PLACSP). Panel desde 2021: antes de
 # 2021 la cobertura de PLACSP, sobre todo de menores, es mucho menor.
 RESULTADOS_CONTRATOS = ("oferta_unica", "negociado", "peso_menores", "fraccionamiento")
 MIN_LICITACIONES = 3
@@ -68,7 +68,7 @@ def panel(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
         LEFT JOIN tramo t USING (codigo_ine)
         LEFT JOIN municipios_dana d USING (codigo_ine)
         WHERE c.tipo_entidad = 'ayuntamiento' AND c.rinde
-          AND c.ejercicio BETWEEN 2019 AND 2024
+          AND c.ejercicio BETWEEN 2019 AND year(current_date)
         """
     ).df()
 
@@ -98,7 +98,7 @@ def panel_contratos(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                    fr.contrato_id IS NOT NULL AS fracc
             FROM contratos c LEFT JOIN fr ON fr.contrato_id = c.id
             WHERE c.administracion = c.codigo_ine
-              AND year(c.fecha_ref) BETWEEN 2021 AND 2026
+              AND year(c.fecha_ref) BETWEEN 2021 AND year(current_date)
               AND c.procedimiento IS DISTINCT FROM 'Derivado de acuerdo marco'
               -- basados en acuerdos marco o SDA: una sola empresa posible
               AND coalesce(c.sistema_contratacion_code, '') NOT IN ('3', '4')),
@@ -178,7 +178,11 @@ def _did(df: pd.DataFrame, y: str, post_desde: int) -> pd.DataFrame:
 
 
 def _eventos(df: pd.DataFrame, y: str) -> pd.DataFrame:
-    d = df.dropna(subset=[y]).reset_index(drop=True).copy()
+    d = df.dropna(subset=[y])
+    # En enero puede haber datos de un grupo antes que del grupo de referencia.
+    # Sin este último, su efecto no se distingue del efecto común del año.
+    con_referencia = d.loc[d["grupo"] == "sin_cambio", "ejercicio"]
+    d = d[d["ejercicio"].isin(con_referencia)].reset_index(drop=True).copy()
     terminos = []
     for g in GRUPOS:
         for a in sorted(d["ejercicio"].unique()):
@@ -199,6 +203,8 @@ def _eventos(df: pd.DataFrame, y: str) -> pd.DataFrame:
                 "p_valor": m.pvalues[t],
             }
             for t in terminos
+            # _ajustar elimina los términos sin observaciones en un grupo y año.
+            if t in m.params
         ]
     )
 
@@ -263,7 +269,8 @@ def seguimiento(eventos: pd.DataFrame, alfa: float = 0.05) -> pd.DataFrame:
         for a, b in zip(anios, anios[1:], strict=False):
             ga, gb = g[g["ejercicio"] == a].iloc[0], g[g["ejercicio"] == b].iloc[0]
             if (
-                ga["p_valor"] < alfa
+                b == a + 1
+                and ga["p_valor"] < alfa
                 and gb["p_valor"] < alfa
                 and (ga["coef"] > 0) == (gb["coef"] > 0)
             ):

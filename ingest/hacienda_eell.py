@@ -27,6 +27,7 @@ from pathlib import Path
 import polars as pl
 
 from ingest.http import RAW_DIR, download, get_json
+from pipeline.periodos import ejercicios_cerrados
 
 CONPREL_BASE = "https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL"
 PROVINCIAS_CV = ("03", "12", "46")
@@ -385,13 +386,17 @@ DIR3_EELL = (
 )
 
 
-def padron_ine(ultimos: int = 8) -> pl.DataFrame:
+def padron_ine(ultimos: int | None = None) -> pl.DataFrame:
     """Población oficial (padrón, total) por municipio CV y año, vía API Tempus del INE.
 
     Columnas: codigo_ine (5 dígitos, sin dígito de control), nombre, provincia, anio, poblacion.
     (Se usa la API Tempus en vez del diccionario XLSX de www.ine.es porque ese servidor no
     envía la cadena de certificados intermedia FNMT y httpx falla al verificar TLS.)
     """
+    if ultimos is None:
+        # Conservar la línea base al incorporar cada padrón. El parámetro nult forma
+        # parte de la clave de caché, por lo que también se renueva la consulta anual.
+        ultimos = len(ejercicios_cerrados()) + 1
     filas = []
     for tabla in INE_TABLAS_PADRON.values():
         series = get_json(INE_TEMPUS.format(tabla=tabla), {"nult": ultimos, "tip": "AM"})
@@ -449,7 +454,12 @@ def entidades_cv(anio_padron: int | None = None) -> pl.DataFrame:
     El DIR3 de un ayuntamiento es 'L01' + código INE de 6 dígitos (con dígito de control).
     """
     pad = padron_ine()
-    anio_padron = anio_padron or pad["anio"].max()
+    if anio_padron is None:
+        # Las tres tablas provinciales pueden actualizarse en días diferentes.
+        por_anio = pad.group_by("anio").agg(pl.col("provincia").n_unique().alias("provincias"))
+        anio_padron = por_anio.filter(pl.col("provincias") == len(PROVINCIAS_CV))["anio"].max()
+        if anio_padron is None:
+            raise ValueError("El INE no ofrece un ejercicio común a las tres provincias")
     mun = pad.filter(pl.col("anio") == anio_padron).drop("anio")
     dir3 = (
         dir3_eell()

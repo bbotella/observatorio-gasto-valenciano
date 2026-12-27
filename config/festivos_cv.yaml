@@ -1,25 +1,11 @@
-# Festivos de la Comunitat Valenciana para contar días hábiles (2018–2027).
-#
-# La tabla está en ``config/festivos_cv.yaml`` y se regenera con
-# ``uv run python -m analysis.indicadores.festivos``. No se ha podido contrastar año por año con
-# los calendarios laborales oficiales (decretos anuales del Consell en el DOGV y resolución de la
-# Dirección General de Trabajo en el BOE), así que es una aproximación:
-#
-# - festivos nacionales fijos: 1/1, 6/1, 1/5, 15/8, 12/10, 1/11, 6/12, 8/12 y 25/12;
-# - Viernes Santo y Lunes de Pascua (Pascua por el algoritmo gregoriano anónimo);
-# - festivos autonómicos habituales: 19/3 (San José), 24/6 (San Juan) y 9/10 (Día de la
-#   Comunitat Valenciana). El 19/3 y el 24/6 no han sido festivos todos los años (el Consell
-#   elige cada año entre ellos y otros); se incluyen siempre;
-# - **no** están los traslados (festivo en domingo que pasa al lunes) ni los festivos locales.
-#
-# Contar como inhábil un día que no lo fue acorta el plazo en un día: el error favorece la
-# alerta, pero solo afecta al procedimiento sumario y a días concretos.
+# Calendarios de la Comunitat Valenciana. Índice: https://administracion.gob.es/informacion/calendarios/laborales
+# Resoluciones en fuentes. Consultar con https://www.boe.es/diario_boe/txt.php?id=<referencia>.
 festivos:
   2018:
   - fecha: '2018-01-01'
     nombre: Año Nuevo
   - fecha: '2018-01-06'
-    nombre: Epifanía
+    nombre: Epifanía del Señor
   - fecha: '2018-03-19'
     nombre: San José
   - fecha: '2018-03-30'
@@ -28,27 +14,23 @@ festivos:
     nombre: Lunes de Pascua
   - fecha: '2018-05-01'
     nombre: Fiesta del Trabajo
-  - fecha: '2018-06-24'
-    nombre: San Juan
   - fecha: '2018-08-15'
-    nombre: Asunción
+    nombre: Asunción de la Virgen
   - fecha: '2018-10-09'
     nombre: Día de la Comunitat Valenciana
   - fecha: '2018-10-12'
-    nombre: Fiesta Nacional
+    nombre: Fiesta Nacional de España
   - fecha: '2018-11-01'
     nombre: Todos los Santos
   - fecha: '2018-12-06'
-    nombre: Día de la Constitución
+    nombre: Día de la Constitución Española
   - fecha: '2018-12-08'
-    nombre: Inmaculada Concepción
+    nombre: La Inmaculada Concepción
   - fecha: '2018-12-25'
-    nombre: Navidad
+    nombre: Natividad del Señor
   2019:
   - fecha: '2019-01-01'
     nombre: Año Nuevo
-  - fecha: '2019-01-06'
-    nombre: Epifanía
   - fecha: '2019-03-19'
     nombre: San José
   - fecha: '2019-04-19'
@@ -60,24 +42,22 @@ festivos:
   - fecha: '2019-06-24'
     nombre: San Juan
   - fecha: '2019-08-15'
-    nombre: Asunción
+    nombre: Asunción de la Virgen
   - fecha: '2019-10-09'
     nombre: Día de la Comunitat Valenciana
   - fecha: '2019-10-12'
-    nombre: Fiesta Nacional
+    nombre: Fiesta Nacional de España
   - fecha: '2019-11-01'
     nombre: Todos los Santos
   - fecha: '2019-12-06'
-    nombre: Día de la Constitución
-  - fecha: '2019-12-08'
-    nombre: Inmaculada Concepción
+    nombre: Día de la Constitución Española
   - fecha: '2019-12-25'
-    nombre: Navidad
+    nombre: Natividad del Señor
   2020:
   - fecha: '2020-01-01'
     nombre: Año Nuevo
   - fecha: '2020-01-06'
-    nombre: Epifanía
+    nombre: Epifanía del Señor
   - fecha: '2020-03-19'
     nombre: San José
   - fecha: '2020-04-10'
@@ -89,24 +69,20 @@ festivos:
   - fecha: '2020-06-24'
     nombre: San Juan
   - fecha: '2020-08-15'
-    nombre: Asunción
+    nombre: Asunción de la Virgen
   - fecha: '2020-10-09'
     nombre: Día de la Comunitat Valenciana
   - fecha: '2020-10-12'
-    nombre: Fiesta Nacional
-  - fecha: '2020-11-01'
-    nombre: Todos los Santos
-  - fecha: '2020-12-06'
-    nombre: Día de la Constitución
+    nombre: Fiesta Nacional de España
   - fecha: '2020-12-08'
     nombre: Inmaculada Concepción
   - fecha: '2020-12-25'
-    nombre: Navidad
+    nombre: Natividad del Señor
   2021:
   - fecha: '2021-01-01'
     nombre: Año Nuevo
   - fecha: '2021-01-06'
-    nombre: Epifanía
+    nombre: Epifanía del Señor
   - fecha: '2021-03-19'
     nombre: San José
   - fecha: '2021-04-02'
@@ -117,56 +93,46 @@ festivos:
     nombre: Fiesta del Trabajo
   - fecha: '2021-06-24'
     nombre: San Juan
-  - fecha: '2021-08-15'
-    nombre: Asunción
   - fecha: '2021-10-09'
     nombre: Día de la Comunitat Valenciana
   - fecha: '2021-10-12'
-    nombre: Fiesta Nacional
+    nombre: Fiesta Nacional de España
   - fecha: '2021-11-01'
     nombre: Todos los Santos
   - fecha: '2021-12-06'
-    nombre: Día de la Constitución
+    nombre: Día de la Constitución Española
   - fecha: '2021-12-08'
     nombre: Inmaculada Concepción
   - fecha: '2021-12-25'
-    nombre: Navidad
+    nombre: Natividad del Señor
   2022:
   - fecha: '2022-01-01'
     nombre: Año Nuevo
   - fecha: '2022-01-06'
-    nombre: Epifanía
+    nombre: Epifanía del Señor
   - fecha: '2022-03-19'
     nombre: San José
+  - fecha: '2022-04-14'
+    nombre: Jueves Santo
   - fecha: '2022-04-15'
     nombre: Viernes Santo
   - fecha: '2022-04-18'
     nombre: Lunes de Pascua
-  - fecha: '2022-05-01'
-    nombre: Fiesta del Trabajo
   - fecha: '2022-06-24'
     nombre: San Juan
   - fecha: '2022-08-15'
-    nombre: Asunción
-  - fecha: '2022-10-09'
-    nombre: Día de la Comunitat Valenciana
+    nombre: Asunción de la Virgen
   - fecha: '2022-10-12'
-    nombre: Fiesta Nacional
+    nombre: Fiesta Nacional de España
   - fecha: '2022-11-01'
     nombre: Todos los Santos
   - fecha: '2022-12-06'
-    nombre: Día de la Constitución
+    nombre: Día de la Constitución Española
   - fecha: '2022-12-08'
     nombre: Inmaculada Concepción
-  - fecha: '2022-12-25'
-    nombre: Navidad
   2023:
-  - fecha: '2023-01-01'
-    nombre: Año Nuevo
   - fecha: '2023-01-06'
-    nombre: Epifanía
-  - fecha: '2023-03-19'
-    nombre: San José
+    nombre: Epifanía del Señor
   - fecha: '2023-04-07'
     nombre: Viernes Santo
   - fecha: '2023-04-10'
@@ -176,24 +142,24 @@ festivos:
   - fecha: '2023-06-24'
     nombre: San Juan
   - fecha: '2023-08-15'
-    nombre: Asunción
+    nombre: Asunción de la Virgen
   - fecha: '2023-10-09'
     nombre: Día de la Comunitat Valenciana
   - fecha: '2023-10-12'
-    nombre: Fiesta Nacional
+    nombre: Fiesta Nacional de España
   - fecha: '2023-11-01'
     nombre: Todos los Santos
   - fecha: '2023-12-06'
-    nombre: Día de la Constitución
+    nombre: Día de la Constitución Española
   - fecha: '2023-12-08'
     nombre: Inmaculada Concepción
   - fecha: '2023-12-25'
-    nombre: Navidad
+    nombre: Natividad del Señor
   2024:
   - fecha: '2024-01-01'
     nombre: Año Nuevo
   - fecha: '2024-01-06'
-    nombre: Epifanía
+    nombre: Epifanía del Señor
   - fecha: '2024-03-19'
     nombre: San José
   - fecha: '2024-03-29'
@@ -205,24 +171,22 @@ festivos:
   - fecha: '2024-06-24'
     nombre: San Juan
   - fecha: '2024-08-15'
-    nombre: Asunción
+    nombre: Asunción de la Virgen
   - fecha: '2024-10-09'
     nombre: Día de la Comunitat Valenciana
   - fecha: '2024-10-12'
-    nombre: Fiesta Nacional
+    nombre: Fiesta Nacional de España
   - fecha: '2024-11-01'
     nombre: Todos los Santos
   - fecha: '2024-12-06'
-    nombre: Día de la Constitución
-  - fecha: '2024-12-08'
-    nombre: Inmaculada Concepción
+    nombre: Día de la Constitución Española
   - fecha: '2024-12-25'
-    nombre: Navidad
+    nombre: Natividad del Señor
   2025:
   - fecha: '2025-01-01'
     nombre: Año Nuevo
   - fecha: '2025-01-06'
-    nombre: Epifanía
+    nombre: Epifanía del Señor
   - fecha: '2025-03-19'
     nombre: San José
   - fecha: '2025-04-18'
@@ -234,24 +198,22 @@ festivos:
   - fecha: '2025-06-24'
     nombre: San Juan
   - fecha: '2025-08-15'
-    nombre: Asunción
+    nombre: Asunción de la Virgen
   - fecha: '2025-10-09'
     nombre: Día de la Comunitat Valenciana
-  - fecha: '2025-10-12'
-    nombre: Fiesta Nacional
   - fecha: '2025-11-01'
     nombre: Todos los Santos
   - fecha: '2025-12-06'
-    nombre: Día de la Constitución
+    nombre: Día de la Constitución Española
   - fecha: '2025-12-08'
     nombre: Inmaculada Concepción
   - fecha: '2025-12-25'
-    nombre: Navidad
+    nombre: Natividad del Señor
   2026:
   - fecha: '2026-01-01'
     nombre: Año Nuevo
   - fecha: '2026-01-06'
-    nombre: Epifanía
+    nombre: Epifanía del Señor
   - fecha: '2026-03-19'
     nombre: San José
   - fecha: '2026-04-03'
@@ -263,24 +225,20 @@ festivos:
   - fecha: '2026-06-24'
     nombre: San Juan
   - fecha: '2026-08-15'
-    nombre: Asunción
+    nombre: Asunción de la Virgen
   - fecha: '2026-10-09'
     nombre: Día de la Comunitat Valenciana
   - fecha: '2026-10-12'
-    nombre: Fiesta Nacional
-  - fecha: '2026-11-01'
-    nombre: Todos los Santos
-  - fecha: '2026-12-06'
-    nombre: Día de la Constitución
+    nombre: Fiesta Nacional de España
   - fecha: '2026-12-08'
     nombre: Inmaculada Concepción
   - fecha: '2026-12-25'
-    nombre: Navidad
+    nombre: Natividad del Señor
   2027:
   - fecha: '2027-01-01'
     nombre: Año Nuevo
   - fecha: '2027-01-06'
-    nombre: Epifanía
+    nombre: Epifanía del Señor
   - fecha: '2027-03-19'
     nombre: San José
   - fecha: '2027-03-26'
@@ -289,19 +247,26 @@ festivos:
     nombre: Lunes de Pascua
   - fecha: '2027-05-01'
     nombre: Fiesta del Trabajo
-  - fecha: '2027-06-24'
-    nombre: San Juan
-  - fecha: '2027-08-15'
-    nombre: Asunción
   - fecha: '2027-10-09'
     nombre: Día de la Comunitat Valenciana
   - fecha: '2027-10-12'
-    nombre: Fiesta Nacional
+    nombre: Fiesta Nacional de España
   - fecha: '2027-11-01'
     nombre: Todos los Santos
   - fecha: '2027-12-06'
-    nombre: Día de la Constitución
+    nombre: Día de la Constitución Española
   - fecha: '2027-12-08'
     nombre: Inmaculada Concepción
   - fecha: '2027-12-25'
-    nombre: Navidad
+    nombre: Natividad del Señor
+fuentes:
+  2018: BOE-A-2017-11639
+  2019: BOE-A-2018-14369
+  2020: BOE-A-2019-14552
+  2021: BOE-A-2020-13343
+  2022: BOE-A-2021-17113
+  2023: BOE-A-2022-16755
+  2024: BOE-A-2023-22014
+  2025: BOE-A-2024-21316
+  2026: BOE-A-2025-21667
+  2027: BOE-A-2026-21254

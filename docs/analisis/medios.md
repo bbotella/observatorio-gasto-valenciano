@@ -49,8 +49,7 @@
   - 2023: 2,15 M€ a 46;
   - 2024: 2,08 M€ a 51, más 0,6 M€ en marzo a 32. La Corporació Valenciana de Mitjans de Comunicació deja de recibir las nominativas de 250.000–350.000 €;
   - **2025: sin convocatoria.**
-  - 2026: convocatoria de 1,75 M€ (BDNS 879718, extracto en el DOGV del 13-1-2026) que cubre los gastos del 20-7-2024 al 31-12-2025. A 14-12-2026 no tiene concesiones en la BDNS.
-  - Según elDiario.es (31-7-2026 y 9-11-2026), hubo requerimientos y una propuesta de resolución anulada y repetida. No está verificado con fuentes oficiales.
+  - La convocatoria 879718 de 2026 cubre los gastos del 20-7-2024 al 31-12-2025. La [comprobación documental del 27-12-2026](../fuentes/ampliacion.md#ayudas-al-valenciano-en-medios) confirma el aumento del máximo de 1,75 a 2,5 M€, la anulación de la propuesta inicial y la publicación de la resolución de concesión. A esa fecha la consulta de concesiones de BDNS aún devolvía cero filas.
 - **Periodo electoral:**
   - Turisme Comunitat Valenciana adjudicó el 26-4-2023, en plena convocatoria de las autonómicas, cuatro compras de medios (Havas, Zenith y Mediterránea de Medios, 1,2 M€) para difundir sus «valores» y cursos.
   - En agregado, el peso de abril–mayo de 2023 no destaca: en 2021 y 2025 fue mayor.

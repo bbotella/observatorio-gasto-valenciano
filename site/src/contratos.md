@@ -18,7 +18,7 @@ procedimiento, a quién y por cuánto.
 </style>
 
 ```js
-import {meur, nf, pct, pct1, fecha, num, filas} from "./components/fmt.js";
+import {meur, nf, pct, pct1, fecha, num, filas, periodoAnual} from "./components/fmt.js";
 const anual = filas(await FileAttachment("data/contratos_anual.parquet").parquet());
 const adjudicatarios = filas(await FileAttachment("data/contratos_adjudicatarios.parquet").parquet());
 const grandes = filas(await FileAttachment("data/contratos_grandes.parquet").parquet());
@@ -37,7 +37,7 @@ const PROCS = ["Abierto", "Abierto simplificado", "Restringido", "Negociado sin 
 
 <div class="note" label="Fuentes y cobertura">
 <strong>Registro Oficial de Contratos de la Generalitat</strong> (dadesobertes.gva.es): contratos de la Generalitat y su sector público,
-incluidos los menores, del ${fecha(resumen.regcon?.desde)} al ${fecha(resumen.regcon?.hasta)} (${num(resumen.regcon?.n)} contratos). Es completo.
+incluidos los menores, del ${fecha(resumen.regcon?.desde)} al ${fecha(resumen.regcon?.hasta)} (${num(resumen.regcon?.n)} contratos).
 <strong>Plataforma de Contratación del Sector Público (PLACSP)</strong>: todas las administraciones con sede en la CV (también ayuntamientos y diputaciones),
 ${num(resumen.placsp?.n)} contratos del ${fecha(resumen.placsp?.desde)} al ${fecha(resumen.placsp?.hasta)}. Hasta 2021 muchas entidades locales no publicaban aún sus contratos menores en PLACSP, así que el crecimiento de 2019–2021 es en parte de cobertura.
 <strong>TED</strong> (Diario Oficial de la UE): anuncios de contratos por encima de los umbrales europeos, ${fecha(resumen.ted?.desde)}–${fecha(resumen.ted?.hasta)}.
@@ -46,8 +46,8 @@ Importes de adjudicación sin IVA. Las referencias a artículos de la «LCSP» r
 
 ```js
 const fuente = view(Inputs.radio(new Map([
-  ["Registro de la Generalitat (2019 – hoy, completo)", "gva"],
-  ["PLACSP: todas las administraciones (2019 – hoy)", "placsp"]
+  [`Registro de la Generalitat (${periodoAnual(anual.filter((d) => d.fuente === "gva"))})`, "gva"],
+  [`PLACSP: todas las administraciones (${periodoAnual(anual.filter((d) => d.fuente === "placsp"))})`, "placsp"]
 ]), {label: "Fuente", value: "gva"}));
 ```
 
@@ -95,7 +95,7 @@ display(resize((width) => Plot.plot({
 })));
 ```
 
-<p class="muted">El importe de un contrato se imputa al año de adjudicación (los plurianuales cuentan entero ese año). ${new Date().getFullYear()} está incompleto.${fuente === "placsp" ? " En PLACSP, el aumento de 2019 a 2021 se debe en parte a que más entidades locales empezaron a publicar allí sus contratos menores." : ""}</p>
+<p class="muted">El importe de un contrato se imputa al año de adjudicación (los plurianuales cuentan entero ese año). La serie de esta fuente llega hasta el ${fecha(nombreFuente?.hasta)}.${fuente === "placsp" ? " En PLACSP, el aumento de 2019 a 2021 se debe en parte a que más entidades locales empezaron a publicar allí sus contratos menores." : ""}</p>
 
 </div>
 
@@ -329,7 +329,7 @@ const regconAnual = d3.rollups(regconResumen, (v) => ({n: d3.sum(v, (d) => d.con
 
 <div class="card">
 
-### Contratos armonizados sin anuncio en el Diario Oficial de la UE (2024 – hoy)
+### Contratos armonizados sin anuncio en el Diario Oficial de la UE (${periodoAnual(saraResumen)})
 
 Los contratos sujetos a regulación armonizada (SARA), es decir, los que superan los umbrales europeos, deben anunciarse en el
 Diario Oficial de la UE (art. 135 LCSP). Se buscan en TED las licitaciones de PLACSP marcadas como SARA. Se excluyen los contratos

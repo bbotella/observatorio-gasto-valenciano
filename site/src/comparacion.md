@@ -38,7 +38,7 @@ const FUENTES = {
   }
 };
 const fuente = view(Inputs.radio(new Map([
-  ["Registro Oficial de Contratos de la Generalitat (2019 – hoy)", "gva"],
+  ["Registro Oficial de Contratos de la Generalitat", "gva"],
   ["Plataforma de Contratación del Sector Público (todas las administraciones)", "placsp"]
 ]), {label: "Fuente", value: "gva"}));
 ```

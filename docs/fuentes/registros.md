@@ -16,6 +16,7 @@ El BORME solo cubre sociedades mercantiles. Muchos beneficiarios de subvenciones
 - **Fundaciones:** el año viene con dos dígitos (`13/05/43`). Se lee como 20aa salvo que la fecha quede en el futuro; entonces se lee como 19aa.
 - **Cooperativas:** el CSV trae comillas sin escapar dentro de algunas denominaciones (`"COPSERTEL" SDAD. COOP.`), así que se lee sin carácter de comillas.
 - **Código de municipio:** INE de 5 dígitos, provincia más municipio.
+- **Actualización:** se elige el último ejercicio con CSV y, dentro de él, el fichero de fecha más reciente por nombre y metadatos. La carga mensual vuelve a leerlo aunque la URL se conserve. Véase el [contraste de cooperativas y los directorios adicionales](ampliacion.md#nuevos-registros-autonómicos-para-identificar-beneficiarios-y-proveedores).
 
 ## Uso en los indicadores
 El indicador es `entidad_reciente_subvencion`: fundación o asociación inscrita menos de un año antes de la concesión. Fundamento: art. 13 de la LGS (requisitos para ser beneficiario).

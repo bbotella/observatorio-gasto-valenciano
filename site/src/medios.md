@@ -7,9 +7,9 @@ toc: true
 
 <div class="warning" label="Cómo leer esta página">
 Las administraciones pagan a los medios sobre todo con <strong>publicidad institucional</strong>, comprada casi siempre a través de una <strong>agencia de medios</strong>.
-El contrato dice qué agencia cobra, pero <strong>no qué periódico, radio o televisión recibe el dinero</strong>. Ese reparto está en los informes anuales
-de publicidad institucional (Ley 12/2018 de la Generalitat), que se publican en PDF en GVA Oberta; aquí se han convertido en datos para 2019–2024.
-También se muestran los contratos (PLACSP y Registro de Contratos de la Generalitat) y las ayudas (Base de Datos Nacional de Subvenciones, desde 2022).
+El reparto por medio se documenta por separado. Aquí se han convertido en datos los informes anuales de la Generalitat publicados en GVA Oberta.
+La [Diputación de Alicante](https://abierta.diputacionalicante.es/informacion-economica-presupuestaria-y-estadistica/coste-de-las-campanas-de-publicidad-y-promocion-institucional/) también publica el desglose de sus campañas.
+Esta página reúne esos datos, contratos (PLACSP y Registro de Contratos de la Generalitat) y ayudas (Base de Datos Nacional de Subvenciones).
 Ningún dato de esta página prueba un trato de favor: son patrones que merecen revisión.
 </div>
 
@@ -21,7 +21,7 @@ Ningún dato de esta página prueba un trato de favor: son patrones que merecen 
 </style>
 
 ```js
-import {nf, pct, pct1, meur, ejeEur, fecha, num, enlace, pctSigno} from "./components/fmt.js";
+import {nf, pct, pct1, meur, ejeEur, fecha, num, enlace, pctSigno, periodoAnual} from "./components/fmt.js";
 const resumen = FileAttachment("data/medios_resumen.parquet").parquet();
 const contratos = FileAttachment("data/medios_contratos.parquet").parquet();
 const receptores = FileAttachment("data/medios_receptores.parquet").parquet();
@@ -51,7 +51,8 @@ const ambitoSel = view(Inputs.select(new Map([["Generalitat y sector público au
 ```
 
 ```js
-const cont = res.filter((d) => d.via === "contratos" && (ambitoSel == null || d.ambito === ambitoSel) && d.anio >= 2019 && d.anio <= 2026);
+const cont = res.filter((d) => d.via === "contratos" && (ambitoSel == null || d.ambito === ambitoSel) && d.anio >= 2019);
+const coberturaCont = periodoAnual(cont);
 const porTipo = d3.rollups(cont, (v) => d3.sum(v, (d) => d.importe), (d) => d.tipo_receptor);
 const tot = d3.sum(porTipo, (d) => d[1]);
 const ag = porTipo.find((d) => d[0] === "agencia")?.[1] ?? 0;
@@ -59,7 +60,7 @@ const me = porTipo.find((d) => d[0] === "medio")?.[1] ?? 0;
 ```
 
 <div class="grid grid-cols-3">
-  <div class="card"><h2>Publicidad, difusión y patrocinios (2019–2026)</h2><span class="big">${meur(tot)}</span></div>
+  <div class="card"><h2>Publicidad, difusión y patrocinios (${coberturaCont})</h2><span class="big">${meur(tot)}</span></div>
   <div class="card"><h2>A través de agencias de medios</h2><span class="big">${meur(ag)}</span> <span class="muted">${pct.format(ag / tot)} del total</span></div>
   <div class="card"><h2>Directamente a medios</h2><span class="big">${meur(me)}</span> <span class="muted">${pct.format(me / tot)} del total</span></div>
 </div>
@@ -81,7 +82,7 @@ display(Plot.plot({
 }));
 ```
 
-<p class="muted">Importe adjudicado por año y tipo de receptor. 2019 está incompleto: PLACSP no recoge todos los contratos menores de ese año. 2026 llega hasta la última actualización.</p>
+<p class="muted">Importe adjudicado por año y tipo de receptor. 2019 está incompleto: PLACSP no recoge todos los contratos menores de ese año. El último ejercicio disponible puede estar incompleto.</p>
 
 </div>
 
@@ -227,17 +228,16 @@ display(Inputs.table(cam.filter((d) => !soloMedios || ["agencia", "medio"].inclu
 
 La Generalitat convoca ayudas para el **fomento del valenciano en los medios de comunicación** (prensa, digitales, radio y televisión): hasta 2024 desde la Conselleria de Educación y, desde la convocatoria de 2026, desde la Conselleria de Presidencia.
 Las ayudas nominativas a la Corporació Valenciana de Mitjans de Comunicació (À Punt) y el convenio con su sociedad aparecen también aquí.
-La Base de Datos Nacional de Subvenciones solo cubre desde 2022.
+El portal recoge las ayudas de la Base de Datos Nacional de Subvenciones (BDNS) de estos ejercicios (${periodoAnual(res.filter((d) => d.via === "ayudas"))}).
 
-<div class="note" label="2025: sin convocatoria; 2026: sin resolver (a 14-12-2026)">
+<div class="note" label="Ayudas al valenciano · convocatoria 879718">
 
-- **Las convocatorias.** Hubo una en 2022, otra en 2023 y dos en 2024. **En 2025 no se convocó ninguna.**
-- **La de 2026.** Se aprobó el 30 de diciembre de 2025, con bases nuevas (Orden 25/2025) y la línea ya en la Conselleria de Presidencia:
-  - importe de 1,75 M€ (en 2024 fueron 2,28 M€);
-  - cubre los gastos del 20-7-2024 al 31-12-2025, es decir, el año 2025 sin convocatoria;
-  - en la Base de Datos Nacional de Subvenciones todavía no aparece ninguna concesión.
-- **Según la prensa** (pendiente de verificar con documentos oficiales): hubo varios requerimientos a los medios y una propuesta de resolución que se anuló y se volvió a dictar. Está en litigio el criterio que puntúa la normativa lingüística.
-- **Fuentes:** [convocatoria en la BDNS (879718)](https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/879718), [extracto en el DOGV](https://dogv.gva.es/va/resultat-dogv?signatura=2026/721), [bases](https://dogv.gva.es/es/resultat-dogv?signatura=2025/44022).
+La [convocatoria de 2026](https://dogv.gva.es/es/resultat-dogv?signatura=2026/323) cubre gastos del 20 de julio de 2024 al 31 de diciembre de 2025. En 2025 no hubo convocatoria propia. El [máximo definitivo](https://dogv.gva.es/es/resultat-dogv?signatura=2026/10609) subió de 1,75 a **2,5 M€**.
+
+El DOGV publicó el 18 de diciembre de 2026 la [resolución de concesión](https://dogv.gva.es/es/resultat-dogv?signatura=2026/39644). El apartado 3 del anexo II recoge los importes individuales. La tabla suma las concesiones recogidas en la BDNS, sin añadir el máximo de la convocatoria.
+
+${porConv.some((d) => String(d.num) === "879718") ? "La tabla ya incluye registros de esta convocatoria." : "En los datos cargados en el portal todavía no figuran concesiones de esta convocatoria."}
+[Consultar la ficha de la BDNS](https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/879718).
 </div>
 
 ```js
@@ -320,6 +320,7 @@ display(Inputs.table(busquedaEl, {
 ## Dinero frente a audiencia (Generalitat)
 
 Lo que la Generalitat y su sector público pagan **directamente** a cada medio por publicidad, comparado con su audiencia en la Comunitat Valenciana.
+Este estudio compara los tres años completos anteriores y los tres posteriores al cambio de gobierno de 2023.
 Solo se comparan medios del mismo tipo:
 - **prensa:** lectores diarios del EGM, 2022–2023;
 - **radio:** oyentes diarios del EGM, 2023–2025;
@@ -336,8 +337,10 @@ Una **razón** de 1 significa que el medio recibe la misma parte del dinero que 
 </div>
 
 ```js
-const da = Array.from(dineroAud, (d) => ({...d, periodo: d.periodo === "antes" ? "2020–2022" : "2024–2026", tipo: {prensa: "Prensa", radio: "Radio", digital: "Digital", television: "Televisión"}[d.tipo_medio]}));
-const periodoDA = view(Inputs.radio(["2020–2022", "2024–2026"], {value: "2020–2022", label: "Periodo"}));
+const da = Array.from(dineroAud, (d) => ({...d, tipo: {prensa: "Prensa", radio: "Radio", digital: "Digital", television: "Televisión"}[d.tipo_medio]}));
+const anioCambio = 2023;
+const periodosDA = new Map([[`${anioCambio - 3}–${anioCambio - 1}`, "antes"], [`${anioCambio + 1}–${anioCambio + 3}`, "despues"]]);
+const periodoDA = view(Inputs.radio(periodosDA, {value: "antes", label: "Periodo"}));
 ```
 
 ```js
@@ -406,5 +409,5 @@ display(Inputs.table(busquedaCt, {
 - **Fuentes.** PLACSP para todas las administraciones y el Registro de Contratos de la Generalitat (REGCON) para la Generalitat. Los contratos que están en ambas se cuentan una vez
   (mismo adjudicatario e importe con menos de 90 días de diferencia).
 - **Lo que falta.** El reparto de la publicidad institucional por medio (informe anual de la Ley 12/2018 y facturas de las agencias), las audiencias para comparar
-  el dinero con la difusión real y las ayudas anteriores a 2022.
+  el dinero con la difusión real y las ayudas anteriores al periodo cubierto por la BDNS en el portal.
 - **Privacidad.** No se muestran nombres de personas físicas (autónomos que venden publicidad o reciben ayudas).

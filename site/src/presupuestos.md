@@ -35,12 +35,16 @@ const COLOR = {inicial: "var(--series-1)", reconocido: "var(--series-2)"};
 const leyenda = (items) => htl.html`<div class="leyenda">${items.map(([t, c]) => htl.html`<span style="--c:${c}">${t}</span>`)}</div>`;
 const descr = new Map(defs.map((d) => [d.indicador, d.descripcion]));
 const TRAMO = tramoTexto;
+const mesesGva = d3.rollup(gva, (v) => d3.max(v, (d) => Number(d.mes)), (d) => d.anio);
+const ejerciciosGva = Array.from(mesesGva.keys()).sort(d3.descending);
+const liquidaciones = [...new Set(gva.filter((d) => d.fuente === "sindicatura").map((d) => d.anio))].sort(d3.ascending);
+const ejecuciones = ejerciciosGva.filter((a) => !liquidaciones.includes(a)).map((a) => a + " hasta " + MESES[mesesGva.get(a)]);
 ```
 
 <div class="note" label="Fuentes y cobertura">
-<strong>Generalitat</strong>: cuentas cerradas (liquidación) de la Administración de la Generalitat, sin organismos autónomos, publicadas por la
-Sindicatura de Comptes (2019–2025). Para ${resumen.presupuesto_gva?.anio ?? "el año en curso"}, ejecución mensual publicada en dadesobertes.gva.es,
-acumulada hasta ${MESES[resumen.presupuesto_gva?.mes] ?? "—"}: por eso su gasto ejecutado es parcial.
+<strong>Generalitat</strong>. Las cifras cubren la Administración de la Generalitat, sin organismos autónomos.
+${liquidaciones.length ? "La Sindicatura de Comptes aporta las cuentas cerradas de " + liquidaciones.join(", ") + "." : ""}
+${ejecuciones.length ? "La ejecución mensual de NEFIS cubre el resto de ejercicios (" + ejecuciones.join(", ") + ")." : ""}
 <strong>Ayuntamientos</strong>: presupuestos y liquidaciones que publica el Ministerio de Hacienda, ${resumen.eell?.desde}–${resumen.eell?.hasta};
 la última liquidación disponible es la de ${resumen.eell?.ultima_liquidacion}. <strong>Control interno</strong>: informes de la Sindicatura sobre
 los ejercicios ${resumen.control_interno?.desde}–${resumen.control_interno?.hasta}. Importes en euros de cada año, sin corregir por la inflación.
@@ -51,8 +55,8 @@ los ejercicios ${resumen.control_interno?.desde}–${resumen.control_interno?.ha
 
 ```js
 const totGva = d3.rollups(gva.filter((d) => d.fase in COLOR), (v) => d3.sum(v, (d) => d.importe), (d) => d.anio, (d) => d.fase)
-  .flatMap(([anio, fs]) => fs.map(([fase, importe]) => ({anio, fase, importe, parcial: anio === resumen.presupuesto_gva?.anio})));
-const ultimoGva = d3.max(totGva, (d) => d.anio);
+  .flatMap(([anio, fs]) => fs.map(([fase, importe]) => ({anio, fase, importe, mes: mesesGva.get(anio), parcial: mesesGva.get(anio) < 12})));
+const ultimoCompleto = ejerciciosGva.find((a) => mesesGva.get(a) === 12) ?? ejerciciosGva[0];
 ```
 
 <div class="grid grid-cols-2">
@@ -64,13 +68,13 @@ const ultimoGva = d3.max(totGva, (d) => d.anio);
 display(leyenda([[FASE.inicial, COLOR.inicial], ["Gasto ejecutado", COLOR.reconocido]]));
 display(resize((width) => Plot.plot({width, 
   height: 300, marginLeft: 50, marginRight: 20,
-  x: {label: null, tickFormat: "d", ticks: d3.range(2019, ultimoGva + 1)},
+  x: {label: null, tickFormat: "d", ticks: ejerciciosGva},
   y: {label: "Miles de millones de €", grid: true, zero: true, tickFormat: (d) => nf.format(d / 1e9)},
   marks: [
     Plot.ruleY([0]),
     Plot.lineY(totGva.filter((d) => !d.parcial || d.fase === "inicial"), {x: "anio", y: "importe", stroke: (d) => COLOR[d.fase], strokeWidth: 2}),
     Plot.dot(totGva, {x: "anio", y: "importe", fill: (d) => d.parcial && d.fase === "reconocido" ? "none" : COLOR[d.fase], stroke: (d) => COLOR[d.fase], r: 4}),
-    Plot.text(totGva.filter((d) => d.parcial && d.fase === "reconocido"), {x: "anio", y: "importe", text: () => "hasta oct.", dy: 14, fill: "currentColor", fontSize: 10}),
+    Plot.text(totGva.filter((d) => d.parcial && d.fase === "reconocido"), {x: "anio", y: "importe", text: (d) => "hasta " + MESES[d.mes].slice(0, 3) + ".", dy: 14, fill: "currentColor", fontSize: 10}),
     Plot.tip(totGva, Plot.pointer({x: "anio", y: "importe", title: (d) => `${d.anio} · ${FASE[d.fase]}\n${meur(d.importe)}${d.parcial && d.fase === "reconocido" ? " (acumulado parcial)" : ""}`}))
   ]
 })));
@@ -84,7 +88,7 @@ El gasto ejecutado supera al inicial cuando se aprueban modificaciones de crédi
 ### Por capítulo económico
 
 ```js
-const anioGva = view(Inputs.select(d3.range(ultimoGva, 2018, -1), {label: "Año", value: ultimoGva - 1, format: String}));
+const anioGva = view(Inputs.select(ejerciciosGva, {label: "Año", value: ultimoCompleto, format: String}));
 ```
 
 ```js
@@ -110,7 +114,7 @@ display(resize((width) => Plot.plot({width,
 </div>
 
 ```js
-const tablaGva = Object.keys(CAPITULOS).flatMap((c) => d3.range(2019, ultimoGva + 1).map((anio) => {
+const tablaGva = Object.keys(CAPITULOS).flatMap((c) => ejerciciosGva.map((anio) => {
   const f = (fase) => gva.find((d) => d.anio === anio && d.capitulo === c && d.fase === fase)?.importe;
   return {anio, capitulo: CAPITULOS[c], inicial: f("inicial"), definitivo: f("definitivo"), reconocido: f("reconocido"),
     desviacion: f("inicial") ? f("reconocido") / f("inicial") - 1 : null, ejecucion: f("definitivo") ? f("reconocido") / f("definitivo") : null};

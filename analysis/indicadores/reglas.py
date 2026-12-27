@@ -60,7 +60,9 @@ RE_DANA = (
     r"pluges|episodio de lluvias|fenómenos meteorol|tempestad"
 )
 # Otra DANA posterior a la de octubre de 2024 (docs/analisis/reevaluacion_contratos.md, EM7).
-RE_OTRA_DANA = r"(?i)dana adam|dana (?:de|del) (?:septiembre|marzo|abril|mayo) de 202[5-9]"
+RE_OTRA_DANA = (
+    r"(?i)dana adam|dana (?:de|del) (?:septiembre|marzo|abril|mayo) de 20(?:2[5-9]|[3-9][0-9])"
+)
 RE_COVID = (
     r"(?i)covid|coronavirus|sars.?cov|pandemia|mascarilla|\bepi'?s\b|equipos? de protecci[oó]n|"
     r"hidroalcoh|respirador|\bpcr\b|ant[ií]geno|vacun|estado de alarma|papeal|"

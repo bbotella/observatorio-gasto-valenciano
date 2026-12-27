@@ -9,12 +9,13 @@ expediente, versión, lote y criterio).
 ``tipo``: OBJ (evaluable mediante fórmula) o SUBJ (juicio de valor); PLACSP solo lo informa
 en los feeds recientes. En los antiguos solo hay descripción y peso.
 
-Uso:  uv run python -m ingest.placsp_criterios [--desde 2019-01] [--hasta 2026-11] [--workers 3]
+Uso:  uv run python -m ingest.placsp_criterios [--desde 2019-01] [--hasta AAAA-MM] [--workers 3]
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
@@ -65,7 +66,8 @@ def main() -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--desde", default="2019-01")
-    ap.add_argument("--hasta", default="2026-11")
+    ultimo = dt.date.today().replace(day=1) - dt.timedelta(days=1)
+    ap.add_argument("--hasta", default=f"{ultimo:%Y-%m}")
     ap.add_argument("--workers", type=int, default=3)
     a = ap.parse_args()
     with ProcessPoolExecutor(a.workers) as ex:

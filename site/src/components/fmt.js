@@ -35,6 +35,23 @@ export const fecha = (d) => (d == null ? "—" : new Date(d).toLocaleDateString(
 export const num = (d) => (d == null ? "—" : nf.format(Number(d)));
 export const pctOrDash = (d) => (d == null || Number.isNaN(d) ? "—" : pct.format(d));
 
+/** Ejercicios presentes, del más reciente al más antiguo, sin rellenar huecos. */
+export function aniosDisponibles(datos, campo = "anio") {
+  const anios = new Set(datos.map((d) => Number(d[campo])).filter((a) => Number.isInteger(a) && a > 0));
+  return [...anios].sort((a, b) => b - a);
+}
+
+/** Muestra por separado los tramos que no son consecutivos. */
+export function periodoAnual(datos, campo = "anio") {
+  const tramos = [];
+  for (const anio of aniosDisponibles(datos, campo).reverse()) {
+    const previo = tramos.at(-1);
+    if (previo && previo[1] + 1 === anio) previo[1] = anio;
+    else tramos.push([anio, anio]);
+  }
+  return tramos.map(([a, b]) => a === b ? String(a) : `${a}–${b}`).join(", ") || "sin datos";
+}
+
 export const enlace = (url, texto = "Ficha ↗") =>
   url ? Object.assign(document.createElement("a"), {href: url, target: "_blank", rel: "noopener", textContent: texto}) : "—";
 

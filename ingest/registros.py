@@ -19,7 +19,9 @@ Uso:  uv run python -m ingest.registros
 from __future__ import annotations
 
 import datetime as dt
+import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import polars as pl
 
@@ -34,18 +36,27 @@ COLUMNAS = [
 ]  # fmt: skip
 
 
-def _ultimo_recurso_csv(prefijo: str) -> tuple[str, str]:
-    """(dataset, url) del CSV más reciente entre los datasets ``prefijo*``."""
-    res = get_json(f"{CKAN}/package_search", {"q": f"name:{prefijo}*", "rows": 50}, cache=False)
-    paquetes = sorted(
-        (p for p in res["result"]["results"] if p["name"].startswith(prefijo)),
-        key=lambda p: p["name"],
+def _fecha_recurso(recurso: dict) -> tuple[str, str]:
+    # El UUID de CKAN aparece antes del nombre del fichero en la URL y no es cronológico.
+    nombre = Path(urlsplit(recurso["url"]).path).name
+    fecha = re.search(r"(?<!\d)(20\d{2}(?:0[1-9]|1[0-2])?)\.csv$", nombre, re.I)
+    return (
+        fecha.group(1) if fecha else "",
+        recurso.get("last_modified") or recurso.get("created") or "",
     )
-    if not paquetes:
-        raise RuntimeError(f"Sin datasets {prefijo}")
-    p = paquetes[-1]
-    csvs = [r for r in p["resources"] if (r.get("format") or "").upper() == "CSV"]
-    return p["name"], sorted(csvs, key=lambda r: r["url"])[-1]["url"]
+
+
+def _ultimo_recurso_csv(prefijo: str) -> tuple[str, str]:
+    """Usa el último ejercicio que ya tenga CSV, aunque exista una ficha posterior vacía."""
+    res = get_json(f"{CKAN}/package_search", {"q": f"name:{prefijo}*", "rows": 50}, cache=False)
+    paquetes = (p for p in res["result"]["results"] if p["name"].startswith(prefijo))
+    for p in sorted(paquetes, key=lambda p: p["name"], reverse=True):
+        csvs = [
+            r for r in p["resources"] if (r.get("format") or "").upper() == "CSV" and r.get("url")
+        ]
+        if csvs:
+            return p["name"], max(csvs, key=_fecha_recurso)["url"]
+    raise RuntimeError(f"Sin recursos CSV de {prefijo}")
 
 
 def fecha_dos_digitos(s: str | None, hoy: dt.date | None = None) -> dt.date | None:
@@ -147,10 +158,13 @@ def descargar() -> pl.DataFrame:
     for prefijo, normalizar in FUENTES.items():
         dataset, url = _ultimo_recurso_csv(prefijo)
         dest = OUT_DIR / f"{dataset}.csv"
-        download(url, dest)
+        # La distribución y su contenido pueden cambiar dentro del mismo ejercicio.
+        download(url, dest, overwrite=True)
         df = normalizar(_leer(dest)).with_columns(
             pl.col("nif").replace("", None), pl.col("nombre").replace("", None)
         )
+        if df.is_empty():
+            raise ValueError(f"{dataset}: CSV sin entidades")
         print(f"  {dataset}: {df.height} entidades")
         partes.append(df.select(COLUMNAS))
     out = pl.concat(partes).filter(pl.col("nombre").is_not_null())

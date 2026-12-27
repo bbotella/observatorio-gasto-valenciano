@@ -91,7 +91,7 @@ def test_leer_partido_gobernante_gml():
     df = electoral.leer_partido_gobernante(
         (FIX / "icv_partido_gobernante_2023_aigues.xml").read_bytes()
     )
-    assert df.height == len(electoral.LEGISLATURAS)
+    assert sorted(df["legislatura"]) == list(range(1979, 2024, 4))
     fila = df.filter(pl.col("legislatura") == 2023).row(0, named=True)
     assert fila["cod_ine"] == "03004"
     assert fila["provincia"] == "Alicante/Alacant"

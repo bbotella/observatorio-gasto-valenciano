@@ -780,7 +780,7 @@ def indice(manual: Path = MANUAL) -> list[dict]:
 
 
 def _anio_de(nombre: str) -> int | None:
-    m = re.search(r"\b(20[12]\d)\b", nombre)
+    m = re.search(r"\b(20[1-9]\d)\b", nombre)
     return int(m.group(1)) if m else None
 
 
@@ -868,15 +868,12 @@ def construir(manual: Path = MANUAL) -> dict[str, pl.DataFrame]:
                 f = leer_ods(ruta)
                 puestos += f
                 doc(r, "ods", len(f))
-            elif (m := re.match(r"(20\d\d) \1 \d+ es\.pdf$", nombre)) and m.group(1) in (
-                "2024",
-                "2026",
-            ):
+            elif nombre.startswith("2025"):
+                doc(r, "omitido", 0, "Ley 6/2025 de presupuestos: ya en ingest.altos_cargos")
+            elif m := re.match(r"(20\d\d) \1 \d+ es\.pdf$", nombre):
                 f = leer_tablas_dogv(ruta, int(m.group(1)))
                 puestos += f
                 doc(r, "pdf-texto", len(f), "tablas retributivas del Consell")
-            elif nombre.startswith("2025"):
-                doc(r, "omitido", 0, "Ley 6/2025 de presupuestos: ya en ingest.altos_cargos")
             else:
                 doc(r, "omitido", 0, "no es una tabla de retribuciones")
         elif seccion in ("personal_eventual", "sanidad"):

@@ -1,0 +1,56 @@
+codigo_ine,municipio,dir3,orden_anexos,pagina_dogv,asignacion_dogv_eur,importe_gva_eur,importe_bdns_eur,codigo_concesion_bdns,contraste
+46001,Ademuz,L01460018,1,4,31309,31309,,,sin_fila_bdns
+03040,Benimeli,L01030400,130,7,19950,19950,,,sin_fila_bdns
+46065,Beniparrell,L01460654,133,7,46759,46759,,,sin_fila_bdns
+46066,Benirredrà,L01460667,134,7,39213,39213,,,sin_fila_bdns
+03041,Benissa,L01030417,135,7,144628,144628,,,sin_fila_bdns
+46067,Benissanó,L01460673,136,7,50389,50389,,,sin_fila_bdns
+46068,Benissoda,L01460689,137,7,20493,20493,,,sin_fila_bdns
+46069,Benissuera,L01460692,138,7,14380,14380,,,sin_fila_bdns
+12029,Benlloc,L01120290,139,7,32104,32104,,,sin_fila_bdns
+46070,Bétera,L01460706,140,7,240054,240054,,,sin_fila_bdns
+12021,Betxí,L01120213,141,7,90429,90429,,,sin_fila_bdns
+03043,Biar,L01030438,142,7,66434,66434,,,sin_fila_bdns
+46071,Bicorp,L01460713,143,7,22379,22379,,,sin_fila_bdns
+03044,Bigastro,L01030443,144,7,104606,104606,,,sin_fila_bdns
+46072,Bocairent,L01460728,145,7,72306,72306,,,sin_fila_bdns
+46073,Bolbaite,L01460734,146,7,36032,36032,,,sin_fila_bdns
+03045,Bolulla,L01030456,147,7,20183,20183,,,sin_fila_bdns
+46074,Bonrepòs i Mirambell,L01460749,148,7,68708,68708,,,sin_fila_bdns
+12032,Borriana/Burriana,L01120326,149,7,295133,295133,,,sin_fila_bdns
+12031,Borriol,L01120311,150,7,90245,90245,,,sin_fila_bdns
+46075,Bufali,L01460752,151,7,13859,13859,,,sin_fila_bdns
+46076,Bugarra,L01460765,152,7,26067,26067,,,sin_fila_bdns
+46077,Buñol,L01460771,153,7,129458,129458,,,sin_fila_bdns
+46078,Burjassot,L01460787,154,7,320724,320724,,,sin_fila_bdns
+03046,Busot,L01030469,155,7,61850,61850,,,sin_fila_bdns
+12033,Cabanes,L01120332,156,7,59528,59528,,,sin_fila_bdns
+12034,Càlig,L01120347,157,7,46214,46214,,,sin_fila_bdns
+46079,Calles,L01460790,158,7,18817,18817,,,sin_fila_bdns
+03049,Callosa de Segura,L01030494,159,7,200602,200602,,,sin_fila_bdns
+03048,Callosa d'en Sarrià,L01030481,160,7,110404,110404,,,sin_fila_bdns
+03047,Calp,L01030475,161,7,235133,235133,,,sin_fila_bdns
+03051,"Camp de Mirra, el/Campo de Mirra",L01030514,162,7,20269,20269,,,sin_fila_bdns
+03050,"Campello, el",L01030507,163,7,259578,259578,,,sin_fila_bdns
+46080,Camporrobles,L01460804,164,7,34062,34062,,,sin_fila_bdns
+46081,Canals,L01460811,165,7,157391,157391,,,sin_fila_bdns
+46082,Canet d'En Berenguer,L01460826,166,7,104503,104503,,,sin_fila_bdns
+12036,Canet lo Roig,L01120363,167,8,25315,25315,,,sin_fila_bdns
+03052,Cañada,L01030529,168,8,33764,33764,,,sin_fila_bdns
+46083,Carcaixent,L01460832,169,8,210633,210633,,,sin_fila_bdns
+46084,Càrcer,L01460847,170,8,43413,43413,,,sin_fila_bdns
+46085,Carlet,L01460850,171,8,175303,175303,,,sin_fila_bdns
+46086,Carrícola,L01460863,172,8,12431,12431,,,sin_fila_bdns
+46087,Casas Altas,L01460879,173,8,13114,13114,,,sin_fila_bdns
+46088,Casas Bajas,L01460885,174,8,13884,13884,,,sin_fila_bdns
+46089,Casinos,L01460898,175,8,57401,57401,,,sin_fila_bdns
+03053,Castalla,L01030535,176,8,140059,140059,,,sin_fila_bdns
+12037,Castell de Cabres,L01120379,177,8,10520,10520,,,sin_fila_bdns
+03054,Castell de Castells,L01030540,178,8,20103,20103,,,sin_fila_bdns
+03075,"Castell de Guadalest, el",L01030759,179,8,15820,15820,,,sin_fila_bdns
+12038,Castellfort,L01120385,180,8,14226,14226,,,sin_fila_bdns
+12039,Castellnovo,L01120398,181,8,29326,29326,,,sin_fila_bdns
+46257,Castelló,L01462573,182,8,103689,103689,,,sin_fila_bdns
+46226,Sempere,L01462264,443,14,10627,18944,18944,SB151590229,importe_distinto_del_anexo
+03014,Alacant/Alicante,L01030149,542,17,774853,301400,301400,SB151586560,importe_distinto_del_anexo
+12040,Castelló de la Plana/Castellón de la Plana,L01120402,543,17,543821,543821,,,sin_fila_bdns

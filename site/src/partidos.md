@@ -77,9 +77,14 @@ Compromís y Vox coincide al euro con lo subvencionable.
 
 ## Subvención anual de funcionamiento
 
-La Generalitat paga cada año a los partidos con representación en Les Corts una subvención de funcionamiento. Lo concedido
-de 2024 a 2026 se explica con una fórmula de **${euros(funcionamiento[0]?.eur_escano)} por escaño y
-${funcionamiento[0]?.eur_voto?.toFixed(2).replace(".", ",")} € por voto**; ningún partido se aparta de ella.
+```js
+const conFormula = funcionamiento.filter((d) => d.importe_formula != null);
+const periodoFormula = d3.extent(conFormula, (d) => d.anio).join("–");
+```
+
+La Generalitat paga cada año a los partidos con representación en Les Corts una subvención de funcionamiento.
+El gráfico recoge todas las concesiones disponibles.
+${conFormula.length ? `Para ${periodoFormula}, la estimación basada en los resultados de 2023 es de ${euros(conFormula[0].eur_escano)} por escaño y ${conFormula[0].eur_voto.toFixed(2).replace(".", ",")} € por voto.` : ""}
 
 ```js
 display(Plot.plot({

@@ -1,19 +1,8 @@
-"""Festivos de la Comunitat Valenciana para contar días hábiles (2018–2027).
+"""Festivos autonómicos y nacionales para estimar días hábiles.
 
-La tabla está en ``config/festivos_cv.yaml`` y se regenera con
-``uv run python -m analysis.indicadores.festivos``. No se ha podido contrastar año por año con
-los calendarios laborales oficiales (decretos anuales del Consell en el DOGV y resolución de la
-Dirección General de Trabajo en el BOE), así que es una aproximación:
-
-- festivos nacionales fijos: 1/1, 6/1, 1/5, 15/8, 12/10, 1/11, 6/12, 8/12 y 25/12;
-- Viernes Santo y Lunes de Pascua (Pascua por el algoritmo gregoriano anónimo);
-- festivos autonómicos habituales: 19/3 (San José), 24/6 (San Juan) y 9/10 (Día de la
-  Comunitat Valenciana). El 19/3 y el 24/6 no han sido festivos todos los años (el Consell
-  elige cada año entre ellos y otros); se incluyen siempre;
-- **no** están los traslados (festivo en domingo que pasa al lunes) ni los festivos locales.
-
-Contar como inhábil un día que no lo fue acorta el plazo en un día: el error favorece la
-alerta, pero solo afecta al procedimiento sumario y a días concretos.
+Se usa la columna valenciana de las resoluciones anuales del BOE. Para ejercicios
+pendientes de publicación se estiman los festivos habituales y la Pascua. No se
+incluyen los festivos locales.
 """
 
 from __future__ import annotations
@@ -23,9 +12,9 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
-RUTA = ROOT / "config" / "festivos_cv.yaml"
-ANIOS = range(2018, 2028)
+from ingest.calendario_laboral import RUTA, main
+
+PRIMER_ANIO = 2018
 FIJOS = {
     (1, 1): "Año Nuevo", (1, 6): "Epifanía", (3, 19): "San José", (5, 1): "Fiesta del Trabajo",
     (6, 24): "San Juan", (8, 15): "Asunción", (10, 9): "Día de la Comunitat Valenciana",
@@ -49,9 +38,9 @@ def pascua(anio: int) -> dt.date:
     return dt.date(anio, mes, dia)
 
 
-def generar(anios: range = ANIOS) -> dict[int, list[dict[str, str]]]:
+def generar(anios: range | None = None) -> dict[int, list[dict[str, str]]]:
     out = {}
-    for y in anios:
+    for y in range(PRIMER_ANIO, dt.date.today().year + 2) if anios is None else anios:
         p = pascua(y)
         dias = {dt.date(y, m, d): n for (m, d), n in FIJOS.items()}
         dias[p - dt.timedelta(days=2)] = "Viernes Santo"
@@ -60,16 +49,18 @@ def generar(anios: range = ANIOS) -> dict[int, list[dict[str, str]]]:
     return out
 
 
-def fechas(ruta: Path = RUTA) -> list[dt.date]:
-    datos = yaml.safe_load(ruta.read_text())["festivos"]
-    return sorted(dt.date.fromisoformat(str(x["fecha"])) for v in datos.values() for x in v)
-
-
-def main() -> None:
-    cabecera = "".join(f"# {linea}\n" if linea else "#\n" for linea in __doc__.strip().splitlines())
-    RUTA.write_text(
-        cabecera + yaml.safe_dump({"festivos": generar()}, allow_unicode=True, sort_keys=False)
+def fechas(ruta: Path = RUTA, *, hasta: int | None = None) -> list[dt.date]:
+    # Se respetan los años completos del fichero, incluidas posibles correcciones manuales.
+    fin = hasta if hasta is not None else dt.date.today().year + 1
+    datos = generar(range(PRIMER_ANIO, fin + 1))
+    datos.update(
+        {
+            int(a): v
+            for a, v in yaml.safe_load(ruta.read_text())["festivos"].items()
+            if int(a) <= fin
+        }
     )
+    return sorted(dt.date.fromisoformat(str(x["fecha"])) for v in datos.values() for x in v)
 
 
 if __name__ == "__main__":

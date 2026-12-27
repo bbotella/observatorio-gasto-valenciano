@@ -1,5 +1,9 @@
 # Fuentes candidatas (nuevas) — evaluación
 
+Actualización del 27 de diciembre de 2026 en [Ampliación de fuentes](ampliacion.md),
+con nuevas líneas de investigación, muestras y cruces municipales. Se conserva debajo
+la evaluación inicial y su numeración.
+
 Reconocimiento hecho el **2026-12-10**. Comprobé cada URL desde el entorno de trabajo con `curl` o WebFetch. Las muestras pequeñas están en `data/raw/candidatas/`.
 
 Fuera del alcance de este documento (ya integradas o en curso por otros agentes): PLACSP, BDNS (concesiones y convocatorias), BORME, CONPREL, dadesobertes.gva.es (NEFIS, pagos, caja fija, PMP), BOE consolidado, INE, DIR3, presupuesto GVA 2019–2023, DOGV (decretos-ley) y GVA Oberta (convenios, encargos, registro de contratos, altos cargos). Solo las cito cuando una fuente nueva las complementa.

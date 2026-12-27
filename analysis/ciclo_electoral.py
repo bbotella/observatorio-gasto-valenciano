@@ -44,7 +44,8 @@ from scipy.stats import wilcoxon
 from warehouse.build import connect
 
 ELECTORAL = 2023
-REFERENCIA = (2022, 2024, 2025, 2026)
+# Una ventana anterior y tres posteriores a la elección estudiada, de junio a mayo.
+REFERENCIA = (ELECTORAL - 1, ELECTORAL + 1, ELECTORAL + 2, ELECTORAL + 3)
 MIN_IMPORTE_ANUAL = 20_000  # por ayuntamiento y categoría: por debajo, la cuota es ruido
 MIN_ANIOS_REF = 2
 
@@ -115,7 +116,8 @@ def contratos(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                         ELSE 'sin_mencion' END AS financiacion
             FROM contratos c
             WHERE ambito = 'local' AND codigo_ine IS NOT NULL AND length(codigo_ine) = 5
-              AND fecha_ref >= DATE '2021-06-01' AND fecha_ref < DATE '2026-06-01'
+              AND fecha_ref >= DATE '{min(REFERENCIA) - 1}-06-01'
+              AND fecha_ref < DATE '{max(REFERENCIA)}-06-01'
               AND importe_adjudicacion_sin_iva > 0"""
     ).df()
 

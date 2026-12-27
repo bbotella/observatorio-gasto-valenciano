@@ -1,0 +1,5 @@
+codigo_ine,municipio,dir3,orden_anexos,pagina_dogv,asignacion_dogv_eur,importe_gva_eur,importe_bdns_eur,codigo_concesion_bdns,contraste
+46018,Alcublas,L01460180,7,10,32906.00,32053,32053,SB134132739,importe_distinto_del_anexo
+03075,"Castell de Guadalest, el",L01030759,58,11,24857.00,,,,sin_fila_gva_y_bdns
+03068,Famorca,L01030686,85,11,16538.00,16536,16536,SB134143689,importe_distinto_del_anexo
+03103,Penàguila,L01031035,118,12,25242.00,19125,19125,SB134145914,importe_distinto_del_anexo

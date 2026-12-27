@@ -18,7 +18,7 @@ cuánto, por qué vía (concurrencia competitiva o concesión directa), quién c
 </style>
 
 ```js
-import {meur, nf, pct, pct1, fecha, num, filas, ETIQUETA_IND} from "./components/fmt.js";
+import {meur, nf, pct, pct1, fecha, num, filas, ETIQUETA_IND, aniosDisponibles, periodoAnual} from "./components/fmt.js";
 const bdns = filas(await FileAttachment("data/subv_bdns_anual.parquet").parquet());
 const gvaAnual = filas(await FileAttachment("data/subv_gva_anual.parquet").parquet());
 const concedentes = filas(await FileAttachment("data/subv_concedentes.parquet").parquet()).map((d) => ({...d, directa: d.importe ? (d.importe_directa ?? 0) / d.importe : null}));
@@ -42,8 +42,8 @@ const bdnsConv = (n) => `https://www.infosubvenciones.es/bdnstrans/GE/es/convoca
 ```
 
 <div class="note" label="Fuentes y cobertura">
-<strong>Base de Datos Nacional de Subvenciones (BDNS)</strong>: todas las concesiones de órganos de la CV desde el ${fecha(resumen.bdns?.desde)} hasta el ${fecha(resumen.bdns?.hasta)}
-(${num(resumen.bdns?.n)} concesiones). La BDNS solo publica los <strong>últimos cuatro años</strong>, así que 2019–2021 no se pueden recuperar.
+<strong>Base de Datos Nacional de Subvenciones (BDNS)</strong>. Se han recogido ${num(resumen.bdns?.n)} concesiones de órganos de la Comunitat
+del ${fecha(resumen.bdns?.desde)} al ${fecha(resumen.bdns?.hasta)}. La carga inicial consulta los <strong>últimos cuatro años</strong>. Puede haber diferencias entre la fecha de concesión y la de publicación.
 <strong>GVA Oberta</strong> (dadesobertes.gva.es): concesiones de la Generalitat del ${fecha(resumen.gva_oberta?.desde)} al ${fecha(resumen.gva_oberta?.hasta)},
 con lo <strong>pagado</strong> y los <strong>reintegros</strong> de cada una. Los nombres de personas físicas no se muestran nunca: solo se listan
 personas jurídicas (empresas, asociaciones, fundaciones, administraciones).
@@ -52,7 +52,6 @@ personas jurídicas (empresas, asociaciones, fundaciones, administraciones).
 </div>
 
 ```js
-const ultimoAnio = d3.max(bdns, (d) => d.anio);
 const danaGva = gvaAnual.filter((d) => d.dana && d.anio >= 2024);
 ```
 
@@ -89,7 +88,7 @@ display(resize((width) => Plot.plot({
 })));
 ```
 
-${ultimoAnio} está incompleto y 2022 solo incluye diciembre. **Programas masivos**: convocatorias con 1.000 concesiones o más (ayudas de la PAC, bonos, ayudas DANA a particulares…), regladas y con muchos beneficiarios; conviene separarlas para ver el resto. La concesión directa (art. 22.2 de la Ley 38/2003) es legal, pero es la excepción a la concurrencia.
+La serie empieza el ${fecha(resumen.bdns?.desde)} y termina el ${fecha(resumen.bdns?.hasta)}. El primer y el último ejercicio pueden ser parciales. **Programas masivos**: convocatorias con 1.000 concesiones o más (ayudas de la PAC, bonos, ayudas DANA a particulares…), regladas y con muchos beneficiarios; conviene separarlas para ver el resto. La concesión directa (art. 22.2 de la Ley 38/2003) es legal, pero es la excepción a la concurrencia.
 
 </div>
 
@@ -97,7 +96,7 @@ ${ultimoAnio} está incompleto y 2022 solo incluye diciembre. **Programas masivo
 
 ## Quién concede
 
-Los 300 órganos concedentes con más importe en la BDNS (2022–${ultimoAnio}).
+Los 300 órganos concedentes con más importe en la BDNS (${periodoAnual(bdns)}).
 
 ```js
 const busquedaConc = view(Inputs.search(concedentes, {format: (n) => `${n.toLocaleString("es-ES")} resultados`, placeholder: "Buscar órgano…", columns: ["nivel2", "nivel3"]}));
@@ -270,7 +269,9 @@ Lo pagado se asigna al año en que se concedió la ayuda. Las ayudas plurianuale
 ### Por órgano concedente
 
 ```js
-const anioConc = view(Inputs.select(d3.range(ultimoGva, 2021, -1), {label: "Año", value: ultimoGva - 1, format: String}));
+const ejerciciosConc = aniosDisponibles(gvaConc);
+const ejercicioCerrado = ejerciciosConc.find((a) => a < Number(resumen.actualizado?.slice(0, 4)));
+const anioConc = view(Inputs.select(ejerciciosConc, {label: "Año", value: ejercicioCerrado ?? ejerciciosConc[0], format: String}));
 ```
 
 ```js
@@ -380,7 +381,7 @@ display(Inputs.table(contratistasT, {
 ## Convenios de la Generalitat
 
 Los convenios son otra vía para transferir dinero sin concurrencia: subvenciones nominativas, colaboración con ayuntamientos,
-universidades, asociaciones o empresas. Registro de convenios de GVA Oberta (2014 – hoy).
+universidades, asociaciones o empresas. Registro de convenios de GVA Oberta (${periodoAnual(convAnual)}).
 
 ```js
 const convPorAnio = d3.rollups(convAnual.filter((d) => d.anio >= 2019), (v) => ({n: d3.sum(v, (d) => d.convenios), importe: d3.sum(v, (d) => d.importe ?? 0)}), (d) => d.anio)
@@ -407,7 +408,7 @@ display(resize((width) => Plot.plot({
 </div>
 <div class="card">
 
-### Consellerias con más importe en convenios (2019 – hoy)
+### Consellerias con más importe en convenios (${periodoAnual(convPorAnio)})
 
 ```js
 display(Inputs.table(d3.rollups(convAnual.filter((d) => d.anio >= 2019), (v) => ({n: d3.sum(v, (d) => d.convenios), importe: d3.sum(v, (d) => d.importe ?? 0)}), (d) => d.conselleria)

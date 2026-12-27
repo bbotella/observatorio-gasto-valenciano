@@ -36,13 +36,17 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from analysis.medios import nombre_normalizado
+from analysis.medios import CAMBIO, nombre_normalizado
 from warehouse.build import connect
 
 DIR = Path(__file__).resolve().parents[1] / "data/raw/audiencias"
 # Años completos a cada lado del cambio de gobierno (julio de 2023). 2023 queda fuera por
 # mezclar los dos gobiernos y 2019 porque PLACSP no recoge aún todos los menores.
-PERIODOS = {"antes": (2020, 2022), "despues": (2024, 2026)}
+ANIO_CAMBIO = int(CAMBIO[:4])
+PERIODOS = {
+    "antes": (ANIO_CAMBIO - 3, ANIO_CAMBIO - 1),
+    "despues": (ANIO_CAMBIO + 1, ANIO_CAMBIO + 3),
+}
 # Métrica principal por tipo de medio, por orden de preferencia.
 METRICAS = {
     "prensa": ["lectores_dia", "difusion"],

@@ -6,12 +6,13 @@ el XML con una expresión regular (más rápido que el parser completo) y se gua
 ``data/semillas/placsp/financiacion_ue.parquet`` (``id``, ``updated``, ``codigos``) solo con
 los expedientes que ya están en los extractos de la CV.
 
-Uso:  uv run python -m ingest.placsp_financiacion [--desde 2019-01] [--hasta 2026-10]
+Uso:  uv run python -m ingest.placsp_financiacion [--desde 2019-01] [--hasta AAAA-MM]
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import gzip
 import json
 import re
@@ -87,7 +88,8 @@ def main() -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--desde", default="2019-01")
-    ap.add_argument("--hasta", default="2026-10")
+    ultimo = dt.date.today().replace(day=1) - dt.timedelta(days=1)
+    ap.add_argument("--hasta", default=f"{ultimo:%Y-%m}")
     ap.add_argument("--workers", type=int, default=3)
     a = ap.parse_args()
     with ProcessPoolExecutor(a.workers) as ex:

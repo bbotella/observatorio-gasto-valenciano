@@ -231,6 +231,7 @@ def _reintegros_electorales(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
 
 
 def funcionamiento(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    eleccion = 2023  # Cohorte con distribución de escaños verificada.
     d = con.execute(
         r"""SELECT year(fecha_concesion) AS anio, beneficiario_nombre AS partido,
                    sum(importe) AS importe
@@ -241,7 +242,8 @@ def funcionamiento(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     ).df()
     res = con.execute(
         """SELECT formacion, votos, escanos FROM sind_electoral_formaciones
-           WHERE eleccion = 2023 AND escanos > 0"""
+           WHERE eleccion = ? AND escanos > 0""",
+        [eleccion],
     ).df()
     nombre = {"PP": "PARTIDO POPULAR", "PSOE": "PARTIDO SOCIALISTA", "COMPROMIS": "COMPROM",
               "VOX": "VOX"}  # fmt: skip
@@ -249,13 +251,16 @@ def funcionamiento(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     d["clave"] = d["partido"].map(
         lambda p: next((v for v in nombre.values() if v in p.upper()), None)
     )
-    # Fórmula (euros por escaño y por voto) ajustada con los años completos de la legislatura.
-    x = d[d["anio"].between(2024, 2026)].merge(res, on="clave")
+    # El ajuste histórico solo describe los tres ejercicios completos de esta cohorte.
+    # El gráfico de importes reales incluye todos los años, también los de otros mandatos.
+    res = res.dropna(subset=["clave"])[["clave", "escanos", "votos"]]
+    d = d.merge(res, on="clave", how="left", validate="many_to_one")
+    leg = d["anio"].between(eleccion + 1, eleccion + 3)
+    d.loc[~leg, ["escanos", "votos"]] = np.nan
+    x = d[leg].dropna(subset=["escanos", "votos"])
     a = x[["escanos", "votos"]].to_numpy(float)
     coef, *_ = np.linalg.lstsq(a, x["importe"].to_numpy(float), rcond=None)
-    d = d.merge(res[["clave", "escanos", "votos"]], on="clave", how="left")
-    leg = d["anio"] >= 2024
-    d.loc[leg, "importe_formula"] = coef[0] * d.loc[leg, "escanos"] + coef[1] * d.loc[leg, "votos"]
+    d["importe_formula"] = coef[0] * d["escanos"] + coef[1] * d["votos"]
     d["diferencia_formula"] = d["importe"] - d["importe_formula"]
     d["eur_escano"], d["eur_voto"] = coef[0], coef[1]
     return d.drop(columns="clave").sort_values(["anio", "importe"], ascending=[True, False])

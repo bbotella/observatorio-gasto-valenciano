@@ -12,6 +12,12 @@ gasto público y publicarlos en un portal estático.
 - Línea base: 2019-01-01 → 2023-06-30
 - Estudio: desde 2023-07-01 (`config/periodos.yaml`)
 
+La carga incorpora los nuevos ejercicios automáticamente. Los selectores de la web reflejan
+los datos publicados. Véanse las [reglas de cambio de año](docs/despliegue.md#cambio-de-año).
+
+La [evaluación de fuentes adicionales](docs/fuentes/ampliacion.md) recoge las prioridades,
+los cruces con los 542 ayuntamientos y las instrucciones para reproducirlos.
+
 ## Estructura
 | Carpeta | Contenido |
 |---|---|

@@ -30,6 +30,7 @@ const pares = filas(await FileAttachment("data/eell_pares.parquet").parquet());
 const control = filas(await FileAttachment("data/control_interno.parquet").parquet());
 const presAlertas = filas(await FileAttachment("data/presupuesto_alertas.parquet").parquet());
 const contAnual = filas(await FileAttachment("data/entidad_contratos_anual.parquet").parquet());
+const cobertura = await FileAttachment("data/resumen.json").json();
 const alertas = filas(await FileAttachment("data/entidad_alertas.parquet").parquet());
 const adjud = filas(await FileAttachment("data/entidad_adjudicatarios.parquet").parquet());
 const contAlerta = filas(await FileAttachment("data/entidad_contratos_alerta.parquet").parquet());
@@ -106,7 +107,7 @@ display(porAnio.length ? resize((width) => Plot.plot({
 })) : htl.html`<p class="muted">No hay contratos publicados en la Plataforma de Contratación.</p>`);
 ```
 
-Hasta 2021 muchas entidades locales no publicaban sus contratos menores en la Plataforma de Contratación. ${new Date().getFullYear()} está incompleto.
+Hasta 2021 muchas entidades locales no publicaban sus contratos menores en la Plataforma de Contratación. La serie de la plataforma llega hasta el ${fecha(cobertura.placsp?.hasta)}.
 
 </div>
 <div class="card">

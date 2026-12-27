@@ -83,6 +83,7 @@ def emparejar(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
             LEFT JOIN alertas_contratos a ON a.contrato_id = m.contrato_id
             GROUP BY m.iid, m.contrato_id, r.puntuacion)
         SELECT m.iid, any_value(m.informe) AS informe, any_value(m.tipo_informe) AS tipo_informe,
+               any_value(m.ejercicio) AS ejercicio,
                any_value(m.con_incidencia)::INT AS incidencia,
                coalesce(any_value(m.tipo_incidencia), []) AS categorias,
                list(DISTINCT m.contrato_id) AS contratos,
@@ -158,6 +159,8 @@ def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
         [
             {
                 "contratos_sindicatura_emparejados": len(d),
+                "desde": int(d["ejercicio"].min()) if len(d) else None,
+                "hasta": int(d["ejercicio"].max()) if len(d) else None,
                 "con_incidencia": int(d["incidencia"].sum()),
                 "auc_puntuacion": roc_auc_score(d["incidencia"], d["puntuacion"])
                 if d["incidencia"].nunique() == 2

@@ -217,7 +217,7 @@ Algunos pesos se corrigen sobre la fórmula: la empresa nueva sin concurrencia q
 es circular: el indicador se definió con el criterio de la revisión) y el contratista de subvenciones en 0,55 (el
 límite inferior del intervalo de su precisión).
 
-*Alertas «ahora»: todas las alertas del almacén en la última actualización (13-12-2026), de cualquier fecha. Los recuentos de la página de indicadores cambian con cada actualización de datos y con los filtros de periodo y administración.*
+*La columna «ahora» recoge todas las alertas del almacén en la revisión del 13-12-2026, de cualquier fecha. Los recuentos de la página de indicadores cambian con cada actualización de datos y con los filtros de periodo y administración.*
 
 | Indicador | Alertas antes → ahora | Precisión antes → ahora | Peso antes → ahora |
 |---|---:|---|---|
@@ -367,12 +367,16 @@ y ampliaciones, publicado por el Institut Cartogràfic Valencià): 103 municipio
 
 Se han hecho dos comprobaciones con los datos de la Sindicatura de Comptes.
 
-**1. Contrato a contrato** (informes de fiscalización de 2020 a 2026: 340 contratos revisados por la Sindicatura y emparejados con PLACSP).
-Las alertas concretas del observatorio coinciden con las irregularidades del mismo tipo que encontró la Sindicatura:
-
 ```js
+const resumenValidacion = await FileAttachment("data/resumen.json").json();
+const muestraContratos = resumenValidacion.validacion_contratos;
+const periodoFiscalizado = muestraContratos?.desde == null ? "" : muestraContratos.desde === muestraContratos.hasta
+  ? ` del ejercicio ${muestraContratos.desde}` : ` de los ejercicios ${muestraContratos.desde}–${muestraContratos.hasta}`;
 const valCat = FileAttachment("data/validacion_contratos_categorias.parquet").parquet();
 ```
+
+**1. Contrato a contrato.** Se comparan las alertas del observatorio con las incidencias del mismo tipo que encontró
+la Sindicatura en los ${muestraContratos?.n ?? ""} contratos fiscalizados${periodoFiscalizado} emparejados con PLACSP.
 
 ```js
 {
@@ -388,19 +392,24 @@ const valCat = FileAttachment("data/validacion_contratos_categorias.parquet").pa
 }
 ```
 
-Destacan el fraccionamiento (con la alerta de menor cerca del umbral, las probabilidades de que la Sindicatura vea
-fraccionamiento son 16 veces mayores; con la de fraccionamiento, 8,7 veces) y la oferta única (80 % de contratos con
-incidencias frente a 57 %). La emergencia ya no coincide con las emergencias injustificadas (0 de 6) y el plazo corto
-no tiene una relación significativa con las incidencias de plazos.
+En la revisión de diciembre de 2026 se emparejaron 340 contratos. Para el fraccionamiento, la razón de ventajas
+(*odds ratio*) fue de 16 con la alerta de menor cerca del umbral y de 8,7 con la alerta de fraccionamiento.
+El 80 % de los contratos con alerta de oferta única tenía alguna incidencia, frente al 57 % del resto.
+La alerta de emergencia no coincidió con ninguna de las seis emergencias injustificadas y el plazo corto
+no mostró una relación significativa con las incidencias de plazos.
 La muestra de la Sindicatura no es aleatoria y los números son pequeños: son indicios de que las alertas apuntan bien, no una medida de su precisión.
-El *odds ratio* indica cuántas veces más probable es la incidencia cuando hay alerta (1 = sin relación); *p* es la probabilidad de ver esa relación por azar.
-
-**2. Ayuntamiento a ayuntamiento** (informes de control interno, 2021–2024). Las alertas **no** predicen qué ayuntamientos comunican omisiones
-de fiscalización o acuerdos contra reparos mejor que el tamaño del ayuntamiento:
+El *odds ratio* compara la proporción de contratos con incidencia respecto a los que no la tienen entre los grupos
+con y sin alerta (1 indica ausencia de asociación). El valor *p* de Fisher mide la probabilidad de obtener una
+asociación al menos tan extrema si las dos variables fueran independientes.
 
 ```js
-const val = FileAttachment("data/validacion_prediccion.parquet").parquet();
+const val = await FileAttachment("data/validacion_prediccion.parquet").parquet();
+const hastaValidacion = d3.max(Array.from(val), (d) => d.hasta) ?? resumenValidacion.control_interno?.hasta;
 ```
+
+**2. Ayuntamiento a ayuntamiento** (informes de control interno, 2021–${hastaValidacion}). Se entrena con 2021 y 2022
+y se evalúa desde 2023. La tabla permite comprobar si añadir las alertas al tamaño del ayuntamiento mejora la predicción
+de omisiones de fiscalización y acuerdos contrarios a reparos.
 
 ```js
 {
@@ -408,9 +417,10 @@ const val = FileAttachment("data/validacion_prediccion.parquet").parquet();
   const filas = Array.from(val, (d) => ({...d}));
   const t = d3.rollups(filas, (v) => Object.fromEntries(v.map((d) => [d.etiqueta, d.auc_prueba])), (d) => d.modelo)
     .map(([m, v]) => ({modelo: M[m] ?? m, ofp: v.ofp, aco: v.aco}));
+  const auc = (d) => Number.isFinite(d) ? d.toFixed(2).replace(".", ",") : "—";
   display(Inputs.table(t, {
     header: {modelo: "Modelo", ofp: "AUC omisión de fiscalización", aco: "AUC acuerdos contra reparos"},
-    format: {ofp: (d) => d.toFixed(2).replace(".", ","), aco: (d) => d.toFixed(2).replace(".", ",")},
+    format: {ofp: auc, aco: auc},
     select: false, rows: 5
   }));
 }
@@ -444,10 +454,11 @@ ayuntamientos del mismo tramo de población.
   contratos armonizados el plazo se cuenta desde el envío al DOUE, que no publica PLACSP: se mide desde la
   publicación en el perfil con 5 días de margen. Algunos lotes repiten el presupuesto total del expediente,
   y algunos importes adjudicados son el presupuesto y no la oferta. Las reglas de texto de las revisiones
-  fallan cuando el objeto no nombra la causa (una DANA sin la palabra «DANA»). Los días hábiles descuentan los festivos
-  nacionales, Viernes Santo, Lunes de Pascua, 19 de marzo, 24 de junio y 9 de octubre de todos los años: no se han
-  contrastado con cada calendario laboral, no incluyen los traslados ni los festivos locales, y el 19 de marzo y el
-  24 de junio no fueron festivos todos los años.
+  fallan cuando el objeto no nombra la causa (una DANA sin la palabra «DANA»). Para estimar los días hábiles
+  se descuentan los festivos de la columna valenciana de los [calendarios laborales del BOE](https://administracion.gob.es/informacion/calendarios/laborales),
+  incluidos los recuperables. Si aún falta el calendario de un año se estiman los festivos habituales.
+  Se omiten las fiestas locales. Una alerta por un solo día requiere contrastar el calendario administrativo
+  aplicable al expediente.
 - **Subvenciones.** La BDNS no distingue explícitamente las subvenciones nominativas; se detectan por el
   texto (tipo, título, descripción y bases reguladoras). En la Generalitat, «beneficiario también
   contratista» exige que la subvención y el contrato sean del **mismo organismo**: la misma entidad (FGV,

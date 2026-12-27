@@ -349,9 +349,14 @@ def rasgos(df: pd.DataFrame, bloques: pd.DataFrame | None = None) -> pd.DataFram
 # --------------------------------------------------------------------------- #
 # Muestreo
 # --------------------------------------------------------------------------- #
-def _anio(f: pd.Series) -> pd.Series:
+def _anio(f: pd.Series) -> np.ndarray:
     y = pd.to_datetime(f).dt.year
-    return np.where(y <= 2023, "2022-23", np.where(y == 2024, "2024", "2025-26"))
+    # Mantener los estratos de la muestra original y abrir un bienio nuevo cada dos años.
+    inicio = (y - (y - 2025) % 2).astype("Int64")
+    bienio = inicio.astype(str) + "-" + (inicio + 1).astype(str).str[-2:]
+    return np.select(
+        [y.isna(), y <= 2023, y == 2024], ["sin fecha", "2022-23", "2024"], default=bienio
+    )
 
 
 def estratos(al: pd.DataFrame) -> pd.DataFrame:

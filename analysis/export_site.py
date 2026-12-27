@@ -89,32 +89,32 @@ PERIODO = "CASE WHEN {c} < DATE '2023-07-01' THEN 'linea_base' ELSE 'estudio' EN
 
 
 # --------------------------------------------------------------------- Presupuestos
+# La Cuenta General sustituye a NEFIS ejercicio a ejercicio. Puede faltar un año
+# intermedio o tardar en llegar la primera liquidación. Portada y gráfico usan la misma serie.
+_GVA_CAPITULOS = """
+    WITH sind AS (
+        SELECT anio, codigo AS capitulo, fase, importe, 12 AS mes, 'sindicatura' AS fuente
+        FROM presupuesto_gva
+        WHERE entidad_codigo = 'G001' AND fuente = 'sindicatura_cuenta_general'
+          AND tipo = 'gasto' AND clasificacion = 'economica' AND nivel = 1
+          AND fase IN ('inicial', 'definitivo', 'reconocido', 'pagado')
+          AND anio BETWEEN 2019 AND year(current_date) - 1),
+    nefis AS (
+        SELECT anio, left(codigo, 1) AS capitulo, fase, sum(importe) AS importe,
+               max(mes) AS mes, 'nefis' AS fuente
+        FROM presupuesto_gva
+        WHERE entidad_codigo = 'G001' AND fuente = 'gva_nefis_gastos'
+          AND tipo = 'gasto' AND clasificacion = 'economica'
+          AND fase IN ('inicial', 'definitivo', 'reconocido', 'pagado')
+          AND anio BETWEEN 2019 AND year(current_date)
+          AND anio NOT IN (SELECT anio FROM sind)
+        GROUP BY ALL)
+    SELECT * FROM sind UNION ALL SELECT * FROM nefis"""
+
+
 def _exporta_presupuestos(con, t: set[str]) -> None:
     if "presupuesto_gva" in t:
-        # Administración de la Generalitat (G001): Sindicatura 2019-2025 (cifras idénticas a
-        # NEFIS) y NEFIS para el año en curso (acumulado al último mes disponible).
-        _parquet(
-            con,
-            """WITH sind AS (
-                   SELECT anio, codigo AS capitulo, fase, importe,
-                   12 AS mes, 'sindicatura' AS fuente
-                   FROM presupuesto_gva
-                   WHERE entidad_codigo = 'G001' AND fuente = 'sindicatura_cuenta_general'
-                     AND tipo = 'gasto' AND clasificacion = 'economica' AND nivel = 1
-                     AND fase IN ('inicial', 'definitivo', 'reconocido', 'pagado')
-                     AND anio BETWEEN 2019 AND 2025),
-               nefis AS (
-                   SELECT anio, left(codigo, 1) AS capitulo, fase, sum(importe) AS importe,
-                          max(mes) AS mes, 'nefis' AS fuente
-                   FROM presupuesto_gva
-                   WHERE entidad_codigo = 'G001' AND fuente = 'gva_nefis_gastos'
-                     AND tipo = 'gasto' AND clasificacion = 'economica'
-                     AND fase IN ('inicial', 'definitivo', 'reconocido', 'pagado')
-                     AND anio > (SELECT max(anio) FROM sind)
-                   GROUP BY ALL)
-               SELECT * FROM sind UNION ALL SELECT * FROM nefis ORDER BY anio, capitulo, fase""",
-            "gva_capitulos.parquet",
-        )
+        _parquet(con, _GVA_CAPITULOS + " ORDER BY anio, capitulo, fase", "gva_capitulos.parquet")
     if "presupuestos_eell" not in t:
         return
     _parquet(
@@ -207,13 +207,15 @@ def _exporta_contratos(con, t: set[str]) -> None:
                        count(*) AS n, sum(importe_adjudicacion_sin_iva) AS importe,
                        count(*) FILTER (WHERE dana) AS n_dana,
                        sum(importe_adjudicacion_sin_iva) FILTER (WHERE dana) AS importe_dana
-                FROM contratos_regcon WHERE year(fecha_ref) BETWEEN 2019 AND 2026 GROUP BY ALL"""
+                FROM contratos_regcon
+                WHERE year(fecha_ref) BETWEEN 2019 AND year(current_date) GROUP BY ALL"""
         )
     if "contratos" in t:
         partes.append(
             f"""SELECT 'placsp', year(fecha_ref), ambito, {_PROC.format(p="procedimiento")},
                        count(*), sum(importe_adjudicacion_sin_iva), NULL, NULL
-                FROM contratos WHERE year(fecha_ref) BETWEEN 2019 AND 2026 GROUP BY ALL"""
+                FROM contratos
+                WHERE year(fecha_ref) BETWEEN 2019 AND year(current_date) GROUP BY ALL"""
         )
     if not partes:
         return
@@ -228,14 +230,14 @@ def _exporta_contratos(con, t: set[str]) -> None:
                       a.adjudicatario_nif AS nif, a.adjudicatario_nombre AS nombre,
                       count(*) OVER (PARTITION BY c.id) AS k
                FROM contratos_regcon c JOIN adjudicaciones_regcon a ON a.contrato_id = c.id
-               WHERE year(c.fecha_ref) BETWEEN 2019 AND 2026"""
+               WHERE year(c.fecha_ref) BETWEEN 2019 AND year(current_date)"""
         )
     if "adjudicaciones" in t:
         adj.append(
             """SELECT 'placsp', c.id, c.organo_nombre, c.fecha_ref, c.importe_adjudicacion_sin_iva,
                       a.adjudicatario_nif, a.adjudicatario_nombre, count(*) OVER (PARTITION BY c.id)
                FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id
-               WHERE year(c.fecha_ref) BETWEEN 2019 AND 2026"""
+               WHERE year(c.fecha_ref) BETWEEN 2019 AND year(current_date)"""
         )
     con.execute("CREATE OR REPLACE TEMP TABLE _adj AS " + " UNION ALL ".join(adj))
     _parquet(
@@ -265,7 +267,7 @@ def _exporta_contratos(con, t: set[str]) -> None:
                       c.importe_adjudicacion_sin_iva AS importe, c.dana, c.url_placsp AS link
                FROM contratos_regcon c
                WHERE c.importe_adjudicacion_sin_iva >= 1e6
-               AND year(c.fecha_ref) BETWEEN 2019 AND 2026"""
+               AND year(c.fecha_ref) BETWEEN 2019 AND year(current_date)"""
         )
     if "contratos" in t:
         grandes.append(
@@ -274,7 +276,7 @@ def _exporta_contratos(con, t: set[str]) -> None:
                       c.procedimiento, c.n_ofertas_max, c.importe_adjudicacion_sin_iva, NULL, c.link
                FROM contratos c
                WHERE c.importe_adjudicacion_sin_iva >= 1e6
-               AND year(c.fecha_ref) BETWEEN 2019 AND 2026"""
+               AND year(c.fecha_ref) BETWEEN 2019 AND year(current_date)"""
         )
     _parquet(
         con,
@@ -443,14 +445,15 @@ def _exporta_contexto(con, t: set[str]) -> None:
             f"""SELECT year(r.fecha) AS anio, count(DISTINCT r.id_reunion) AS reuniones,
                        count(DISTINCT g.nif) FILTER (WHERE {_pj("g.nif")}) AS grupos
                 FROM regia_reuniones r LEFT JOIN regia_grupos g USING (id_reunion)
-                WHERE year(r.fecha) BETWEEN 2019 AND 2026 GROUP BY 1 ORDER BY 1""",
+                WHERE year(r.fecha) BETWEEN 2019 AND year(current_date)
+                GROUP BY 1 ORDER BY 1""",
             "regia_anual.parquet",
         )
         _parquet(
             con,
             """SELECT c.cargo, count(DISTINCT c.id_reunion) AS reuniones
                FROM regia_cargos c JOIN regia_reuniones r USING (id_reunion)
-               WHERE year(r.fecha) BETWEEN 2019 AND 2026
+               WHERE year(r.fecha) BETWEEN 2019 AND year(current_date)
                GROUP BY 1 ORDER BY 2 DESC LIMIT 30""",
             "regia_cargos.parquet",
         )
@@ -545,7 +548,7 @@ def _exporta_resumen(con, t: set[str]) -> None:
                     con,
                     """SELECT count(*), sum(importe_adjudicacion_sin_iva), min(fecha_ref)::VARCHAR,
                                 max(fecha_ref)::VARCHAR FROM contratos_regcon
-                         WHERE year(fecha_ref) BETWEEN 2019 AND 2026""",
+                         WHERE year(fecha_ref) BETWEEN 2019 AND year(current_date)""",
                 ),
                 strict=False,
             )
@@ -558,7 +561,7 @@ def _exporta_resumen(con, t: set[str]) -> None:
                     con,
                     """SELECT count(*), sum(importe_adjudicacion_sin_iva), min(fecha_ref)::VARCHAR,
                                 max(fecha_ref)::VARCHAR FROM contratos
-                         WHERE year(fecha_ref) BETWEEN 2019 AND 2026""",
+                         WHERE year(fecha_ref) BETWEEN 2019 AND year(current_date)""",
                 ),
                 strict=False,
             )
@@ -598,22 +601,13 @@ def _exporta_resumen(con, t: set[str]) -> None:
             )
         )
     if "presupuesto_gva" in t:
-        r["presupuesto_gva"] = dict(
-            zip(
-                ("anio", "inicial", "mes"),
-                _uno(
-                    con,
-                    """SELECT anio, sum(importe), max(mes) FROM presupuesto_gva
-                         WHERE entidad_codigo = 'G001' AND fuente = 'gva_nefis_gastos'
-                         AND fase = 'inicial'
-                           AND clasificacion = 'economica'
-                           AND anio =
-                           (SELECT max(anio) FROM presupuesto_gva WHERE fuente = 'gva_nefis_gastos')
-                         GROUP BY anio""",
-                ),
-                strict=False,
-            )
+        presupuesto = _uno(
+            con,
+            f"""SELECT anio, sum(importe), max(mes) FROM ({_GVA_CAPITULOS})
+                WHERE fase = 'inicial' GROUP BY anio ORDER BY anio DESC LIMIT 1""",
         )
+        if presupuesto:
+            r["presupuesto_gva"] = dict(zip(("anio", "inicial", "mes"), presupuesto, strict=True))
     if "presupuestos_eell" in t:
         r["eell"] = dict(
             zip(
@@ -635,6 +629,16 @@ def _exporta_resumen(con, t: set[str]) -> None:
                 strict=False,
             )
         )
+    if "validacion_contratos_resumen" in t:
+        # Los almacenes anteriores solo incluían el recuento y las métricas.
+        cur = con.execute("SELECT * FROM validacion_contratos_resumen")
+        if fila := cur.fetchone():
+            datos = dict(zip((c[0] for c in cur.description), fila, strict=True))
+            r["validacion_contratos"] = {
+                "n": datos["contratos_sindicatura_emparejados"],
+                "desde": datos.get("desde"),
+                "hasta": datos.get("hasta"),
+            }
     if "alertas_contratos" in t:
         r["contratos_con_alertas"] = _uno(
             con, "SELECT count(DISTINCT contrato_id) FROM alertas_contratos"
@@ -647,7 +651,7 @@ def _exporta_resumen(con, t: set[str]) -> None:
                     con,
                     """SELECT count(*), min(fecha)::VARCHAR, max(fecha)::VARCHAR
                        FROM regia_reuniones
-                    WHERE year(fecha) BETWEEN 2019 AND 2026""",
+                    WHERE year(fecha) BETWEEN 2019 AND year(current_date)""",
                 ),
                 strict=False,
             )
@@ -804,7 +808,8 @@ def _exporta_entidades(con, t: set[str]) -> None:
                   count(*) FILTER (WHERE c.n_ofertas_max = 1) AS n_oferta_unica,
                   count(*) FILTER (WHERE c.n_ofertas_max IS NOT NULL) AS n_con_ofertas
            FROM contratos c LEFT JOIN riesgo_contratos r ON r.contrato_id = c.id
-           WHERE c.administracion IS NOT NULL AND year(c.fecha_ref) BETWEEN 2019 AND 2026
+           WHERE c.administracion IS NOT NULL
+             AND year(c.fecha_ref) BETWEEN 2019 AND year(current_date)
              AND (c.administracion LIKE 'DIP%' OR regexp_matches(c.administracion, '^[0-9]{5}$'))
            GROUP BY ALL ORDER BY ALL""",
         "entidad_contratos_anual.parquet",
@@ -814,6 +819,7 @@ def _exporta_entidades(con, t: set[str]) -> None:
         """SELECT c.administracion, a.indicador, count(*) AS n
            FROM alertas_contratos a JOIN contratos c ON c.id = a.contrato_id
            WHERE c.administracion IS NOT NULL
+             AND year(c.fecha_ref) BETWEEN 2019 AND year(current_date)
              AND (c.administracion LIKE 'DIP%' OR regexp_matches(c.administracion, '^[0-9]{5}$'))
            GROUP BY ALL""",
         "entidad_alertas.parquet",
@@ -828,7 +834,8 @@ def _exporta_entidades(con, t: set[str]) -> None:
                                         ORDER BY sum(coalesce(c.importe_adjudicacion_sin_iva, 0))
                                         DESC) AS rk
               FROM contratos c JOIN adjudicaciones a ON a.contrato_id = c.id
-              WHERE {_pj("a.adjudicatario_nif")} AND year(c.fecha_ref) >= 2019
+              WHERE {_pj("a.adjudicatario_nif")}
+                AND year(c.fecha_ref) BETWEEN 2019 AND year(current_date)
                 AND (c.administracion LIKE 'DIP%'
                      OR regexp_matches(c.administracion, '^[0-9]{{5}}$'))
               GROUP BY c.administracion, a.adjudicatario_nif)
@@ -849,7 +856,8 @@ def _exporta_entidades(con, t: set[str]) -> None:
                                                  c.importe_adjudicacion_sin_iva DESC NULLS LAST)
                        AS rk
               FROM contratos c JOIN riesgo_contratos r ON r.contrato_id = c.id
-              WHERE r.puntuacion > 0 AND year(c.fecha_ref) >= 2019
+              WHERE r.puntuacion > 0
+                AND year(c.fecha_ref) BETWEEN 2019 AND year(current_date)
                 AND (c.administracion LIKE 'DIP%'
                      OR regexp_matches(c.administracion, '^[0-9]{{5}}$')))
             WHERE rk <= 30""",

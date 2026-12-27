@@ -1,7 +1,7 @@
 """Ejecución presupuestaria histórica (2019-) de la Generalitat Valenciana y sus OO.AA.
 
 En dadesobertes.gva.es la ejecución (NEFIS) solo existe desde 2024 (ver ``gva_ckan``). Para
-la línea base 2019-2023 (y como contraste de 2024-2025) se usan tres fuentes, todas
+la línea base 2019-2023 (y como contraste desde 2024) se usan tres fuentes, todas
 normalizadas al formato largo de ``gva_ckan.COLUMNAS`` (concatenable con NEFIS):
 
 1. **Sindicatura de Comptes, "Dades individuals i agregats"**
@@ -33,11 +33,13 @@ import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
 
+import httpx
 import lxml.html
 import polars as pl
 
 from ingest.gva_ckan import COLUMNAS
 from ingest.http import RAW_DIR, client, download, get
+from pipeline.periodos import ejercicios_cerrados
 
 RAW = RAW_DIR / "gva_historico"
 
@@ -229,8 +231,12 @@ def parsear_listado_sindicatura(html: bytes | str) -> list[dict]:
 
 
 def listar_sindicatura(anio: int, categoria: str = CATEGORIAS_SINDICATURA[0]) -> list[dict]:
-    html = get(SINDICATURA_LISTADO, {"name": "", "category": categoria, "year": str(anio)})
-    filas = parsear_listado_sindicatura(html)
+    html = get(
+        SINDICATURA_LISTADO,
+        {"name": "", "category": categoria, "year": str(anio)},
+        cache=anio < ejercicios_cerrados().stop - 2,
+    )
+    filas = [f for f in parsear_listado_sindicatura(html) if f["anio"] == anio]
     for f in filas:
         f["categoria"] = categoria
     return filas
@@ -369,11 +375,11 @@ def normalizar_sindicatura(
 
 
 def cargar_sindicatura(
-    anios: Iterable[int] = range(2019, 2026), categorias: Iterable[str] = CATEGORIAS_SINDICATURA
+    anios: Iterable[int] | None = None, categorias: Iterable[str] = CATEGORIAS_SINDICATURA
 ) -> pl.DataFrame:
     """Descarga y normaliza Administración + secciones + OO.AA. de la Sindicatura."""
     partes = []
-    for anio in anios:
+    for anio in ejercicios_cerrados() if anios is None else anios:
         for cat in categorias:
             for item in listar_sindicatura(anio, cat):
                 tablas = leer_liquidacion_sindicatura(descargar_sindicatura(item))
@@ -518,9 +524,10 @@ def normalizar_liquidacion_ccaa(
     return _filas(filas).filter(pl.col("importe").fill_null(0) != 0)
 
 
-def cargar_liquidacion_ccaa(anios: Iterable[int] = range(2019, 2025)) -> pl.DataFrame:
+def cargar_liquidacion_ccaa(anios: Iterable[int] | None = None) -> pl.DataFrame:
     partes = []
-    for anio in anios:
+    # Hacienda suele publicar la liquidación con dos ejercicios de desfase.
+    for anio in ejercicios_cerrados()[:-1] if anios is None else anios:
         cap = leer_liquidacion_ccaa_capitulos(descargar_liquidacion_ccaa(anio, "capitulos"))
         fun = leer_liquidacion_ccaa_funcional(
             descargar_liquidacion_ccaa(anio, "funcional_capitulos")
@@ -666,13 +673,13 @@ def normalizar_ejecucion_mensual(anio: int, mes: int, tablas: dict) -> pl.DataFr
 
 
 def cargar_ejecucion_mensual(
-    anios: Iterable[int] = range(2019, 2026), mes: int = 12
+    anios: Iterable[int] | None = None, mes: int = 12
 ) -> pl.DataFrame:
     partes = [
         normalizar_ejecucion_mensual(
             a, mes, leer_ejecucion_mensual(descargar_ejecucion_mensual(a, mes))
         )
-        for a in anios
+        for a in (ejercicios_cerrados() if anios is None else anios)
     ]
     return pl.concat(partes) if partes else _filas([])
 
@@ -685,23 +692,37 @@ SEMILLAS = Path(__file__).resolve().parent.parent / "data" / "semillas" / "gva_h
 
 def _o_semilla(nombre: str, cargar, anios: list[int]) -> pl.DataFrame:
     semilla = SEMILLAS / f"{nombre}.parquet"
-    try:
-        df = cargar(anios)
-    except Exception as e:  # noqa: BLE001 - sin red hacia la fuente: semilla
-        if not semilla.exists():
-            raise
-        print(f"  ({nombre} no disponible: {type(e).__name__}; se usa la semilla)")
-        return pl.read_parquet(semilla).filter(pl.col("anio").is_in(anios))
-    if df.height:
+    previa = pl.read_parquet(semilla) if semilla.exists() else _filas([])
+    # Un cierre pendiente no debe descartar los ejercicios ya publicados. Separa los
+    # años nuevos de los cubiertos por la semilla sin repetir el histórico si falla la red.
+    conocidos = set(previa["anio"])
+    grupos = [[a for a in anios if a in conocidos], *([a] for a in anios if a not in conocidos)]
+    nuevas = []
+    for grupo in grupos:
+        if not grupo:
+            continue
+        try:
+            df = cargar(grupo)
+        except Exception as e:
+            if not semilla.exists() and not nuevas:
+                raise
+            print(f"  ({nombre} {grupo} no disponible: {type(e).__name__}; se conserva lo previo)")
+            # Un error de formato en un fichero antiguo no impide leer años nuevos.
+            if isinstance(e, httpx.TransportError) or (
+                isinstance(e, httpx.HTTPStatusError)
+                and (e.response.status_code >= 500 or e.response.status_code == 429)
+            ):
+                break  # no insistir ante una caída o un límite de peticiones
+            continue
+        if df.height:
+            nuevas.append(df)
+    if nuevas:
+        df = pl.concat(nuevas)
+        renovados = df["anio"].unique().to_list()
+        previa = pl.concat([previa.filter(~pl.col("anio").is_in(renovados)), df])
         semilla.parent.mkdir(parents=True, exist_ok=True)
-        previa = pl.read_parquet(semilla) if semilla.exists() else df.clear()
-        # se conservan los años de la semilla que esta descarga no incluye
-        (
-            pl.concat([previa.filter(~pl.col("anio").is_in(df["anio"].unique())), df])
-            .sort("anio", "entidad_codigo")
-            .write_parquet(semilla, compression="zstd")
-        )
-    return df
+        previa.sort("anio", "entidad_codigo").write_parquet(semilla, compression="zstd")
+    return previa.filter(pl.col("anio").is_in(anios))
 
 
 def cargar_sindicatura_o_semilla(anios: Iterable[int]) -> pl.DataFrame:
@@ -713,16 +734,16 @@ def cargar_sindicatura_o_semilla(anios: Iterable[int]) -> pl.DataFrame:
 # ---------------------------------------------------------------------------
 
 
-def cargar_historico(anios: Iterable[int] = range(2019, 2026)) -> pl.DataFrame:
+def cargar_historico(anios: Iterable[int] | None = None) -> pl.DataFrame:
     """Las tres fuentes concatenadas (filtrar por ``fuente`` antes de sumar: se solapan)."""
-    anios = list(anios)
+    anios = list(ejercicios_cerrados() if anios is None else anios)
     return pl.concat(
         [
             cargar_sindicatura_o_semilla(anios),
             _o_semilla(
                 "hacienda_ccaa_liquidacion",
                 cargar_liquidacion_ccaa,
-                [a for a in anios if a <= 2024],
+                anios,
             ),
             _o_semilla("hacienda_ccaa_mensual", cargar_ejecucion_mensual, anios),
         ]

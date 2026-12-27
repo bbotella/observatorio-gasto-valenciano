@@ -1,0 +1,503 @@
+{
+  "fecha": "2026-12-27",
+  "referencia_municipal": {
+    "ruta": "site/src/data/eell_entidades.parquet",
+    "sha256": "5ae7f9dbf245a63edea364d1a4a9747f9f042b41a28bf80a74d03afec9c50607"
+  },
+  "muestras": [
+    {
+      "archivo_local": "cuenta413.xlsx",
+      "url": "https://www.hacienda.gob.es/cdi/presupuestos/informacioneell/saldo-cuenta-413-l2025-2tp2026-publicacion-20260930.xlsx",
+      "bytes": 1261073,
+      "sha256": "115ea422bb3762f6f3a3c5e5b38286958f53ebdc0cdd2f6a32930a55ca073968"
+    },
+    {
+      "archivo_local": "deuda.xlsx",
+      "url": "https://www.hacienda.gob.es/cdi/sist%20financiacion%20y%20deuda/informacioneells/2025/deuda-viva-ayuntamientos-202512.xlsx",
+      "bytes": 732340,
+      "sha256": "030cb3fc2189a0f792aad57f8d13b7c9aef3068a03033ce19ed66e5862b239f7"
+    },
+    {
+      "archivo_local": "pmp-junio.xlsx",
+      "url": "https://serviciostelematicosext.hacienda.gob.es/sgcief/pmp_net/aspx/consulta/descarga.aspx?ejercicio=2026&periodo=Junio&tipoPublicacion=2&fichero=fichero2",
+      "bytes": 650757,
+      "sha256": "c391c07b0dcecfa91f5fcde1e536c956002a96b3f9754782e936a53e0c9de81b"
+    },
+    {
+      "archivo_local": "pmp-septiembre.xlsx",
+      "url": "https://serviciostelematicosext.hacienda.gob.es/sgcief/pmp_net/aspx/consulta/descarga.aspx?ejercicio=2026&periodo=Septiembre&tipoPublicacion=2&fichero=fichero2",
+      "bytes": 652969,
+      "sha256": "4cf8887357460b0b42ac80fea79e7eebebb6c82afaef43c3002953926aceabf1"
+    },
+    {
+      "archivo_local": "pmp-octubre.xlsx",
+      "url": "https://serviciostelematicosext.hacienda.gob.es/sgcief/pmp_net/aspx/consulta/descarga.aspx?ejercicio=2026&periodo=Octubre&tipoPublicacion=2&fichero=fichero1",
+      "bytes": 58396,
+      "sha256": "816456b9f87739becaf9f145bed900ab243cf801dcc7200eeabbf1b1f3d8a623"
+    },
+    {
+      "archivo_local": "CESEL_2025_17.xlsx",
+      "url": "https://serviciostelematicosext.hacienda.gob.es/sgcief/Cesel/Consulta/mapa/ConsultaMapa.aspx",
+      "formulario": "Ejercicio 2025, Comunitat Valenciana (17), descargar Excel.",
+      "bytes": 4616060,
+      "sha256": "5d439f1a98b22f290b5ae4277009fc85ff0b6a2a1de5cc66be00762650ab3f3a"
+    },
+    {
+      "archivo_local": "compensaciones-2025.xlsx",
+      "url": "https://www.hacienda.gob.es/cdi/sist%20financiacion%20y%20deuda/informacioneells/2025/compensacion-tributos-locales-2025.xlsx",
+      "bytes": 253425,
+      "sha256": "ad551c61acffd1e6fc6b957488db91e4926aab54bb0d2587f3b0f2888318ad53"
+    },
+    {
+      "archivo_local": "compensaciones-2026.xlsx",
+      "url": "https://www.hacienda.gob.es/cdi/sist%20financiacion%20y%20deuda/informacioneells/2026/compensacion-tributos-locales-2026.xlsx",
+      "bytes": 632810,
+      "sha256": "c41c68d16e8fe6d7a6103e0814b445c5ff9a2f2b34fc2327b329331327ac4932"
+    },
+    {
+      "archivo_local": "compras-centralizadas-valencia.xlsx",
+      "url": "https://contratacioncentralizada.gob.es/es/web/dgrcc/contratos-basados-y-especificos",
+      "formulario": "Ambas grafías del Ayuntamiento de Valencia (L01462508), sin fechas, exportar Excel.",
+      "bytes": 4536,
+      "sha256": "3fbcda9567582cac1eb1f890325e2a19bd40c63e240fb21e359f6c31b827047b"
+    },
+    {
+      "archivo_local": "ispa-alcaldias.xlsx",
+      "url": "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/retribuciones_alcaldes.xlsx",
+      "bytes": 301089,
+      "sha256": "a50ad815396c6c1af965594ed1b1697ad610c65e0b1be3a1cb82e97db6d3fd2f"
+    },
+    {
+      "archivo_local": "ispa-sin-remitir.xlsx",
+      "url": "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/ayuntamientos_sin_remitir.xlsx",
+      "bytes": 88984,
+      "sha256": "dc8c4ed0cb2d7a154e776aeaddf1b5b3434882c7311766312726f20063fa08f0"
+    },
+    {
+      "archivo_local": "tributos-locales.xlsx",
+      "url": "https://www.hacienda.gob.es/cdi/sist%20financiacion%20y%20deuda/informacioneells/2025/distribucion-tributos-locales-2025.xlsx",
+      "bytes": 4036289,
+      "sha256": "e6ed23705832a30435d786f454c8a544ad70621c74c4523d57f0f3cab721bace"
+    },
+    {
+      "archivo_local": "pla-obert.json",
+      "url": "https://plaobert.dival.es/wp-json/plaobert/v1/projects-min",
+      "bytes": 1231573,
+      "sha256": "03031cd36ac3bea7a315ba458d84c1bb63bc67b480b9b3e94ea377503ae2ffbe"
+    },
+    {
+      "archivo_local": "alicante-dip-menores-2025.xlsx",
+      "url": "https://abierta.diputacionalicante.es/wp-content/uploads/RP-1495-Relacion-Contratos-Menores-2025-CAS.xlsx",
+      "bytes": 172316,
+      "sha256": "57ad8ce54c81b07328176ed5980a2f3866dc0b757a8b12b52ece9a38cc9b5398"
+    },
+    {
+      "archivo_local": "alicante-dip-menores-2026-t1.xlsx",
+      "url": "https://abierta.diputacionalicante.es/wp-content/uploads/RP-1496-Adjudic-a-31-03-2026-cas.xlsx",
+      "bytes": 40788,
+      "sha256": "b17c3cb94416757890838e68f78da9cca1ed91349a04b89b6f61cdb800c60a8e"
+    },
+    {
+      "archivo_local": "alicante-dip-menores-2026-t2.xlsx",
+      "url": "https://abierta.diputacionalicante.es/wp-content/uploads/RP-1628-Adjudic-a-30-06-2026-cas.xlsx",
+      "bytes": 52357,
+      "sha256": "c7b2e6f8c1325c9e4e7191e9150233bbad56e3716997d346cc633bfe4c3b62f6"
+    },
+    {
+      "archivo_local": "alicante-dip-menores-2026-t3.xlsx",
+      "url": "https://abierta.diputacionalicante.es/wp-content/uploads/RP-1747-Adjudic-a-30-09-2026-cas.xlsx",
+      "bytes": 47883,
+      "sha256": "3cb75bead9e88186c71421348b67535e2c4f2237c75e764939218fe2e09a5408"
+    },
+    {
+      "archivo_local": "alicante-dip-encargos.xlsx",
+      "url": "https://abierta.diputacionalicante.es/wp-content/uploads/RP-1783-CAS-Encarg-prop-2026.xlsx",
+      "bytes": 25571,
+      "sha256": "3e63a58aa3732f788e837b7cb3ac9daa59217587707a3ca807240bd4598369d7"
+    },
+    {
+      "archivo_local": "alicante-dip-publicidad-desglose.xlsx",
+      "url": "https://abierta.diputacionalicante.es/wp-content/uploads/RP-1781-CAS-Campanas-publicidad-desglosado-dic-24-nov-25.xlsx",
+      "bytes": 65159,
+      "sha256": "c22d537fc4b590584df2040920a9738c4ab95e99a89ed7e361fd23ab70606ef9"
+    },
+    {
+      "archivo_local": "alicante-dip-publicidad-resumen.xlsx",
+      "url": "https://abierta.diputacionalicante.es/wp-content/uploads/RP-1542-CAS-Campanas-publicidad-dic-24-nov-25_V2.xlsx",
+      "bytes": 27276,
+      "sha256": "bd5015e4988a166a533710a7243a950389df4a8ed9b4b37d5ae60b34c0fe23ae"
+    },
+    {
+      "archivo_local": "alicante-publicidad-2025-t4.ods",
+      "url": "https://www.alicante.es/sites/default/files/documentos/202611/transparencia-4-trimestre-2025.ods",
+      "bytes": 798507,
+      "sha256": "5a95e8b8abdfffc3b1f9218b2dfabbea1370c748f9adcfafd0fe07cb5ed86d09"
+    },
+    {
+      "archivo_local": "alicante-publicidad-2026-t3.ods",
+      "url": "https://www.alicante.es/sites/default/files/documentos/202611/transparencia_3_trimestre_2026.ods",
+      "bytes": 798083,
+      "sha256": "fe77fce48da89fcf892f65108672e3891426e1fb114cf378ce930471fe89e133"
+    },
+    {
+      "archivo_local": "torrent-menores.xlsx",
+      "url": "https://torrent.es/wp-content/uploads/2026/10/3-trimestre-2026.xlsx",
+      "bytes": 16843,
+      "sha256": "191c76ef80517de7381b9e224d87ec3abae4d6dbd6c2616dc851a3cc1cbe981d"
+    },
+    {
+      "archivo_local": "torrent-formalizados.xlsx",
+      "url": "https://torrent.es/wp-content/uploads/2026/03/CONTR_Contratos-formalizados-y-licitadores-presentados.xlsx",
+      "bytes": 24452,
+      "sha256": "a47c7d55d6634447caf1582a3f71391889ee96a46dbe4da6f76de5a9e066ae90"
+    },
+    {
+      "archivo_local": "valencia-ejecucion-gastos.csv",
+      "url": "https://opendata.vlci.valencia.es/dataset/0874772f-62d0-4e1d-b42f-133089ec1733/resource/6322ba4e-139d-4b14-b89e-ef10e6749848/download/estado_liquid_gastos_2021-2026.csv",
+      "bytes": 19968909,
+      "sha256": "963b545fe46b47a92be8a75e565dec0808dc051807e67d386436b21b2702b414"
+    },
+    {
+      "archivo_local": "valencia-ejecucion-ingresos.csv",
+      "url": "https://opendata.vlci.valencia.es/dataset/b95f3146-31dc-4d40-b9d5-1273786517e1/resource/60a63909-93bb-433e-9e73-590a6b52eaac/download/estado_liq_ingresos_total-2022-2026.csv",
+      "bytes": 4298681,
+      "sha256": "85780e0b2dfa9d9556880749fbcc9a67eb077f132ac64daa98abd55d7ae2428b"
+    },
+    {
+      "archivo_local": "valencia-nominativas.csv",
+      "url": "https://opendata.vlci.valencia.es/dataset/904f9107-0d66-43ab-b247-f99c06a30f3f/resource/6cf94de2-4dd4-41e7-89b6-7638263599ee/download/subvenciones-nominativas.csv",
+      "bytes": 101691,
+      "sha256": "8156c876c707b4714fc1fa384095e13c7e35c6f0c6b45bf412734babb742d31d"
+    },
+    {
+      "archivo_local": "valencia-caja-fija.csv",
+      "url": "https://opendata.vlci.valencia.es/dataset/cfdc29c3-51ad-4336-b013-90574d97cede/resource/732d6a2a-438b-4aae-824f-9ca4a1d47140/download/caja_fija.csv",
+      "bytes": 635232,
+      "sha256": "3b0d42769783f601a5c83f13feeb6249336394fcb07d56514e0f667aa005d502"
+    },
+    {
+      "archivo_local": "valencia-pmp.csv",
+      "url": "https://opendata.vlci.valencia.es/dataset/931a02d3-876b-468f-a62f-11a7dea39063/resource/8fb10cdc-db37-41e8-82f0-842c4859e7bd/download/pago_medio_proveedores_2018-2026_sen-id.csv",
+      "bytes": 9755,
+      "sha256": "553ead912d06302c3ceea0685a6245f9ec893567b7b9c33b6fb8c144e806cfc8"
+    },
+    {
+      "archivo_local": "gva-movimientos-ultimos.csv",
+      "url": "https://dadesobertes.gva.es/dataset/5d3f7d94-2d72-41f0-8410-7c84ddf3e4bc/resource/4059ee73-0adb-4b38-90b1-15f785c1512a/download/movimientos-contables-de-la-generalitat-valenciana-ultimos-2000.csv",
+      "bytes": 780786,
+      "sha256": "44bda0cc697f251b92ce82108099da3dadd2e9bcd0d1ff503b703046625ecbb8"
+    },
+    {
+      "archivo_local": "gva-caja-fija.csv",
+      "url": "https://dadesobertes.gva.es/dataset/00bd9ebc-3655-47e1-b05a-f91fd9c347de/resource/fe94c0bf-429f-4317-a5e8-91cf4b5fb69c/download/tesoreria-caja-fija.csv",
+      "bytes": 34306584,
+      "sha256": "e5fee8208e7f26af124c0bbe7a836ddfcbf5763c3fc0a6c1690b671d375f8945"
+    },
+    {
+      "archivo_local": "gva-pmp-proveedores.csv",
+      "url": "https://dadesobertes.gva.es/dataset/2d05eaca-dd03-476e-9fbf-2b2a2c530700/resource/a15948ab-5081-439a-966a-179a11d58e81/download/pmp-de-la-comunitat-valenciana.csv",
+      "bytes": 77264,
+      "sha256": "26edfbd08b097625062d50b48d005e884f384a3e176e784eb99fca868e7cb50f"
+    },
+    {
+      "archivo_local": "gva-pmp-subvenciones.csv",
+      "url": "https://dadesobertes.gva.es/dataset/368ff5da-c668-4261-bcc3-04820ef54156/resource/71175e81-41f4-4bab-8262-caacaab5eaa7/download/periodo-medio-de-pago-de-ayudas-y-subvenciones-desde-2024.csv",
+      "bytes": 10243,
+      "sha256": "1d304a1e4f88059703410d29ef4889ca58acae11ea5fbd422c27fedc5bfe80ec"
+    },
+    {
+      "archivo_local": "gva-cooperacion.csv",
+      "url": "https://dadesobertes.gva.es/dataset/571a4f3d-abfa-4af4-9d4e-2bbe9892688e/resource/21c4b0b8-8b8b-49e7-bdc3-324c0caa6153/download/datos-de-proyectos-financiados.csv",
+      "bytes": 780005,
+      "sha256": "61c0b7f7eecc9d1a685c82160e1b425a2a57aa6c82d56ca1f269831dd2205190"
+    },
+    {
+      "archivo_local": "pes-alicante.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/planesestrategicos/documentos?idDocumento=1528917",
+      "bytes": 846679,
+      "sha256": "d407f54096e5381211a68b5b551150fd4d730d494ae56b5997d84919189764bb"
+    },
+    {
+      "archivo_local": "pes-alicante.json",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/planesestrategicos?idPES=2154",
+      "bytes": 1576,
+      "sha256": "940028b0d6d65369ad105e84ce8038982f2373395dc78ebd6aba8c80d772da58"
+    },
+    {
+      "archivo_local": "dir3-eell.xlsx",
+      "url": "https://administracionelectronica.gob.es/ctt/resources/Soluciones/238/Descargas/Listado%20Unidades%20EELL.xlsx?idIniciativa=238&idElemento=2744",
+      "bytes": 2084735,
+      "sha256": "84f73e9c531d53e9fc4fb54f2d78440214bef9fb91b5659f22bf9bc21a6f59d0"
+    },
+    {
+      "archivo_local": "dir3-ccaa.xlsx",
+      "url": "https://administracionelectronica.gob.es/ctt/resources/Soluciones/238/Descargas/Listado%20Unidades%20CCAA.xlsx?idIniciativa=238&idElemento=2742",
+      "bytes": 1288741,
+      "sha256": "b0b0d34434192fab701739b4136236798ada53638d59fe70ce318a0bdbb3276c"
+    },
+    {
+      "archivo_local": "dir3-universidades.xlsx",
+      "url": "https://administracionelectronica.gob.es/ctt/resources/Soluciones/238/Descargas/Listado%20Unidades%20Universidades.xlsx?idIniciativa=238&idElemento=2808",
+      "bytes": 497326,
+      "sha256": "20bdf281da77d1cba89258d5b801d1098175ca74b4f19d2c5f0bc9487c682dfd"
+    },
+    {
+      "archivo_local": "dir3-institucionales.xlsx",
+      "url": "https://administracionelectronica.gob.es/ctt/resources/Soluciones/238/Descargas/Listado%20Unidades%20Institucionales.xlsx?idIniciativa=238&idElemento=2810",
+      "bytes": 111767,
+      "sha256": "f7d33f19bf1538c7f44f7272ef58da242ec3f25fe8848437f98e2fe0035f25de"
+    },
+    {
+      "archivo_local": "sanidad-feder.xlsx",
+      "url": "https://www.san.gva.es/documents/d/fons-feder/lista-operaciones-sanidad",
+      "bytes": 36247,
+      "sha256": "91dbac39fd67a5cf617ff1964cbb27cc332b1bdb6fe127af8fe743393820c9d7"
+    },
+    {
+      "archivo_local": "fondo-general-2025.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1317668",
+      "bytes": 732093,
+      "sha256": "b0f7b2605828accb00fc53ee2325445cc4941680b984b372846b1522c95181ee"
+    },
+    {
+      "archivo_local": "fondo-general-2025-bdns.json",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=855289&pageSize=600&page=0",
+      "bytes": 577659,
+      "sha256": "89631c9b0b58f63f838e0f44e3e0c0f2890b5084d9ba5189372fe200b80ae102"
+    },
+    {
+      "archivo_local": "fondo-general-2026-es.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1451291",
+      "bytes": 747359,
+      "sha256": "de659b419fb8212bd54a1f59dc253b7bd4d7696d57a729b627e29b2d4f49183f"
+    },
+    {
+      "archivo_local": "fondo-general-2026-va.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1451292",
+      "bytes": 747175,
+      "sha256": "de0bea753725941666a1cebb59bef58c520ccd5b3ec03b2d9fc850d41de55df7"
+    },
+    {
+      "archivo_local": "fondo-general-2026-bdns.json",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=904475&pageSize=600&page=0",
+      "bytes": 536448,
+      "sha256": "0aa6a60e9948606dfa93ef4fab11240a48da7f1dac45bd3b6cb8dcfde2ee1ad5"
+    },
+    {
+      "archivo_local": "fondo-general-2026-bdns.csv",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/exportar?tipoDoc=csv&vpd=GE&page=0&pageSize=600&numeroConvocatoria=904475",
+      "bytes": 263838,
+      "sha256": "4facd07aa4779e6a1a98267d0e911c7f852fd6cd2e8301d49fb96736f9fd2ed0"
+    },
+    {
+      "archivo_local": "gva-concesiones-202604.csv",
+      "url": "https://dadesobertes.gva.es/dataset/438f50aa-fd4e-4a25-8ba5-0d406558f5b0/resource/61c219a7-74d0-4ee8-b6ba-e41ddb95b52e/download/ayudas-y-subvenciones-concedidas-por-la-generalitat-valenciana_202604-20260430.csv",
+      "bytes": 85032730,
+      "sha256": "4c1d40555b7e140d169f919e39ca9f708adfb94322d6fc3d5a41608da6e59e5a"
+    },
+    {
+      "archivo_local": "despoblacion-2026.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1516456",
+      "bytes": 748734,
+      "sha256": "6a2730f25dcee8240ebede1ed567f50a7dc9bc485eb31d1de7450b9af4b4069a"
+    },
+    {
+      "archivo_local": "despoblacion-2026-bdns.json",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=927429&pageSize=300&page=0",
+      "bytes": 258765,
+      "sha256": "887e5d4030095bb78417dab193c45b1bdd1cd975079fff0b29dc6c4ef053bf59"
+    },
+    {
+      "archivo_local": "gva-concesiones-202607.csv",
+      "url": "https://dadesobertes.gva.es/dataset/438f50aa-fd4e-4a25-8ba5-0d406558f5b0/resource/74fa1587-83af-48f3-ab3d-1889d61783ee/download/ayudas-y-subvenciones-concedidas-por-la-generalitat-valenciana_202607-20260731.csv",
+      "bytes": 58471444,
+      "sha256": "96e61313ea885edf68ea10fcfeb4fcd8ea0741d4cde4a5c542541f48cd281417"
+    },
+    {
+      "archivo_local": "despoblacion-2026-complemento.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1571220",
+      "bytes": 782059,
+      "sha256": "417577872c566640aabd2cc76297d05d33977b1e57bbbf5446fb491b1f37a2dd"
+    },
+    {
+      "archivo_local": "despoblacion-2026-complemento-bdns.json",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=947146&pageSize=300&page=0",
+      "bytes": 214315,
+      "sha256": "4e2cc0e69cd33ccffe0cf1011907bc7582cf322197050b12aaa42fa73f62fa4a"
+    },
+    {
+      "archivo_local": "gva-concesiones-202611.csv",
+      "url": "https://dadesobertes.gva.es/dataset/438f50aa-fd4e-4a25-8ba5-0d406558f5b0/resource/096309bf-90e8-41e9-aea3-396f4d616d6c/download/ayudas-y-subvenciones-concedidas-por-la-generalitat-valenciana_202611-20261130.csv",
+      "bytes": 6632353,
+      "sha256": "ba3ff04cd8884b41b4ac4baaedd53b33592516719eba4d1e5952aef5eba7b7e6"
+    },
+    {
+      "archivo_local": "gva-deporte.csv",
+      "url": "https://dadesobertes.gva.es/dataset/ed6c9204-9157-412f-a879-57a8764b1803/resource/7a61206c-ebf0-4d6b-8cc7-148288ae1e80/download/lista-de-entidades-deportivas.csv",
+      "bytes": 1521697,
+      "sha256": "eb6ee0a4e20071d3ab7b6f97c49e397ccca204f016c59f73cbd64bc8a7a1fa98"
+    },
+    {
+      "archivo_local": "gva-sociedades-laborales.csv",
+      "url": "https://dadesobertes.gva.es/dataset/43baf381-a25d-473d-91e5-9608b2fd558c/resource/5cd9feb5-2750-4f05-b42b-97557b6b573e/download/sociedades-laborales-valencianas_202611.csv",
+      "bytes": 420560,
+      "sha256": "64eb1a069fc34a0675f3ed979aa4f682226700f4dfe8bc2bf9442bdf1c8e34c4"
+    },
+    {
+      "archivo_local": "gva-centros-docentes.csv",
+      "url": "https://dadesobertes.gva.es/dataset/68eb1d94-76d3-4305-8507-e1aab7717d0e/resource/1aa53c3a-4639-41aa-ac85-d58254c428c0/download/centros-docentes-de-la-comunitat-valenciana.csv",
+      "bytes": 1838049,
+      "sha256": "1816d07b2333f6f10629673b6d607fe2b2efccaf87ceb45804bb11dd8c88d5f1"
+    },
+    {
+      "archivo_local": "gva-centros-salud.csv",
+      "url": "https://terramapas.icv.gva.es/15_SistemaValencianoSalud?request=GetFeature&service=WFS&version=2.0.0&typename=CentrosSanitarios.CentrosSalud&outputformat=csv",
+      "bytes": 63900,
+      "sha256": "73c51ef93e69362b720cd46f7c3d54ef40303ea2558e9517d4f97c4c205809c4"
+    },
+    {
+      "archivo_local": "gva-certificados-salud.csv",
+      "url": "https://terramapas.icv.gva.es/15_GERCA_wfs?request=GetFeature&service=WFS&version=2.0.0&typename=GERCA.Certificados&outputformat=csv",
+      "bytes": 75613,
+      "sha256": "35907529325d0943b262ec2ee69793170fa6cdee6d9996bc6ee03481c9d86b4b"
+    },
+    {
+      "archivo_local": "incliva-proyectos.csv",
+      "url": "https://dadesobertes.gva.es/dataset/e9774070-eb03-4d58-8847-cb56ae76263e/resource/12a07dae-112e-4c99-91bc-ddee5adba6f1/download/proyectos_incliva_2023-09.csv",
+      "bytes": 139928,
+      "sha256": "2d60b12913d87112b3717f3b00eafa89784da9da7cc594066518edcbca61468b"
+    },
+    {
+      "archivo_local": "gva-cooperativas-202611.csv",
+      "url": "https://dadesobertes.gva.es/dataset/54204c3a-2fec-443f-85c6-3f2c88c4c1a8/resource/16de6927-576c-46dd-9cf8-6f8bba586f70/download/cooperativas-valencianas_202611.csv",
+      "bytes": 1014492,
+      "sha256": "94e60d0859caf3ba37b7c0ce4161893d693b2138bc058e4427b7ff995cde466a"
+    },
+    {
+      "archivo_local": "gva-cooperativas-202605.csv",
+      "url": "https://dadesobertes.gva.es/dataset/54204c3a-2fec-443f-85c6-3f2c88c4c1a8/resource/fcfca03a-9b2a-4d88-a926-a6861891eaca/download/cooperativas-valencianas_202605.csv",
+      "bytes": 1007198,
+      "sha256": "9876ee0e7fe06b7af961ff161e84ce02399adaeb747704bea0e68e2109b49cab"
+    },
+    {
+      "archivo_local": "gva-asociaciones.csv",
+      "url": "https://dadesobertes.gva.es/dataset/04a4e507-4e3e-4f18-a72c-f8dde9df3a65/resource/9eeb27dc-ff01-4e32-99fb-2b84bbe34259/download/asociaciones-de-la-comunitat-valenciana.csv",
+      "bytes": 15678390,
+      "sha256": "310721f565d4a4207abcd7fb1454297afc512d7d5862279fe313afc322219a53"
+    },
+    {
+      "archivo_local": "gva-fundaciones-2023.csv",
+      "url": "https://dadesobertes.gva.es/dataset/710e5bce-5587-433d-9001-38bc99266e7b/resource/3c4515d5-cff5-43ea-8587-a6dcfdd5f376/download/listado_fundaciones_2023.csv",
+      "bytes": 221153,
+      "sha256": "5ccc139b61063f504deddedeb0330c1de25f2ee0f11b4e06404b3f15f8e93efe"
+    },
+    {
+      "archivo_local": "medios-bdns-879718.json",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=879718",
+      "bytes": 11795,
+      "sha256": "b817e4e916fc25ed4591b0a6b825de396084ce272959bc3df15f2bae34381d20"
+    },
+    {
+      "archivo_local": "medios-bdns-879718-concesiones.json",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=879718&pageSize=200&page=0",
+      "bytes": 1465,
+      "sha256": "4c5e994bb8eb3f8534d37591075c1047749100a63daadf8d271ca169c0bfa853"
+    },
+    {
+      "archivo_local": "medios-bdns-879718-convocatoria.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1385877",
+      "bytes": 205091,
+      "sha256": "b6ddbf94529b88fc21e62f004cdc0ec7a197c45db1429f7f7cf8cf06459fc0a3"
+    },
+    {
+      "archivo_local": "medios-dogv-2026-323.json",
+      "url": "https://dogv.gva.es/dogv-portal/disposicion/461590?lang=es_es",
+      "bytes": 46371,
+      "sha256": "af362ce905ffb2db4438bf30639c5a3eec7e8d2112a62651b2ada6ccd5616343"
+    },
+    {
+      "archivo_local": "medios-dogv-2026-10609.json",
+      "url": "https://dogv.gva.es/dogv-portal/disposicion/471896?lang=es_es",
+      "bytes": 9299,
+      "sha256": "f6cd210f60621fdc9ebea9cb4138e9dd9bb5b2c91e5ba1ce185272dafee15b16"
+    },
+    {
+      "archivo_local": "medios-dogv-2026-39644.json",
+      "url": "https://dogv.gva.es/dogv-portal/disposicion/500971?lang=es_es",
+      "bytes": 15509,
+      "sha256": "a0f983845fa6eaa00dbf4a6753dcba5a39f6f4dbfd9fc2cf9173ce28895070c4"
+    },
+    {
+      "archivo_local": "icv-beneficiarios-2023-2025.csv",
+      "url": "https://terramapas.icv.gva.es/17_RiesgoDespoblamiento?request=GetFeature&service=WFS&version=2.0.0&typename=Beneficiarios.2023%2CBeneficiarios.2024%2CBeneficiarios.2025&outputformat=csv",
+      "bytes": 17361037,
+      "sha256": "9277e6224e1cc7fb14b56229907fc93bb771ea1bee123fa38925fa449faaf964"
+    },
+    {
+      "archivo_local": "icv-riesgo-2023-2025.csv",
+      "url": "https://terramapas.icv.gva.es/17_RiesgoDespoblamiento?request=GetFeature&service=WFS&version=2.0.0&typename=Despoblamiento.2023%2CDespoblamiento.2024%2CDespoblamiento.2025&outputformat=csv",
+      "bytes": 17360859,
+      "sha256": "30a88ffe1df6ea4dab9b64e5fc534b80ef4fb20db0498170ed1eb499effa0667"
+    },
+    {
+      "archivo_local": "icv-capas.xml",
+      "url": "https://terramapas.icv.gva.es/17_RiesgoDespoblamiento?service=WFS&version=2.0.0&request=GetCapabilities",
+      "bytes": 26001,
+      "sha256": "a6f715f114c62404e9a503cfafbb883341dfe6d9983df7bf1e7f0cf8f17625eb"
+    },
+    {
+      "archivo_local": "despoblacion-2023-bdns.json",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&page=0&pageSize=600&numeroConvocatoria=724345",
+      "bytes": 200286,
+      "sha256": "b19f63786d9c83b59a0c76d92faea0e4df7cc842ef34a3855bd6b038b75cc55b"
+    },
+    {
+      "archivo_local": "despoblacion-2024-bdns.json",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&page=0&pageSize=600&numeroConvocatoria=798537",
+      "bytes": 214635,
+      "sha256": "bab3cce6ceccbdc494a205c1120a541fa76996d92f86dc181146b7123c6a36f7"
+    },
+    {
+      "archivo_local": "despoblacion-2025-bdns.json",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&page=0&pageSize=600&numeroConvocatoria=855090",
+      "bytes": 190157,
+      "sha256": "e97afc061f78e900fa05681166f81a9d48d435363a3f32920424b4a1c6628342"
+    },
+    {
+      "archivo_local": "despoblacion-2025-corregida.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1317225",
+      "bytes": 899548,
+      "sha256": "8efd6e1a7e83602e1957b8959a61e80705558266d8a61ff46e88c279c621df66"
+    },
+    {
+      "archivo_local": "despoblacion-2025-bdns.csv",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/exportar?tipoDoc=csv&vpd=GE&page=0&pageSize=600&numeroConvocatoria=855090",
+      "bytes": 89394,
+      "sha256": "c6ffcb9a6fb5bc72a8c0bbba932793d921f1fb59ef6405471b02b66001d5c8b0"
+    },
+    {
+      "archivo_local": "gva-concesiones-202508.csv",
+      "url": "https://dadesobertes.gva.es/dataset/c2674e32-b2bd-425e-9d14-35a74723661d/resource/77c94e38-a042-460d-b012-828f2ec62562/download/ayudas-y-subvenciones-concedidas-por-la-generalitat-valenciana_202508-20250831.csv",
+      "bytes": 47052346,
+      "sha256": "46b587a51fde946b744a9d24456dcaf0e070985e6acea42d7e33454fa234ac79"
+    },
+    {
+      "archivo_local": "turismo-dogv-2026-34628.json",
+      "url": "https://dogv.gva.es/dogv-portal/disposicion/495955?lang=es_es",
+      "bytes": 16392,
+      "sha256": "38493e9824ceccc668eb364c12bc0610296e7534c89b4b07b36f7b902ea7bc37"
+    },
+    {
+      "archivo_local": "gva-concesiones-202610.csv",
+      "url": "https://dadesobertes.gva.es/dataset/438f50aa-fd4e-4a25-8ba5-0d406558f5b0/resource/6c566b8f-cac3-4459-9d79-50fb79ef8d27/download/ayudas-y-subvenciones-concedidas-por-la-generalitat-valenciana_202610-20261031.csv",
+      "bytes": 9906566,
+      "sha256": "e9719fb7c082a7fd4beb271658d4bb93e35f4356394e75bfd4a26ca34b83df3d"
+    },
+    {
+      "archivo_local": "gva-concesiones-202612.csv",
+      "url": "https://dadesobertes.gva.es/dataset/438f50aa-fd4e-4a25-8ba5-0d406558f5b0/resource/a41ab241-130e-4760-9204-e03ee5aacaa0/download/ayudas-y-subvenciones-concedidas-por-la-generalitat-valenciana_202612-20261231.csv",
+      "bytes": 10720,
+      "sha256": "4a9a8168a90fedebb31140f3c764098a92277faa13d6169ccff499b134c1cbcd"
+    }
+  ]
+}

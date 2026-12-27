@@ -99,17 +99,17 @@ def build_presupuestos(con: duckdb.DuckDBPyConnection) -> None:
 def build_presupuesto_gva(con: duckdb.DuckDBPyConnection) -> None:
     """``presupuesto_gva``: ejecución de la Generalitat en formato largo.
 
-    - 2019-2025: Sindicatura (Cuenta General, por capítulo y por sección) y Hacienda
+    - Desde 2019: Sindicatura (Cuenta General, por capítulo y por sección) y Hacienda
       (consolidado), distinguidos por ``fuente``.
-    - 2024-2026: NEFIS (dadesobertes.gva.es), con mayor detalle (programa, concepto).
+    - Desde 2024: NEFIS (dadesobertes.gva.es), con mayor detalle (programa, concepto).
     Las fuentes se solapan: no se deben sumar entre sí (filtrar por ``fuente``).
     """
     import datetime as dt
 
     from ingest import gva_ckan, gva_historico
 
-    partes = [gva_historico.cargar_historico(range(2019, dt.date.today().year))]
-    for anio in range(2024, dt.date.today().year + 1):
+    partes = [gva_historico.cargar_historico()]
+    for anio in range(gva_ckan.PRIMER_ANIO_NEFIS, dt.date.today().year + 1):
         for tipo in ("gasto", "ingreso"):
             try:
                 partes.append(gva_ckan.cargar_ejecucion_gva(anio, tipo))
@@ -1130,7 +1130,11 @@ def _municipios_dana_bdns(con: duckdb.DuckDBPyConnection) -> None:
     """``municipios_dana_bdns``: municipios beneficiarios (por NIF del ayuntamiento) de alguna
     ayuda de la BDNS cuya convocatoria cita la DANA (palabra completa: no "ciudaDANA") y
     va dirigida a zonas afectadas, a la recuperación o a paliar daños, desde el 29-10-2024."""
-    files = sorted(glob.glob(str(RAW / "bdns" / "concesiones_202[4-9]*.jsonl")))
+    files = sorted(
+        str(p)
+        for p in (RAW / "bdns").glob("concesiones_??????.jsonl")
+        if p.stem[-6:].isdigit() and p.stem[-6:] >= "202410"
+    )
     if not files:
         print("  (sin concesiones BDNS)")
         con.execute(
