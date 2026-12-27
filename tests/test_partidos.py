@@ -94,7 +94,8 @@ def test_proveedores_separan_vistas_registros_homonimos_y_ejercicios():
             CREATE VIEW contratos_regcon AS SELECT 'X' id, DATE '2021-11-25' fecha_ref,
               'autonomica' ambito, 290 importe_adjudicacion_sin_iva;
             CREATE VIEW adjudicaciones_regcon AS SELECT 'X' contrato_id,
-              'B87654321' adjudicatario_nif, 'IMPRENTA SL' adjudicatario_nombre;
+              'B87654321' adjudicatario_nif, 'IMPRENTA SL' adjudicatario_nombre,
+              130 importe_atribuible;
         """)
         df = partidos.proveedores_contratistas(con).set_index("anio")
         assert sorted(df.index) == [2021, 2022, 2024]
@@ -102,7 +103,7 @@ def test_proveedores_separan_vistas_registros_homonimos_y_ejercicios():
         assert set(df["contratos"]) == {1}
         assert df.loc[2021, "registro"] == "REGCON"
         assert df.loc[2021, "nifs_adjudicatario"] == "B87654321"
-        assert df.loc[2021, "importe"] == 290
+        assert df.loc[2021, "importe"] == 130
         assert df.loc[2022, "importe"] == 120
         assert df.loc[2024, "sin_importe"] == 1
         assert df["importe"].isna().sum() == 1

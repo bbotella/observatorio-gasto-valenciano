@@ -111,8 +111,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
         fuentes.append(
             """SELECT 'contrato' AS tipo, adjudicatario_nombre AS nombre,
                       adjudicatario_nif AS nif, fecha_adjudicacion::DATE AS fecha,
-                      imp_adjud_sin_iva AS importe, organo AS organo, objeto
-               FROM regcon WHERE adjudicatario_nombre IS NOT NULL"""
+                      importe_atribuible AS importe, organo AS organo, objeto
+               FROM regcon_por_proveedor WHERE adjudicatario_nombre IS NOT NULL"""
         )
     if _tabla(con, "subvenciones_gva"):
         fuentes.append(

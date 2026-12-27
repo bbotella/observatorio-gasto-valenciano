@@ -20,6 +20,8 @@ import duckdb
 import pandas as pd
 import yaml
 
+from analysis import reparto
+
 ROOT = Path(__file__).resolve().parents[2]
 P = yaml.safe_load((ROOT / "config" / "periodos.yaml").read_text())
 
@@ -133,16 +135,15 @@ INDICADORES: list[tuple[str, str, str, str, float, str]] = [
 # dos importes para no contar dos veces el mismo contrato.
 _CONTRATISTAS = """
 contratos_org AS (
-    SELECT 'placsp' AS fuente, c.id AS contrato_id, a.adjudicatario_nif AS nif,
+    SELECT 'placsp' AS fuente, c.id AS contrato_id, a.nif,
            CASE WHEN c.administracion = 'GVA'
                      AND (coalesce(c.organo_dir3, '') LIKE 'U%'
                           OR regexp_matches(coalesce(c.organo_nombre, ''), '(?i)universi'))
                 THEN 'UNIV' ELSE c.administracion END AS administracion,
-           c.organo_nombre, c.organo_nif, coalesce(c.importe_adjudicacion_sin_iva, 0) AS importe,
+           c.organo_nombre, c.organo_nif, a.importe,
            c.fecha_ref AS fecha, c.objeto
-    FROM adjudicaciones a JOIN contratos c ON c.id = a.contrato_id
-    WHERE a.adjudicatario_nif IS NOT NULL
-      AND a.adjudicatario_nif IS DISTINCT FROM c.organo_nif
+    FROM _reparto a JOIN contratos c ON c.id = a.contrato_id
+    WHERE a.nif IS NOT NULL AND a.nif IS DISTINCT FROM c.organo_nif
     {regcon}),
 contratos_clave AS (
     SELECT k.*, CASE WHEN k.administracion = 'GVA' THEN coalesce(o.clave, 'GVA:sin_area')
@@ -167,7 +168,7 @@ concedentes AS (
 _REGCON = """
     UNION ALL
     SELECT 'regcon', r.id, a.adjudicatario_nif, r.administracion, r.organo_nombre, NULL,
-           coalesce(r.importe_adjudicacion_sin_iva, 0), r.fecha_ref, r.objeto
+           a.importe_atribuible, r.fecha_ref, r.objeto
     FROM adjudicaciones_regcon a JOIN contratos_regcon r ON r.id = a.contrato_id
     WHERE a.adjudicatario_nif IS NOT NULL AND r.administracion = 'GVA'"""
 
@@ -451,6 +452,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
         from analysis import organismos_gva
 
         organismos_gva.build(con)
+        reparto.adjudicaciones(con)
         con_regcon = organismos_gva._tiene(con, "contratos_regcon")
         indicadores += [
             (

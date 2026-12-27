@@ -55,8 +55,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
         """CREATE OR REPLACE TEMP TABLE _gasto AS
            SELECT 'contrato' AS tipo, adjudicatario_nombre AS nombre,
                   adjudicatario_nif AS nif, organo, fecha_adjudicacion::DATE AS fecha,
-                  imp_adjud_sin_iva AS importe
-           FROM regcon WHERE adjudicatario_nombre IS NOT NULL
+                  importe_atribuible AS importe
+           FROM regcon_por_proveedor WHERE adjudicatario_nombre IS NOT NULL
            UNION ALL
            SELECT 'subvencion', beneficiario_nombre, beneficiario_nif, conselleria,
                   fecha_concesion, importe

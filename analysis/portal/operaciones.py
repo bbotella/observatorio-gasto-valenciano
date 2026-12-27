@@ -58,12 +58,13 @@ def preparar(con):
                {_referencia("r.expediente")} AS referencia,
                r.registro_id AS identificador, {_enlace("c.url_placsp")} AS enlace,
                {_sin_personas("c.organo_nombre")} AS organo, 'GVA' AS adm,
-               c.ambito, c.importe_adjudicacion_sin_iva AS importe, c.procedimiento AS clase,
+               c.ambito, r.importe_atribuible AS importe, c.procedimiento AS clase,
                c.tipo_contrato AS categoria, c.feed='menores' AS menor,
                left(r.codigo_cpv::VARCHAR,2) AS cpv, coalesce(c.fondos_europeos,false) AS europeo,
                NULL::BOOLEAN AS prtr, c.tramitacion_code='3' AS emergencia,
-               c.n_ofertas_max AS ofertas, c.presupuesto_sin_iva AS presupuesto, c.dana
-        FROM contratos_regcon c JOIN regcon r ON r.registro_id=c.id
+               c.n_ofertas_max AS ofertas, c.presupuesto_sin_iva AS presupuesto, c.dana,
+               r.reparto, r.filas AS filas_proveedor, r.filas_registro
+        FROM contratos_regcon c JOIN regcon_por_proveedor r ON r.registro_id=c.id
         WHERE {_pj("r.adjudicatario_nif")}
               AND c.fecha_ref BETWEEN DATE '{PRIMER_ANIO}-01-01' AND current_date;
 

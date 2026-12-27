@@ -84,7 +84,8 @@ def test_mismo_organismo_y_otro_organismo():
                 importe_adjudicacion_sin_iva, fecha_ref, objeto)"""
     )
     c.execute(
-        """CREATE TABLE adjudicaciones AS SELECT * FROM (VALUES ('c1', 'A1'), ('c3', 'A3'),
+        """CREATE TABLE adjudicaciones AS SELECT *, 'X' AS adjudicatario_nombre
+           FROM (VALUES ('c1', 'A1'), ('c3', 'A3'),
            ('c4', 'A4'), ('c5', 'A5')) AS t(contrato_id, adjudicatario_nif)"""
     )
     isub.build(c)

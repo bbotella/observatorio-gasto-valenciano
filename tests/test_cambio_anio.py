@@ -37,7 +37,9 @@ def test_exporta_en_enero(tmp_path, monkeypatch, anio):
             CREATE TABLE adjudicaciones AS
               SELECT id AS contrato_id, 'B12345678' AS adjudicatario_nif,
                      'Sociedad' AS adjudicatario_nombre FROM contratos;
-            CREATE VIEW adjudicaciones_regcon AS SELECT * FROM adjudicaciones;
+            CREATE VIEW adjudicaciones_regcon AS
+               SELECT a.*, c.importe_adjudicacion_sin_iva AS importe_atribuible
+               FROM adjudicaciones a JOIN contratos c ON c.id=a.contrato_id;
             CREATE TABLE resultados(contrato_id INT, adjudicatario_nif VARCHAR,
                                     importe_sin_iva DOUBLE, adjudicatario_unico BOOLEAN);
             CREATE TABLE riesgo_contratos AS
@@ -550,7 +552,8 @@ def test_lider_anual_fuera_de_los_300_primeros_globales(monkeypatch, tmp_path):
             FROM range(1,302) AS t(i);
             CREATE VIEW adjudicaciones_regcon AS
             SELECT id AS contrato_id, printf('B%08d', id) AS adjudicatario_nif,
-                'Sociedad '||id AS adjudicatario_nombre FROM contratos_regcon;
+                'Sociedad '||id AS adjudicatario_nombre,
+                importe_adjudicacion_sin_iva AS importe_atribuible FROM contratos_regcon;
         """)
         web._exporta_contratos(con, web._tablas(con))
     top = pl.read_parquet(tmp_path / "contratos_adjudicatarios.parquet").filter(

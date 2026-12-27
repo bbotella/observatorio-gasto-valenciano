@@ -38,7 +38,7 @@ import re
 import duckdb
 import pandas as pd
 
-from analysis import redes
+from analysis import redes, reparto
 from analysis.indicadores import empresas
 from warehouse.build import connect
 
@@ -124,7 +124,8 @@ def tipo_receptor(nombre: str | None) -> str:
 def _sin_duplicados(p: pd.DataFrame, r: pd.DataFrame) -> pd.DataFrame:
     """Quita de PLACSP los contratos autonómicos que también están en el REGCON: mismo NIF
     de adjudicatario, mismo importe redondeado y fechas a menos de ``DIAS_DUPLICADO``."""
-    a = p[p["ambito"].eq("autonomica")].reset_index()
+    a = p[p["ambito"].eq("autonomica")].dropna(subset=["nif", "importe"]).reset_index()
+    r = r.dropna(subset=["nif", "importe"])
     a = a.assign(k=a["nif"].astype(str) + "|" + a["importe"].round(0).astype(str))
     b = r.assign(k=r["nif"].astype(str) + "|" + r["importe"].round(0).astype(str))[["k", "fecha"]]
     m = a[["index", "k", "fecha"]].merge(b, on="k", suffixes=("", "_r"))
@@ -150,7 +151,8 @@ def _regcon(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     cpv = " OR ".join(f"starts_with(coalesce(codigo_cpv, ''), '{p}')" for p in CPV_PUBLICIDAD)
     return con.execute(
         f"""SELECT 'regcon:' || registro_id || ':' || row_number() OVER
-                     (PARTITION BY registro_id ORDER BY concepto) AS contrato_id,
+                     (PARTITION BY registro_id ORDER BY concepto, adjudicatario_nif,
+                              importe_atribuible, fecha_adjudicacion) AS contrato_id,
                    coalesce(fecha_adjudicacion, fecha_formalizacion)::DATE AS fecha,
                    year(coalesce(fecha_adjudicacion, fecha_formalizacion)) AS anio,
                    'autonomica' AS ambito, 'GVA' AS administracion, organo, NULL AS organo_nif,
@@ -161,14 +163,14 @@ def _regcon(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                    procedimiento, codigo_cpv AS cpv_principal, adjudicatario_nif AS nif,
                    adjudicatario_nombre AS receptor,
                    -- imp_adjud_sin_iva es el total del contrato, repetido en cada lote
-                   coalesce(importe_lote_sin_iva, imp_adjud_sin_iva) AS importe,
+                   importe_atribuible AS importe,
                    coalesce(url_licitacion, url_placsp) AS link,
                    ({cpv}) AS cpv_publicidad,
                    regexp_matches(regexp_replace(coalesce(objeto, '') || ' ' ||
                                                  coalesce(concepto, ''),
                                                  '(?i)sin publicidad', ''), '{RE_OBJETO}')
                      AS objeto_publicidad
-            FROM regcon
+            FROM regcon_desglose
             WHERE coalesce(fecha_adjudicacion, fecha_formalizacion)
                   BETWEEN DATE '{INICIO}' AND current_date
               AND adjudicatario_nombre IS NOT NULL"""
@@ -180,18 +182,13 @@ def contratos(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     para todas las administraciones y el REGCON para la Generalitat; de PLACSP se quitan los
     contratos autonómicos que ya están en el REGCON (mismo adjudicatario e importe en 90
     días)."""
+    reparto.adjudicaciones(con)
     d = con.execute(
         f"""
-        WITH r AS (SELECT contrato_id, adjudicatario_nif AS nif, sum(importe_sin_iva) AS imp
-                   FROM resultados WHERE adjudicatario_nif IS NOT NULL GROUP BY 1, 2),
-        a AS (SELECT contrato_id, adjudicatario_nif AS nif,
-                     any_value(adjudicatario_nombre) AS receptor
-              FROM adjudicaciones GROUP BY 1, 2),
-        n AS (SELECT contrato_id, count(*) AS n_adj FROM a GROUP BY 1)
         SELECT c.id AS contrato_id, c.fecha_ref::DATE AS fecha, year(c.fecha_ref) AS anio,
                c.ambito, c.administracion, c.organo_nombre AS organo, c.organo_nif,
-               c.objeto, c.feed, c.procedimiento, c.cpv_principal, a.nif, a.receptor,
-               coalesce(r.imp, c.importe_adjudicacion_sin_iva / n.n_adj) AS importe,
+               c.objeto, c.feed, c.procedimiento, c.cpv_principal, a.nif,
+               a.nombre AS receptor, a.importe,
                c.link,
                ({_sql_lista(CPV_PUBLICIDAD)}) AS cpv_publicidad,
                -- «negociado sin publicidad» no es publicidad
@@ -199,8 +196,7 @@ def contratos(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                               '{RE_OBJETO}')
                  AND NOT regexp_matches(coalesce(c.objeto, ''), '{RE_OBJETO_NO}')
                  AS objeto_publicidad
-        FROM contratos c JOIN a ON a.contrato_id = c.id JOIN n ON n.contrato_id = c.id
-        LEFT JOIN r ON r.contrato_id = c.id AND r.nif = a.nif
+        FROM contratos c JOIN _reparto a ON a.contrato_id = c.id
         WHERE c.fecha_ref BETWEEN DATE '{INICIO}' AND current_date
         """
     ).df()

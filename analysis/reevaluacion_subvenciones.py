@@ -36,6 +36,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from analysis import reparto
 from analysis import revision_subvenciones as rev
 from analysis.indicadores.subvenciones import _CONTRATISTAS, _REGCON
 
@@ -178,6 +179,7 @@ def cargar(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     df = rev.cargar(con)
     df = df[df["indicador"].isin(INDICADORES)]
     extra = con.sql(_SQL_EXTRA).df()
+    reparto.adjudicaciones(con)
     ctr = con.sql(_SQL_CONTRATOS).df()
     df = df.merge(extra, on="id", how="left").merge(ctr, on="id", how="left")
     es_ctr = df["indicador"].isin(

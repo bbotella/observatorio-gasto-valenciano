@@ -216,7 +216,48 @@ _PROC = """CASE
     ELSE 'Otros' END"""
 
 
+def _exporta_reparto_regcon(con) -> None:
+    """Contratos de varias filas con el criterio de atribución y su evidencia.
+
+    El total del expediente aparece una sola vez. Las cantidades por línea
+    solo se publican si coinciden con la adjudicación y el definitivo del lote.
+    """
+    _parquet(
+        con,
+        """SELECT r.registro_id AS registro, r.anio AS inscripcion, r.fuente,
+                  year(c.fecha_ref) AS anio, c.fecha_ref::VARCHAR AS fecha, r.organo,
+                  r.filas_registro AS filas, r.numero_de_lotes AS lotes,
+                  r.n_adjudicatarios AS nifs, r.sin_nif, r.fechas_adjudicacion AS fechas,
+                  r.imp_adjud_sin_iva AS total, r.suma_lotes, r.reparto
+           FROM regcon r JOIN contratos_regcon c ON c.id=r.registro_id
+           WHERE r.filas_registro>1 AND c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date
+           ORDER BY c.fecha_ref DESC, r.registro_id""",
+        "regcon_repartos.parquet",
+    )
+    _parquet(
+        con,
+        f"""WITH importes AS (
+                SELECT registro_id, adjudicatario_nif,
+                       string_agg(importe_atribuible::DECIMAL(20,2)::VARCHAR, '|'
+                                  ORDER BY importe_atribuible) AS desglose
+                FROM regcon_desglose WHERE reparto IN ('Por lotes','Por adjudicatario')
+                GROUP BY 1,2
+            )
+            SELECT r.registro_id AS registro, r.adjudicatario_nif AS nif,
+                   r.adjudicatario_nombre AS proveedor, r.filas,
+                   r.importe_atribuible AS importe, i.desglose
+            FROM regcon_por_proveedor r JOIN contratos_regcon c ON c.id=r.registro_id
+            LEFT JOIN importes i USING(registro_id,adjudicatario_nif)
+            WHERE r.filas_registro>1 AND {_pj("r.adjudicatario_nif")}
+                  AND c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date
+            ORDER BY registro, nif""",
+        "regcon_participantes.parquet",
+    )
+
+
 def _exporta_contratos(con, t: set[str]) -> None:
+    if "regcon_lotes" in t:
+        _exporta_reparto_regcon(con)
     partes = []
     if "contratos_regcon" in t:
         partes.append(
@@ -244,7 +285,7 @@ def _exporta_contratos(con, t: set[str]) -> None:
     if "adjudicaciones_regcon" in t:
         adj.append(
             """SELECT 'gva' AS fuente, c.id, c.organo_nombre, c.fecha_ref, c.ambito,
-                      c.importe_adjudicacion_sin_iva AS importe,
+                      a.importe_atribuible AS importe,
                       a.adjudicatario_nif AS nif, a.adjudicatario_nombre AS nombre
                FROM contratos_regcon c JOIN adjudicaciones_regcon a ON a.contrato_id = c.id
                WHERE c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date"""
@@ -589,6 +630,13 @@ def _exporta_resumen(con, t: set[str]) -> None:
                 strict=False,
             )
         )
+    if "regcon_lotes" in t:
+        r["regcon"]["reparto_lotes"] = _uno(
+            con,
+            """SELECT count(*) FROM regcon r JOIN contratos_regcon c ON r.registro_id=c.id
+               WHERE r.filas_registro>1
+                 AND c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date""",
+        )[0]
     if "contratos" in t:
         r["placsp"] = dict(
             zip(
@@ -749,7 +797,8 @@ def _exporta_dana(con, t: set[str]) -> None:
                       sum(importe) AS importe, sum(importe) FILTER (WHERE emergencia)
                         AS importe_emergencia,
                       count(*) FILTER (WHERE fecha_incoherente) AS fechas_incoherentes
-               FROM dana_contratos""",
+               FROM (SELECT DISTINCT id, emergencia, total_registro AS importe,
+                                     fecha_incoherente FROM dana_contratos)""",
             "dana_contratos_resumen.parquet",
         )
 

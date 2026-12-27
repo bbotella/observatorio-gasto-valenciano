@@ -483,7 +483,7 @@ def ventanas_vinculadas(con: duckdb.DuckDBPyConnection, m: pd.DataFrame) -> pd.D
              UNION ALL
              SELECT 'regcon', r.id, coalesce(r.organo_id, r.organo_nombre), r.tipo_contrato,
                     r.fecha_ref, r.objeto, a.adjudicatario_nombre,
-                    r.importe_adjudicacion_sin_iva, NULL
+                    a.importe_atribuible, NULL
              FROM contratos_regcon r JOIN adjudicaciones_regcon a ON a.contrato_id = r.id
              WHERE r.feed = 'menores')
            SELECT DISTINCT _al.alerta_id, c.*, h.hoja, h.empresa

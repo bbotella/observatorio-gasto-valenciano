@@ -29,8 +29,8 @@ def _con():
     )
     c.execute(
         """CREATE TABLE adjudicaciones_regcon AS SELECT * FROM (VALUES
-           ('c1', 'B1'), ('c2', 'B1'), ('c3', 'B2'), ('c4', 'B2'))
-           t(contrato_id, adjudicatario_nif)"""
+           ('c1', 'B1', 14000), ('c2', 'B1', 90000), ('c3', 'B2', 10000), ('c4', 'B2', 5000))
+           t(contrato_id, adjudicatario_nif, importe_atribuible)"""
     )
     return c
 
@@ -38,6 +38,8 @@ def _con():
 def test_lobby_contratos():
     c = _con()
     lobbies.build(c)
+    importe = c.execute("SELECT importe FROM lobby_contratos WHERE contrato_id='c1'").fetchone()
+    assert importe == (14000,)
     filas = c.execute(
         """SELECT contrato_id, id_reunion, dias, no_competitivo, sin_relacion_previa
            FROM lobby_contratos ORDER BY contrato_id"""

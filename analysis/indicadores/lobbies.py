@@ -66,7 +66,8 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
         con.execute(
             f"""CREATE OR REPLACE TABLE lobby_contratos AS
             WITH ad AS (
-                SELECT a.adjudicatario_nif AS nif, c.*, {NO_COMPETITIVO_CONTRATO} AS no_competitivo
+                SELECT a.adjudicatario_nif AS nif, a.importe_atribuible, c.*,
+                       {NO_COMPETITIVO_CONTRATO} AS no_competitivo
                 FROM adjudicaciones_regcon a JOIN contratos_regcon c ON c.id = a.contrato_id
                 WHERE c.fecha_ref BETWEEN DATE '2019-01-01' AND current_date
                   AND a.adjudicatario_nif IN (SELECT nif FROM _primera)),
@@ -85,7 +86,7 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
                  AND ad.fecha_ref <= r.fecha + {VENTANA_DIAS})
             SELECT p.nif, p.grupo, p.id_reunion, p.fecha_reunion, p.cargos, p.asuntos,
                    p.id AS contrato_id, p.organo_nombre, p.objeto, p.procedimiento,
-                   p.tramitacion_code, p.importe_adjudicacion_sin_iva AS importe,
+                   p.tramitacion_code, p.importe_atribuible AS importe,
                    p.fecha_ref AS fecha, p.fecha_ref - p.fecha_reunion AS dias,
                    p.no_competitivo, pv.n_previos = 0 AS sin_relacion_previa
             FROM pares p JOIN previos pv USING (nif)

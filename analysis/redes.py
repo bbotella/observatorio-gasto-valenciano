@@ -94,7 +94,7 @@ def adjudicatarios(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
         partes.append(
             """SELECT 'regcon', r.id, coalesce(r.organo_id, r.organo_nombre), r.organo_nombre,
                       r.feed, r.tipo_contrato,
-                      r.importe_adjudicacion_sin_iva, r.fecha_ref, a.adjudicatario_nombre,
+                      a.importe_atribuible, r.fecha_ref, a.adjudicatario_nombre,
                       r.objeto, r.tramitacion_code
                FROM contratos_regcon r JOIN adjudicaciones_regcon a ON a.contrato_id = r.id
                WHERE r.fecha_ref BETWEEN DATE '2019-01-01' AND current_date"""
@@ -337,15 +337,15 @@ def lotes_vinculadas(con: duckdb.DuckDBPyConnection) -> None:
         con.execute(
             """CREATE OR REPLACE TEMP TABLE _rk AS
                SELECT nombre, clave_empresa(nombre) AS clave
-               FROM (SELECT DISTINCT adjudicatario_nombre AS nombre FROM regcon
+               FROM (SELECT DISTINCT adjudicatario_nombre AS nombre FROM regcon_desglose
                      WHERE adjudicatario_nombre IS NOT NULL)"""
         )
         partes.append(
             # imp_adjud_sin_iva es el total del contrato, repetido en cada lote
             f"""SELECT 'regcon', r.organo || ' | ' || r.expediente, r.concepto,
-                       coalesce(r.importe_lote_sin_iva, r.imp_adjud_sin_iva), g.grupo_id,
+                       r.importe_atribuible, g.grupo_id,
                        g.hoja, g.empresa
-                FROM regcon r JOIN _rk k ON k.nombre = r.adjudicatario_nombre
+                FROM regcon_desglose r JOIN _rk k ON k.nombre = r.adjudicatario_nombre
                 JOIN cruce_empresas x ON x.clave = k.clave
                 JOIN {g} g ON g.hoja = x.hoja
                 WHERE r.expediente IS NOT NULL AND r.adjudicatario_nombre IS NOT NULL"""
@@ -437,9 +437,9 @@ def conflictos_segundo_grado(con: duckdb.DuckDBPyConnection) -> None:
     if _tabla(con, "regcon"):
         gasto.append(
             """SELECT 'contrato' AS tipo, adjudicatario_nombre AS nombre,
-                      fecha_adjudicacion::DATE AS fecha, imp_adjud_sin_iva AS importe,
+                      fecha_adjudicacion::DATE AS fecha, importe_atribuible AS importe,
                       organo, objeto
-               FROM regcon WHERE adjudicatario_nombre IS NOT NULL"""
+               FROM regcon_por_proveedor WHERE adjudicatario_nombre IS NOT NULL"""
         )
     if _tabla(con, "subvenciones_gva"):
         gasto.append(

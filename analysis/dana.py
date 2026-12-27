@@ -195,7 +195,7 @@ def build(con: duckdb.DuckDBPyConnection, decretos: list[dict]) -> None:
                       WHERE comarca_afectada),
         contratistas AS (
             SELECT a.adjudicatario_nif AS nif, count(*) AS contratos_dana,
-                   sum(r.importe_adjudicacion_sin_iva) AS importe_contratos_dana
+                   sum(a.importe_atribuible) AS importe_contratos_dana
             FROM adjudicaciones_regcon a JOIN contratos_regcon r ON r.id = a.contrato_id
             WHERE r.dana GROUP BY 1)
         SELECT b.*, {constituida} AS fecha_constitucion,
@@ -252,7 +252,8 @@ def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
     else:
         borme, constitucion = "", "NULL::DATE"
     lobby = (
-        "EXISTS (SELECT 1 FROM lobby_contratos l WHERE l.contrato_id = c.id)"
+        "EXISTS (SELECT 1 FROM lobby_contratos l WHERE l.contrato_id = c.id "
+        "AND l.nif = c.adjudicatario_nif)"
         if "lobby_contratos" in tiene
         else "FALSE"
     )
@@ -261,7 +262,8 @@ def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
         WITH c AS (
             SELECT r.id, r.organo_superior, r.organo_nombre, r.objeto, r.tipo_contrato,
                    r.procedimiento, r.tramitacion_code = '3' AS emergencia,
-                   r.importe_adjudicacion_sin_iva AS importe, r.fecha_ref AS fecha,
+                   r.importe_adjudicacion_sin_iva AS total_registro,
+                   a.importe_atribuible AS importe, r.fecha_ref AS fecha,
                    a.adjudicatario_nif, a.adjudicatario_nombre, {pj} AS persona_juridica,
                    -- Las UTE se constituyen para un contrato: siempre son "nuevas".
                    coalesce(a.adjudicatario_nif LIKE 'U%', FALSE)
@@ -290,7 +292,8 @@ def build_contratos(con: duckdb.DuckDBPyConnection) -> None:
                   count(DISTINCT id) AS contratos,
                   count(DISTINCT id) FILTER (WHERE emergencia) AS emergencias,
                   sum(importe) AS importe,
-                  sum(importe) / (SELECT sum(importe) FROM dana_contratos) AS cuota,
+                  sum(importe) / (SELECT sum(importe_adjudicacion_sin_iva)
+                                  FROM contratos_regcon WHERE dana) AS cuota,
                   count(DISTINCT organo_superior) AS organos,
                   bool_or(ute) AS ute,
                   bool_or(sin_relacion_previa) AS sin_relacion_previa,

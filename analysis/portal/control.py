@@ -353,6 +353,74 @@ def comprobar_clasificacion(base):
         raise PerdidaCobertura("La clasificación no cuadra con los importes o expedientes")
 
 
+def comprobar_repartos_regcon(base, esperados):
+    """El contrato solo se puede atribuir una vez, aunque tenga varios lotes."""
+    registros = pl.read_parquet(base / "regcon_repartos.parquet")
+    personas = pl.read_parquet(base / "regcon_participantes.parquet")
+    filas = pl.scan_parquet([base / f"ficha_{i:02d}.parquet" for i in range(PARTES)])
+    fichas = (
+        filas.filter(pl.col("fuente") == "REGCON", pl.col("filas_registro") > 1)
+        .select(
+            pl.col("identificador").alias("registro"),
+            "nif",
+            "importe",
+            pl.col("filas_proveedor").alias("filas"),
+            "fecha",
+            "reparto",
+        )
+        .collect()
+    )
+    claves = ["registro", "nif"]
+    por_empresa = personas.select(*claves, "importe", "filas").join(
+        registros.select("registro", "fecha", "reparto"), on="registro", how="left"
+    )
+    if (
+        registros.height != esperados
+        or registros["registro"].n_unique() != esperados
+        or personas.select(claves).is_duplicated().any()
+        or not por_empresa.sort(claves).equals(fichas.sort(claves))
+    ):
+        raise PerdidaCobertura("Los repartos de REGCON no coinciden con las fichas")
+
+    def centimos(n):
+        return None if n is None else round(float(n) * 100)
+
+    grupos = {}
+    for p in personas.iter_rows(named=True):
+        grupos.setdefault(p["registro"], []).append(p)
+    for r in registros.iter_rows(named=True):
+        grupo = grupos.get(r["registro"], [])
+        modo = r["reparto"]
+        total = centimos(r["total"])
+        desglosado = modo in {"Por lotes", "Por adjudicatario"}
+        asignable = desglosado or modo == "Único"
+        lineas = sum(p["filas"] for p in grupo)
+        importes = [centimos(p["importe"]) for p in grupo]
+        if (
+            r["filas"] < 2
+            or len(grupo) > r["nifs"]
+            or lineas > r["filas"] - r["sin_nif"]
+            or (modo == "Único" and r["nifs"] != 1)
+            or (modo == "Por lotes" and r["lotes"] != r["filas"])
+            or (modo == "Por adjudicatario" and (r["lotes"] or r["filas"] != r["nifs"]))
+            or (desglosado and (r["nifs"] < 2 or centimos(r["suma_lotes"]) != total))
+            or (asignable and (r["sin_nif"] or total is None))
+            or any((v is not None) != asignable for v in importes)
+            or (asignable and sum(importes) > total)
+            or (asignable and len(grupo) == r["nifs"] and sum(importes) != total)
+        ):
+            raise PerdidaCobertura("Reparto de REGCON incompatible con el total del contrato")
+        for p in grupo:
+            partes = p["desglose"].split("|") if p["desglose"] else []
+            if bool(partes) != desglosado or (
+                partes and (
+                    len(partes) != p["filas"]
+                    or sum(map(centimos, partes)) != centimos(p["importe"])
+                )
+            ):
+                raise PerdidaCobertura("El detalle de lotes de REGCON no suma la adjudicación")
+
+
 def comprobar_menciones(menciones, anuales):
     """Una mención puede recoger solo una de las razones sociales de un NIF.
 
@@ -820,6 +888,9 @@ def comprobar_manifiesto(base):
     if "placsp" in ids:
         comprobar_clasificacion(base)
         contrastar_proveedores(base)
+        total = leer(base / "resumen.json")["regcon"].get("reparto_lotes")
+        if total is not None:
+            comprobar_repartos_regcon(base, total)
     if "dana_estado" in ids:
         comprobar_dana(base)
     indices = next(s for s in fuentes if s["id"] == "indices")

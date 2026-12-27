@@ -39,8 +39,8 @@ def _con():
            t(id, dana, importe_adjudicacion_sin_iva)"""
     )
     c.execute(
-        """CREATE TABLE adjudicaciones_regcon AS SELECT * FROM (VALUES ('c1', 'B2'))
-           t(contrato_id, adjudicatario_nif)"""
+        """CREATE TABLE adjudicaciones_regcon AS SELECT * FROM (VALUES ('c1', 'B2', 50000.0))
+           t(contrato_id, adjudicatario_nif, importe_atribuible)"""
     )
     return c
 
@@ -88,9 +88,9 @@ def test_contratos_dana_marcas():
     )
     con.execute(
         """CREATE TABLE adjudicaciones_regcon AS SELECT * FROM (VALUES
-          ('c0', 'VIEJA SA', 'A11111111'), ('c1', 'VIEJA SA', 'A11111111'),
-          ('c2', 'UTE LIMPIEZA DANA', 'U22222222'), ('c3', 'NUEVA SL', 'B33333333')
-        ) t(contrato_id, adjudicatario_nombre, adjudicatario_nif)"""
+          ('c0', 'VIEJA SA', 'A11111111', 1000), ('c1', 'VIEJA SA', 'A11111111', 500000),
+          ('c2', 'UTE LIMPIEZA DANA', 'U22222222', 200000), ('c3', 'NUEVA SL', 'B33333333', 1000)
+        ) t(contrato_id, adjudicatario_nombre, adjudicatario_nif, importe_atribuible)"""
     )
     dana.build_contratos(con)
     r = {

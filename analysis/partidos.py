@@ -67,7 +67,7 @@ def proveedores_contratistas(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     if {"adjudicaciones_regcon", "contratos_regcon"} <= _tablas(con):
         adj.append(
             """SELECT 'REGCON', a.contrato_id, a.adjudicatario_nombre, a.adjudicatario_nif,
-                      c.importe_adjudicacion_sin_iva, c.fecha_ref, c.ambito
+                      a.importe_atribuible, c.fecha_ref, c.ambito
                FROM adjudicaciones_regcon a JOIN contratos_regcon c ON c.id = a.contrato_id"""
         )
     return con.execute(

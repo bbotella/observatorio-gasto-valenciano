@@ -133,7 +133,8 @@ def con():
     )
     c.execute(
         """CREATE TABLE adjudicaciones AS SELECT * FROM (VALUES
-             ('c1', 'B11111111'), ('c2', 'B33333333')) t(contrato_id, adjudicatario_nif)"""
+             ('c1', 'B11111111', 'XYZ'), ('c2', 'B33333333', 'ABC'))
+             t(contrato_id, adjudicatario_nif, adjudicatario_nombre)"""
     )
     isub.build(c)
     return c

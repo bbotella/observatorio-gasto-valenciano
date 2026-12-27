@@ -22,6 +22,8 @@ import math
 
 import duckdb
 
+from analysis import reparto
+
 MIN_N = 10  # contratos por órgano y periodo para comparar proporciones
 CUOTA_MARGINAL = 0.05
 CUOTA_RELEVANTE = 0.20
@@ -139,6 +141,11 @@ def build(
     )
 
     # --- Proveedores emergentes ---------------------------------------------------
+    if adjudicaciones == "adjudicaciones":
+        reparto.adjudicaciones(con)
+        adjudicaciones = """(SELECT contrato_id, nif AS adjudicatario_nif,
+                              nombre AS adjudicatario_nombre, importe AS importe_atribuible
+                            FROM _reparto)"""
     con.execute(
         f"""CREATE OR REPLACE TABLE proveedores_emergentes{sufijo} AS
         WITH imp AS (
@@ -146,7 +153,7 @@ def build(
                    CASE WHEN c.fecha_ref >= DATE '{estudio}' THEN 'estudio'
                         ELSE 'linea_base' END AS periodo,
                    a.adjudicatario_nif AS nif, any_value(a.adjudicatario_nombre) AS nombre,
-                   sum(coalesce(c.importe_adjudicacion_sin_iva, 0)) AS importe,
+                   sum(a.importe_atribuible) AS importe,
                    count(*) AS n
             FROM {tabla} c JOIN {adjudicaciones} a ON a.contrato_id = c.id
             WHERE a.adjudicatario_nif IS NOT NULL

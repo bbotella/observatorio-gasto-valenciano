@@ -139,17 +139,89 @@ def build_presupuesto_gva(con: duckdb.DuckDBPyConnection) -> None:
 # Registro Oficial de Contratos de la Generalitat (REGCON, vía GVA Oberta)
 # ---------------------------------------------------------------------------
 _REGCON_SQL = """
+-- El registro general tiene prioridad como conjunto. Conservar TODOS sus lotes.
+-- La última fecha de emergencia y el indicador DANA pueden figurar en la otra fuente.
+CREATE OR REPLACE TABLE regcon_lotes AS
+SELECT * EXCLUDE (fecha_emergencia),
+       bool_or(fuente='eco-contratos-dana') OVER w AS dana,
+       max(fecha_emergencia) OVER w AS fecha_emergencia
+FROM read_json('{path}', format='newline_delimited', union_by_name=true, sample_size=-1)
+WINDOW w AS (PARTITION BY registro_id)
+QUALIFY fuente='eco-gvo-contratos' OR NOT bool_or(fuente='eco-gvo-contratos') OVER w;
+
+-- Son campos del contrato, repetidos en cada fila. Un cambio de esquema que
+-- los haga variar entre lotes requiere revisión antes de publicar el total.
+CREATE OR REPLACE TEMP TABLE _regcon_resumen AS
+WITH por_registro AS (
+    SELECT registro_id,
+           first(l.rowid ORDER BY fecha_ok(fecha_adjudicacion), fecha_ok(fecha_formalizacion),
+                 concepto, adjudicatario_nif, hash(l)) AS elegida,
+           count(*) AS filas_registro,
+           count(DISTINCT adjudicatario_nif) AS n_adjudicatarios,
+           count(*) - count(adjudicatario_nif) AS sin_nif,
+           count(DISTINCT concepto) AS conceptos,
+           count(DISTINCT codigo_cpv) AS codigos,
+           count(DISTINCT fecha_ok(fecha_adjudicacion)) AS fechas_adjudicacion,
+           min(fecha_ok(fecha_adjudicacion)) AS adjudicacion,
+           min(fecha_ok(fecha_formalizacion)) AS formalizacion,
+           sum(importe_lote_sin_iva::DECIMAL(20,2)) AS suma_lotes,
+           min(imp_adjud_sin_iva)::DECIMAL(20,2) AS total,
+           min(numero_de_lotes) AS lotes,
+           bool_and(coalesce(importe_lote_sin_iva >= 0
+                    AND importe_total_lote::DECIMAL(20,2)
+                     = importe_definitivo_lote::DECIMAL(20,2), false)) AS definitivos,
+           count(DISTINCT (imp_adjud_sin_iva, expediente, numero_de_lotes, organo)) AS cabeceras
+    FROM regcon_lotes l GROUP BY registro_id
+)
+SELECT *,
+    CASE
+        WHEN registro_id IS NULL OR cabeceras <> 1
+            THEN error('REGCON: identificador ausente o datos de contrato incompatibles')
+        WHEN total IS NULL THEN 'Falta importe'
+        WHEN sin_nif > 0 THEN 'Falta identificación'
+        WHEN lotes > filas_registro THEN 'Faltan lotes'
+        WHEN n_adjudicatarios=1 THEN 'Único'
+        WHEN suma_lotes IS DISTINCT FROM total THEN 'Suma distinta'
+        WHEN NOT definitivos THEN 'Importes finales distintos o incompletos'
+        WHEN total <= 0 THEN 'Sin cuantía positiva'
+        WHEN lotes=filas_registro AND conceptos=filas_registro THEN 'Por lotes'
+        WHEN lotes=0 AND filas_registro=n_adjudicatarios THEN 'Por adjudicatario'
+        ELSE 'Desglose ambiguo'
+    END AS reparto
+FROM por_registro;
+
+-- Una fila por contrato. Las consultas antiguas de un único adjudicatario
+-- tampoco deben leer el nombre o NIF de un lote elegido arbitrariamente.
 CREATE OR REPLACE TABLE regcon AS
--- Un registro puede venir en el dataset general y en el de la DANA: se conserva la fila
--- del general, pero la marca DANA y la fecha de emergencia se toman de cualquiera de las dos.
-SELECT * EXCLUDE (rn, fecha_emergencia), fecha_emergencia_any AS fecha_emergencia FROM (
-    SELECT *, row_number() OVER (PARTITION BY registro_id
-                                 ORDER BY (fuente = 'eco-gvo-contratos') DESC) AS rn,
-           bool_or(fuente = 'eco-contratos-dana') OVER (PARTITION BY registro_id) AS dana,
-           max(fecha_emergencia) OVER (PARTITION BY registro_id) AS fecha_emergencia_any
-    FROM read_json('{path}', format='newline_delimited', union_by_name=true,
-                   sample_size=-1)
-) WHERE rn = 1;
+SELECT l.* REPLACE (
+        s.adjudicacion AS fecha_adjudicacion,
+        s.formalizacion AS fecha_formalizacion,
+        CASE WHEN s.n_adjudicatarios=1 AND s.sin_nif=0
+             THEN l.adjudicatario_nif END AS adjudicatario_nif,
+        CASE WHEN s.filas_registro=1 OR (s.n_adjudicatarios=1 AND s.sin_nif=0)
+             THEN l.adjudicatario_nif_original END AS adjudicatario_nif_original,
+        CASE WHEN s.filas_registro=1 OR (s.n_adjudicatarios=1 AND s.sin_nif=0)
+             THEN l.adjudicatario_nombre END AS adjudicatario_nombre,
+        CASE WHEN s.filas_registro=1 THEN l.concepto END AS concepto,
+        CASE WHEN s.codigos=1 THEN l.codigo_cpv END AS codigo_cpv,
+        CASE WHEN s.filas_registro=1 THEN l.importe_lote_sin_iva END AS importe_lote_sin_iva,
+        CASE WHEN s.filas_registro=1 THEN l.importe_lote_iva END AS importe_lote_iva,
+        CASE WHEN s.filas_registro=1 THEN l.importe_total_lote END AS importe_total_lote,
+        CASE WHEN s.filas_registro=1 THEN l.importe_definitivo_lote END AS importe_definitivo_lote
+       ),
+       s.filas_registro, s.n_adjudicatarios, s.sin_nif, s.fechas_adjudicacion,
+       s.suma_lotes::DOUBLE AS suma_lotes, s.reparto
+FROM regcon_lotes l JOIN _regcon_resumen s ON l.rowid=s.elegida;
+DROP TABLE _regcon_resumen;
+
+-- Cada línea conserva su adjudicatario. Los importes de licitación por lote
+-- solo equivalen a importes adjudicados cuando se ha verificado el desglose.
+CREATE OR REPLACE VIEW regcon_desglose AS
+SELECT l.*, r.reparto,
+       CASE WHEN r.filas_registro=1 AND r.reparto='Único' THEN r.imp_adjud_sin_iva
+            WHEN r.reparto IN ('Por lotes','Por adjudicatario')
+            THEN l.importe_lote_sin_iva END AS importe_atribuible
+FROM regcon_lotes l JOIN regcon r USING (registro_id);
 
 -- Misma forma que ``contratos`` (PLACSP) para reutilizar indicadores y comparaciones.
 -- Los contratos basados en acuerdos marco o sistemas dinámicos se registran uno a uno
@@ -195,8 +267,20 @@ SELECT
 FROM regcon;
 
 CREATE OR REPLACE VIEW adjudicaciones_regcon AS
-SELECT registro_id AS contrato_id, adjudicatario_nombre, adjudicatario_nif
-FROM regcon WHERE adjudicatario_nif IS NOT NULL;
+SELECT registro_id AS contrato_id, min(adjudicatario_nombre) AS adjudicatario_nombre,
+       adjudicatario_nif,
+       CASE WHEN reparto='Único' THEN max(imp_adjud_sin_iva)
+            ELSE sum(importe_atribuible::DECIMAL(20,2))::DOUBLE END AS importe_atribuible,
+       count(*) AS filas, reparto
+FROM regcon_desglose WHERE adjudicatario_nif IS NOT NULL
+GROUP BY registro_id, adjudicatario_nif, reparto;
+
+CREATE OR REPLACE VIEW regcon_por_proveedor AS
+SELECT r.registro_id, r.expediente, r.organo, r.unidad, r.objeto, r.fecha_adjudicacion,
+       r.procedimiento, r.tipo_tramitacion, r.codigo_cpv, r.reparto, r.filas_registro,
+       a.adjudicatario_nif, a.adjudicatario_nombre, a.importe_atribuible, a.filas
+FROM regcon r JOIN adjudicaciones_regcon a ON a.contrato_id=r.registro_id;
+
 """
 
 
@@ -1553,6 +1637,7 @@ TEXTOS_A_REPARAR = (
     ("agenda_altos_cargos", "titulo"),
     ("regcon", "objeto"),
     ("regcon", "adjudicatario_nombre"),
+    ("regcon_lotes", "adjudicatario_nombre"),
     ("criterios_adjudicacion", "descripcion"),
 )
 

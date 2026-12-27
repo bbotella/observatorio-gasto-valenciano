@@ -136,8 +136,8 @@ def empresas(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
         f"""
         WITH g AS (
             SELECT adjudicatario_nif AS nif, adjudicatario_nombre AS nombre,
-                   imp_adjud_sin_iva AS importe
-            FROM regcon WHERE adjudicatario_nif IS NOT NULL
+                   importe_atribuible AS importe
+            FROM regcon_por_proveedor WHERE adjudicatario_nif IS NOT NULL
             UNION ALL
             SELECT beneficiario_nif, beneficiario_nombre, importe FROM subvenciones_gva
             WHERE NOT coalesce(persona_fisica, FALSE) AND beneficiario_nif IS NOT NULL)
@@ -194,9 +194,10 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     gasto = con.execute(
         """
         SELECT 'contrato' AS tipo, r.registro_id AS id, r.adjudicatario_nif AS nif, r.organo,
-               r.unidad, r.fecha_adjudicacion::DATE AS fecha, r.imp_adjud_sin_iva AS importe,
+               r.unidad, r.fecha_adjudicacion::DATE AS fecha, r.importe_atribuible AS importe,
                r.procedimiento, r.tipo_tramitacion, r.objeto
-        FROM regcon r WHERE r.adjudicatario_nif IN (SELECT DISTINCT nif FROM agenda_empresas)
+        FROM regcon_por_proveedor r
+        WHERE r.adjudicatario_nif IN (SELECT DISTINCT nif FROM agenda_empresas)
         UNION ALL
         SELECT 'subvencion', NULL, s.beneficiario_nif, s.conselleria, s.concedente,
                s.fecha_concesion, s.importe, s.tipo_concesion, NULL, s.convocatoria
