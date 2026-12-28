@@ -1,10 +1,10 @@
 {
- "actualizado": "2026-12-27",
+ "actualizado": "2026-12-28",
  "fuentes": {
   "contratos": [
-   607837,
+   608014,
    "2019-01-01",
-   "2026-12-26"
+   "2026-12-27"
   ],
   "subvenciones": [
    1340255,
@@ -41,7 +41,7 @@
    "periodo": "estudio",
    "ambito": "autonomica",
    "anio": 2026,
-   "n": 21056,
+   "n": 21114,
    "desde": "2026-01-01",
    "hasta": "2026-12-24"
   },
@@ -105,9 +105,9 @@
    "periodo": "estudio",
    "ambito": "local",
    "anio": 2026,
-   "n": 65567,
+   "n": 65686,
    "desde": "2026-01-01",
-   "hasta": "2026-12-26"
+   "hasta": "2026-12-27"
   },
   {
    "periodo": "linea_base",
