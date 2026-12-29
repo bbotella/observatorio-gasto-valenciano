@@ -37,9 +37,9 @@ GRUPOS = (
     "vlc_nominativas",
     "vlc_pmp",
 )
-# A petición. El libro de Tableau es grande y los índices de entes se renuevan
-# con otro calendario, por lo que se pueden contrastar por separado.
-ADICIONALES = ("invens", "cuentas_locales", "invente", "impulsa")
+# A petición. Se pueden contrastar por separado el libro de Tableau, los inventarios
+# y los listados anuales de convenios, sin descargar el resto del catálogo.
+ADICIONALES = ("invens", "cuentas_locales", "invente", "impulsa", "fisabio")
 
 
 def sindicom(descargas):

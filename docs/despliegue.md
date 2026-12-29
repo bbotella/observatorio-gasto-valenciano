@@ -86,7 +86,7 @@ uv run python -m analysis.portal.publicar --local --salida "$salida"
 
 ### Verificación desde otra conexión
 
-Si el ejecutor de GitHub no llega a Hacienda, a la Sindicatura, al Ayuntamiento de València o a la Diputación de Alicante, el portal conserva las series y el aviso. La siguiente prueba no requiere el almacén, no sustituye datos y guarda los originales en un directorio temporal que se elimina al terminar.
+Si el ejecutor de GitHub no llega a Hacienda, a la Sindicatura, a Fisabio, al Ayuntamiento de València o a la Diputación de Alicante, el portal conserva las series y el aviso. La siguiente prueba no requiere el almacén, no sustituye datos y guarda los originales en un directorio temporal que se elimina al terminar. En Fisabio solo se vuelven a consultar los índices de convenios y los libros anuales.
 
 ```sh
 uv run python -m pipeline.verificar_series
@@ -94,10 +94,15 @@ uv run python -m pipeline.verificar_series --fuentes planifica campanas ligate e
 uv run python -m pipeline.verificar_series --fuentes saldo deuda deuda_provincial compensaciones
 uv run python -m pipeline.verificar_series --fuentes vlc_ejecucion_gastos vlc_ejecucion_ingresos vlc_caja_fija vlc_nominativas vlc_pmp
 uv run python -m pipeline.verificar_series --fuentes invens invente cuentas_locales impulsa --registrar
+uv run python -m pipeline.verificar_series --fuentes fisabio --registrar
 uv run python -m pipeline.verificar_series --registrar
 ```
 
 La opción `--registrar` guarda una comprobación en [verificacion_fuentes.json](../data/semillas/verificacion_fuentes.json) únicamente si coinciden todas las URL y huellas con lo publicado. Cambiar una sola fuente invalida su fecha de comprobación en la próxima exportación. Si hay altas o cambios hay que renovar la fuente con el procedimiento normal para disponer de los nuevos datos, incluidos los cruces que dependen del histórico.
+
+Para volver a contrastar los capítulos de gasto municipal de CONPREL se puede ejecutar `uv run python -m pipeline.verificar_conprel --registrar`. Es una verificación independiente y opcional. Descarga los ZIP nacionales de presupuestos y liquidaciones de todos los ejercicios que cubre el portal. Lee el inventario y los capítulos consolidados del Access de cada edición en un directorio temporal. Para la serie de 2019 a 2026 la transferencia es de unos 618 MB. Se recomienda tener instalado `mdbtools`.
+
+El registro se guarda solo si el selector de ediciones, los municipios y las cifras coinciden. Al publicar se comprueba cada fase y ejercicio por separado. Una edición nueva o modificada pierde su cotejo anterior, sin afectar a las demás. La renovación normal de los presupuestos sigue siendo automática.
 
 El libro de cuentas municipales de Tableau se vuelve a empaquetar en cada descarga. Se conserva el SHA-256 del ZIP original. Para verificar su contenido se ordenan los nombres de los ficheros internos con la huella de cada uno y se calcula una segunda huella sobre esa lista. Cualquier cambio de nombre o de bytes, una entrada repetida o una variación del directorio DIR3 impide certificar la copia. La tabla de documentos ofrece ambas huellas en la descarga CSV.
 

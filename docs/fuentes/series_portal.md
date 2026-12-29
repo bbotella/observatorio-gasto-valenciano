@@ -24,6 +24,10 @@ Las páginas del portal enlazan con el organismo que publica cada serie. En el a
 
 La fuente principal [CONPREL](https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL/) publica avances y cierres. En el avance de 30 de noviembre se han leído 525 presupuestos iniciales de 2026 y 491 liquidaciones de 2025. En cada comparación se usa la referencia de población del ejercicio. Si falta, se omite la ratio. El código de [importación](../../ingest/hacienda_eell.py) comprueba la edición antes de sustituir datos.
 
+El 29 de diciembre de 2026 se contrastaron los [15 archivos nacionales](https://bbotella.github.io/observatorio-gasto-valenciano/estado?editorDoc=CONPREL#documentos) de los ejercicios incluidos desde 2019. Coinciden al céntimo 25.915 importes de presupuesto inicial, 23.304 de crédito definitivo y 21.540 de obligaciones reconocidas. El control abarca los capítulos de gasto consolidado de los ayuntamientos. Las cifras de los organismos dependientes sin consolidar, los pagos y los documentos que completan los huecos en otras fuentes quedan fuera del cotejo.
+
+Los dos avances conservan la huella de su primera descarga. En los 13 extractos históricos que carecían de ella se indica la huella del ZIP leído para este contraste. El [verificador](../../pipeline/verificar_conprel.py) compara código INE, capítulo y fase. Un cambio de un céntimo en un municipio invalida el cotejo del ejercicio y fase afectados, aunque otro municipio compense la diferencia. Los [controles de publicación](../../analysis/portal/conprel.py) distinguen el presupuesto de la liquidación.
+
 ### Cobertura de los ayuntamientos y sus entes
 
 La [vista de cuentas](https://bbotella.github.io/observatorio-gasto-valenciano/cuentas) responde por separado a cuatro preguntas. Qué presupuesto inicial se aprobó, qué gasto se reconoció, qué pagos constan al cierre y cuándo se presentó la cuenta. Las fuentes complementarias se usan una sola vez por ayuntamiento, ejercicio y fase. Los datos individuales no sustituyen a la serie consolidada en el mapa.

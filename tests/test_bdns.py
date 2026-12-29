@@ -1,15 +1,85 @@
 import json
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from ingest import bdns
+from warehouse import build
 
 FIX = Path(__file__).parent / "fixtures" / "bdns"
 
 
 def _load(name):
     return json.loads((FIX / name).read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("hilos", [1, 4])
+def test_una_concesion_corregida_en_otro_mes_conserva_la_ultima_alta(tmp_path, hilos):
+    base = bdns.normaliza_concesion(_load("concesiones_busqueda.json")["content"][0])
+    ayuda = base | {
+        "beneficiario_nif": "P0000000A",
+        "convocatoria": "DANA RECONSTRUCCION",
+        "nivel2": "AYUNTAMIENTO",
+        "num_convocatoria": "1",
+    }
+
+    def fila(i, importe, fecha, alta):
+        return json.dumps(
+            ayuda
+            | dict(
+                id=i,
+                cod_concesion=f"SB{i}",
+                importe=importe,
+                fecha_concesion=fecha,
+                fecha_alta=alta,
+            )
+        )
+
+    junio = tmp_path / "concesiones_202506.jsonl"
+    julio = tmp_path / "concesiones_202507.jsonl"
+    # La segunda corrección retrasa el alta y adelanta la fecha de concesión.
+    junio.write_text(
+        "\n".join(
+            [
+                fila(1, 100, "2025-06-02", "2025-06-10"),
+                fila(2, 20, "2025-06-12", "2025-09-10"),
+                fila(3, 5, "2025-06-05", None),
+            ]
+        )
+    )
+    julio.write_text(
+        "\n".join(
+            [
+                fila(1, 130, "2025-07-12", "2025-08-01"),
+                fila(2, 50, "2025-07-02", "2025-07-10"),
+                fila(3, 10, "2025-07-12", "2025-08-01"),
+            ]
+        )
+    )
+    detalle = tmp_path / "detalle.jsonl"
+    conv = bdns.normaliza_convocatoria_detalle(_load("convocatoria_detalle.json"))
+    detalle.write_text(json.dumps(conv | {"num_convocatoria": "1"}))
+    with duckdb.connect() as con:
+        con.execute(f"SET threads={hilos}")
+        build.crear_macros(con)
+        con.execute(
+            "CREATE TABLE entidades AS SELECT '00000' codigo_ine, 'Prueba' nombre, "
+            "'Prueba' nombre_dir3, 'P0000000A' nif"
+        )
+        build._nombre_clave(con)
+        for archivos in ([junio, julio], [julio, junio]):
+            build.ejecutar_script(
+                con,
+                build._SUBVENCIONES_SQL.format(
+                    files=list(map(str, archivos)), detalles=detalle, masivo=1000
+                ),
+            )
+            assert con.execute(
+                "SELECT id, importe, month(fecha_concesion) FROM subvenciones ORDER BY id"
+            ).fetchall() == [(1, 130, 7), (2, 20, 6), (3, 10, 7)]
+            build._municipios_dana_bdns(con)
+            assert con.execute("SELECT importe FROM municipios_dana_bdns").fetchall() == [(160,)]
 
 
 def test_parse_organos_cv_filtra_generalitat_y_locales():

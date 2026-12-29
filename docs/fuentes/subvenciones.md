@@ -34,6 +34,12 @@ recepción.
 Respuesta paginada tipo Spring: `content[]`, `totalElements`, `totalPages`, `last`,
 `number`, más un campo `advertencia` con el aviso legal.
 
+### Una misma concesión en distintos meses
+
+La BDNS puede modificar la fecha de concesión y el importe. Cuando la ayuda reaparece en otro fichero mensual, se conserva su ID una sola vez. El [almacén](../../warehouse/build.py) da prioridad a la fecha de alta más reciente. Si coincide o falta en todas las versiones, se usa la última fila en el orden de los ficheros mensuales y de sus registros. La aproximación de municipios con ayudas DANA usa esa misma selección al reconstruir el almacén.
+
+La fecha de alta sirve para elegir una versión. El ejercicio de la ayuda procede de la fecha de concesión. Cambiar una fecha puede trasladar un registro a otro ejercicio. El criterio solo compara las versiones que se hayan recibido y no detecta por sí solo si una obra sustituye a otra con un identificador distinto.
+
 ## Filtro por administración de la Comunitat Valenciana
 
 - **Generalitat**: hijos del nodo `COMUNITAT VALENCIANA` (id 9) en `/organos?idAdmon=A`

@@ -254,7 +254,12 @@ export function listado(estado) {
   const filas = estado.fuentes.map((f) => ({
     ...f,
     cobertura: periodo(f) + (f.manual ? " · Descarga manual" : ""),
-    verificacion: f.cotejo_indice?.fecha ?? f.verificacion_externa ?? f.verificacion_contenido ?? boletinReciente(f)?.fecha,
+    verificacion:
+      f.cotejo_capitulos?.fecha ??
+      f.cotejo_indice?.fecha ??
+      f.verificacion_externa ??
+      f.verificacion_contenido ??
+      boletinReciente(f)?.fecha,
     cantidad: f.apuntes ?? f.filas,
     unidad: f.apuntes
       ? "apuntes"
@@ -281,7 +286,25 @@ export function listado(estado) {
           ["cobertura", "Cobertura"],
           ["cantidad", "Volumen", (v, r) => (v == null ? "—" : num(v) + " " + r.unidad), "derecha"],
           ["verificado", "Última consulta", dia, "derecha"],
-          ["verificacion", "Verificación adicional", dia, "derecha"],
+          [
+            "verificacion",
+            "Verificación adicional",
+            (v, r) =>
+              r.cotejo_capitulos
+                ? div(
+                    "",
+                    dia(v),
+                    leve(
+                      enlace(
+                        "./estado?editorDoc=CONPREL#documentos",
+                        num(r.cotejo_capitulos.ediciones) +
+                          (r.cotejo_capitulos.ediciones === 1 ? " edición" : " ediciones"),
+                      ),
+                    ),
+                  )
+                : dia(v),
+            "derecha",
+          ],
           ["url", "Organismo", procede],
         ],
         {
@@ -368,6 +391,7 @@ export function documentos(estado) {
       ...d,
       nombre: f.nombre,
       editor: f.organismo,
+      contraste: d.solo_contraste ? "Contraste de capítulos municipales" : null,
       consulta:
         d.archivo === "indice-asignaciones.json"
           ? "Búsqueda en DOGV"
@@ -380,19 +404,33 @@ export function documentos(estado) {
   return consulta(
     filas,
     [
-      ["editor", "Organismo"],
-      ["nombre", "Serie", { todos: "Todas" }],
+      ["editor", "Organismo", { url: "editorDoc", reiniciar: ["nombre"] }],
+      ["nombre", "Serie", { todos: "Todas", url: "serieDoc" }],
     ],
     (r) =>
       tabla(
         r,
         [
           ["nombre", "Serie"],
-          ["archivo", "Documento", (v, r) => oficial(r.acceso, r.consulta ?? v), "ancha"],
+          [
+            "archivo",
+            "Documento",
+            (v, r) => div("", oficial(r.acceso, r.consulta ?? v), r.contraste && leve(r.contraste)),
+            "ancha",
+          ],
           ["fecha", "Descarga", dia, "derecha"],
           ["sha256", "SHA-256", (v) => Object.assign(el("code", "", v.slice(0, 14) + "…"), { title: v })],
         ],
-        { nombre: "Documentos de origen y huellas", extra: [["url", "Enlace"], ["sha256_contenido", "SHA-256 del contenido del libro"], ["miembros", "Archivos internos"]], limite: 8 },
+        {
+          nombre: "Documentos de origen y huellas",
+          extra: [
+            ["url", "Enlace"],
+            ["contraste", "Comprobación independiente"],
+            ["sha256_contenido", "SHA-256 del contenido del libro"],
+            ["miembros", "Archivos internos"],
+          ],
+          limite: 8,
+        },
       ),
   );
 }

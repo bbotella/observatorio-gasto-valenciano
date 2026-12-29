@@ -943,6 +943,9 @@ SELECT * EXCLUDE (rn) FROM (
                    sample_size=-1)
 ) WHERE rn = 1;
 
+-- Un cambio de fecha puede dejar el mismo ID en dos ficheros mensuales.
+-- Prima la última alta de BDNS, incluso si corrige la concesión hacia atrás.
+-- Ante la misma alta, desempata la última fila en el archivo mensual ordenado.
 CREATE OR REPLACE TABLE subvenciones AS
 SELECT DISTINCT ON (s.id)
     s.id, s.cod_concesion,
@@ -960,8 +963,10 @@ SELECT DISTINCT ON (s.id)
                   ELSE 'otros' END AS ambito,
     c.tipo_convocatoria, c.concesion_directa, c.instrumental, c.nominativa, c.finalidad,
     s.url_bases
-FROM read_json({files}, format='newline_delimited', union_by_name=true, sample_size=-1) s
-LEFT JOIN convocatorias c ON c.num_convocatoria::VARCHAR = s.num_convocatoria::VARCHAR;
+FROM read_json({files}, format='newline_delimited', union_by_name=true, sample_size=-1)
+     WITH ORDINALITY s
+LEFT JOIN convocatorias c ON c.num_convocatoria::VARCHAR = s.num_convocatoria::VARCHAR
+ORDER BY s.id, fecha_ok(s.fecha_alta) DESC NULLS LAST, s.ordinality DESC;
 
 -- Programas masivos (líneas regladas con miles de beneficiarios: PAC, bonos, DANA…) y
 -- ayudas vinculadas a la DANA de octubre de 2024, para analizarlos por separado.
@@ -1236,19 +1241,28 @@ def _municipios_dana_bdns(con: duckdb.DuckDBPyConnection) -> None:
         for p in (RAW / "bdns").glob("concesiones_??????.jsonl")
         if p.stem[-6:].isdigit() and p.stem[-6:] >= "202410"
     )
-    if not files:
+    # En la construcción normal se usa la misma versión de cada ayuda que en el
+    # resto del almacén. La lectura directa sirve para la carga aislada sin detalles.
+    existe = con.execute(
+        "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'subvenciones'"
+    ).fetchone()[0]
+    if not files and not existe:
         print("  (sin concesiones BDNS)")
         con.execute(
             "CREATE OR REPLACE TABLE municipios_dana_bdns (codigo_ine VARCHAR, nombre VARCHAR)"
         )
         return
+    origen = (
+        "subvenciones"
+        if existe
+        else f"read_json({files}, format='newline_delimited', union_by_name=true, sample_size=-1)"
+    )
     con.execute(
         f"""CREATE OR REPLACE TABLE municipios_dana_bdns AS
             SELECT e.codigo_ine, any_value(e.nombre) AS nombre,
                    count(DISTINCT s.num_convocatoria) AS n_convocatorias,
                    sum(s.importe) AS importe, min(s.fecha_concesion::DATE) AS primera
-            FROM read_json({files}, format='newline_delimited', union_by_name=true,
-                           sample_size=-1) s
+            FROM {origen} s
             JOIN entidades e ON e.nif = s.beneficiario_nif
             WHERE regexp_matches(upper(strip_accents(s.convocatoria)), '\\bDANA\\b')
               AND regexp_matches(upper(strip_accents(s.convocatoria)),

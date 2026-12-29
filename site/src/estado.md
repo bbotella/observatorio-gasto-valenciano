@@ -29,6 +29,7 @@ El nombre lleva al análisis y el organismo enlaza con la fuente. En los grupos 
 La columna **Verificación adicional** muestra la fecha de una segunda comprobación. Su alcance depende de la serie.
 
 - **Ficheros descargables.** Se vuelven a consultar los índices desde otra conexión y se comparan las direcciones y huellas SHA-256 de todos los documentos de la serie.
+- **Hacienda local.** Se comparan los capítulos de gasto municipal consolidado con los archivos nacionales de CONPREL. Se verifican el presupuesto inicial, el crédito definitivo y las obligaciones reconocidas. Cuando falta la huella de la descarga inicial, se indica que el archivo se usó para el contraste. Puedes filtrar por CONPREL en [Documentos](#documentos).
 - **Normativa.** Se reconstruye el índice de artículos y extractos del BOE y del DOGV y se compara con el publicado.
 - **BORME.** Se comprueba hasta qué fecha hay sumarios con actos inscritos en Alicante, Castellón o Valencia. El cotejo cubre la fecha del último sumario, sin revisar cada asiento.
 - **Les Corts.** Se contrastan las cuantías con las páginas del boletín que se indican en la [consulta de grupos parlamentarios](./partidos#grupos-parlamentarios-de-les-corts).

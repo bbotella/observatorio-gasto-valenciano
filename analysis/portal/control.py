@@ -11,6 +11,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 import polars as pl
 
+from analysis.portal import conprel
 from analysis.portal.operaciones import PARTES, verificar_personas
 from ingest import dotaciones
 from ingest.http import ROOT
@@ -702,6 +703,8 @@ def huella_normativa(base):
 
 def comprobar_copia(f, registro, base=None):
     f = dict(f)
+    if f["id"] == "eell":
+        conprel.aplicar(f, registro, base)
     f.pop("verificacion_externa", None)
     f.pop("verificacion_contenido", None)
     f.pop("cotejo_indice", None)

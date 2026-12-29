@@ -144,14 +144,14 @@ function cobertura(t, estado) {
       " de otras series";
     const enPlazo = filas.filter((f) => f.rendicion === "En plazo").length;
     const corte = filas.find((f) => f.corte)?.corte;
+    const hacienda = estado.fuentes.find((f) => f.id === "eell");
+    const cotejo = hacienda?.cotejo_capitulos;
     const avance =
-      estado.fuentes
-        .find((f) => f.id === "eell")
-        ?.ediciones?.filter(
-          (e) =>
-            e.avance &&
-            ((e.tipo === "Liquidaciones" && e.anio === liq) || (e.tipo === "Presupuestos" && e.anio === pre)),
-        ) ?? [];
+      hacienda?.ediciones?.filter(
+        (e) =>
+          e.avance &&
+          ((e.tipo === "Liquidaciones" && e.anio === liq) || (e.tipo === "Presupuestos" && e.anio === pre)),
+      ) ?? [];
     return [
       indicadores(
         ["Presupuesto " + pre, conP.length + " de " + total, resumen(conP, "pre")],
@@ -165,6 +165,17 @@ function cobertura(t, estado) {
         corte
           ? "La rendición se refiere al corte de INVENS. Una presentación posterior puede constar ya en otra fuente."
           : "",
+        cotejo &&
+          leve(
+            "En el conjunto de la serie se han cotejado " +
+              num(cotejo.importes) +
+              " importes de gasto por capítulo con " +
+              num(cotejo.ediciones) +
+              (cotejo.ediciones === 1 ? " archivo de Hacienda el " : " archivos de Hacienda el ") +
+              dia(cotejo.fecha) +
+              ". ",
+            enlace("./estado?editorDoc=CONPREL#documentos", "Ver archivos y huellas →"),
+          ),
       ),
       consulta(
         filas,
