@@ -1,13 +1,13 @@
 {
- "actualizado": "2026-12-28",
+ "actualizado": "2026-12-29",
  "fuentes": {
   "contratos": [
-   608014,
+   608475,
    "2019-01-01",
-   "2026-12-27"
+   "2026-12-28"
   ],
   "subvenciones": [
-   1340255,
+   1340538,
    "2022-12-01",
    "2026-12-23"
   ]
@@ -41,9 +41,9 @@
    "periodo": "estudio",
    "ambito": "autonomica",
    "anio": 2026,
-   "n": 21114,
+   "n": 21232,
    "desde": "2026-01-01",
-   "hasta": "2026-12-24"
+   "hasta": "2026-12-28"
   },
   {
    "periodo": "estudio",
@@ -73,9 +73,9 @@
    "periodo": "estudio",
    "ambito": "estatal_en_cv",
    "anio": 2026,
-   "n": 1985,
+   "n": 1992,
    "desde": "2026-01-02",
-   "hasta": "2026-12-24"
+   "hasta": "2026-12-28"
   },
   {
    "periodo": "estudio",
@@ -97,7 +97,7 @@
    "periodo": "estudio",
    "ambito": "local",
    "anio": 2025,
-   "n": 71054,
+   "n": 71055,
    "desde": "2025-01-01",
    "hasta": "2025-12-31"
   },
@@ -105,9 +105,9 @@
    "periodo": "estudio",
    "ambito": "local",
    "anio": 2026,
-   "n": 65686,
+   "n": 66021,
    "desde": "2026-01-01",
-   "hasta": "2026-12-27"
+   "hasta": "2026-12-28"
   },
   {
    "periodo": "linea_base",
