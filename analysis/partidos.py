@@ -29,12 +29,15 @@ Uso:  uv run python -m analysis.partidos
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 import duckdb
 import numpy as np
 import pandas as pd
 
 from analysis import reparto
 from analysis.export_site import _pj, _tablas
+from ingest import electoral, entidades_credito
 from pipeline.periodos import PRIMER_ANIO
 from warehouse.build import connect
 
@@ -418,29 +421,44 @@ def _banco(nombre: str | None) -> str | None:
     return next((b for b, rx in BANCOS.items() if re.search(rx, n)), None)
 
 
+def _municipales(anio):
+    # Calendario ordinario. Las convocatorias parciales no cambian todo el ciclo.
+    mayo = date(int(anio), 5, 1)
+    return mayo + timedelta(days=(6 - mayo.weekday()) % 7 + 21)
+
+
 def _partido_gobierno(con) -> pd.DataFrame:
     """Familia política que gobierna cada administración en cada periodo."""
     import yaml
 
     from warehouse.build import ROOT
 
-    g = yaml.safe_load(open(ROOT / "config" / "gobiernos.yaml"))
+    def fin(x):
+        # Si solo se conoce el mes de cese, no atribuir ese mes al mandato saliente.
+        hasta = x.get("hasta")
+        if not hasta:
+            return None
+        return hasta + "-01" if len(str(hasta)) == 7 else str(hasta)
+
+    g = yaml.safe_load((ROOT / "config" / "gobiernos.yaml").read_text())
     filas = []
     for x in g.get("generalitat", []):
-        filas.append(("GVA", str(x["desde"]), str(x.get("hasta") or "2100-01-01"), x["familia"]))
+        filas.append(("GVA", str(x["desde"]), fin(x), x["familia"]))
     for clave, lista in (g.get("diputaciones") or {}).items():
         adm = {"alicante": "DIP03", "castellon": "DIP12", "valencia": "DIP46"}.get(
             str(clave).lower(), str(clave)
         )
         for x in lista:
-            filas.append((adm, str(x["desde"]), str(x.get("hasta") or "2100-01-01"),
+            filas.append((adm, str(x["desde"]), fin(x),
                           x["familia"]))  # fmt: skip
     m = con.execute(
         """SELECT cod_ine, legislatura, familia_gobernante FROM gobierno_municipal
            WHERE legislatura >= 2015 AND familia_gobernante IS NOT NULL"""
     ).fetchall()
     for ine, leg, fam in m:
-        filas.append((ine, f"{leg}-06-15", f"{leg + 4}-06-15", fam))
+        inicio = _municipales(leg) + timedelta(days=20)
+        cierre = _municipales(leg + 4) + timedelta(days=20)
+        filas.append((ine, inicio.isoformat(), cierre.isoformat(), fam))
     return pd.DataFrame(filas, columns=["administracion", "desde", "hasta", "familia"])
 
 
@@ -474,51 +492,73 @@ def bancos_acreedores(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     acreedor = deudas.groupby(["banco", "familia"], as_index=False).agg(
         deuda_max=("deuda_max", "max"), ultimo_ejercicio=("ultimo_ejercicio", "max")
     )
-    ctr = con.execute(
-        """SELECT a.adjudicatario_nombre AS nombre, c.id, c.administracion,
-                  c.fecha_ref::VARCHAR AS fecha, c.importe_adjudicacion_sin_iva AS importe
-           FROM adjudicaciones a JOIN contratos c ON c.id = a.contrato_id
-           WHERE c.fecha_ref >= DATE '2017-01-01'"""
-    ).df()
-    ctr["banco"] = ctr["nombre"].map(_banco)
-    ctr = ctr.dropna(subset=["banco"]).drop_duplicates("id")
+    # Los informes de deudas citan nombres. En los contratos exigimos el NIF del
+    # registro bancario y el importe atribuible a cada adjudicatario de PLACSP.
+    registros, _ = entidades_credito.registro()
+    por_nif = {f["nif"]: f["banco"] for f in registros}
+    if set(por_nif.values()) != set(BANCOS):
+        raise ValueError("Revisar equivalencias de bancos acreedores")
+    reparto.adjudicaciones(con)
     gob = _partido_gobierno(con)
-    m = ctr.merge(gob, on="administracion")
-    m = m[(m["fecha"] >= m["desde"]) & (m["fecha"] < m["hasta"])].drop_duplicates("id")
-    ctr = ctr.merge(m[["id", "familia"]], on="id", how="left")
+    con.register("_mandatos_bancos", gob)
+    try:
+        # Una fecha sin gobierno identificable no pertenece a la columna «otros».
+        con.execute("""
+            CREATE OR REPLACE TEMP TABLE _gobierno_bancos AS
+            SELECT c.id, min(g.familia) AS familia
+            FROM contratos c JOIN _mandatos_bancos g USING (administracion)
+            WHERE c.fecha_ref >= DATE '2017-01-01'
+              AND c.fecha_ref >= g.desde::DATE
+              AND (g.hasta IS NULL OR c.fecha_ref < g.hasta::DATE)
+            GROUP BY c.id HAVING count(DISTINCT g.familia) = 1
+        """)
+    finally:
+        con.unregister("_mandatos_bancos")
+    ctr = con.execute(
+        """SELECT a.nif, c.id, g.familia, a.importe
+           FROM _reparto a JOIN contratos c ON c.id=a.contrato_id
+           LEFT JOIN _gobierno_bancos g ON g.id=c.id
+           WHERE c.fecha_ref >= DATE '2017-01-01' AND a.nif IN (SELECT unnest(?))
+           ORDER BY a.nif, c.id""",
+        [list(por_nif)],
+    ).df()
+    ctr["banco"] = ctr["nif"].map(por_nif)
+    por_banco = {v: k for k, v in por_nif.items()}
     filas = []
     for r in acreedor.itertuples():
-        x = ctr[ctr["banco"] == r.banco]
+        todos = ctr[ctr["banco"] == r.banco]
+        x = todos.dropna(subset=["importe", "familia"])
         mismo = x["familia"] == r.familia
         filas.append(
             {
                 "banco": r.banco,
+                "nif": por_banco[r.banco],
                 "partido_acreedor": r.familia,
                 "deuda_max": r.deuda_max,
                 "contratos_gobierno_partido": int(mismo.sum()),
-                "importe_gobierno_partido": float(x.loc[mismo, "importe"].sum()),
+                "importe_gobierno_partido": round(float(x.loc[mismo, "importe"].sum()), 2),
                 "contratos_otros": int((~mismo).sum()),
-                "importe_otros": float(x.loc[~mismo, "importe"].sum()),
+                "importe_otros": round(float(x.loc[~mismo, "importe"].sum()), 2),
+                "sin_reparto": int(todos["importe"].isna().sum()),
+                "sin_gobierno": int((todos["importe"].notna() & todos["familia"].isna()).sum()),
             }
         )
     d = pd.DataFrame(filas)
     tot = d["importe_gobierno_partido"] + d["importe_otros"]
     d["cuota_gobierno_partido"] = d["importe_gobierno_partido"] / tot.where(tot > 0)
-    # Referencia: cuota del gasto contratado total con administraciones de esa familia.
-    base = (
-        con.execute(
-            """SELECT administracion, fecha_ref::VARCHAR AS fecha,
-                      importe_adjudicacion_sin_iva AS imp
-               FROM contratos
-               WHERE fecha_ref >= DATE '2017-01-01' AND importe_adjudicacion_sin_iva > 0"""
+    # La referencia usa el mismo universo atribuible y con gobierno identificado.
+    ref = con.execute("""
+        WITH t AS (
+            SELECT familia, sum(importe::DECIMAL(20, 2)) AS total FROM _reparto a
+            JOIN _gobierno_bancos g ON a.contrato_id=g.id
+            WHERE importe > 0 GROUP BY familia
         )
-        .df()
-        .merge(gob, on="administracion", how="inner")
-    )
-    base = base[(base["fecha"] >= base["desde"]) & (base["fecha"] < base["hasta"])]
-    ref = (base.groupby("familia")["imp"].sum() / base["imp"].sum()).rename("cuota_referencia")
-    return d.merge(ref, left_on="partido_acreedor", right_index=True, how="left").sort_values(
-        "importe_gobierno_partido", ascending=False
+        SELECT familia, total / nullif(sum(total) OVER (), 0) AS cuota_referencia FROM t
+    """).df()
+    return d.merge(ref, left_on="partido_acreedor", right_on="familia", how="left").drop(
+        columns="familia"
+    ).sort_values(
+        ["importe_gobierno_partido", "banco", "partido_acreedor"], ascending=[False, True, True]
     )
 
 
@@ -547,6 +587,19 @@ _RE_COMUNICACION = (
 )
 
 
+def _preelectoral(fechas):
+    """Desde diciembre hasta la víspera del cuarto domingo de mayo (art. 42.3 LOREG)."""
+    resultado = pd.Series(False, index=fechas.index)
+    referencia = min(electoral.LEGISLATURAS_CON_RESULTADOS)
+    for anio in (fechas.dt.year + (fechas.dt.month == 12)).dropna().unique():
+        if (anio - referencia) % 4:
+            continue
+        eleccion = pd.Timestamp(_municipales(anio))
+        inicio = pd.Timestamp(year=int(anio) - 1, month=12, day=1)
+        resultado |= fechas.between(inicio, eleccion, inclusive="left")
+    return resultado
+
+
 def instrumentales_comunicacion(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Entes del sector público instrumental (autonómico: NIF propio que no es de la
     administración general ni de una universidad; local: dependientes del inventario BDGEL)
@@ -554,18 +607,14 @@ def instrumentales_comunicacion(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     proveedor, menores encadenados y peso de los meses previos a las elecciones."""
     cpv = " OR ".join(f"starts_with(coalesce(c.cpv_principal, ''), '{p}')"
                       for p in _CPV_COMUNICACION)  # fmt: skip
+    reparto.adjudicaciones(con)
     d = con.execute(
         f"""SELECT c.organo_nombre AS ente, c.organo_nif AS nif_ente, c.ambito, c.feed,
-                   c.fecha_ref::DATE AS f, c.importe_adjudicacion_sin_iva AS importe,
-                   a.adjudicatario_nif AS nif, any_value(a.adjudicatario_nombre)
-                     OVER (PARTITION BY a.adjudicatario_nif) AS proveedor
-            FROM contratos c
-            JOIN (SELECT contrato_id, any_value(adjudicatario_nif) adjudicatario_nif,
-                         any_value(adjudicatario_nombre) adjudicatario_nombre
-                  FROM adjudicaciones GROUP BY 1) a ON a.contrato_id = c.id
-            WHERE c.fecha_ref >= DATE '2019-01-01' AND c.importe_adjudicacion_sin_iva > 0
-              AND a.adjudicatario_nif IS NOT NULL
-              AND NOT regexp_matches(a.adjudicatario_nif, '^[0-9XYZKLM]')
+                   c.fecha_ref::DATE AS f, a.importe, a.nif,
+                   min(a.nombre) OVER (PARTITION BY a.nif) AS proveedor
+            FROM contratos c JOIN _reparto a ON a.contrato_id = c.id
+            WHERE c.fecha_ref >= DATE '{PRIMER_ANIO}-01-01' AND a.importe > 0
+              AND {_pj("a.nif")}
               AND (({cpv}) OR regexp_matches(lower(coalesce(c.objeto, '')),
                                              '{_RE_COMUNICACION}'))
               AND (
@@ -574,13 +623,9 @@ def instrumentales_comunicacion(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                 OR c.organo_nif IN (SELECT nif FROM entes_locales_dependientes))"""
     ).df()
     d["f"] = pd.to_datetime(d["f"])
-    m, dia = d["f"].dt.month, d["f"].dt.day
-    pre = ((d["f"].dt.year.isin([2019, 2023])) & ((m <= 4) | ((m == 5) & (dia <= 27)))) | (
-        d["f"].dt.year.isin([2018, 2022]) & (m == 12)
-    )
-    d["pre"] = pre
+    d["pre"] = _preelectoral(d["f"])
     filas = []
-    for (ente, nif), g in d.groupby(["ente", "nif"]):
+    for (nif_ente, nif), g in d.groupby(["nif_ente", "nif"]):
         tot = g["importe"].sum()
         menores = g[g["feed"] == "menores"].sort_values("f")
         enc = 0
@@ -589,8 +634,9 @@ def instrumentales_comunicacion(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
             enc = int(max(((f >= x) & (f < x + np.timedelta64(365, "D"))).sum() for x in f))
         filas.append(
             {
-                "ente": ente,
-                "ambito": g["ambito"].iloc[0],
+                "ente": g["ente"].min(),
+                "nif_ente": nif_ente,
+                "ambito": g["ambito"].min(),
                 "proveedor": g["proveedor"].iloc[0],
                 "nif": nif,
                 "contratos": len(g),
@@ -600,14 +646,17 @@ def instrumentales_comunicacion(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                 "cuota_preelectoral": g.loc[g["pre"], "importe"].sum() / tot if tot else None,
             }
         )
-    x = pd.DataFrame(filas)
-    total_ente = x.groupby("ente")["importe"].transform("sum")
+    x = pd.DataFrame(filas, columns=[
+        "ente", "nif_ente", "ambito", "proveedor", "nif", "contratos", "menores",
+        "importe", "max_menores_12m", "cuota_preelectoral",
+    ])
+    total_ente = x.groupby("nif_ente")["importe"].transform("sum")
     x["cuota_en_ente"] = x["importe"] / total_ente
     x["menores_encadenados"] = x["max_menores_12m"] >= 3
     sel = x["menores_encadenados"] | (
         (x["cuota_en_ente"] >= 0.5) & (x["importe"] >= 50_000) & (x["contratos"] >= 3)
     )
-    return x[sel].sort_values("importe", ascending=False)
+    return x[sel].sort_values(["importe", "nif_ente", "nif"], ascending=[False, True, True])
 
 
 def calcular(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:

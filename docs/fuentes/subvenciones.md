@@ -40,6 +40,42 @@ La BDNS puede modificar la fecha de concesión y el importe. Cuando la ayuda rea
 
 La fecha de alta sirve para elegir una versión. El ejercicio de la ayuda procede de la fecha de concesión. Cambiar una fecha puede trasladar un registro a otro ejercicio. El criterio solo compara las versiones que se hayan recibido y no detecta por sí solo si una obra sustituye a otra con un identificador distinto.
 
+### Planifica de Alicante y las modificaciones de obra
+
+La [convocatoria 688275](https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=688275)
+corresponde a Planifica 2024–2027. En el anexo inicial hay 265 obras. El [acuerdo de 26 de diciembre de 2024, pp. 1 y 2](https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1190501)
+añade las obras 266 a 274. Ese acuerdo aporta 4.389.253,99 € de financiación provincial para
+Beniarrés, Benidoleig, Elda, Ibi, Parcent y Villena. Se cuentan la obra y la redacción del
+proyecto. Las anualidades y los reajustes quedan fuera de esa suma.
+
+En cada publicación, el [cruce por entidad](../../analysis/portal/planifica_bdns.py) compara
+la aportación provincial original o ampliada con las concesiones vigentes en las fichas
+BDNS. Usa el INE y el NIF de INVENS para los ayuntamientos y las tres correspondencias
+revisadas de entidades locales menores. Una ausencia se muestra sin importe. El cálculo
+se hace en céntimos. La BDNS puede agrupar varias obras o dar de alta otra versión de
+una ayuda. Coincidir en importe por NIF no prueba que cada concesión esté vinculada a
+una obra concreta ni que se haya pagado.
+
+La [selección documental](../../data/semillas/planifica.json) conserva las huellas de
+los 36 PDF, la ficha, el JSON y el CSV consultados el 29 de diciembre de 2026.
+Se contrastaron los códigos, beneficiarios, fechas e importes de las 277 concesiones
+con los dos listados oficiales y las fichas del portal. En 138 de 144 entidades
+coinciden los importes agregados. Las otras seis se explican en la tabla.
+
+| Entidad | BDNS menos asignación | Lectura a la fecha de consulta |
+|---|---:|---|
+| [Algorfa](https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1557765#page=2) | −441,02 € | El importe revisado cuadra. Dos obras distintas reciben 40.625,74 € cada una. |
+| [Cox](https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1420749) | −6.744,36 € | La BDNS coincide con la suma provincial de obra y proyecto que recoge el decreto. |
+| [Callosa de Segura](https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1584666#page=2) | +421.565,99 € | Una obra sustituye a tres sin aumentar la subvención. En el listado persisten los importes de dos obras anteriores. |
+| [Elx/Elche](https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1446053#page=2) | +776.250,00 € | La obra nueva agrupa la aportación provincial de dos actuaciones. El importe de la 109 sigue en otra concesión. |
+| [Aigües](https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1084957#page=3) | +450.877,46 € | Dos códigos con el mismo importe y fecha. No se ha podido confirmar la correspondencia por obra. |
+| [L’Atzúbia](https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1408035#page=3) | −39.000,43 € | La resolución distribuye 196.248,11 € y 157.247,68 €. En la BDNS aparece dos veces la segunda cuantía. |
+
+El cruce conserva todos los códigos distintos de la BDNS. Las diferencias no acreditan
+dobles pagos. Si cambian las obras o los códigos, las fechas o los importes de una ficha
+revisada, se retira la nota anterior. La selección de documentos identifica una
+convocatoria plurianual concreta y se fecha independientemente del cálculo automático.
+
 ## Filtro por administración de la Comunitat Valenciana
 
 - **Generalitat**: hijos del nodo `COMUNITAT VALENCIANA` (id 9) en `/organos?idAdmon=A`

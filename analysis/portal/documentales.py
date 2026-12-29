@@ -17,10 +17,11 @@ from analysis.portal import (
     convenios,
     convenios_bdns,
     fisabio,
+    planifica_bdns,
     recursos,
     sociales,
 )
-from ingest import encomiendas, publicidad_institucional
+from ingest import encomiendas, entidades_credito, publicidad_institucional
 from ingest.sociales import PORTAL
 
 FUENTES = {
@@ -63,6 +64,16 @@ FUENTES = {
         "Recursos de contratación · selección",
         "TACRC",
         "https://www.hacienda.gob.es/es-ES/Areas%20Tematicas/Contratacion/TACRC/Paginas/Resoluciones.aspx",
+    ),
+    "registro_bancos": (
+        "Entidades de crédito · selección para contratos y financiación política",
+        "Banco de España",
+        "https://www.bde.es/wbe/es/punto-informacion/contenidos/registros/registros-entidades/",
+    ),
+    "planifica_actos": (
+        "Planifica · ampliación de obras y resoluciones",
+        "Diputación de Alicante · BDNS",
+        "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=688275",
     ),
     "expedientes_locales": (
         "Presupuestos y cierres locales · selección",
@@ -195,7 +206,9 @@ def publicar(base, previo, indice):
         return control.publicar_grupo(base, tablas, previo.get(clave, {}).get("tablas", {}))
 
     cuentas = cobertura.preparar(base)
+    altas, contraste, documentos = planifica_bdns.preparar(base)
     cruces = {
+        "planifica_contraste": contraste,
         **actividad_local.preparar(base),
         "cuentas_municipios": cuentas.pop("cuentas_municipios"),
         "hacienda_individual": cuentas.pop("hacienda_individual"),
@@ -206,6 +219,26 @@ def publicar(base, previo, indice):
         control.publicar_grupo(
             base, cruces, {k: v for k, v in previo_indice.items() if k in cruces}
         )
+    )
+
+    yield serie(
+        "planifica_actos",
+        documentos,
+        altas["fecha"].min(),
+        altas["fecha"].max(),
+        altas.height,
+        guardar("planifica_actos", {"planifica_ampliacion": altas}),
+    )
+
+    bancos, registros = entidades_credito.registro()
+    t = pl.DataFrame(bancos)
+    yield serie(
+        "registro_bancos",
+        registros,
+        t["edicion"].min(),
+        t["edicion"].max(),
+        t.height,
+        guardar("registro_bancos", {"registro_bancos": t}),
     )
 
     t = cuentas["documentos_municipales"]
@@ -319,6 +352,7 @@ def resultado_electoral(base, previo):
 
 
 CRUCES = {
+    "planifica_contraste",
     "fisabio_cruce",
     "bdgel_invens",
     "actividad_entes",

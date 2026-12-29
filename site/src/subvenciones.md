@@ -11,7 +11,7 @@ cuánto, por qué vía (concurrencia competitiva o concesión directa), quién c
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["#registro","Convenios →"],["#ayudas-convenios","Convenios y pagos →"],["#sanidad","Centros de salud →"],["#primaria","Apuntes de Atención Primaria →"],["#fisabio","Investigación sanitaria →"],["#archivo-convenios","Archivo histórico de convenios →"],["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
+display(bloqueEnlaces("ogv",relacionados(["#registro","Convenios →"],["#ayudas-convenios","Convenios y pagos →"],["#sanidad","Centros de salud →"],["#primaria","Apuntes de Atención Primaria →"],["#fisabio","Investigación sanitaria →"],["#archivo-convenios","Archivo histórico de convenios →"],["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./inversiones?plan=planifica&vistaPlan=bdns", "Planifica y BDNS →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
 ```
 
 <style>
@@ -55,6 +55,8 @@ const bdnsConv = (n) => `https://www.infosubvenciones.es/bdnstrans/GE/es/convoca
 <div class="note" label="Fuentes y cobertura">
 <strong>Base de Datos Nacional de Subvenciones (BDNS)</strong>. Se han recogido ${num(resumen.bdns?.n)} concesiones de órganos de la Comunitat
 del ${fecha(resumen.bdns?.desde)} al ${fecha(resumen.bdns?.hasta)}. La carga inicial consulta los <strong>últimos cuatro años</strong>. Puede haber diferencias entre la fecha de concesión y la de publicación.
+Una modificación puede agrupar varias obras sin que desaparezcan todas las concesiones anteriores.
+En «Planifica y BDNS» puedes comprobarlo por entidad y consultar las resoluciones.
 <strong>GVA Oberta</strong> (dadesobertes.gva.es): concesiones de la Generalitat del ${fecha(resumen.gva_oberta?.desde)} al ${fecha(resumen.gva_oberta?.hasta)},
 con lo <strong>pagado</strong> y los <strong>reintegros</strong> de cada una. Los nombres de personas físicas no se muestran nunca: solo se listan
 personas jurídicas (empresas, asociaciones, fundaciones, administraciones).

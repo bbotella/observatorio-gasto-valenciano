@@ -87,6 +87,8 @@ export const DESTINOS = {
   pla_obert: "inversiones",
   impulsa: "inversiones?plan=impulsa",
   planifica: "inversiones?plan=planifica",
+  planifica_actos: "inversiones?plan=planifica&vistaPlan=bdns",
+  registro_bancos: "partidos#bancos",
   fcm: "fondos",
   bop_fondo: "fondos?vista=provincial",
   dogv_fcm: "fondos?vista=historico",

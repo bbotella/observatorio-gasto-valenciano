@@ -41,6 +41,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import wilcoxon
 
+from analysis import reparto
 from warehouse.build import connect
 
 ELECTORAL = 2023
@@ -228,15 +229,14 @@ def por_margen(con: duckdb.DuckDBPyConnection, m: pd.DataFrame) -> pd.DataFrame:
 def adjudicatarios(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Obras visibles de la ventana previa (dic.-may.): ¿van a adjudicatarios nuevos para el
     ayuntamiento (sin contratos con él en los 12 meses anteriores) o a los habituales?"""
+    reparto.adjudicaciones(con)
     d = con.execute(
-        f"""SELECT c.codigo_ine, c.fecha_ref::DATE AS f,
-                   coalesce(c.importe_adjudicacion_sin_iva, 0) AS importe,
+        f"""SELECT c.codigo_ine, c.id, c.fecha_ref::DATE AS f, a.importe,
                    {_categoria_sql()} AS categoria, a.nif
-            FROM contratos c
-            JOIN (SELECT contrato_id, any_value(adjudicatario_nif) AS nif FROM adjudicaciones
-                  GROUP BY 1) a ON a.contrato_id = c.id
+            FROM contratos c JOIN _reparto a ON a.contrato_id=c.id
             WHERE c.ambito = 'local' AND length(c.codigo_ine) = 5 AND a.nif IS NOT NULL
-              AND c.fecha_ref >= DATE '2020-12-01' AND c.importe_adjudicacion_sin_iva > 0"""
+              AND c.fecha_ref >= DATE '{min(REFERENCIA) - 2}-12-01'
+              AND c.importe_adjudicacion_sin_iva > 0"""
     ).df()
     d["f"] = pd.to_datetime(d["f"])
     m, dia = d["f"].dt.month, d["f"].dt.day
@@ -244,20 +244,21 @@ def adjudicatarios(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     pre = (m == 12) | (m <= 4) | ((m == 5) & (dia <= 27))
     sel = (d["categoria"] == "obras_visibles") & pre & d["anio"].isin((ELECTORAL, *REFERENCIA))
     # Fecha del contrato anterior del mismo adjudicatario con el mismo ayuntamiento.
-    d = d.sort_values("f")
+    # Considerar la participación previa incluso cuando no se conozca el reparto.
+    d = d.sort_values(["f", "id"])
     d["anterior"] = d.groupby(["codigo_ine", "nif"])["f"].shift()
-    o = d[sel & d["anio"].ne(2022)].copy()  # 2022: sin 12 meses de historia completos
+    o = d[sel.loc[d.index] & d["anio"].ne(min(REFERENCIA)) & d["importe"].gt(0)].copy()
     o["nuevo"] = o["anterior"].isna() | (o["f"] - o["anterior"] > pd.Timedelta(days=365))
     return (
         o.groupby("anio")
         .apply(
             lambda x: pd.Series(
                 {
-                    "contratos": len(x),
+                    "contratos": x["id"].nunique(),
                     "importe": x["importe"].sum(),
                     "ayuntamientos": x["codigo_ine"].nunique(),
                     "cuota_importe_nuevos": x.loc[x["nuevo"], "importe"].sum() / x["importe"].sum(),
-                    "cuota_contratos_nuevos": x["nuevo"].mean(),
+                    "cuota_contratos_nuevos": x.groupby("id")["nuevo"].any().mean(),
                 }
             ),
             include_groups=False,

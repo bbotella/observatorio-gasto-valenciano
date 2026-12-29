@@ -1,0 +1,518 @@
+{
+  "convocatoria": "688275",
+  "periodo": "2024-2027",
+  "menores": {
+    "LA XARA (E.L.M.)": "P0300018I",
+    "JESÚS POBRE (E.L.M.)": "P0300034F",
+    "LLOSA DE CAMACHO (E.L.M)": "P5300601A"
+  },
+  "ampliacion": {
+    "documento": 1190501,
+    "fecha": "2024-12-26",
+    "total": 891704657,
+    "diputacion": 438925399,
+    "obras": [
+      {
+        "obra": 266,
+        "ine": "03028",
+        "proyecto": "Colector de pluviales en la calle Alameda",
+        "pagina": 1,
+        "ejecucion": "DIP",
+        "total": 32905537,
+        "diputacion": 31260261
+      },
+      {
+        "obra": 267,
+        "ine": "03028",
+        "proyecto": "Pavimento y alumbrado en calles del casco urbano",
+        "pagina": 1,
+        "ejecucion": "DIP",
+        "total": 18765199,
+        "diputacion": 17826938
+      },
+      {
+        "obra": 268,
+        "ine": "03030",
+        "proyecto": "Habilitación de un local para uso dotacional",
+        "pagina": 1,
+        "ejecucion": "DIP",
+        "total": 49954526,
+        "diputacion": 47456800
+      },
+      {
+        "obra": 269,
+        "ine": "03066",
+        "proyecto": "Rehabilitación de la plaza de toros y su entorno para uso público",
+        "pagina": 1,
+        "ejecucion": "AYTO",
+        "total": 294139401,
+        "diputacion": 98459400
+      },
+      {
+        "obra": 270,
+        "ine": "03079",
+        "proyecto": "Control de desbordamientos del saneamiento y señalización de puntos inundables",
+        "pagina": 1,
+        "ejecucion": "DIP",
+        "total": 72799157,
+        "diputacion": 47319452
+      },
+      {
+        "obra": 271,
+        "ine": "03079",
+        "proyecto": "Ampliación del colector de saneamiento de la calle Alicante",
+        "pagina": 1,
+        "ejecucion": "DIP",
+        "total": 14659755,
+        "diputacion": 9528841
+      },
+      {
+        "obra": 272,
+        "ine": "03079",
+        "proyecto": "Red de pluviales en el entorno de la avenida Azorín",
+        "pagina": 1,
+        "ejecucion": "DIP",
+        "total": 51682011,
+        "diputacion": 33593307
+      },
+      {
+        "obra": 273,
+        "ine": "03100",
+        "proyecto": "Paseo peatonal en el acceso sur y sustitución de tuberías de agua potable",
+        "pagina": 2,
+        "ejecucion": "AYTO",
+        "total": 51466105,
+        "diputacion": 48892800
+      },
+      {
+        "obra": 274,
+        "ine": "03140",
+        "proyecto": "Reurbanización del entorno del barrio de la Morenica",
+        "pagina": 2,
+        "ejecucion": "AYTO",
+        "total": 305332966,
+        "diputacion": 104587600
+      }
+    ]
+  },
+  "revisiones": {
+    "P0300100E": {
+      "documento": 1408035,
+      "pagina": 3,
+      "situacion": "Importes distintos",
+      "nota": "El decreto asigna 196.248,11 € a la obra 155 y 157.247,68 € a la 277. La BDNS recoge dos veces 157.247,68 € con códigos distintos. Quedan 39.000,43 € de diferencia.",
+      "codigos": {
+        "SB143436531": [
+          15724768,
+          "2026-02-20"
+        ],
+        "SB107579046": [
+          15724768,
+          "2024-06-05"
+        ],
+        "SB107579045": [
+          6699782,
+          "2024-06-05"
+        ],
+        "SB107579044": [
+          9929038,
+          "2024-06-05"
+        ]
+      },
+      "obras": {
+        "153": 9929038,
+        "154": 6699782,
+        "155": 35349579
+      }
+    },
+    "P0300400I": {
+      "documento": 1084957,
+      "pagina": 3,
+      "situacion": "Importe repetido",
+      "nota": "El anexo asigna 450.877,46 € a la obra 6 del barrio de la Torre. Dos concesiones del mismo día tienen esa cuantía. Falta confirmar si corresponden a la misma obra.",
+      "codigos": {
+        "SB109932381": [
+          45087746,
+          "2024-06-05"
+        ],
+        "SB107578883": [
+          45087746,
+          "2024-06-05"
+        ],
+        "SB107578882": [
+          4016253,
+          "2024-06-05"
+        ]
+      },
+      "obras": {
+        "5": 4016253,
+        "6": 45087746
+      }
+    },
+    "P0301200B": {
+      "documento": 1557765,
+      "pagina": 2,
+      "situacion": "Revisión documentada",
+      "nota": "El decreto reduce en 441,02 € la aportación provincial. Las obras 21 y 279 reciben 40.625,74 € cada una. Son dos actuaciones distintas.",
+      "codigos": {
+        "SB159865435": [
+          3434850,
+          "2026-11-13"
+        ],
+        "SB159865351": [
+          4062574,
+          "2026-11-13"
+        ],
+        "SB107578898": [
+          4062574,
+          "2026-11-13"
+        ],
+        "SB107578897": [
+          51219300,
+          "2024-06-05"
+        ]
+      },
+      "obras": {
+        "20": 29886899,
+        "21": 32936501
+      }
+    },
+    "P0304900D": {
+      "documento": 1584666,
+      "pagina": 2,
+      "situacion": "Posible solapamiento",
+      "nota": "Una sola obra sustituye a las obras 79, 80 y 81 por 666.621,48 € de aportación provincial, sin aumento. La BDNS conserva además los importes de las obras 79 y 80. Los 421.565,99 € de diferencia no acreditan gasto adicional.",
+      "codigos": {
+        "SB107578963": [
+          66662148,
+          "2026-10-15"
+        ],
+        "SB107578965": [
+          24788407,
+          "2024-06-05"
+        ],
+        "SB107578962": [
+          9438882,
+          "2024-06-05"
+        ],
+        "SB107578961": [
+          32717717,
+          "2024-06-05"
+        ]
+      },
+      "obras": {
+        "79": 32717717,
+        "80": 9438882,
+        "81": 24505549,
+        "82": 24788407
+      }
+    },
+    "P0305800E": {
+      "documento": 1420749,
+      "pagina": 1,
+      "situacion": "Revisión documentada",
+      "nota": "La nueva distribución provincial incluye 717.591,21 € de obra y 19.836,43 € de proyecto. La suma coincide con la BDNS. El ayuntamiento asume el aumento del coste de la obra.",
+      "codigos": {
+        "SB107578980": [
+          73742764,
+          "2024-06-05"
+        ]
+      },
+      "obras": {
+        "96": 74417200
+      }
+    },
+    "P0306500J": {
+      "documento": 1446053,
+      "pagina": 2,
+      "situacion": "Posible solapamiento",
+      "nota": "El centro sociocultural Jayton sustituye a las obras 108 y 109 con 1.305.580 € de aportación provincial. La BDNS también conserva 776.250 € de la obra 109. Esa diferencia no acredita gasto adicional.",
+      "codigos": {
+        "SB107578994": [
+          130558000,
+          "2026-04-28"
+        ],
+        "SB107578995": [
+          77625000,
+          "2024-06-05"
+        ]
+      },
+      "obras": {
+        "108": 52933000,
+        "109": 77625000
+      }
+    }
+  },
+  "documentos": [
+    {
+      "archivo": "Ficha y relación de documentos · JSON",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=688275",
+      "sha256": "7d5e9ae7940ba36f679577168532b2ed6258837c78414f1e2879abef5561fd5f",
+      "fecha": "2026-12-29"
+    },
+    {
+      "archivo": "Concesiones · JSON",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=688275&pageSize=600&page=0",
+      "sha256": "d86ed8142051dd30648ebe1ca920107cfc787f90a5454849af2f5b58f604c4df",
+      "fecha": "2026-12-29"
+    },
+    {
+      "archivo": "Concesiones · CSV",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/exportar?tipoDoc=csv&vpd=GE&page=0&pageSize=600&numeroConvocatoria=688275",
+      "sha256": "db5704af82fd2c00c5ce2f3cd97ce83d85f4fe97bcd24fb68c6bb3576f146468",
+      "fecha": "2026-12-29"
+    },
+    {
+      "archivo": "2026-12-28 · Cambio de obra nº 79, 80,81 por una obra nueva. CALLOSA DE SEGURA · 1584666.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1584666",
+      "sha256": "9fd170e0f443d93998b81a8eac08ec9a923196650477a59044b7ab851811c3cd",
+      "fecha": "2026-12-29",
+      "documento": 1584666
+    },
+    {
+      "archivo": "2026-11-18 · Algorfa · modificación de las obras 20 y 21 · 1557765.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1557765",
+      "sha256": "800509539132e3fdddcf1546656871834db76cb2348a2ba852fbc03a4bfe4bd8",
+      "fecha": "2026-12-29",
+      "documento": 1557765
+    },
+    {
+      "archivo": "2026-11-17 · Incremento obra 2024PLA223 REDOVÁN · 1557339.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1557339",
+      "sha256": "5c1a917a501f20fe98d4cab16078b797a0cbb99ad472396228ee7ded5635ee41",
+      "fecha": "2026-12-29",
+      "documento": 1557339
+    },
+    {
+      "archivo": "2026-10-07 · Incremento obra 2024.PLA.146 LA XARA · 1533225.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1533225",
+      "sha256": "a62a61f5761f05640c3ffc5c162bdc43edd173322ac38f80e5d99455ea0a425b",
+      "fecha": "2026-12-29",
+      "documento": 1533225
+    },
+    {
+      "archivo": "2026-10-07 · Incremento obra 2024PLA274 VILLENA · 1533212.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1533212",
+      "sha256": "75a936ad37f325f9947670dccfef0346d6adb4620824135b4b762e0ffb9bbaf2",
+      "fecha": "2026-12-29",
+      "documento": 1533212
+    },
+    {
+      "archivo": "2026-10-07 · Incremento obra 2024.PLA.177 MURLA · 1533299.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1533299",
+      "sha256": "20b8d7798ea9caebdc2bce333ddc57d569ff1258712df69d9f9b8d252c676e8c",
+      "fecha": "2026-12-29",
+      "documento": 1533299
+    },
+    {
+      "archivo": "2026-08-26 · Incremento obra 2024PLA136 y renuncia 2024PLA137 LA NUCIA · 1513041.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1513041",
+      "sha256": "39907ca5e3c94d986f05a41f00385858f06e35409eb15c718611236a41e997b3",
+      "fecha": "2026-12-29",
+      "documento": 1513041
+    },
+    {
+      "archivo": "2026-08-25 · Incremento obra 2024PLA002 AGOST · 1512663.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1512663",
+      "sha256": "e291668295d0926574837ba1b6587a741f05634f847ae19f0018f1ab653884bc",
+      "fecha": "2026-12-29",
+      "documento": 1512663
+    },
+    {
+      "archivo": "2026-07-30 · cambios de obras 2024PLA176 Y 2024PLA278 MURLA · 1502512.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1502512",
+      "sha256": "3cde68b546340126f219de2b2c4b5903a5ac8d53e1e94bf8f5435767c688e79d",
+      "fecha": "2026-12-29",
+      "documento": 1502512
+    },
+    {
+      "archivo": "2026-07-17 · Cambio de obra 2024PLA270 IBI · 1495814.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1495814",
+      "sha256": "2a45f45f056706d8b797e296ee6898733fdfd3f9ad22a1cc0e2587bca8b5631e",
+      "fecha": "2026-12-29",
+      "documento": 1495814
+    },
+    {
+      "archivo": "2026-05-26 · Mod. Plan Planifica 2024-2027. Cambio de presupuesto 2024PLA093 COCENTAINA · 1462118.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1462118",
+      "sha256": "6cbd954413622e434b830ccba6540bf69614dfa86afa7854e32e9276dadad436",
+      "fecha": "2026-12-29",
+      "documento": 1462118
+    },
+    {
+      "archivo": "2026-05-26 · Cambio de obras  2024PLA114, 2024PLA115,2024PLA116 y 2024PLA117 FAMORCA · 1461918.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1461918",
+      "sha256": "90eb7195a5780c9924b29d8062a23a08aa03eae06272f1ad63ac1c2270717c49",
+      "fecha": "2026-12-29",
+      "documento": 1461918
+    },
+    {
+      "archivo": "2026-05-14 · Incremento de obra 2024.PLA.020 ALGORFA · 1454502.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1454502",
+      "sha256": "15d00972c1be7603435788ed5f64f385ca142cd153a370ed9373aba896424a4f",
+      "fecha": "2026-12-29",
+      "documento": 1454502
+    },
+    {
+      "archivo": "2026-04-30 · Mod.Planifica 2024-2027.Cambio obras 2024PLA090,2024PLA091 Y 2024PLA092 CATRAL · 1446238.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1446238",
+      "sha256": "d8996a877542b8d0fc7675e33bb82fce0c14f55603256a4c059bb7a0f1542554",
+      "fecha": "2026-12-29",
+      "documento": 1446238
+    },
+    {
+      "archivo": "2026-04-30 · Mod.Plan Planifica 2024-2027.Cambio dos obras 2024PLA108 Y 2024PLA109 ELCHE nueva obra e incremento · 1446053.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1446053",
+      "sha256": "6445952dbd800614e362209d695f311cf5b00ee345b757fc70a7da59b8e93119",
+      "fecha": "2026-12-29",
+      "documento": 1446053
+    },
+    {
+      "archivo": "2026-04-23 · Cambio obra 2024.PLA.127 GRANJA DE ROCAMORA · 1441045.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1441045",
+      "sha256": "30a4593e85d05a63181fd0ec0c653cedf8422c4db7cfd7be6e7c57d934f135d2",
+      "fecha": "2026-12-29",
+      "documento": 1441045
+    },
+    {
+      "archivo": "2026-04-21 · Incremento obra 2024.PLA.018 ALCOY · 1439221.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1439221",
+      "sha256": "1f7a59c7aac9ffbd36b6bdd936bdaeeb1274f1827e068ebeeb61f896a75f3342",
+      "fecha": "2026-12-29",
+      "documento": 1439221
+    },
+    {
+      "archivo": "2026-03-20 · Modificación incremento 2024.PLA.096 COX · 1420749.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1420749",
+      "sha256": "a05f56f0436ebf33982159f6d15f24deb2488b0573690f40556fedb55cc384fe",
+      "fecha": "2026-12-29",
+      "documento": 1420749
+    },
+    {
+      "archivo": "2026-02-25 · Cambio obra 2024.PLA.155 a dos nuevas L'Atzúbia · 1408035.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1408035",
+      "sha256": "bd581827eb683c0e051d52bc320b132389477fa434ca1020219a7889273c13ff",
+      "fecha": "2026-12-29",
+      "documento": 1408035
+    },
+    {
+      "archivo": "2026-02-23 · Cambio obra e incremento 2024.PLA.064 BENIMARFULL · 1406881.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1406881",
+      "sha256": "ddcf0676e9684078ce1843c93716f7a8cfb3e8b9001fd3585d2dca1711249c4b",
+      "fecha": "2026-12-29",
+      "documento": 1406881
+    },
+    {
+      "archivo": "2026-02-18 · Cambio de obra y presupuesto 2024.PLA.097 CREVILLENT · 1403809.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1403809",
+      "sha256": "6f00554db6b415c33945d0804e897a38397b15de13725d2636905485c6a18dd7",
+      "fecha": "2026-12-29",
+      "documento": 1403809
+    },
+    {
+      "archivo": "2026-02-03 · Mod. Plan Planifica 2024-2027. Incremento obra 2024PLA149 ALFASDELPI · 1395618.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1395618",
+      "sha256": "7753cbf63e4981f2630aa9f45ad0ca580133db5f4bf79d05e061b502d9322f2c",
+      "fecha": "2026-12-29",
+      "documento": 1395618
+    },
+    {
+      "archivo": "2025-11-25 · Cambio denominación e incremento 2024.PLA.238 SAN VICENTE DEL RASPEIG · 1359148.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1359148",
+      "sha256": "711ac71cbd97d4b4cf8086f35c0bc2e031a4651e417a3cacf9e9cfaab9e7ba64",
+      "fecha": "2026-12-29",
+      "documento": 1359148
+    },
+    {
+      "archivo": "2025-11-20 · Incremento obra 2024.PLA.133 JÁVEA · 1356878.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1356878",
+      "sha256": "00f88012a197f2826a9bdf04d5694ec389f523bd14e35f783eee1e4943418a2b",
+      "fecha": "2026-12-29",
+      "documento": 1356878
+    },
+    {
+      "archivo": "2025-11-20 · Incremento obra 2024.PLA.220 RAFAL · 1356913.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1356913",
+      "sha256": "c0815fbcb6db5ab25d409e2de1e3374c4669296f9e5e0e03dfb8498aab044343",
+      "fecha": "2026-12-29",
+      "documento": 1356913
+    },
+    {
+      "archivo": "2025-08-22 · Incremento obra 2024.PLA.181 MUTXAMEL · 1311897.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1311897",
+      "sha256": "6ce3708591dede39c33034a8a7d6e532997257d2ad4e17bbfdc2deb5bddccb37",
+      "fecha": "2026-12-29",
+      "documento": 1311897
+    },
+    {
+      "archivo": "2025-07-01 · Cambio obra 2024.PLA.014 a dos nuevas obras. Ayto de Alcosser · 1288186.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1288186",
+      "sha256": "ddb417095e29b08069576c1f363323620e30b4c9d843dd690467ff7622e39194",
+      "fecha": "2026-12-29",
+      "documento": 1288186
+    },
+    {
+      "archivo": "2025-06-18 · Incremento obra 2024.PLA.262 VILLAJOYOSA · 1281911.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1281911",
+      "sha256": "6e393ecd00a5b07bc8fd3606dc441114923dc97d8bffc6970b8f7d65be9241a1",
+      "fecha": "2026-12-29",
+      "documento": 1281911
+    },
+    {
+      "archivo": "2025-05-27 · Cambio de obra 2024.PLA.229  SAGRA · 1266362.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1266362",
+      "sha256": "e61d03e0045f4653cdb4ec52700de30b09b00093466fec8f501edc0b737bd82c",
+      "fecha": "2026-12-29",
+      "documento": 1266362
+    },
+    {
+      "archivo": "2025-05-16 · Cambio obra y presupuesto 2024PLA162-163-164 LORCHA · 1260783.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1260783",
+      "sha256": "61c1d19f8c70d29d2c9fb0caf7fa874fcb071f364ac818eb1d6a7db6790ba613",
+      "fecha": "2026-12-29",
+      "documento": 1260783
+    },
+    {
+      "archivo": "2025-04-02 · Modif. Plan. Cambio obra e incremento 2024.PLA.028 ALTEA · 1235505.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1235505",
+      "sha256": "8a059d8e78a21919f12f70f9d5d709bb0751d241f6c649e732c890bc5e4883a2",
+      "fecha": "2026-12-29",
+      "documento": 1235505
+    },
+    {
+      "archivo": "2025-01-14 · Nuevas solicitudes y reajuste de anualidades · 1190501.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1190501",
+      "sha256": "e6409ed3eb547dcd12cabbe59d652c531fbe549f44688a3098d6759c587d4e1b",
+      "fecha": "2026-12-29",
+      "documento": 1190501
+    },
+    {
+      "archivo": "2024-11-18 · Incremento obra 2024PLA068 BENISSA Y RENUNCIA OBRA 2024PLA069 BENISSA · 1160384.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1160384",
+      "sha256": "7814498616e09170fd2d05a054d51cb283eec618fc0465302b0794a531f5565b",
+      "fecha": "2026-12-29",
+      "documento": 1160384
+    },
+    {
+      "archivo": "2024-10-18 · Cambio de obra 2024PLA201 PEGO · 1146657.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1146657",
+      "sha256": "2bd6541aa1bd6be86beac5f21ac4024db29e857915245e1441e549f89d8a5ca1",
+      "fecha": "2026-12-29",
+      "documento": 1146657
+    },
+    {
+      "archivo": "2024-06-12 · Aprobación del plan inicial · 1084957.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1084957",
+      "sha256": "9a325ec1017c5bf7d55b36f66e9e0cb6b9c8408b0bcba994f864ba8734da45f4",
+      "fecha": "2026-12-29",
+      "documento": 1084957
+    },
+    {
+      "archivo": "2023-04-17 · Bases de la convocatoria · 885375.pdf",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=885375",
+      "sha256": "cb1a7ae95adb94e7e0b37adf8a32e19ed66d9ece40f5baffb73cb73a228cca25",
+      "fecha": "2026-12-29",
+      "documento": 885375
+    }
+  ]
+}

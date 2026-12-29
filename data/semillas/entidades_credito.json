@@ -1,0 +1,140 @@
+{
+  "documentos": [
+    {
+      "archivo": "Registro de entidades a 31 de diciembre de 2017.pdf",
+      "fecha": "2026-12-29",
+      "url": "https://www.bde.es/f/webbde/SGE/regis/ficheros/es/LIBRO_31122017..pdf",
+      "sha256": "645e9fef82cee528dd195d093a027da80050a4aca58de1570217c9c89e427613",
+      "edicion": 2017
+    },
+    {
+      "archivo": "Registro de entidades a 31 de diciembre de 2021.pdf",
+      "fecha": "2026-12-29",
+      "url": "https://www.bde.es/f/webbde/SGE/regis/ficheros/es/LIBRO_31122021.pdf",
+      "sha256": "13bef5a3a34ea9458131e5c6f509b93a02c2bd56afe966dc8671fb2717a0a5fe",
+      "edicion": 2021
+    }
+  ],
+  "entidades": [
+    {
+      "banco": "Banco Popular",
+      "denominacion": "BANCO POPULAR ESPAÑOL, S.A.",
+      "nif": "A28000727",
+      "registro": "0075",
+      "edicion": 2017,
+      "pagina": 18
+    },
+    {
+      "banco": "Abanca",
+      "denominacion": "ABANCA CORPORACION BANCARIA, S.A.",
+      "nif": "A70302039",
+      "registro": "2080",
+      "edicion": 2021,
+      "pagina": 20
+    },
+    {
+      "banco": "BBVA",
+      "denominacion": "BANCO BILBAO VIZCAYA ARGENTARIA, S.A.",
+      "nif": "A48265169",
+      "registro": "0182",
+      "edicion": 2021,
+      "pagina": 17
+    },
+    {
+      "banco": "Caixa Ontinyent",
+      "denominacion": "CAJA DE AHORROS Y MONTE DE PIEDAD DE ONTINYENT",
+      "nif": "G46002796",
+      "registro": "2045",
+      "edicion": 2021,
+      "pagina": 27
+    },
+    {
+      "banco": "Caixa Popular",
+      "denominacion": "CAIXA POPULAR-CAIXA RURAL, S. COOP. DE CREDITO V.",
+      "nif": "F46090650",
+      "registro": "3159",
+      "edicion": 2021,
+      "pagina": 40
+    },
+    {
+      "banco": "CaixaBank",
+      "denominacion": "CAIXABANK, S.A.",
+      "nif": "A08663619",
+      "registro": "2100",
+      "edicion": 2021,
+      "pagina": 20
+    },
+    {
+      "banco": "Caixalavall",
+      "denominacion": "CAIXA RURAL LA VALL 'SAN ISIDRO', SOCIEDAD COOPERATIVA DE CREDITO VALENCIANA",
+      "nif": "F12013207",
+      "registro": "3111",
+      "edicion": 2021,
+      "pagina": 37
+    },
+    {
+      "banco": "Caja Rural de Granada",
+      "denominacion": "CAJA RURAL DE GRANADA, SOCIEDAD COOPERATIVA DE CREDITO",
+      "nif": "F18009274",
+      "registro": "3023",
+      "edicion": 2021,
+      "pagina": 34
+    },
+    {
+      "banco": "Cajamar",
+      "denominacion": "CAJAMAR CAJA RURAL, SOCIEDAD COOPERATIVA DE CREDITO",
+      "nif": "F04743175",
+      "registro": "3058",
+      "edicion": 2021,
+      "pagina": 35
+    },
+    {
+      "banco": "Eurocaja Rural",
+      "denominacion": "EUROCAJA RURAL, SOCIEDAD COOPERATIVA DE CRÉDITO",
+      "nif": "F45003993",
+      "registro": "3081",
+      "edicion": 2021,
+      "pagina": 36
+    },
+    {
+      "banco": "Ibercaja",
+      "denominacion": "IBERCAJA BANCO, S.A.",
+      "nif": "A99319030",
+      "registro": "2085",
+      "edicion": 2021,
+      "pagina": 20
+    },
+    {
+      "banco": "Kutxabank",
+      "denominacion": "KUTXABANK, S.A",
+      "nif": "A95653077",
+      "registro": "2095",
+      "edicion": 2021,
+      "pagina": 20
+    },
+    {
+      "banco": "Sabadell",
+      "denominacion": "BANCO DE SABADELL, S.A.",
+      "nif": "A08000143",
+      "registro": "0081",
+      "edicion": 2021,
+      "pagina": 16
+    },
+    {
+      "banco": "Santander",
+      "denominacion": "BANCO SANTANDER, S.A.",
+      "nif": "A39000013",
+      "registro": "0049",
+      "edicion": 2021,
+      "pagina": 15
+    },
+    {
+      "banco": "Unicaja",
+      "denominacion": "UNICAJA BANCO, S.A.",
+      "nif": "A93139053",
+      "registro": "2103",
+      "edicion": 2021,
+      "pagina": 20
+    }
+  ]
+}

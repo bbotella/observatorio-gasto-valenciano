@@ -98,17 +98,115 @@ function pla(filas) {
   );
 }
 
-function planifica(f, ajustes) {
+function contrastePlanifica(filas) {
+  if (!filas.length) return vacio("Sin asignaciones ni concesiones para este municipio.");
+  const pendientes = filas.filter((r) => r.diferencia !== 0).length;
   return div(
     "",
-    h2("Planifica · Alicante"),
+    el("h3", "", "Aportación provincial y concesiones · " + filas[0].periodo),
     leve(
-      "La distribución inicial permite consultar el coste de cada obra y quién aporta los fondos. Los reajustes posteriores se consultan por su fecha de aprobación.",
+      "Se compara la asignación del anexo y su ampliación con las concesiones de la BDNS por NIF. La diferencia es la suma de las concesiones menos la asignación. Una modificación puede dejar varias referencias para una obra. No acredita pagos ni gasto adicional.",
     ),
+    div(
+      "enlaces",
+      oficial(
+        "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=" +
+          filas[0].referencia +
+          "&pageSize=600&page=0",
+        "BDNS " + filas[0].referencia + " · JSON",
+      ),
+      enlace(
+        "./estado?editorDoc=" + encodeURIComponent("Diputación de Alicante · BDNS") + "#documentos",
+        "Anexos y resoluciones →",
+      ),
+    ),
+    indicadores(
+      ["Entidades", num(filas.length)],
+      ["Concesiones", num(suma(filas, "concesiones"))],
+      ["Mismo importe", num(filas.length - pendientes)],
+      ["Diferencia o sin cruce", num(pendientes)],
+    ),
+    consulta(
+      filas.toSorted((a, b) => Math.abs(b.diferencia ?? 0) - Math.abs(a.diferencia ?? 0)),
+      [["situacion", "Resultado", { url: "resultadoPlan", todos: "Todos los resultados" }]],
+      (r) =>
+        tabla(
+          r,
+          [
+            local,
+            [
+              "situacion",
+              "Resultado",
+              (v, d) => badge(v, d.diferencia === 0 || v === "Revisión documentada" ? "" : "aviso"),
+            ],
+            ["asignacion", "Asignación", dinero, "derecha"],
+            ["bdns", "BDNS", dinero, "derecha"],
+            ["diferencia", "Diferencia", dinero, "derecha"],
+            [
+              "nota",
+              "Qué explica el documento",
+              (v, d) => (v ? div("", v, " ", oficial(d.url, "Ver documento")) : "—"),
+              "ancha",
+            ],
+            ["detalle", "Concesiones", null, "ancha"],
+          ],
+          {
+            nombre: "Planifica · contraste con la BDNS",
+            placeholder: "Entidad, NIF o código de concesión…",
+            extra: [
+              ...columnas,
+              ["nif", "NIF"],
+              ["codigos", "Códigos BDNS"],
+              ["periodo", "Plan"],
+              ["referencia", "Convocatoria"],
+              ["origen", "Anexo"],
+            ],
+          },
+        ),
+    ),
+  );
+}
+
+function planifica(inicial, altas, ajustes, contraste) {
+  const f = [
+    ...inicial.map((r) => ({ ...r, origen: "Anexo inicial" })),
+    ...altas.map((r) => ({ ...r, origen: "Ampliación" })),
+  ];
+  const modos = [
+    ["obras", "Obras aprobadas"],
+    ["bdns", "Contraste con la BDNS"],
+    ["ajustes", "Reajustes por anualidad"],
+  ];
+  const vista = modos.some(([k]) => k === param("vistaPlan")) ? param("vistaPlan") : "obras";
+  const cuerpo = div("");
+  const ver = (k) => {
+    if (k === "bdns") cuerpo.replaceChildren(contrastePlanifica(contraste));
+    else if (k === "ajustes") cuerpo.replaceChildren(reajustesPlanifica(ajustes));
+    else cuerpo.replaceChildren(obrasPlanifica(f, contraste));
+  };
+  ver(vista);
+  const menu = pestanas(modos, vista, (k) => {
+    direccion({ vistaPlan: k, resultadoPlan: null });
+    ver(k);
+  });
+  menu.setAttribute("aria-label", "Información de Planifica");
+  return div("", h2("Planifica · Alicante"), menu, cuerpo);
+}
+
+function obrasPlanifica(f, contraste) {
+  if (!f.length) return vacio("Sin obras en los anexos para este municipio.");
+  const r = contraste.length === 1 ? contraste[0] : null;
+  return div(
+    "",
+    leve(
+      "La asignación incluye el anexo inicial y las obras nuevas de la ampliación. Las resoluciones posteriores pueden cambiar el destino o el importe. Consulta el contraste con la BDNS para ver las diferencias.",
+    ),
+    r?.nota ? nota(r.nota, " ", oficial(r.url, "Ver documento")) : null,
     consulta(
       f,
       [
         ["periodo", "Plan", { obligatorio: true }],
+        ["origen", "Asignación", { todos: "Ambas" }],
         ["ejecucion", "Ejecución"],
       ],
       (r) => [
@@ -123,6 +221,7 @@ function planifica(f, ajustes) {
           [
             local,
             ["obra", "N.º", num],
+            ["origen", "Asignación"],
             ["proyecto", "Actuación", null, "ancha"],
             ["total", "Presupuesto", dinero, "derecha"],
             ["diputacion", "Diputación", dinero, "derecha"],
@@ -134,7 +233,13 @@ function planifica(f, ajustes) {
         ),
       ],
     ),
-    el("h3", "", "Reajustes por anualidad"),
+  );
+}
+
+function reajustesPlanifica(ajustes) {
+  if (!ajustes.length) return vacio("Sin reajustes por anualidad en los anexos consultados.");
+  return div(
+    "",
     leve(
       "Las publicaciones pueden modificar varias veces la misma obra. No acumules revisiones ni las sumes al presupuesto inicial.",
     ),
@@ -319,6 +424,8 @@ export async function inversiones() {
     "pla_obert",
     "planifica",
     "planifica_reajustes",
+    "planifica_ampliacion",
+    "planifica_contraste",
     "impulsa",
     "compensaciones",
     "reconstruccion",
@@ -393,7 +500,13 @@ export async function inversiones() {
         .map((r) => ({ ...r, entidad: municipios.get(r.ine) ?? r.entidad }));
     const fns = {
       pla: () => pla(filas("pla_obert")),
-      planifica: () => planifica(filas("planifica"), filas("planifica_reajustes")),
+      planifica: () =>
+        planifica(
+          filas("planifica"),
+          filas("planifica_ampliacion"),
+          filas("planifica_reajustes"),
+          filas("planifica_contraste"),
+        ),
       impulsa: () => impulsa(filas("impulsa")),
       dana: () => dana(filas),
     };
@@ -420,6 +533,7 @@ export async function inversiones() {
     direccion({
       ine,
       plan: seccion,
+      resultadoPlan: null,
       bdns: null,
       linea: null,
       anioAyuda: null,
@@ -443,6 +557,7 @@ export async function inversiones() {
       "pla_obert",
       "impulsa",
       "planifica",
+      "planifica_actos",
       "infodana",
       "dana_estado",
       "reconstruccion",
