@@ -15,6 +15,25 @@ import {
   convocatoria,
 } from "./ui.js";
 
+// Algunas fichas guardan bytes de Windows-1252 como controles C1.
+// Solo se traducen los signos identificables. U+FFFD ha perdido su valor original.
+const signos = {
+  "\u0080": "€",
+  "\u0091": "‘",
+  "\u0092": "’",
+  "\u0093": "“",
+  "\u0094": "”",
+  "\u0095": "•",
+  "\u0096": "–",
+};
+const legible = (s) => (s == null ? s : s.replace(/[\u0080\u0091-\u0096]/g, (c) => signos[c]));
+
+export function leerTextosConvenio(f) {
+  const copia = { ...f };
+  for (const k of ["titulo", "objeto", "entidad"]) if (k in copia) copia[k] = legible(f[k]);
+  return copia;
+}
+
 function importeComparado(v, f) {
   if (!f.url_csv) return v;
   return div(
@@ -55,6 +74,7 @@ export function registroConvenios(lista, detalle, ayudas) {
       tipo_bdns: a?.tipo,
     };
   });
+  const ilegibles = filas.filter((f) => [f.titulo, f.objeto, f.entidad].some((s) => s?.includes("�")));
   const nuevas = filas.filter((f) => !f.en_detalle);
   const sinFicha = filas.filter((f) => f.lectura.startsWith("Solo listado"));
   const consultas = unicos(filas, "consulta");
@@ -67,6 +87,8 @@ export function registroConvenios(lista, detalle, ayudas) {
         num(filas.length) +
         " fichas distintas. ",
       num(nuevas.length) + " acuerdos se han incorporado respecto al corte anterior. ",
+      ilegibles.length > 0 &&
+        "El signo � señala caracteres ilegibles en origen en " + num(ilegibles.length) + " fichas. ",
       sinFicha.length > 0 && "En " + num(sinFicha.length) + " casos solo está disponible el listado. ",
       enlace("./estado#documentos", "Ver documentos y fechas →"),
     ),
@@ -309,7 +331,10 @@ export function conveniosAyudas(filas) {
         ". Las fichas presupuestarias muestran la línea de financiación. El importe individual procede de la concesión.",
     ),
     links(
-      ["./subvenciones?fechasAyudaConvenio=Fechas%20distintas#ayudas-convenios", "Firma y concesión en fechas distintas →"],
+      [
+        "./subvenciones?fechasAyudaConvenio=Fechas%20distintas#ayudas-convenios",
+        "Firma y concesión en fechas distintas →",
+      ],
       ["./subvenciones#ayudas-convenios", "Ver todos →"],
     ),
     consulta(
@@ -336,11 +361,7 @@ export function conveniosAyudas(filas) {
           r,
           [
             ["entidad", "Entidad beneficiaria", (v, f) => div("", receptor(f.nif, v), leve(f.nif)), "ancha"],
-            [
-              "id",
-              "Convenio",
-              (v, f) => div("", fichaRegistro(v, f), leve("Firma " + dia(f.firma))),
-            ],
+            ["id", "Convenio", (v, f) => div("", fichaRegistro(v, f), leve("Firma " + dia(f.firma)))],
             ["importe", "Concedido", dinero, "derecha"],
             [
               "pagado",
@@ -425,6 +446,7 @@ export function asistenciaAmbulatoria(filas) {
         "Ver convenios con aportación externa →",
       ],
       ["./subvenciones?nifCentro=NIF%20diferente#sanidad", "Comprobar el NIF del anexo →"],
+      ["#primaria", "Apuntes de Atención Primaria →"],
       ["./subvenciones#sanidad", "Ver todos →"],
     ),
     consulta(

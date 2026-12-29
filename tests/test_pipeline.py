@@ -1,5 +1,7 @@
 import datetime as dt
 
+import pytest
+
 from pipeline import actualizar as a
 
 
@@ -33,6 +35,20 @@ def test_un_fallo_no_detiene_las_demas(monkeypatch):
     monkeypatch.setitem(a.FUENTES, "ted", lambda c: llamadas.append("ted"))
     assert a.main(["--fuentes", "bdns", "ted", "--sin-construir"]) == 1
     assert llamadas == ["ted"]
+
+
+def test_series_del_portal_necesitan_construir():
+    with pytest.raises(SystemExit) as exc:
+        a.main(["--fuentes", "presidencia", "--sin-construir"])
+    assert exc.value.code == 2
+
+
+def test_seleccion_mezcla_fuentes_y_series_sin_repetir():
+    from analysis.portal.catalogo import catalogo
+
+    assert not set(a.FUENTES).intersection(f.id for f in catalogo(None, None, None))
+    seleccion = a.opciones(["--fuentes", "bdns", "fisabio", "bdns", "movimientos"])
+    assert seleccion.fuentes == ["bdns", "fisabio", "movimientos"]
 
 
 def test_bdgel_filtra_entes_dependientes_de_la_cv():

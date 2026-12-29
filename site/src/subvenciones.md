@@ -11,7 +11,7 @@ cuánto, por qué vía (concurrencia competitiva o concesión directa), quién c
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["#registro","Convenios →"],["#ayudas-convenios","Convenios y pagos →"],["#sanidad","Centros de salud →"],["#fisabio","Investigación sanitaria →"],["#archivo-convenios","Archivo histórico de convenios →"],["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
+display(bloqueEnlaces("ogv",relacionados(["#registro","Convenios →"],["#ayudas-convenios","Convenios y pagos →"],["#sanidad","Centros de salud →"],["#primaria","Apuntes de Atención Primaria →"],["#fisabio","Investigación sanitaria →"],["#archivo-convenios","Archivo histórico de convenios →"],["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
 ```
 
 <style>
@@ -24,6 +24,7 @@ display(bloqueEnlaces("ogv",relacionados(["#registro","Convenios →"],["#ayudas
 </style>
 
 ```js
+import {leerTextosConvenio} from "./components/convenios.js";
 import {meur, nf, pct, pct1, fecha, num, filas, ETIQUETA_IND, aniosDisponibles, periodoAnual} from "./components/fmt.js";
 const bdns = filas(await leerParquet(FileAttachment("data/subv_bdns_anual.parquet")));
 const gvaAnual = filas(await leerParquet(FileAttachment("data/subv_gva_anual.parquet")));
@@ -33,8 +34,8 @@ const programas = filas(await leerParquet(FileAttachment("data/subv_programas.pa
 const dana = filas(await leerParquet(FileAttachment("data/subv_dana.parquet")));
 const pagoSuperior = filas(await leerParquet(FileAttachment("data/pago_superior.parquet")));
 const convAnual = filas(await leerParquet(FileAttachment("data/convenios_anual.parquet")));
-const convDetalle = filas(await leerParquet(FileAttachment("data/convenios.parquet")));
-const convenios = filas(await leerParquet(FileAttachment("data/convenios_registro.parquet")));
+const convDetalle = filas(await leerParquet(FileAttachment("data/convenios.parquet"))).map(leerTextosConvenio);
+const convenios = filas(await leerParquet(FileAttachment("data/convenios_registro.parquet"))).map(leerTextosConvenio);
 const convAyudas = filas(await leerParquet(FileAttachment("data/convenios_ayudas.parquet")));
 const convSanidad = filas(await leerParquet(FileAttachment("data/sanidad_convenios.parquet")));
 const convArchivo = filas(await leerParquet(FileAttachment("data/convenios_abiertos.parquet")));
@@ -461,6 +462,20 @@ display(asistenciaAmbulatoria(convSanidad));
 ```
 
 **Dos pueblos con nombres parecidos.** En el [anexo, filas 304 y 305](https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_246443.pdf#page=15), Quatretonda figura con 52.680 € y Quatretondeta con 8.800 €. En el registro, [Quatretonda](https://gvaoberta.gva.es/es/convenios?verDetalle=59838) y [Quatretondeta](https://gvaoberta.gva.es/es/convenios?verDetalle=59840) figuran con 52.680 € cada una. Las anualidades del [convenio que publica Quatretondeta](https://transparencia.quatretondeta.es/wp-content/uploads/2025/09/Convenio-colaboracion-entre-la-Generalitat-Valencia-y-el-Ayuntamiento-para-la-prestacion-de-asistencia-sanitaria-ambulatoria-2025-2029-1.pdf#page=3) suman 8.800 €. Se mantienen las cifras de cada fuente.
+
+<div id="primaria"></div>
+
+### Apuntes de Atención Primaria a entidades locales
+
+La [cláusula tercera del modelo](https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_246443.pdf#page=4) prevé pagos trimestrales, con justificación del gasto y posibilidad de acumular cantidades dentro de la anualidad. La referencia de la tabla divide la previsión de cada línea entre los trimestres del periodo. El último trimestre puede imputarse al ejercicio siguiente.
+
+Se muestran apuntes positivos sin endoso del concepto 22699, «Otros gastos diversos», de la Dirección General de Atención Primaria. Solo se comparan importes si hay una única línea para la entidad, con ficha, NIF y fin de vigencia coincidentes. La tabla agrupa los apuntes de igual importe, entidad y día. **El fichero carece de número de convenio.** No se puede deducir de la tabla cuánto se ha pagado por un convenio ni si un apunte está duplicado.
+
+```js
+import {apuntesPrimaria} from "./components/primaria.js";
+const pagosPrimaria = filas(await leerParquet(FileAttachment("data/apuntes_primaria.parquet")));
+display(apuntesPrimaria(convSanidad, pagosPrimaria));
+```
 
 <div id="fisabio"></div>
 

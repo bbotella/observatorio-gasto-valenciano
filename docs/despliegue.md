@@ -44,7 +44,9 @@ La [caché de Actions](https://docs.github.com/en/actions/reference/workflows-an
 
 Ante un fallo temporal, el [lector de series adicionales](../ingest/publicos.py) separa los intentos y respeta el tiempo de espera que indique el organismo. Para los libros e índices de Hacienda admite hasta cinco peticiones de lectura. Si el servidor pide más de un minuto, se aplazan las consultas a ese dominio y se sigue con el resto de fuentes.
 
-Una **selección parcial** como `--fuentes bdns ted` limita la descarga de fuentes principales. Reutiliza las series adicionales que ya tienen los ficheros y columnas necesarios para los cruces. Si falta una de esas tablas o la última copia tiene un esquema incompatible, vuelve a solicitarla antes de recalcular los cruces. `--sin-construir` sirve para preparar la entrada, sin publicar.
+Una **selección parcial** admite tanto fuentes principales como series del [catálogo](../analysis/portal/catalogo.py). Por ejemplo, `uv run python -m pipeline.actualizar --fuentes movimientos presidencia fisabio` vuelve a procesar esas tres series con el directorio del almacén. Admite la misma lista separada por espacios en el campo `fuentes` de **Actualizar datos**. Siguen vigentes los plazos de reutilización de las descargas.
+
+El resto de series se reutiliza si tienen los ficheros y columnas necesarios. Si falta una de esas tablas o la última copia tiene un esquema incompatible, se vuelve a solicitar antes de recalcular los cruces. `--sin-construir` sirve para preparar la entrada de las fuentes principales. Las series del portal requieren la fase de construcción.
 
 ## Qué se valida antes de publicar
 

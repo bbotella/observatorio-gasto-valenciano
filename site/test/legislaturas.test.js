@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ultimaAlcaldia, mandatos, sigla } from "../src/components/legislaturas.js";
+import { limiteGobierno, ultimaAlcaldia, mandatos, sigla } from "../src/components/legislaturas.js";
 
 test("nueva legislatura sin atribuirle el acta anterior ni sustituir otro municipio", () => {
   const uno = { ine: "46001", municipio: "A", familia: "Grupo A", anio: 2031 };
@@ -23,4 +23,18 @@ test("distingue códigos desconocidos y candidaturas locales sin identificar", (
   assert.equal(mandatos([f, { ...f, anio: 2035 }], [])[0].cambio, "Sin identificar");
   assert.equal(sigla({ codigo_icv: "66" }), "Código ICV 66");
   assert.equal(sigla({ partido: "A", inferido: true }), "A (inferido)");
+});
+
+test("la gráfica de un gobierno abierto se acota al primer decreto posterior sin inferir su partido", () => {
+  const antiguo = { desde: "2030-07-07", hasta: "2034-01-03" };
+  const tramo = { desde: antiguo.hasta, hasta: null, fuente: "decreto-a" };
+  const actos = [
+    { firma: tramo.desde, url: tramo.fuente },
+    { firma: "2032-01-01", url: "otro" },
+  ];
+  assert.equal(limiteGobierno([antiguo, tramo], actos), null);
+  const nuevos = [{ firma: "2036-04-04", url: "b" }, { firma: "2035-09-10", url: "c" }, ...actos];
+  assert.equal(limiteGobierno([antiguo, tramo], nuevos), "2035-09-10");
+  assert.equal(tramo.hasta, null);
+  assert.equal(limiteGobierno([antiguo], nuevos), null);
 });

@@ -9,7 +9,7 @@ Modos:
 - por defecto (semanal): solo los periodos recientes de cada fuente (mes en curso y
   anteriores que la fuente aún completa);
 - ``--completo``: histórico entero desde 2019 (primera carga o reconstrucción);
-- ``--fuentes``: limita a unas fuentes (p. ej. ``--fuentes placsp bdns``);
+- ``--fuentes``: elige fuentes principales y series del portal (p. ej. ``--fuentes bdns fisabio``);
 - ``--sin-construir``: solo descarga (lo usa la carga inicial en paralelo).
 
 Las fuentes mensuales se revisan en los siete primeros días del mes. Los datos electorales
@@ -246,15 +246,27 @@ def construir() -> list[str]:
     return fallos
 
 
-def main(argv: list[str] | None = None) -> int:
+def opciones(argv: list[str] | None = None) -> argparse.Namespace:
+    from analysis.portal.catalogo import catalogo
+
+    series = {f.id for f in catalogo(None, None, None)}
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--completo", action="store_true")
-    ap.add_argument("--fuentes", nargs="+", choices=sorted(FUENTES))
+    ap.add_argument("--fuentes", nargs="+", choices=sorted(FUENTES.keys() | series))
     ap.add_argument("--sin-construir", action="store_true")
     ap.add_argument("--placsp-desde")
     ap.add_argument("--placsp-hasta")
     a = ap.parse_args(argv)
 
+    if a.fuentes:
+        if a.sin_construir and series.intersection(a.fuentes):
+            ap.error("Las series del portal necesitan el almacén. Quita --sin-construir.")
+        a.fuentes = list(dict.fromkeys(a.fuentes))
+    return a
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = opciones(argv)
     if a.fuentes:
         elegidas = a.fuentes
     elif a.completo:
@@ -264,6 +276,8 @@ def main(argv: list[str] | None = None) -> int:
 
     fallos = []
     for nombre in elegidas:
+        if nombre not in FUENTES:
+            continue  # Se procesa después con el directorio y las tablas del almacén.
         t0 = time.time()
         print(f"== {nombre}", flush=True)
         try:

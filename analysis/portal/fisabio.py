@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
 from collections import Counter, defaultdict
 from decimal import Decimal
@@ -10,6 +11,7 @@ from decimal import Decimal
 import polars as pl
 
 from analysis.portal.comun import clave, tabla, texto, unico
+from ingest.http import ROOT
 from ingest.publicos import recibo
 
 
@@ -133,8 +135,35 @@ def comparar(fila, repeticiones, grupo, historico=False):
     return "Mismo importe" if iguales else "Importes distintos", r
 
 
+def contraste_archivo(fila, anterior, revisiones):
+    """Solo se conserva la nota si las dos fuentes siguen diciendo lo revisado."""
+    if not anterior or fila.get("acceso") != "Consulta indicada":
+        return None, None
+    r = revisiones.get(anterior["convenio_id"])
+    if (
+        not r
+        or any(fila.get(k) != r[k] for k in ("anio", "fila", "registro", "fecha", "url"))
+        or fila["importe"] is None
+        or anterior["importe"] is None
+        or r["centimos_csv"] != 0
+        or r["centimos_libro"] <= 0
+        or round(fila["importe"] * 100) != r["centimos_libro"]
+        or round(anterior["importe"] * 100) != r["centimos_csv"]
+    ):
+        return None, None
+    if not re.fullmatch(r"[a-f0-9]{64}", r["sha256_adjunto"]):
+        raise ValueError("Huella incorrecta en el contraste con el adjunto de Fisabio")
+    nota = (
+        f"La {r['apartado']} del documento enlazado desde la fila {fila['fila']} "
+        f"del libro confirma la aportación indicada por Fisabio. "
+        f"El CSV consigna cero. Consulta del {dt.date.fromisoformat(r['consulta']):%d/%m/%Y}."
+    )
+    return nota, r["sha256_adjunto"]
+
+
 def cruzar(libros, registro, abiertos):
     """Una línea por fila de los libros. Un número repetido en una fuente no crea pares."""
+    revisiones = json.loads((ROOT / "data/semillas/convenios/archivo_fisabio.json").read_bytes())
     cuenta = Counter(libros["registro"])
     fichas = por_inscripcion(registro)
     anteriores = por_inscripcion(abiertos)
@@ -143,6 +172,7 @@ def cruzar(libros, registro, abiertos):
         k = fila["registro"]
         resultado, actual = comparar(fila, cuenta[k], fichas[k])
         anterior, csv = comparar(fila, cuenta[k], anteriores[k], True)
+        nota, huella = contraste_archivo(fila, csv, revisiones)
         pares.append(
             {
                 "anio": fila["anio"],
@@ -151,10 +181,20 @@ def cruzar(libros, registro, abiertos):
                 "id": actual["id"] if actual else None,
                 "archivo": anterior,
                 "id_csv": csv["convenio_id"] if csv else None,
+                "nota_archivo": nota,
+                "huella_adjunto": huella,
             }
         )
     return unico(
-        pl.DataFrame(pares, schema_overrides={"id": pl.String, "id_csv": pl.String}),
+        pl.DataFrame(
+            pares,
+            schema_overrides={
+                "id": pl.String,
+                "id_csv": pl.String,
+                "nota_archivo": pl.String,
+                "huella_adjunto": pl.String,
+            },
+        ),
         "anio",
         "fila",
     )

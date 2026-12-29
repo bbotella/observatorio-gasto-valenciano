@@ -36,3 +36,16 @@ export function ultimaAlcaldia(filas, ine) {
 
 export const sigla = (f) =>
   f.partido ? f.partido + (f.inferido ? " (inferido)" : "") : "Código ICV " + f.codigo_icv;
+
+// El BOE acredita el acto. El partido y los socios se revisan aparte.
+// Acotar el dibujo no modifica las fechas de mandato que constan en la tabla.
+export function limiteGobierno(tramos, actos) {
+  const abierto = tramos.find((r) => !r.hasta);
+  if (!abierto) return null;
+  return (
+    actos
+      .filter((r) => r.firma > abierto.desde && r.url !== abierto.fuente)
+      .map((r) => r.firma)
+      .sort()[0] ?? null
+  );
+}

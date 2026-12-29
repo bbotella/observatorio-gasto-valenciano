@@ -1,0 +1,26 @@
+{
+  "2019-5798": {
+    "registro": "1322/2019",
+    "fecha": "2019-10-16",
+    "anio": 2019,
+    "fila": 71,
+    "url": "https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2019/def-transparencia-2019-def.xls",
+    "centimos_libro": 500000,
+    "centimos_csv": 0,
+    "apartado": "cláusula 2.1",
+    "sha256_adjunto": "4e283f34dcf3aa0685de2f51b4f22131bffda3656df7f713168f0905cffb9f14",
+    "consulta": "2026-12-29"
+  },
+  "2020-6204": {
+    "registro": "862/2020",
+    "fecha": "2020-06-10",
+    "anio": 2020,
+    "fila": 20,
+    "url": "https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2020/def-transparencia-2020-2-def.xls",
+    "centimos_libro": 200000,
+    "centimos_csv": 0,
+    "apartado": "cláusula cuarta",
+    "sha256_adjunto": "f8740f6389289124e8ec14621ed6d20dd567ba02f2a2d18178fcceef2a0944b1",
+    "consulta": "2026-12-29"
+  }
+}

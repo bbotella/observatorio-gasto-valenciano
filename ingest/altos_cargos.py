@@ -4,6 +4,7 @@ Fuentes (sólo abiertas y permitidas; ``gvaoberta.gva.es`` y ``www.gva.es`` NO s
 
 * **DOGV** (``dogv.gva.es``, vía ``legal.dogv``): decretos del Consell y del president de
   nombramiento y cese (``DECRETO nn/aaaa ... por el que se nombra / se dispone el cese ...``).
+* **BOE** (sumarios diarios): nombramientos y ceses de la Presidencia de la Generalitat.
 * **Leyes anuales de Presupuestos de la Generalitat** (DOGV): artículo "Retribuciones de las
   personas que ocupen puestos de altos cargos" identificado en cada edición.
 
@@ -564,18 +565,15 @@ def _fecha(s) -> dt.date | None:
 # --------------------------------------------------------------------------- #
 # Presidente de la Generalitat (Real Decreto, BOE)
 # --------------------------------------------------------------------------- #
-# El nombramiento y cese del President se hace por Real Decreto publicado en el BOE (no en el
-# DOGV). Fechas de BOE localizadas recorriendo el sumario (API de datos abiertos del BOE):
-# RD 376/2019 (nombra a Puig), RD 645 y 646/2023 (cese de Puig, nombra a Mazón),
-# RD 1025/2025 (cese de Mazón) y RD 1080/2025 (nombra a Pérez Llorca).
-BOE_FECHAS_PRESIDENTE = ("2019-06-15", "2023-07-15", "2025-11-07", "2025-11-29")
+# Los decretos de Presidencia se publican en el BOE. El histórico contiene los actos
+# revisados, no un calendario de futuras consultas.
 _BOE_NOMBRA_RE = re.compile(
-    r"^Real Decreto (\d+/\d{4}), de (\d{1,2} de \w+), por el que se nombra President[e]? de la "
+    r"^Real Decreto (\d+/\d{4}), de (\d{1,2} de \w+), por el que se nombra President[ae]? de la "
     r"Generalitat Valenciana a (?:don |doña )?(.+?)\.?$"
 )
 _BOE_CESE_RE = re.compile(
-    r"^Real Decreto (\d+/\d{4}), de (\d{1,2} de \w+), por el que se declara el cese de "
-    r"(?:don |doña )?(.+?) como President[e]? de la Generalitat Valenciana\.?$"
+    r"^Real Decreto (\d+/\d{4}), de (\d{1,2} de \w+), por el que se (?:declara|dispone) el cese de "
+    r"(?:don |doña )?(.+?) como President[ae]? de la Generalitat Valenciana\.?$"
 )
 
 
@@ -590,48 +588,95 @@ def _items_boe(obj):
             yield from _items_boe(v)
 
 
-def presidentes_boe(*, red: bool = True) -> list[dict]:
-    """Nombramientos/ceses del President de la Generalitat (Reales Decretos del BOE)."""
+def actos_boe(cuerpo: bytes, fecha: dt.date) -> list[dict]:
+    """Lee el sumario completo. Un cambio de estructura no significa cero actos."""
+    datos = json.loads(cuerpo)
+    sumario = datos["data"]["sumario"]
+    meta = sumario["metadatos"]
+    if (
+        str(datos["status"]["code"]) != "200"
+        or meta["publicacion"] != "BOE"
+        or meta["fecha_publicacion"] != fecha.strftime("%Y%m%d")
+    ):
+        raise ValueError("Sumario del BOE de otro día o boletín")
+    items = list(_items_boe(sumario["diario"]))
+    if not items:
+        raise ValueError("Sumario del BOE sin disposiciones")
     out = []
-    for f in BOE_FECHAS_PRESIDENTE:
-        fecha = dt.date.fromisoformat(f)
-        url = f"https://www.boe.es/datosabiertos/api/boe/sumario/{fecha:%Y%m%d}"
-        try:
-            cuerpo = http.get(url, headers={"Accept": "application/json"}, cache=True)
-        except Exception:
-            continue
-        if red:
-            time.sleep(PAUSA_S)
-        for it in _items_boe(json.loads(cuerpo)):
-            t = it["titulo"]
-            for rx, tipo in ((_BOE_NOMBRA_RE, "nombramiento"), (_BOE_CESE_RE, "cese")):
-                m = rx.match(t)
-                if not m:
-                    continue
-                num, dia_mes, nombre = m.groups()
-                f_dec = fecha_de_texto(f"{dia_mes} de {fecha.year}")
-                out.append(
-                    {
-                        "persona": nombre.strip(),
-                        "tipo": tipo,
-                        "cargo_texto": "Presidente de la Generalitat",
-                        "categoria": "presidente",
-                        "categoria_retributiva": "presidente",
-                        "organo": "Generalitat",
-                        "contexto": None,
-                        "fecha_decreto": f_dec.isoformat() if f_dec else None,
-                        "fecha_dogv": None,
-                        "fecha_efecto": fecha.isoformat(),
-                        "fecha_efecto_origen": "inferido",
-                        "numero_decreto": f"RD {num}",
-                        "signatura": it["identificador"],
-                        "numero_dogv": None,
-                        "url": it.get("url_html"),
-                        "titulo": t,
-                        "fuente": "BOE",
-                    }
-                )
+    for it in items:
+        t = " ".join(it["titulo"].split())
+        for rx, tipo in ((_BOE_NOMBRA_RE, "nombramiento"), (_BOE_CESE_RE, "cese")):
+            m = rx.match(t)
+            if not m:
+                continue
+            num, dia_mes, nombre = m.groups()
+            # Un real decreto de diciembre puede publicarse en enero.
+            f_dec = fecha_de_texto(f"{dia_mes} de {num.split('/')[1]}")
+            ref = it["identificador"]
+            url = f"https://www.boe.es/diario_boe/txt.php?id={ref}"
+            if (
+                not f_dec
+                or f_dec > fecha
+                or not re.fullmatch(rf"BOE-A-{fecha.year}-\d+", ref)
+                or it["url_html"] != url
+            ):
+                raise ValueError("Revisar fecha, identificador o enlace del real decreto")
+            out.append(
+                {
+                    "persona": nombre.strip(),
+                    "tipo": tipo,
+                    "cargo_texto": "Presidente de la Generalitat",
+                    "categoria": "presidente",
+                    "categoria_retributiva": "presidente",
+                    "organo": "Generalitat",
+                    "contexto": None,
+                    "fecha_decreto": f_dec.isoformat(),
+                    "fecha_dogv": None,
+                    "fecha_efecto": fecha.isoformat(),
+                    "fecha_efecto_origen": "inferido",
+                    "numero_decreto": f"RD {num}",
+                    "signatura": ref,
+                    "numero_dogv": None,
+                    "url": url,
+                    "titulo": t,
+                    "fuente": "BOE",
+                }
+            )
+            break
+        else:
+            if re.search(
+                r"^Real Decreto \d+/\d{4}, .*(?:nombra|ces[ea]).*\bPresident[ae]? de la "
+                r"Generalitat Valenciana\b",
+                t,
+                re.I,
+            ):
+                raise ValueError("Hay un decreto de Presidencia con un título nuevo")
     return out
+
+
+def presidentes_boe(*, red=True, desde=DESDE_DEFECTO, hasta=None) -> list[dict]:
+    """Respeta el intervalo y permite derivar en local sin abrir una sesión de red."""
+    from ingest import presidencia
+    from ingest.publicos import RAW, Descargas
+
+    hasta = min(hasta or dt.date.today(), dt.date.today())
+    if red:
+        d = Descargas(hoy=hasta)
+        try:
+            rutas = presidencia.archivos(d)
+        finally:
+            d.sesion.close()
+    else:
+        rutas = sorted(RAW.glob(presidencia.PATRON))
+    registros = {r["signatura"]: r for r in presidencia.historico()}
+    if rutas:
+        filas, _ = presidencia.leer(rutas)
+        registros.update({r["signatura"]: r for r in filas})
+    return [
+        {k: v for k, v in r.items() if k != "persona_id"}
+        for r in registros.values()
+        if desde <= dt.date.fromisoformat(r["fecha_efecto"]) <= hasta
+    ]
 
 
 # --------------------------------------------------------------------------- #
@@ -1183,7 +1228,7 @@ def main(argv: list[str] | None = None) -> int:
         regs += parsear_decreto(meta, txt)
         if i % 100 == 0:
             print(f"  {i}/{len(indice)}", flush=True)
-    regs += presidentes_boe(red=not a.solo_derivar)
+    regs += presidentes_boe(red=not a.solo_derivar, desde=a.desde, hasta=a.hasta)
     ids = construir_ids(r["persona"] for r in regs)
     for r in regs:
         r["persona_id"] = ids[r["persona"]]

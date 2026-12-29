@@ -74,6 +74,7 @@ REQUISITOS = {
     },
     "movimientos": {
         "transferencias_aa": {"anio", "mes", "centro", "nif", "fecha", "apuntes", "centimos"},
+        "apuntes_primaria": {"anio", "mes", "nif", "fecha", "apuntes", "centimos", "url"},
         "creditos_aa": {
             "anio",
             "centro",
@@ -88,7 +89,9 @@ REQUISITOS = {
 }
 
 
-def reutilizable(base, fuente, anterior):
+def reutilizable(base, fuente, anterior, *, elegidas=()):
+    if fuente in elegidas:
+        return False
     tablas = anterior.get("tablas", {})
     if not tablas or any(not (base / (nombre + ".parquet")).is_file() for nombre in tablas):
         return False
@@ -393,7 +396,7 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
             nombres = razones(con)
             for f in catalogo(municipios(), poblaciones(), nombres, con, base=base, previo=previo):
                 anterior = previo.get(f.id, {})
-                if not red and reutilizable(base, f.id, anterior):
+                if not red and reutilizable(base, f.id, anterior, elegidas=elegidas):
                     fuentes.append(anterior | {"estado": control.situacion(anterior, False, False)})
                     continue
                 fuentes.append(renovar(f, d, base, anterior, local))

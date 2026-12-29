@@ -26,6 +26,7 @@ from analysis.portal import (
     perceptores_mrr,
     perfiles,
     planes,
+    presidencia,
     programas,
     regimenes,
     registros,
@@ -54,6 +55,7 @@ from ingest import europa as eu
 from ingest import fisabio as fundacion
 from ingest import fondos as ayudas
 from ingest import perceptores_mrr as mrr
+from ingest import presidencia as boe
 from ingest import regimenes as snpsap
 from ingest import sociales as financiacion_social
 from ingest import tesoreria as pagos
@@ -175,6 +177,15 @@ def catalogo(mun, pob, nombres, con=None, *, base=DATA, previo=None):
             "fisabio-????.libro",
             fundacion.descargar,
             fisabio.libros,
+        ),
+        Fuente(
+            "presidencia",
+            "Presidencia de la Generalitat · nombramientos y ceses",
+            "Boletín Oficial del Estado",
+            "https://www.boe.es/diario_boe/",
+            boe.PATRON,
+            boe.archivos,
+            presidencia.decretos,
         ),
         Fuente(
             "alcaldias",

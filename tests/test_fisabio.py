@@ -106,3 +106,39 @@ def test_documento_publicado_por_fisabio_con_huella_de_la_ficha():
     assert convenios.evidencia(f | {"centimos": 1}, rev, docs)["documento"] is None
     with pytest.raises(ValueError, match="externo"):
         convenios.evidencia(f, rev | {"fisabio": {"url": "https://example.com/a.pdf"}}, docs)
+
+
+def test_nota_archivada_se_retira_si_cambia_cualquiera_de_las_fuentes():
+    fila = {
+        "anio": 2032,
+        "fila": 7,
+        "fecha": "2032-05-01",
+        "registro": "17/2032",
+        "url": URL,
+        "acceso": "Consulta indicada",
+        "importe": 30,
+    }
+    archivo = {"convenio_id": "2032-56", "importe": 0}
+    notas = {
+        "2032-56": {
+            **fila,
+            "centimos_libro": 3000,
+            "centimos_csv": 0,
+            "apartado": "cláusula quinta",
+            "consulta": "2032-07-01",
+            "sha256_adjunto": "a" * 64,
+        }
+    }
+    nota, huella = fisabio.contraste_archivo(fila, archivo, notas)
+    assert "cláusula quinta" in nota and "fila 7" in nota and huella == "a" * 64
+    for cambios in (
+        {"importe": 30.01},
+        {"fecha": "2032-06-02"},
+        {"url": "https://example.com/nuevo"},
+        {"registro": "19/2032"},
+        {"fila": 8},
+        {"acceso": "Confidencial según Fisabio"},
+    ):
+        assert fisabio.contraste_archivo(fila | cambios, archivo, notas) == (None, None)
+    for otro in (None, archivo | {"importe": 0.01}, archivo | {"importe": None}):
+        assert fisabio.contraste_archivo(fila, otro, notas) == (None, None)

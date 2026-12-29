@@ -183,11 +183,40 @@ def repeticion(df):
     )
 
 
+def primaria(df, url):
+    """Apuntes a entidades locales en el concepto 22699. Sin imputación a convenios.
+
+    El NIF procede del directorio unívoco, no del fichero de Tesorería. Además de
+    comprobar la partida, se exige la denominación de una corporación local.
+    """
+    elegidos = df.filter(
+        (pl.col("ente") == "G001")
+        & (pl.col("seccion") == "G0110")
+        & (pl.col("centro") == "G01100204")
+        & (pl.col("economica") == "22699")
+        & pl.col("unidad").str.contains(r"(?i)\batenci[oó]n\s+primaria\b")
+        & pl.col("nif").str.contains(r"^P\d{7}[A-J]$")
+        & pl.col("tercero").str.contains(
+            r"(?i)^(?:EXCM[OA]?\.?\s+)?(?:AYUNTAMIENTO|AJUNTAMENT|"
+            r"ENTIDAD LOCAL MENOR|ENTITAT LOCAL MENOR|E\.A\.T\.I\.M\.)\s+"
+        )
+        & ~pl.col("endoso")
+        & pl.col("fecha").is_not_null()
+        & (pl.col("centimos") > 0)
+    )
+    return (
+        elegidos.group_by("anio", "mes", "fecha", "nif", "centimos")
+        .agg(pl.len().alias("apuntes"))
+        .with_columns(pl.col("fecha").cast(pl.String), url=pl.lit(url))
+        .sort("anio", "mes", "fecha", "nif", "centimos")
+    )
+
+
 def tesoreria(paths, nombres, caja=False, con=None):
     directorio = directorio_univoco(nombres)
     resumen, vinculados, alertas, centros = [], [], [], []
     partidas, sanidad, receptores = [], [], []
-    municipales = []
+    municipales, atencion_primaria = [], []
     registros = rastro.seleccion(rastro.contratos(con)) if caja and con is not None else None
     rastros = []
     for path in sorted(paths):
@@ -211,6 +240,7 @@ def tesoreria(paths, nombres, caja=False, con=None):
                 rastros.append(rastro.vinculos(bruto, df, registros, url))
         else:
             municipales.append(transferencias.movimientos(df))
+            atencion_primaria.append(primaria(df, url))
             partidas.append(
                 df.group_by(["mes", *PARTIDA]).agg(
                     pl.col("organo", "unidad", "concepto").drop_nulls().first(),
@@ -237,6 +267,9 @@ def tesoreria(paths, nombres, caja=False, con=None):
             else {
                 "ejecucion_pagos": conciliar(pl.concat(partidas)),
                 "transferencias_aa": pl.concat(municipales),
+                "apuntes_primaria": pl.concat(atencion_primaria).sort(
+                    "anio", "mes", "fecha", "nif", "centimos"
+                ),
                 "creditos_aa": transferencias.creditos(),
                 "sectores_pagos": pl.concat(sanidad),
                 "sectores_terceros": pl.concat(receptores),

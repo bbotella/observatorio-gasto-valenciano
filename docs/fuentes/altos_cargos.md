@@ -1,4 +1,4 @@
-# Altos cargos de la Generalitat Valenciana (2019-2026)
+# Altos cargos de la Generalitat Valenciana
 
 Dataset de quién ocupó qué cargo de alto nivel, desde cuándo y hasta cuándo, y qué
 retribución fija la Ley de Presupuestos para esa categoría. Sirve de base para cruzar con
@@ -21,15 +21,19 @@ Salidas en `data/raw/altos_cargos/` (gitignored): `nombramientos.jsonl`, `period
 |---|---|---|
 | DOGV (`dogv.gva.es`) | Decretos del Consell y del president de nombramiento y cese | API JSON pública vía `legal.dogv` (`buscar` + `disposicion`) |
 | DOGV | Leyes anuales de Presupuestos (art. 30 hasta 2024, art. 33 desde 2025) | ídem |
-| BOE (`boe.es`, API de datos abiertos, sumario) | Reales Decretos de nombramiento/cese del President de la Generalitat | `ingest.http` |
+| BOE (`boe.es`, API de datos abiertos, sumario) | Reales Decretos de nombramiento/cese del President de la Generalitat | `ingest.presidencia` |
 
 No se consulta `gvaoberta.gva.es` ni `www.gva.es` (su `robots.txt` excluye a agentes Claude).
 Peticiones con ≥ 1 s de pausa y User-Agent genérico de `ingest.http`.
 
-El President no aparece en el DOGV: se nombra por Real Decreto (BOE). Los sumarios del BOE se
-localizaron recorriendo las fechas de los hitos: RD 376/2019 (Puig), RD 645 y 646/2023 (cese de
-Puig, nombra a Mazón), RD 1025/2025 (cese de Mazón) y RD 1080/2025 (Pérez Llorca). Las fechas
-están en `BOE_FECHAS_PRESIDENTE`; hay que ampliar la lista si hay otro cambio.
+## Presidencia en el BOE
+
+La [tabla de Presidencia](https://bbotella.github.io/observatorio-gasto-valenciano/cargos#presidencia) enlaza cada real decreto con su texto oficial. El histórico contiene cinco actos publicados en cuatro ediciones desde 2019. El lector comprueba los identificadores de los actos con los [sumarios del BOE](https://www.boe.es/datosabiertos/api/api.php?lang=es). Desde la última fecha del histórico recorre los días que faltan hasta el último número publicado, incluidos fines de semana y ediciones extraordinarias.
+
+- La fecha de firma usa el año del real decreto. La de publicación procede del sumario. Para conocer la fecha de efectos hay que consultar el texto de cada acto.
+- En la reconstrucción interna de periodos se conserva la publicación como fecha inferida. La tabla pública separa la firma y la publicación. Se conservan las fuentes de la cronología política. Si aparece un acto posterior al inicio del último tramo abierto, se limita su representación gráfica hasta revisar la composición del Consell.
+- Se archivan los sumarios con actos y el último que acredita el corte. `boe-sin-actos.json` guarda la huella SHA-256 de cada edición comprobada sin actos y un valor nulo para días sin publicación. La copia de `data/semillas/altos_cargos/` cubre el tramo revisado al incorporar la fuente. Las lecturas siguientes se guardan en la caché del proceso. Solo se acepta como día sin edición el mensaje de la API con código 404. Las ausencias recientes se vuelven a consultar.
+- Un fallo de conexión, una fecha distinta, la desaparición de un acto o un título de Presidencia que no encaje en el patrón interrumpen la renovación del grupo. En tal caso se mantiene el último resultado validado. La ejecución con `--solo-derivar` trabaja en local y respeta los límites de fecha.
 
 ## Cobertura (ejecución del 2026-12-11)
 

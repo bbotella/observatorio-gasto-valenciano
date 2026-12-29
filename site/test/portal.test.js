@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { resumenElectoral } from "../src/components/proveedoresElectorales.js";
+import { leerTextosConvenio } from "../src/components/convenios.js";
 import { cambiosPorRevision, DESTINOS } from "../src/components/estado.js";
 
 import {
@@ -234,4 +235,23 @@ test("separar los tramos anuales por puesto y por huecos entre ejercicios", () =
     [1, 1, 2, 3],
   );
   assert.equal(entrada[0].tramo, undefined);
+});
+
+test("interpreta los signos de Windows-1252 de los convenios sin inventar letras ni cambiar el original", () => {
+  const fila = {
+    id: "c1",
+    titulo: "L\u0092acord \u0093Salut\u0094 \u0096 30 \u0080",
+    objeto: "\u0095 \u0091INVESTIGACI�N\u0092",
+    entidad: null,
+    importe: 30,
+  };
+  const texto = leerTextosConvenio(fila);
+  assert.deepEqual(texto, {
+    ...fila,
+    titulo: "L’acord “Salut” – 30 €",
+    objeto: "• ‘INVESTIGACI�N’",
+  });
+  assert.equal(fila.titulo.charCodeAt(1), 146);
+  assert.deepEqual(leerTextosConvenio(texto), texto);
+  assert.deepEqual(leerTextosConvenio({}), {});
 });

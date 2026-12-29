@@ -31,6 +31,8 @@ El [buscador de convenios](https://gvaoberta.gva.es/es/convenios) limita el tama
 
 En los 4.003 resultados se repiten tres fichas. Las **4.000 distintas** suman 3.616.875.461,13 € de importe nominal. Pueden abarcar varios ejercicios y repartir la financiación entre distintas partes. Esta selección excluye los acuerdos sin importe positivo. Se han añadido 137 fichas por 21.807.918,80 € frente a la selección comparable de la descarga anterior. En tres se recuperó documentación alternativa. En las otras 134 se pudo leer el detalle, con 97 repartos que cuadran, 12 parciales, 24 sin desglose y una diferencia en [Fontilles](https://gvaoberta.gva.es/es/convenios?verDetalle=56957). Los 300.000 € de esta última ficha aparecen también en la [cláusula tercera](https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1173072#page=6).
 
+En la tabla y en la descarga CSV del buscador se recupera la puntuación y el símbolo del euro que algunas fichas codifican con bytes de Windows-1252 en posiciones de control. El signo � se conserva si ya figura así en origen. El 29 de diciembre se identificaron 358 fichas con signos recuperables y 119 con alguna pérdida de texto, una de ellas en ambos grupos. La corrección de presentación no modifica la identidad de la ficha ni la evidencia archivada.
+
 El filtro específico de [encomiendas](encargos.md) devuelve 54 acuerdos, 49 de ellos con importe positivo ya incluido en el registro. Se conservan las cinco encomiendas de importe cero. Otras 33 fichas mencionan una encomienda en el título. Se distinguen de las clasificadas por el buscador.
 
 En el [archivo de convenios y firmantes](https://bbotella.github.io/observatorio-gasto-valenciano/subvenciones#archivo-convenios), los diez CSV de Dades Obertes contienen 7.125 convenios y 14.233 registros de firmantes. La última fecha es el 22 de noviembre de 2021. Se identificaron 1.637 coincidencias por código y fecha, con 1.606 importes iguales al céntimo, 30 compatibles con un redondeo a cinco cifras significativas y una diferencia. El CSV indica cero en el código 7224, pero el [convenio con la Universidad de Alicante](https://gvaoberta.gva.es/auto/WSCONV/2021/Convenio%20UA_7224.odt) fija en su cláusula quinta un máximo de 30.000 €. Los 638 registros positivos desde 2019 sin esa coincidencia requieren revisión individual antes de ampliar el total.
@@ -62,6 +64,10 @@ En las [seis diferencias de importe](https://bbotella.github.io/observatorio-gas
 
 La [adenda de Sanofi](https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2021/39-adenda-i-sanofi-ucv.docx) confirma en su apartado tercero 40.000 € anuales en 2021 y 2022. El importe de la ficha 8186D coincide con una anualidad. El contraste usa el documento de Fisabio junto con la fila 39 del libro de 2021.
 
+En el [contraste con el CSV histórico](https://bbotella.github.io/observatorio-gasto-valenciano/subvenciones?archivoFisabio=Importes%20distintos#fisabio) se detectaron tres diferencias. Se revisó el documento que enlazan dos de los libros. La cláusula 2.1 de la fila 71 del [libro de 2019](https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2019/def-transparencia-2019-def.xls) confirma 5.000 € y la cláusula cuarta de la fila 20 del [libro de 2020](https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2020/def-transparencia-2020-2-def.xls) confirma 2.000 €. Los CSV 5798 y 6204 registran cero. Son aportaciones pactadas. El texto de la tercera inscripción, con 10 € de diferencia, figura como confidencial y queda sin comprobar.
+
+La nota y la huella SHA-256 del adjunto se muestran solo si coinciden la inscripción, la fecha, la posición, la URL del libro, la disponibilidad pública y los importes de ambas fuentes. Se enlaza al libro de origen y se omiten los datos bancarios.
+
 ### Consultorios
 
 El [modelo de Sanidad](https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_246443.pdf#page=7) incluye 411 líneas numeradas por un total de **19.496.408 €**. El [lector local](../../ingest/ambulatoria.py) reproduce los números y las cuantías de las páginas 7 a 18. Se revisan visualmente los nombres y los centros. La cláusula de la página 3 permite que el último trimestre se liquide al año siguiente. Es una previsión plurianual.
@@ -70,6 +76,16 @@ En la [comparación con el registro](https://bbotella.github.io/observatorio-gas
 
 - El [convenio municipal de Quatretondeta](https://transparencia.quatretondeta.es/wp-content/uploads/2025/09/Convenio-colaboracion-entre-la-Generalitat-Valencia-y-el-Ayuntamiento-para-la-prestacion-de-asistencia-sanitaria-ambulatoria-2025-2029-1.pdf#page=3) señala 8.800 €, la cifra del modelo. La ficha del registro indica 52.680 €. Se conservan ambas lecturas.
 - En Gandia el registro indica 197.472 € y el modelo 276.960 €. El [acuerdo de la Junta de Gobierno](https://gandia.sedelectronica.es/preview-document/54c3fbfc-6d0f-4788-980b-58baf50dad1b) permite comprobar la aprobación. Falta el desglose firmado para determinar el alcance de la diferencia.
+
+#### Movimientos de Atención Primaria
+
+[Comparación con las anotaciones de tesorería](https://bbotella.github.io/observatorio-gasto-valenciano/subvenciones#primaria) · [Modelo de Sanidad, páginas 3 y 4](https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_246443.pdf#page=3)
+
+La cláusula segunda remite al capítulo II y al programa 412B21. La tercera fija pagos trimestrales con justificación del gasto y posibilidad de acumular cuantías. Para contrastar la pauta se seleccionan los apuntes positivos de la Dirección General de Atención Primaria (ente G001, sección G0110, centro G01100204) en el concepto 22699, «Otros gastos diversos». Se exige una fecha, ausencia de endoso, denominación explícita de entidad local y un único NIF de corporación local en el directorio por esa denominación. El fichero de movimientos carece de programa e identificador de convenio.
+
+La referencia de cada línea se calcula en céntimos dividiendo la previsión entre los trimestres del periodo completo. No se asigna un apunte a un centro por su importe. Si hay varias líneas, falta la ficha, difieren el NIF o la fecha final o se necesita redondear, se conserva la anotación sin calcular la referencia. Solo se comparan los ejercicios comprendidos en la vigencia del modelo. La imputación del último trimestre al ejercicio siguiente queda fuera de esta comparación.
+
+Los movimientos se agrupan por fecha, ejercicio, mes, NIF e importe, conservando el número de apuntes. El enlace lleva al fichero mensual. No se exportan los nombres del campo de terceros, números de factura ni datos de endosatarios. Una coincidencia de cuantía no acredita la causa del pago. Varias anotaciones el mismo día pueden incluir liquidaciones de distintos periodos.
 
 ### Servicios sociales
 

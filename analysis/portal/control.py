@@ -140,6 +140,7 @@ def comprobar(actual, anterior, tabla=""):
         "alcaldias",
         "escrutinio",
         "fisabio",
+        "presidencia",
     } and actual.get("hasta", "") < anterior.get("hasta", ""):
         raise PerdidaCobertura(f"Retroceso del último corte · {tabla}")
     for k, n in anterior.get("operaciones_ambito", {}).items():
@@ -159,6 +160,7 @@ def comprobar(actual, anterior, tabla=""):
         "caja_entidades",
         "movimientos_entidades",
         "transferencias_aa",
+        "apuntes_primaria",
         "sectores_terceros",
     }:
         return

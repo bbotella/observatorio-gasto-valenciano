@@ -13,7 +13,7 @@ Aquí se consulta la composición de los gobiernos al inicio del mandato municip
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["#alcaldias", "Alcaldías y actas →"],["#viajes", "Agenda, viajes y obsequios →"],["#retribuciones", "Altos cargos en la ley de presupuestos →"],["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
+display(bloqueEnlaces("ogv",relacionados(["#presidencia", "Reales decretos de Presidencia →"],["#alcaldias", "Alcaldías y actas →"],["#viajes", "Agenda, viajes y obsequios →"],["#retribuciones", "Altos cargos en la ley de presupuestos →"],["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
 ```
 
 <style>
@@ -64,11 +64,14 @@ ${fecha(resumen.regia?.desde)} al ${fecha(resumen.regia?.hasta)}; solo se muestr
 ## Generalitat y diputaciones
 
 ```js
-const hoy = new Date();
+import {limiteGobierno} from "./components/legislaturas.js";
+const actosPresidencia = filas(await leerParquet(FileAttachment("data/presidencia.parquet")));
+const limiteConsell = limiteGobierno(gobiernos.generalitat, actosPresidencia);
+const fechaCorte = new Date(actosPresidencia[0].ultima);
 const tramos = [
-  ...gobiernos.generalitat.map((d) => ({...d, inst: "Generalitat (Consell)"})),
+  ...gobiernos.generalitat.map((d) => ({...d, limite: !d.hasta && limiteConsell, inst: "Generalitat (Consell)"})),
   ...Object.entries(gobiernos.diputaciones).flatMap(([k, v]) => v.map((d) => ({...d, inst: `Diputación de ${({alicante: "Alicante", valencia: "Valencia", castellon: "Castellón"})[k] ?? k}`})))
-].map((d) => ({...d, ini: new Date(d.desde), fin: d.hasta ? new Date(d.hasta.length === 7 ? d.hasta + "-15" : d.hasta) : hoy}))
+].map((d) => ({...d, ini: new Date(d.desde), fin: d.hasta ? new Date(d.hasta.length === 7 ? d.hasta + "-15" : d.hasta) : d.limite ? new Date(d.limite) : fechaCorte}))
  .filter((d) => d.fin >= new Date("2019-01-01"));
 ```
 
@@ -78,31 +81,49 @@ const tramos = [
 display(leyenda([["PP", "var(--series-1)"], ["PSOE/PSPV", "var(--series-2)"]]));
 display(resize((width) => Plot.plot({
   width, height: 220, marginLeft: 170, marginRight: 10,
-  x: {label: null, type: "time", domain: [new Date("2019-01-01"), hoy]},
+  x: {label: null, type: "time", domain: [new Date("2019-01-01"), fechaCorte]},
   y: {label: null, domain: ["Generalitat (Consell)", "Diputación de Alicante", "Diputación de Valencia", "Diputación de Castellón"]},
   color: {domain: ["PP", "PSOE/PSPV"], range: ["var(--series-1)", "var(--series-2)"]},
   marks: [
     Plot.barX(tramos, {x1: (d) => d.ini < new Date("2019-01-01") ? new Date("2019-01-01") : d.ini, x2: "fin", y: "inst", fill: "familia", inset: 3, rx: 3}),
     Plot.text(tramos.filter((d) => d.fin - Math.max(d.ini, new Date("2019-01-01")) > 300 * 864e5), {x: (d) => new Date(Math.max(d.ini, new Date("2019-01-01"))), y: "inst", text: (d) => d.presidente.split(" ").slice(0, 2).join(" "), dx: 6, textAnchor: "start", fill: "white", fontSize: 10}),
     Plot.ruleX([new Date("2023-07-01")], {stroke: "var(--rule)", strokeDasharray: "4,3"}),
-    Plot.tip(tramos, Plot.pointer({x1: "ini", x2: "fin", y: "inst", title: (d) => `${d.inst}\n${d.presidente} (${d.partido})\n${fecha(d.ini)} – ${d.hasta ? fecha(d.fin) : "hoy"}\n${d.gobierno}`}))
+    Plot.tip(tramos, Plot.pointer({x1: "ini", x2: "fin", y: "inst", title: (d) => `${d.inst}\n${d.presidente} (${d.partido})\n${fecha(d.ini)} – ${d.hasta ? fecha(d.fin) : "sin fecha de fin"}\n${d.gobierno}`}))
   ]
 })));
 ```
 
-La línea discontinua marca julio de 2023, inicio del periodo de estudio del observatorio.
+La línea discontinua marca julio de 2023, inicio del periodo de estudio del observatorio. Cuando falta la fecha de fin, la barra llega hasta el corte de consulta salvo que conste un decreto posterior de Presidencia. Los partidos y apoyos proceden de una revisión manual y pueden haber cambiado.
 
 ```js
 display(Inputs.table(tramos, {
   columns: ["inst", "presidente", "partido", "desde", "hasta", "gobierno", "fuente"],
   header: {inst: "Institución", presidente: "Presidencia", partido: "Partido", desde: "Desde", hasta: "Hasta", gobierno: "Gobierno", fuente: "Fuente"},
-  format: {desde: mesAnio, hasta: (d) => d ? mesAnio(d) : "hoy", fuente: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>Fuente ↗</a>` : "—"},
+  format: {desde: mesAnio, hasta: (d) => d ? mesAnio(d) : "Sin fecha", fuente: (d) => d ? htl.html`<a href=${d} target=_blank rel=noopener>Fuente ↗</a>` : "—"},
   width: {inst: 150, presidente: 160, partido: 85, desde: 85, hasta: 100, gobierno: 330, fuente: 75},
   select: false
 }));
 ```
 
 </div>
+
+<div id="presidencia"></div>
+
+### Presidencia de la Generalitat en el BOE
+
+El último sumario consultado es del ${fecha(actosPresidencia[0].ultima)}. Se indican la fecha del real decreto y la de su publicación. El ejercicio del cargo puede comenzar o terminar en otra fecha. Para comprobar los efectos de cada acto, abre el texto oficial.
+
+```js
+import {tabla as tablaBOE, oficial as fuenteBOE, nota as notaBOE} from "./components/ui.js";
+if (limiteConsell) display(bloqueEnlaces("ogv", notaBOE("Hay un acto posterior al último gobierno documentado. El gráfico se detiene en ese decreto hasta que se revisen los partidos y los apoyos.")));
+display(bloqueEnlaces("ogv",tablaBOE(actosPresidencia, [
+  ["movimiento", "Acto"],
+  ["decreto", "Real decreto", (v, f) => fuenteBOE(f.url, v)],
+  ["firma", "Fecha del decreto", fecha],
+  ["publicacion", "Publicación", fecha],
+  ["signatura", "Referencia del BOE"]
+], {nombre:"Nombramientos y ceses de la Presidencia de la Generalitat", buscar:false, extra:[["url","Texto en el BOE"],["ultima","Último sumario consultado"]]})));
+```
 
 <div id="alcaldias"></div>
 

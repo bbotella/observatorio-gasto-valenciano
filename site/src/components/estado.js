@@ -17,6 +17,7 @@ import {
 } from "./ui.js";
 
 export const DESTINOS = {
+  presidencia: "cargos#presidencia",
   alcaldias: "cargos#alcaldias",
   escrutinio: "cargos#alcaldias",
   fisabio: "subvenciones#fisabio",

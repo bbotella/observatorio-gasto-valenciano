@@ -444,6 +444,8 @@ def test_se_migra_la_serie_antes_de_usar_nuevas_columnas(tmp_path):
     assert not publicar.reutilizable(tmp_path, "fcm", ant)
     pl.DataFrame({k: [None] for k in publicar.REQUISITOS["fcm"]["fcm"]}).write_parquet(archivo)
     assert publicar.reutilizable(tmp_path, "fcm", ant)
+    assert publicar.reutilizable(tmp_path, "fcm", ant, elegidas=["fisabio"])
+    assert not publicar.reutilizable(tmp_path, "fcm", ant, elegidas=["fcm"])
     assert not publicar.reutilizable(tmp_path, "movimientos", ant)
 
 

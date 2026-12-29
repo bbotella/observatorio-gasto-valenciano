@@ -519,6 +519,7 @@ export async function tesoreria() {
     leve("El indicador a proveedores y el de ayudas tienen poblaciones de referencia y calendarios propios."),
     plazos,
     links(
+      ["./subvenciones#primaria", "Convenios y apuntes de Atención Primaria →"],
       ["./investigaciones#sanidad", "Conciertos y compras de Sanidad →"],
       ["./mapa?medida=pmp", "Pago a proveedores en los ayuntamientos →"],
     ),
