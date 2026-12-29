@@ -1,20 +1,22 @@
 import { num, pct } from "./fmt.js";
-import { dinero } from "./modelo.js";
+import { dia, dinero } from "./modelo.js";
 import { consulta, div, el, leve, nota, oficial, adjudicatario, tabla } from "./ui.js";
 
 const cuota = (v) => (v == null ? "—" : pct.format(v));
 
-export function financiacionBancaria(contratos, registro, partido) {
+export function financiacionBancaria(contratos, registro, partido, periodo) {
   const fuentes = new Map(registro.map((r) => [r.nif, r]));
   const filas = contratos.map((r) => {
     const entidad = fuentes.get(r.nif);
     if (!entidad || entidad.banco !== r.banco) throw new Error("Falta la identificación del banco");
-    return { ...r, ...entidad };
+    const expedientes = r.contratos_gobierno_partido + r.contratos_otros + r.sin_reparto + r.sin_gobierno;
+    return { ...r, ...entidad, expedientes, desde: periodo.desde, hasta: periodo.hasta };
   });
   return div(
     "ogv",
     nota(
-      "Una fila compara un banco y una formación. Si el mismo banco aparece en varias filas, se repiten sus contratos. Las filas no se deben sumar.",
+      `Contratos de PLACSP del ${dia(periodo.desde)} al ${dia(periodo.hasta)}. `,
+      "Cada fila compara un banco y una formación. La cifra de expedientes incluye las participaciones excluidas del cálculo. Si un banco aparece varias veces, se repiten sus contratos. Las filas no se deben sumar.",
     ),
     consulta(
       filas,
@@ -32,7 +34,9 @@ export function financiacionBancaria(contratos, registro, partido) {
               (v, d) =>
                 div(
                   "",
-                  adjudicatario(d.nif, v, "PLACSP"),
+                  d.expedientes ? adjudicatario(d.nif, v, "PLACSP") : v,
+                  el("br"),
+                  leve(num(d.expedientes) + (d.expedientes === 1 ? " expediente" : " expedientes")),
                   el("br"),
                   oficial(d.url, d.nif + " · pág. " + d.pagina),
                 ),
@@ -54,6 +58,9 @@ export function financiacionBancaria(contratos, registro, partido) {
             extra: [
               ["denominacion", "Denominación registral"],
               ["nif", "NIF"],
+              ["expedientes", "Expedientes en la ficha"],
+              ["desde", "Inicio de la serie PLACSP"],
+              ["hasta", "Fin de la serie PLACSP"],
               ["registro", "Código Banco de España"],
               ["edicion", "Edición"],
               ["pagina", "Página"],
@@ -72,7 +79,7 @@ export function financiacionBancaria(contratos, registro, partido) {
       tabla(
         registro,
         [
-          ["denominacion", "Denominación registrada", (v, d) => adjudicatario(d.nif, v, "PLACSP"), "ancha"],
+          ["denominacion", "Denominación registrada", (v) => v, "ancha"],
           ["nif", "NIF"],
           ["registro", "Código"],
           ["edicion", "Edición"],

@@ -128,9 +128,32 @@ def liquidacion(d):
     }, desglose
 
 
+def tramite(d):
+    """Un anuncio de exposición o un orden del día no acredita una cifra de cierre."""
+    dominios = {
+        "Boletín provincial": {BOP[d["ine"][:2]]},
+        "Pleno municipal": {"videoactes.lalcudia.com"} if d["ine"] == "46019" else set(),
+    }
+    if "total" in d or "capitulos" in d or not d.get("nota") or not d.get("nif"):
+        raise ValueError("Un trámite de cierre debe estar identificado y carecer de importes")
+    return {
+        **_origen(d, dominios.get(d["origen"], set())),
+        "fase": "Trámite de cierre",
+        "control": "Sin cifras",
+        "fecha": d["fecha"],
+        "origen": d["origen"],
+        "nif": d["nif"],
+        "nota": d["nota"],
+    }, []
+
+
 def documentos(mapa, base=BASE):
     docs, detalle = [], []
-    for nombre, lector in (("presupuestos", presupuesto), ("liquidaciones", liquidacion)):
+    for nombre, lector in (
+        ("presupuestos", presupuesto),
+        ("liquidaciones", liquidacion),
+        ("tramites", tramite),
+    ):
         for d in json.loads((base / (nombre + ".json")).read_bytes()):
             if d["ine"] not in mapa or ("nif" in d and d["nif"] != mapa[d["ine"]]):
                 raise ValueError("Ayuntamiento del documento sin identificar")

@@ -114,6 +114,11 @@ Son cuatro indicadores basados en las vías de los casos juzgados en la CV (Gür
    ni pactos posteriores. Los intervalos de Generalitat y diputaciones proceden del
    [histórico de gobiernos](../../config/gobiernos.yaml).
 
+   El [primer ejercicio de cobertura](../../pipeline/periodos.py) y la fecha de consulta limitan el
+   cruce y la referencia al mismo periodo que las fichas de PLACSP. El control de publicación reproduce
+   por NIF el número de contratos y los casos sin reparto, incluidos los bancos sin adjudicaciones.
+   Si se conoce el gobierno de todas las adjudicaciones con importe, comprueba también el total al céntimo.
+
    La referencia es la parte de los importes atribuibles con gobierno identificado que corresponde
    a cada familia política. La cuota del banco aplica ese cálculo a sus propios contratos.
    Cuando un banco figura en varias filas, se repite su contratación. La cifra de un préstamo

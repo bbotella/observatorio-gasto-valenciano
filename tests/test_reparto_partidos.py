@@ -8,6 +8,7 @@ import pytest
 from analysis import ciclo_electoral, partidos
 from analysis.portal import control
 from ingest import entidades_credito
+from pipeline.periodos import PRIMER_ANIO
 
 
 def _almacen(invertido):
@@ -73,6 +74,38 @@ def test_bancos_y_comunicacion_respetan_lotes_y_excluyen_homonimos(invertido):
         assert pares.loc["A48265169", "importe"] == 30_000_110
         assert pares.loc["A48265169", "contratos"] == 4
         assert pares.loc["A39000013", "max_menores_12m"] == 3
+
+
+def test_fechas_de_bancos_y_comunicacion_coinciden_con_las_fichas():
+    with _almacen(False) as con:
+        con.execute(f"UPDATE contratos SET fecha_ref=DATE '{PRIMER_ANIO-1}-12-31' WHERE id=1")
+        con.execute("UPDATE contratos SET fecha_ref=current_date+1 WHERE id=2")
+        bancos = partidos.bancos_acreedores(con).set_index("banco")
+        assert bancos.loc["Santander", "importe_gobierno_partido"] == 30
+        assert bancos.loc["BBVA", "importe_gobierno_partido"] == 70
+        assert bancos["sin_reparto"].sum() == 0
+        pares = partidos.instrumentales_comunicacion(con).set_index("nif")
+        assert list(pares.index) == ["A48265169"]
+        assert pares.loc["A48265169", "importe"] == 110
+
+
+def test_las_cuentas_bancarias_se_contrastan_solo_con_sus_fichas_de_placsp():
+    with _almacen(False) as con:
+        bancos = pl.from_pandas(partidos.bancos_acreedores(con))
+    # Caixa Ontinyent no tiene contratos en PLACSP, BBVA tiene uno sin gobierno.
+    fichas = pl.DataFrame({
+        "nif": ["A39000013", "A48265169", "G46002796"],
+        "fuente": ["placsp", "placsp", "gva"],
+        "contratos": [4, 5, 1],
+        "sin_importe": [1, 1, 0],
+        "importe": [70_000_030.0, 30_000_110.0, 900.0],
+    })
+    control.comprobar_fichas_bancos(bancos, fichas)
+    for campo, delta in (("contratos", 1), ("sin_importe", -1), ("importe", 0.01)):
+        with pytest.raises(control.PerdidaCobertura, match="ficha de PLACSP"):
+            control.comprobar_fichas_bancos(
+                bancos, fichas.with_columns(pl.col(campo) + delta)
+            )
 
 
 def test_obras_con_varios_lotes_se_cuentan_una_vez():

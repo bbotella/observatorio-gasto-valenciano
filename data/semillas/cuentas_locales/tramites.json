@@ -1,0 +1,50 @@
+[
+  {
+    "ine": "03035",
+    "nif": "P0303500C",
+    "anio": 2025,
+    "origen": "Boletín provincial",
+    "fecha": "2026-12-02",
+    "pagina": 1,
+    "url": "https://www.dip-alicante.es/bop2/pdftotal/2026/12/02_230/2026_009327.pdf",
+    "sha256": "066feb098527e38a7ca5354593e0ca2ad80ee927dfd171ed1c806aa52ea8139b",
+    "consulta": "2026-12-29",
+    "nota": "El BOP de Alicante anuncia la exposición de la cuenta general de 2025. El anuncio 9327 no detalla los gastos."
+  },
+  {
+    "ine": "12039",
+    "nif": "P1203900D",
+    "anio": 2025,
+    "origen": "Boletín provincial",
+    "fecha": "2026-12-19",
+    "pagina": 1,
+    "url": "https://bop.dipcas.es/PortalBOP/api/descargarAnuncio/es/MLzYarYTpy",
+    "sha256": "f3d54c985cb939b820be7561d102a0de2d011b1cd3663385299371ba7098f2ff",
+    "consulta": "2026-12-29",
+    "nota": "El BOP de Castellón anuncia la exposición de la cuenta general de 2025. El anuncio 05581 no detalla los gastos."
+  },
+  {
+    "ine": "12063",
+    "nif": "P1206300D",
+    "anio": 2025,
+    "origen": "Boletín provincial",
+    "fecha": "2026-12-17",
+    "pagina": 1,
+    "url": "https://bop.dipcas.es/PortalBOP/api/descargarAnuncio/es/2eeQL2PzSn",
+    "sha256": "f9f651a6e7fcf89949d3be769efa7a5479fcaacb80e6c660ffe1070cf6cb87da",
+    "consulta": "2026-12-29",
+    "nota": "El BOP de Castellón anuncia la exposición de la cuenta general de 2025. El anuncio 05540 no detalla los gastos."
+  },
+  {
+    "ine": "46019",
+    "nif": "P4601900F",
+    "anio": 2025,
+    "origen": "Pleno municipal",
+    "fecha": "2026-09-29",
+    "pagina": 1,
+    "url": "https://videoactes.lalcudia.com/wp-content/uploads/2026/09/CONVOCATORIA_PLE_29-09-26.pdf",
+    "sha256": "39a7f82452b8aa8d7f7001a5d48fb90fdf3d28a1732973653d9cf9859503e08b",
+    "consulta": "2026-12-29",
+    "nota": "El punto 9 del pleno cita el decreto 1561/2026, de 1 de septiembre, de aprobación de la liquidación de 2025. La convocatoria no incluye los importes."
+  }
+]

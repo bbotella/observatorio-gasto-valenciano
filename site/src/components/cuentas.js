@@ -236,14 +236,14 @@ function detalleDocumentos(filas) {
             hrefMunicipio(
               f.ine,
               f.fase === "Presupuesto" ? f.anio : null,
-              f.fase === "Liquidación" ? f.anio : null,
+              f.fase !== "Presupuesto" ? f.anio : null,
             ),
             v,
           ),
       ],
       ["anio", "Año"],
       ["fase", "Fase"],
-      ["fecha", "Publicación o envío", dia],
+      ["fecha", "Publicación, pleno o envío", dia],
       importe("publicado", "Total publicado"),
       importe("suma", "Suma por capítulos"),
       [
@@ -294,7 +294,7 @@ async function municipio(t) {
         c = sel(t)[0],
         fichaCuenta = sel(l)[0];
       const editados = docs
-        .filter((d) => d.ine === ine && d.anio === (d.fase === "Liquidación" ? a : p))
+        .filter((d) => d.ine === ine && d.anio === (d.fase === "Presupuesto" ? p : a))
         .map((d) => ({ ...d, nombre: f.nombre }));
 
       const partes = compararCapitulos(
@@ -763,7 +763,7 @@ async function documentos(t) {
     "",
     h2("Edictos y cuentas de ayuntamientos"),
     nota(
-      "Selección de documentos para cubrir huecos del avance de Hacienda. Solo se utiliza el total cuando se puede comprobar por capítulos. Las cifras de los casos discrepantes se conservan aquí para su revisión.",
+      "Solo se utiliza el total cuando se puede comprobar por capítulos. La fase «Trámite de cierre» reúne anuncios y convocatorias sin cifras de gasto. Estos documentos no acreditan por sí solos la rendición de la cuenta.",
     ),
     consulta(
       documentos,

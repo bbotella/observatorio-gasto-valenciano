@@ -483,6 +483,34 @@ def comprobar_menciones(menciones, anuales):
         raise PerdidaCobertura("Las menciones electorales no cuadran con las fichas anuales")
 
 
+def comprobar_fichas_bancos(bancos, totales):
+    """Cuadrar cada fila con los contratos que permite abrir el enlace del banco.
+
+    Se cuentan también las adjudicaciones sin reparto y sin gobierno. En este
+    último caso solo conocemos la suma parcial de lo que entra en el cruce.
+    """
+    fichas = totales.filter(pl.col("fuente") == "placsp").select(
+        "nif", "contratos", "sin_importe", "importe"
+    )
+    filas = bancos.join(fichas, on="nif", how="left")
+    cuentas = [
+        "contratos_gobierno_partido", "contratos_otros", "sin_reparto", "sin_gobierno"
+    ]
+    importes = ["importe_gobierno_partido", "importe_otros"]
+    atribuido = pl.col(importes[0]) + pl.col(importes[1])
+    if filas.filter(
+        pl.any_horizontal(pl.col(*cuentas, *importes).is_null())
+        | (pl.min_horizontal(cuentas) < 0)
+        | (pl.sum_horizontal(cuentas) != pl.col("contratos").fill_null(0))
+        | (pl.col("sin_reparto") != pl.col("sin_importe").fill_null(0))
+        | (
+            (pl.col("sin_gobierno") == 0)
+            & ((atribuido - pl.col("importe").fill_null(0)).abs() >= 0.005)
+        )
+    ).height:
+        raise PerdidaCobertura("Los contratos de un banco no cuadran con su ficha de PLACSP")
+
+
 def contrastar_proveedores(base):
     """Rehacer los recuentos con las operaciones que realmente se pueden abrir.
 
@@ -512,6 +540,10 @@ def contrastar_proveedores(base):
             pl.col("importe").null_count().alias("sin_importe"),
             pl.when(pl.col("importe").count() > 0).then(pl.col("importe").sum()).alias("importe"),
         )
+        if not corte and (base / "registro_bancos.parquet").is_file():
+            comprobar_fichas_bancos(
+                pl.read_parquet(base / "partidos_bancos_acreedores.parquet"), totales
+            )
         if corte == ["anio"]:
             comprobar_menciones(
                 pl.read_parquet(base / "partidos_proveedores_contratistas.parquet"), totales

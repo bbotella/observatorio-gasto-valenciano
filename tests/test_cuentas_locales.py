@@ -306,6 +306,18 @@ def test_edictos_discrepantes_se_exponen_sin_completar_la_cobertura():
         documentos_locales.presupuesto(dict(d, url="https://bop.dival.es.ejemplo.invalid/"))
 
 
+def test_un_tramite_de_cierre_no_es_una_liquidacion_ni_una_rendicion():
+    tabla = json.loads((documentos_locales.BASE / "tramites.json").read_bytes())
+    for d in tabla:
+        r, caps = documentos_locales.tramite(d)
+        assert not caps and r["fase"] == "Trámite de cierre"
+        assert r["control"] == "Sin cifras" and "obligaciones" not in r
+        with pytest.raises(ValueError, match="carecer de importes"):
+            documentos_locales.tramite(dict(d, total=0))
+        with pytest.raises(ValueError, match="procedencia"):
+            documentos_locales.tramite(dict(d, url="https://ejemplo.invalid/"))
+
+
 def test_liquidaciones_documentadas_cuadran_todas_las_fases():
     tabla = json.loads((documentos_locales.BASE / "liquidaciones.json").read_bytes())
     for d in tabla:

@@ -175,7 +175,8 @@ del mandato y la fecha ordinaria de constitución. Los cambios posteriores puede
 ```js
 import {financiacionBancaria} from "./components/bancos.js";
 const registroBancos = filas(await leerParquet(FileAttachment("data/registro_bancos.parquet")));
-display(financiacionBancaria(bancos, registroBancos, partido));
+const periodoBancos = fuentesDotaciones.fuentes.find((s) => s.id === "placsp");
+display(financiacionBancaria(bancos, registroBancos, partido, periodoBancos));
 ```
 
 ### 3. Proveedores que ganan peso tras el cambio de gobierno y se reúnen con cargos
