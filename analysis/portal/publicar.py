@@ -163,6 +163,8 @@ def renovar(f, d, base, anterior, local):
                 for p, r in zip(rutas, recibos, strict=True)
             ],
         }
+        if aviso := getattr(d, "avisos_indice", {}).get(f.url):
+            res.update(estado="parcial", aviso=aviso)
         if archivos:
             res["archivo_bdns"] = archivos
             res["documentos"].extend(
@@ -380,7 +382,7 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
     try:
         with connect(read_only=True) as con:
             nombres = razones(con)
-            for f in catalogo(municipios(), poblaciones(), nombres, con):
+            for f in catalogo(municipios(), poblaciones(), nombres, con, base=base, previo=previo):
                 anterior = previo.get(f.id, {})
                 if not red and reutilizable(base, f.id, anterior):
                     fuentes.append(anterior | {"estado": control.situacion(anterior, False, False)})

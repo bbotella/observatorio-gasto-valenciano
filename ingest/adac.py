@@ -1,4 +1,4 @@
-"""Viajes y obsequios de GVA Oberta. Lee hojas o exportaciones guardadas a mano.
+"""Agenda, viajes y obsequios de GVA Oberta. Lee exportaciones guardadas a mano.
 
 El manifiesto local edicion.json indica fecha de consulta, legislatura, URL,
 tema, fichero y recuento esperado de cada documento. Solo salen agregados.
@@ -26,11 +26,13 @@ TIPOS = {
     "Manutención": "manutencion",
     "Otros": "otros",
 }
-CAMPOS = (
-    "fecha inicio,fecha fin,pais,provincia,municipio,objeto,cargo,"
+CAMPOS = {
+    "viajes": "fecha inicio,fecha fin,pais,provincia,municipio,objeto,cargo,"
     "titular,conselleria/entidad,viaje",
-    "fecha,conselleria/entidad,cargo,titular,obsequio,recibido/entregado,entidad,acto",
-)
+    "obsequios": "fecha,conselleria/entidad,cargo,titular,obsequio,recibido/entregado,entidad,acto",
+    "agenda": "fecha inicio,fecha fin,conselleria/entidad,cargo,titular,acto,ubicacion,"
+    "actividades,viajes,obsequios",
+}
 
 
 def centimos(valor):
@@ -43,7 +45,7 @@ def organismo(valor):
     if valor == "N/A":
         return None
     if not re.fullmatch(
-        r"(?:CONSELLERIA|Conselleria|Secretaría|Dirección|President|"
+        r"(?:CONSELLERIA|PRESIDENCIA|VICEPRESIDENCIA|Conselleria|Secretaría|Dirección|President|"
         r"Presidencia|Vicepresidencia) [A-Za-zÀ-ÿ ,·'’\-]+",
         valor,
     ):
@@ -51,18 +53,39 @@ def organismo(valor):
     return valor
 
 
-def lineas(p: Path, viajes: bool):
+def lineas(p: Path, tema: str):
     if p.suffix == ".csv":
         with p.open(encoding="utf-8-sig", newline="") as stream:
             lector = csv.reader(stream, strict=True)
-            esperado = CAMPOS[0 if viajes else 1].split(",")
+            esperado = CAMPOS[tema].split(",")
+            columna = esperado.index("conselleria/entidad")
             if next(lector) != esperado:
                 raise ValueError("Han cambiado las columnas de la exportación de ADAC")
             for f in lector:
                 if len(f) != len(esperado):
                     raise ValueError("Fila CSV desplazada")
-                yield f, organismo(f[8 if viajes else 1])
+                yield f, organismo(f[columna])
         return
+    if tema == "agenda":
+        from python_calamine import CalamineWorkbook
+
+        with CalamineWorkbook.from_path(str(p)) as libro:
+            hoja = libro.get_sheet_by_name("Exportar Hoja de Trabajo")
+            filas = iter(hoja.iter_rows())
+            cabecera = next(f for f in filas if any(f))
+            campos = next(filas)
+            if (
+                "AGENDA" not in cabecera[0]
+                or "FECHA INICIO" not in campos[0]
+                or len(campos) != 16
+                or campos[9] != "DESCRIPCIÓN"
+            ):
+                raise ValueError("Ha cambiado la hoja de agenda")
+            for f in filas:
+                # El histórico trae el cargo, sin una columna de departamento.
+                yield f, None
+        return
+    viajes = tema == "viajes"
     if p.suffix not in (".xlsx", ".ods"):
         raise ValueError("Formato de ADAC desconocido")
     hojas = {
@@ -89,12 +112,12 @@ def lineas(p: Path, viajes: bool):
 def agrupar(p: Path, tema: str):
     """Una línea de la hoja de gastos no identifica por sí sola un viaje."""
     viajes = tema == "viajes"
-    if tema not in ("viajes", "obsequios"):
+    if tema not in CAMPOS:
         raise ValueError("Tema de ADAC desconocido")
     unidad = "Líneas de gasto" if viajes and p.suffix == ".xlsx" else "Registros"
     grupos = {}
     vistos = set()
-    for f, entidad in lineas(p, viajes):
+    for f, entidad in lineas(p, tema):
         dia = (
             f[0]
             if isinstance(f[0], dt.date)
@@ -110,6 +133,15 @@ def agrupar(p: Path, tema: str):
         c["registros"] += 1
         c["repetidas"] += int(tuple(f) in vistos)
         vistos.add(tuple(f))
+        if tema == "agenda":
+            # La agenda cuenta declaraciones por fecha de inicio. Dos titulares
+            # pueden declarar un mismo acto. No se estiman duración ni costes.
+            if p.suffix == ".csv":
+                for campo, marca in zip(("actividades", "viajes", "obsequios"), f[7:], strict=True):
+                    if marca not in ("S", "N"):
+                        raise ValueError("Marca de agenda desconocida")
+                    c["marca_" + campo] += int(marca == "S")
+            continue
         if not viajes:
             if p.suffix != ".ods":
                 direccion = f[5 if p.suffix == ".csv" else 6]

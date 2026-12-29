@@ -11,7 +11,7 @@ cuánto, por qué vía (concurrencia competitiva o concesión directa), quién c
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
+display(bloqueEnlaces("ogv",relacionados(["#registro","Convenios →"],["#archivo-convenios","Archivo histórico de convenios →"],["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
 ```
 
 <style>
@@ -33,7 +33,9 @@ const programas = filas(await leerParquet(FileAttachment("data/subv_programas.pa
 const dana = filas(await leerParquet(FileAttachment("data/subv_dana.parquet")));
 const pagoSuperior = filas(await leerParquet(FileAttachment("data/pago_superior.parquet")));
 const convAnual = filas(await leerParquet(FileAttachment("data/convenios_anual.parquet")));
-const convenios = filas(await leerParquet(FileAttachment("data/convenios.parquet")));
+const convDetalle = filas(await leerParquet(FileAttachment("data/convenios.parquet")));
+const convenios = filas(await leerParquet(FileAttachment("data/convenios_registro.parquet")));
+const convArchivo = filas(await leerParquet(FileAttachment("data/convenios_abiertos.parquet")));
 const danaBenef = filas(await leerParquet(FileAttachment("data/dana_beneficiarios.parquet")));
 const danaContratistas = filas(await leerParquet(FileAttachment("data/dana_contratistas.parquet")));
 const danaContratos = filas(await leerParquet(FileAttachment("data/dana_contratos_resumen.parquet")))[0];
@@ -386,11 +388,10 @@ display(Inputs.table(contratistasT, {
 
 ## Convenios de la Generalitat
 
-Los convenios son otra vía para transferir dinero sin concurrencia: subvenciones nominativas, colaboración con ayuntamientos,
-universidades, asociaciones o empresas. Registro de convenios de GVA Oberta (${periodoAnual(convAnual)}).
+Los convenios pueden incluir financiación de distintas entidades y abarcar varios ejercicios. Se muestran los acuerdos que devuelve el [Registro de Convenios de GVA Oberta](https://gvaoberta.gva.es/es/convenios) con el filtro de importe desde 1 € (${periodoAnual(convenios)}). La firma no acredita el pago. Los acuerdos que también figuran en [Encomiendas de gestión](./contratos#encomiendas) se cuentan una sola vez aquí.
 
 ```js
-const convPorAnio = d3.rollups(convAnual.filter((d) => d.anio >= 2019), (v) => ({n: d3.sum(v, (d) => d.convenios), importe: d3.sum(v, (d) => d.importe ?? 0)}), (d) => d.anio)
+const convPorAnio = d3.rollups(convenios, (v) => ({n: v.length, importe: d3.sum(v, (d) => d.importe)}), (d) => d.anio)
   .map(([anio, v]) => ({anio, ...v})).sort((a, b) => a.anio - b.anio);
 ```
 
@@ -417,7 +418,7 @@ display(resize((width) => Plot.plot({
 ### Consellerias con más importe en convenios (${periodoAnual(convPorAnio)})
 
 ```js
-display(Inputs.table(d3.rollups(convAnual.filter((d) => d.anio >= 2019), (v) => ({n: d3.sum(v, (d) => d.convenios), importe: d3.sum(v, (d) => d.importe ?? 0)}), (d) => d.conselleria)
+display(Inputs.table(d3.rollups(convenios, (v) => ({n: v.length, importe: d3.sum(v, (d) => d.importe)}), (d) => d.organo ?? "Sin indicar")
   .map(([conselleria, v]) => ({conselleria, ...v})), {
   columns: ["conselleria", "n", "importe"], header: {conselleria: "Conselleria u organismo", n: "Convenios", importe: "Importe"},
   format: {n: num, importe: meur}, sort: "importe", reverse: true, rows: 8, select: false, width: {n: 100, importe: 110}
@@ -426,22 +427,41 @@ display(Inputs.table(d3.rollups(convAnual.filter((d) => d.anio >= 2019), (v) => 
 
 </div>
 
-<div class="card">
+<div id="registro"></div>
+
+### Buscar un convenio
 
 ```js
-const busquedaConv = view(Inputs.search(convenios, {format: (n) => `${n.toLocaleString("es-ES")} convenios`, placeholder: "Buscar por entidad, conselleria u objeto…", columns: ["entidad_externa", "conselleria", "titulo", "objeto"]}));
+import {registroConvenios, archivoConvenios} from "./components/convenios.js";
+display(registroConvenios(convenios, convDetalle));
 ```
 
+El filtro de encomiendas distingue los acuerdos identificados por el buscador oficial de los que solo las mencionan en el título. Una mención puede corresponder a una prórroga o modificación.
+
+<div id="archivo-convenios"></div>
+
+### Archivo de convenios y firmantes
+
+Los CSV de Dades Obertes cubren ${periodoAnual(convArchivo)}. En 2021 llegan hasta el 22 de noviembre. En algunos casos los importes son compatibles con un redondeo a cinco cifras significativas. Se muestran los dos valores.
+
+**Un ejemplo para comprobar las cifras.** El CSV de 2021 indica 0 € en el código 7224. La [ficha 7224D](https://gvaoberta.gva.es/es/convenios?verDetalle=7224D) y la cláusula quinta del [convenio con la Universidad de Alicante (ODT)](https://gvaoberta.gva.es/auto/WSCONV/2021/Convenio%20UA_7224.odt) establecen un máximo de 30.000 € en la línea S8050000.
+
 ```js
-display(Inputs.table(busquedaConv, {
-  columns: ["fecha_firma", "entidad_externa", "importe", "titulo", "conselleria", "fin_vigencia", "numero_registro"],
-  header: {fecha_firma: "Firma", conselleria: "Conselleria", entidad_externa: "Entidad", titulo: "Convenio", importe: "Importe", fin_vigencia: "Vigente hasta", numero_registro: "Nº de registro"},
-  format: {fecha_firma: fecha, fin_vigencia: fecha, importe: meur, entidad_externa: (d) => d ?? "—"},
-  width: {fecha_firma: 85, conselleria: 220, entidad_externa: 220, titulo: 380, importe: 85, fin_vigencia: 85, numero_registro: 80},
-  sort: "importe", reverse: true, rows: 12, select: false
+display(archivoConvenios(convArchivo,convenios));
+```
+
+<details>
+<summary>Consulta anterior del Registro de Convenios · incluye fichas sin importe</summary>
+
+Datos de la descarga del 11 de diciembre de 2026 (${periodoAnual(convAnual)}). Incluyen convenios sin importe y faltan algunas fichas recuperadas en consultas posteriores. Esta serie se conserva por separado para poder reproducir el corte anterior.
+
+```js
+display(Inputs.table(d3.rollups(convAnual,(v)=>({n:d3.sum(v,d=>d.convenios),importe:d3.sum(v,d=>d.importe)}),d=>d.anio).map(([anio,r])=>({anio,...r})),{
+  columns:["anio","n","importe"],header:{anio:"Firma",n:"Convenios del corte anterior",importe:"Importe del corte anterior"},
+  format:{anio:String,n:num,importe:meur},sort:"anio",reverse:true,select:false,rows:8
 }));
 ```
 
-</div>
+</details>
 
 Ver también: [Indicadores de riesgo](./indicadores) · [Metodología y fuentes](./metodologia).

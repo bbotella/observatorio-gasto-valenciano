@@ -11,6 +11,7 @@ from analysis.portal import (
     cartografia,
     compradores,
     compras,
+    convenios,
     cuentas,
     dana_estado,
     europa,
@@ -31,7 +32,16 @@ from analysis.portal import (
     tesoreria,
     valencia,
 )
-from ingest import altos_cargos, bop_valencia, municipal, provincial, sectores, territorio
+from analysis.portal.comun import DATA
+from ingest import (
+    altos_cargos,
+    bop_valencia,
+    gva_oberta,
+    municipal,
+    provincial,
+    sectores,
+    territorio,
+)
 from ingest import canales as feeds
 from ingest import cuentas_locales as censos
 from ingest import dana_estado as age
@@ -72,7 +82,7 @@ class Fuente:
         return res if isinstance(res, dict) else {self.id: res}
 
 
-def catalogo(mun, pob, nombres, con=None):
+def catalogo(mun, pob, nombres, con=None, *, base=DATA, previo=None):
     def local(codigo, titulo, patrones, fn):
         return Fuente(
             codigo,
@@ -143,6 +153,15 @@ def catalogo(mun, pob, nombres, con=None):
 
     return [
         Fuente(
+            "convenios_abiertos",
+            "Convenios y partes firmantes · archivo de datos abiertos",
+            "Dades Obertes",
+            gva_oberta.INDICE_CONVENIOS,
+            "gob-convenios-????.csv",
+            gva_oberta.archivos_convenios,
+            convenios.abiertos,
+        ),
+        Fuente(
             "programas_sociales",
             "Contratos programa de servicios sociales · concesiones",
             "BDNS · Generalitat Valenciana",
@@ -165,9 +184,9 @@ def catalogo(mun, pob, nombres, con=None):
             "Inventario estatal de entes públicos · coincidencias con INVENS",
             "Intervención General de la Administración del Estado",
             censos.INVENTE,
-            "invente-?.json invens.xlsx",
+            "invente-?.json",
             censos.invente,
-            inventarios.invente,
+            lambda rutas: inventarios.invente(rutas, base / "invens.parquet"),
         ),
         Fuente(
             "cuentas_locales",
@@ -175,7 +194,9 @@ def catalogo(mun, pob, nombres, con=None):
             "Sindicatura de Comptes",
             censos.CUENTAS,
             "cuentas-eell.zip dir3-eell.xlsx",
-            censos.cuentas,
+            lambda d: censos.cuentas(
+                d, (previo or {}).get("cuentas_locales", {}).get("documentos", ())
+            ),
             lambda rutas: cuentas.cuentas(rutas, mun),
         ),
         local(

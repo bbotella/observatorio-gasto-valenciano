@@ -161,9 +161,14 @@ def invens(rutas, municipios):
     )
 
 
-def invente(rutas):
-    (libro,) = (p for p in rutas if p.name == "invens.xlsx")
-    nifs = {_nif(f[3]) for _, f in filas_invens(libro)} - {None}
+def invente(rutas, censo):
+    """Acotar el inventario nacional al último INVENS validado, incluso si se conservó."""
+    if {p.name for p in rutas} != {f"invente-{n}.json" for n in range(3)}:
+        raise ValueError("Se requieren los tres ámbitos del inventario estatal")
+    invens = pl.read_parquet(censo, columns=["nif", "corte"])
+    nifs = set(invens["nif"].drop_nulls())
+    if not nifs or invens["corte"].n_unique() != 1 or invens["corte"].null_count():
+        raise ValueError("Falta un corte único y válido de INVENS")
     cruces = []
     for path in sorted(p for p in rutas if p.suffix == ".json"):
         ambito = {"0": "Compartido", "1": "Autonómico", "2": "Local"}[path.stem.split("-")[-1]]
@@ -187,6 +192,7 @@ def invente(rutas):
                     if r["fechaAlta"]
                     else None,
                     "corte": recibo(path)["fecha"],
+                    "corte_invens": invens["corte"][0],
                 }
             )
     veces = Counter(f["nif"] for f in cruces)

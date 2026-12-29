@@ -527,6 +527,11 @@ async function canal(tipo) {
   return div(
     "",
     h2(titulo + " · PLACSP"),
+    emp &&
+      links(
+        ["./contratos#encomiendas", "Encomiendas de gestión en GVA Oberta →"],
+        ["./contratos#encargos-a-medios-propios", "Archivo de encargos →"],
+      ),
     nota(
       emp
         ? "El presupuesto publicado es el importe del encargo. Para conocer los pagos hay que consultar la contabilidad. El primer archivo anual disponible incluye una parte del ejercicio anterior."

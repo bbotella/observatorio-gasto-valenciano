@@ -10,6 +10,8 @@ import datetime as dt
 import re
 from urllib.parse import urljoin
 
+import httpx
+
 from ingest.hacienda_eell import DIR3_EELL
 from ingest.publicos import Descargas
 
@@ -59,8 +61,32 @@ def libro(pagina):
     return f"https://public.tableau.com/workbooks/{nombres.pop()}.twb"
 
 
-def cuentas(d: Descargas):
-    url = libro(d.pagina(CUENTAS))
+def cuentas(d: Descargas, anteriores=()):
+    """Un índice inaccesible no impide comprobar el libro público ya identificado."""
+    d.avisos_indice.pop(CUENTAS, None)
+    try:
+        pagina = d.pagina(CUENTAS)
+    except (httpx.TransportError, httpx.HTTPStatusError) as error:
+        if isinstance(error, httpx.HTTPStatusError) and error.response.status_code < 500:
+            raise
+        urls = [
+            doc["url"]
+            for doc in anteriores
+            if doc["archivo"] == "cuentas-eell.zip"
+            and re.fullmatch(
+                r"https://public\.tableau\.com/workbooks/[a-zA-Z0-9_-]+\.twb", doc["url"]
+            )
+        ]
+        if len(urls) != 1:
+            raise
+        (url,) = urls
+        d.avisos_indice[CUENTAS] = (
+            "Se ha validado el último libro enlazado. La Sindicatura no respondió al "
+            "comprobar si ha cambiado el enlace."
+        )
+    else:
+        # Si cambia el índice, no suplir una estructura desconocida con una URL anterior.
+        url = libro(pagina)
     return [
         d.archivo("cuentas-eell.zip", url, dias=7),
         d.archivo("dir3-eell.xlsx", DIR3_EELL, dias=14),
@@ -68,7 +94,4 @@ def cuentas(d: Descargas):
 
 
 def invente(d: Descargas):
-    # El servicio estatal no filtra por comunidad. Acotar al universo autonómico
-    # y local de INVENS por NIF, sin deducirlo de la sede o la razón social.
-    censo = d.archivo("invens.xlsx", enlaces_invens(d.pagina(INVENS))["xlsx"], dias=5)
-    return [censo] + [d.archivo(f"invente-{n}.json", API + str(n), dias=7) for n in range(3)]
+    return [d.archivo(f"invente-{n}.json", API + str(n), dias=7) for n in range(3)]

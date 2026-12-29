@@ -7,18 +7,28 @@ from urllib.parse import unquote
 
 import polars as pl
 
-from analysis.portal import actividad_local, adac, cobertura, control, recursos, sociales
-from ingest import publicidad_institucional
+from analysis.portal import actividad_local, adac, cobertura, control, convenios, recursos, sociales
+from ingest import encomiendas, publicidad_institucional
 from ingest.sociales import PORTAL
 
 FUENTES = {
+    "convenios_registro": (
+        "Registro de Convenios · consulta desde un euro",
+        "GVA Oberta",
+        encomiendas.REGISTRO,
+    ),
+    "encomiendas": (
+        "Encomiendas de gestión · Registro de Convenios",
+        "GVA Oberta",
+        "https://gvaoberta.gva.es/es/comandes-de-gestio",
+    ),
     "contratos_programa": (
         "Contratos programa y modificaciones",
         "Servicios Sociales · GVA",
         PORTAL,
     ),
     "adac": (
-        "Viajes y obsequios · agregados",
+        "Agenda, viajes y obsequios · agregados",
         "GVA Oberta",
         "https://gvaoberta.gva.es/es/viajes/buscador",
     ),
@@ -123,6 +133,39 @@ def publicidad(base, anterior):
     )
 
 
+def contrastar_encomiendas(datos, convenios):
+    encomiendas.comprobar(datos)
+    registros = pl.DataFrame([f for p in datos["paginas"] for f in p["filas"]])
+    ids = convenios.select(
+        "id",
+        "numero_registro",
+        "fecha_firma",
+        centimos_convenio=(pl.col("importe") * 100).round().cast(pl.Int64),
+    )
+    return (
+        registros.with_columns(
+            anio=pl.col("fecha").str.to_date().dt.year(),
+            importe=pl.col("centimos") / 100,
+            url=pl.lit(encomiendas.REGISTRO + "?verDetalle=") + pl.col("id"),
+            consulta=pl.lit(datos["consulta"]),
+        )
+        .join(ids, on="id", how="left", validate="1:1")
+        .with_columns(
+            contraste=pl.when(pl.col("centimos_convenio").is_null())
+            .then(pl.lit("Sin ficha en la tabla de convenios"))
+            .when(
+                (pl.col("centimos_convenio") == pl.col("centimos"))
+                & (pl.col("fecha_firma") == pl.col("fecha").str.to_date())
+            )
+            .then(pl.lit("Misma fecha e importe"))
+            .otherwise(pl.lit("Revisar fecha o importe")),
+            importe_convenio=pl.col("centimos_convenio") / 100,
+        )
+        .drop("centimos", "centimos_convenio")
+        .sort("fecha", "id", descending=True)
+    )
+
+
 def publicar(base, previo, indice):
     """Los cruces requieren las fichas y referencias de esta misma publicación."""
 
@@ -183,6 +226,31 @@ def publicar(base, previo, indice):
         guardar("adac", {"adac": t}),
     )
     yield publicidad(base, previo.get("publicidad_gva", {}).get("tablas", {}))
+    registro = control.leer(encomiendas.DESTINO)
+    t, ds = convenios.registro(base, registro)
+    yield serie(
+        "convenios_registro",
+        ds,
+        t["anio"].min(),
+        t["anio"].max(),
+        t.height,
+        guardar("convenios_registro", {"convenios_registro": t}),
+    )
+    t = contrastar_encomiendas(registro, t.with_columns(fecha_firma=pl.col("fecha").str.to_date()))
+    ds = [
+        documento(
+            {**r, "consulta": registro["consulta"]}, f"Encomiendas {r['primero']}–{r['ultimo']}"
+        )
+        for r in registro["paginas"]
+    ]
+    yield serie(
+        "encomiendas",
+        ds,
+        t["anio"].min(),
+        t["anio"].max(),
+        t.height,
+        guardar("encomiendas", {"encomiendas": t}),
+    )
 
 
 CRUCES = {"bdgel_invens", "actividad_entes", "cuentas_municipios", "hacienda_individual"}

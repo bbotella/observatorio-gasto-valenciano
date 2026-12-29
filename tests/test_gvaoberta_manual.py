@@ -1,4 +1,7 @@
+import duckdb
+
 from analysis import agenda
+from analysis.export_site import consulta_convenios
 from ingest import gvaoberta_manual as g
 
 TEXTO = (
@@ -29,3 +32,33 @@ def test_nucleo_de_empresa():
     assert agenda.nucleo("SERVICIOS VALENCIANOS SL") is None  # solo palabras comunes
     assert agenda.nucleo("GARCIA SL", {"GARCIA"}) is None  # apellido frecuente
     assert "REUNION CON MERCADONA" in agenda.ngramas("Reunión con Mercadona")
+
+
+def test_desglose_convenio_omite_importes_ausentes_sin_duplicar_totales():
+    with duckdb.connect() as con:
+        con.execute("""
+            CREATE TABLE convenios_gva AS
+            SELECT '34' AS id, '123' AS numero_registro, DATE '2030-12-01' AS fecha_firma,
+                   NULL AS fin_vigencia, 'General' AS tipo, 'Sanidad' AS conselleria,
+                   'Universidad' AS entidad_externa, 'Título' AS titulo, 'Objeto' AS objeto,
+                   300.0 AS importe, 'Materia' AS materias
+        """)
+        con.execute("""
+            CREATE TABLE convenios_gva_partes AS
+            SELECT * FROM (VALUES
+                ('34','gv',100.0), ('34','gv',NULL), ('34','externa',0.0),
+                ('8','gv',40.0)
+            ) p(id,tipo,importe)
+        """)
+
+        def datos(partes):
+            return con.execute(
+                "SELECT importe,partes,informadas,parte_gva,parte_externa FROM ("
+                + consulta_convenios(partes)
+                + ")"
+            ).fetchall()
+
+        assert datos(False) == [(300, None, None, None, None)]
+        assert datos(True) == [(300, 3, 2, None, 0)]
+        con.execute("UPDATE convenios_gva_partes SET importe=200 WHERE importe IS NULL")
+        assert datos(True) == [(300, 3, 3, 300, 0)]

@@ -39,11 +39,17 @@ async function probar(browser, width) {
   for (const [url, n] of [
     ["indicadores?anio=" + anio + "&ambito=local", 1],
     ["presupuestos?ine=46190&anio=" + anio + "&gva=" + anio, 2],
+    ["cuentas?pre=" + anio + "&liq=" + anio, 2],
+    ["cuentas?vista=entes&anio=" + anio, 1],
+    ["cuentas?vista=liquidaciones&anio=" + anio, 1],
+    ["cuentas?vista=sociedades&anio=" + anio, 1],
+    ["medios?ejercicioPI=" + anio + "#acciones", 1],
+    ["cargos?anioActividad=" + anio + "#viajes", 2],
     ["mapa?ine=03031&medida=deuda&anio=" + anio, 1],
     ["inversiones?plan=dana&fase=concesiones&anioAyuda=" + anio, 1],
     ["mapa?medida=dana_estado&anio=" + anio, 1],
-    ["subvenciones", 1],
-    ["contratos?anio=" + anio, 1],
+    ["subvenciones?anioConvenio=" + anio + "&archivoConvenio=" + anio, 3],
+    ["contratos?anio=" + anio + "&anioRecurso=" + anio + "&anioEncomienda=" + anio, 3],
     ["partidos?institucion=46250&ejercicioCampana=" + anio, 3],
     ["estado?anioRevision=" + anio, 1],
     ["europa?vista=programas&corte=" + (anio - 1) + "-01", 0],
@@ -67,7 +73,9 @@ async function probar(browser, width) {
       const opciones = await selector.locator("option").allTextContents();
       assert(!opciones.includes(String(anio - 1)), paso);
       const elegido = await selector.evaluate((s) => s.selectedOptions[0].textContent);
-      assert.equal(elegido, String(url === "subvenciones" ? anterior : anio), paso);
+      const antigua =
+        url.startsWith("subvenciones") && !(await selector.evaluate((s) => s.closest(".ogv") !== null));
+      assert.equal(elegido, String(antigua ? anterior : anio), paso);
     }
     if (url.startsWith("indicadores")) {
       const total = await page.locator(".card .big").first().innerText();
@@ -80,7 +88,7 @@ async function probar(browser, width) {
       assert.equal(await columnas.nth(1).getAttribute("aria-sort"), "ascending", paso);
       await page.keyboard.press("Enter");
       assert.equal(await columnas.nth(1).getAttribute("aria-sort"), "descending", paso);
-    } else if (url === "subvenciones") {
+    } else if (url.startsWith("subvenciones")) {
       const selector = selectores.first();
       await selector.selectOption({ label: String(anio) });
       const tarjeta = page.locator("main .card").filter({

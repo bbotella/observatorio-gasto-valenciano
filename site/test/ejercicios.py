@@ -13,6 +13,17 @@ TABLAS = [
     "gva_capitulos",
     "eell_capitulos",
     "eell_pares",
+    "cuentas_municipios",
+    "invens",
+    "liquidaciones_entidad",
+    "sociedades_cuentas",
+    "pi_acciones",
+    "pi_medios",
+    "adac",
+    "recursos",
+    "convenios_registro",
+    "convenios_abiertos",
+    "encomiendas",
     "subv_gva_concedentes",
     "contratos_anual",
     "contratos_adjudicatarios",
@@ -187,6 +198,10 @@ def preparar(carpeta):
                         separator=" ",
                     ).alias(campo)
                 )
+        elif nombre == "cuentas_municipios":
+            # La última liquidación y el presupuesto inicial raras veces coinciden.
+            cierre = datos.filter(pl.col("liquidacion").is_not_null())["anio"].max()
+            recorte = datos.filter(pl.col("anio") == cierre)
         elif nombre == "sueldos_ley":
             recorte = datos.filter(pl.col("anio") == datos["anio"].max()).with_columns(
                 pl.lit(f"Presupuesto simulado de {anio}").alias("fuente")

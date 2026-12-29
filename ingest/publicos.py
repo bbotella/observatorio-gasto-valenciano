@@ -104,6 +104,7 @@ class Descargas:
         )
         self.ultimas = {}
         self.aplazadas = {}
+        self.avisos_indice: dict[str, str] = {}
 
     def _pedir(self, url, datos=None, *, headers=None):
         host = urlsplit(url).hostname
@@ -118,7 +119,7 @@ class Descargas:
         # varios minutos. Espaciar las lecturas sin repetir formularios extra.
         maximo = 5 if host == "www.hacienda.gob.es" and not datos else 3
         for intento in range(maximo):
-            pausa = 10.1 if host == "www.alicante.es" else 1.1
+            pausa = 10.1 if host in {"www.alicante.es", "dadesobertes.gva.es"} else 1.1
             time.sleep(max(0, self.ultimas.get(host, 0) + pausa - time.monotonic()))
             self.ultimas[host] = time.monotonic()
             espera = 3 * 2**intento

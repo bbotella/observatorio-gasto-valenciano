@@ -7,6 +7,7 @@ import { parteNif, parteRef, referencia } from "./modelo.js";
 
 const fuentes = {
   adac: () => leerParquet(FileAttachment("../data/adac.parquet")).then(filas),
+  encomiendas: () => leerParquet(FileAttachment("../data/encomiendas.parquet")).then(filas),
   recursos: () => leerParquet(FileAttachment("../data/recursos.parquet")).then(filas),
   caja_expedientes: () => leerParquet(FileAttachment("../data/caja_expedientes.parquet")).then(filas),
   invens: () => leerParquet(FileAttachment("../data/invens.parquet")).then(filas),

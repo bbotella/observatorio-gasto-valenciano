@@ -712,9 +712,7 @@ def _exporta_resumen(con, t: set[str]) -> None:
     if "ediciones_conprel" in t and "eell" in r:
         cur = con.execute("SELECT * FROM ediciones_conprel ORDER BY anio DESC, tipo")
         columnas = [d[0] for d in cur.description]
-        r["eell"]["ediciones"] = [
-            dict(zip(columnas, fila, strict=True)) for fila in cur.fetchall()
-        ]
+        r["eell"]["ediciones"] = [dict(zip(columnas, fila, strict=True)) for fila in cur.fetchall()]
     if "control_interno_eell" in t:
         r["control_interno"] = dict(
             zip(
@@ -807,6 +805,37 @@ def _exporta_dana(con, t: set[str]) -> None:
         )
 
 
+def consulta_convenios(con_partes: bool) -> str:
+    """Un importe por convenio. No imputar un cero a los firmantes sin cifra."""
+    desglose = (
+        """
+        SELECT id, count(*) AS partes, count(importe) AS informadas,
+            CASE WHEN count(*) FILTER (tipo = 'gv' AND importe IS NULL) = 0
+                THEN round(sum(importe) FILTER (tipo = 'gv'), 2) END AS parte_gva,
+            CASE WHEN count(*) FILTER (tipo = 'externa' AND importe IS NULL) = 0
+                THEN round(sum(importe) FILTER (tipo = 'externa'), 2) END AS parte_externa
+        FROM convenios_gva_partes
+        GROUP BY id
+    """
+        if con_partes
+        else """
+        SELECT NULL::VARCHAR AS id, NULL::BIGINT AS partes, NULL::BIGINT AS informadas,
+               NULL::DOUBLE AS parte_gva, NULL::DOUBLE AS parte_externa
+        WHERE FALSE
+    """
+    )
+    return f"""
+        WITH firmantes AS ({desglose})
+        SELECT c.id, c.numero_registro, c.fecha_firma, c.fin_vigencia, c.tipo,
+               c.conselleria, {_sin_personas("c.entidad_externa")} AS entidad_externa,
+               c.titulo, c.objeto, c.importe, c.materias,
+               f.partes, f.informadas, f.parte_gva, f.parte_externa
+        FROM convenios_gva c LEFT JOIN firmantes f ON c.id = f.id
+        WHERE c.fecha_firma >= DATE '2019-01-01' AND c.importe > 0
+        ORDER BY c.importe DESC, c.id
+    """
+
+
 def _exporta_gvaoberta_manual(con, t: set[str]) -> None:
     """Agenda de altos cargos ↔ empresas y registro de convenios (GVA Oberta)."""
     if "agenda_empresas" in t and "agenda_contratos" in t:
@@ -882,12 +911,7 @@ def _exporta_gvaoberta_manual(con, t: set[str]) -> None:
         )
         _parquet(
             con,
-            """SELECT c.id, c.numero_registro, c.fecha_firma, c.fin_vigencia, c.tipo,
-                      c.conselleria, c.entidad_externa, c.titulo, c.objeto, c.importe,
-                      c.materias
-               FROM convenios_gva c
-               WHERE c.fecha_firma >= DATE '2019-01-01' AND c.importe > 0
-               ORDER BY c.importe DESC""",
+            consulta_convenios("convenios_gva_partes" in t),
             "convenios.parquet",
         )
 

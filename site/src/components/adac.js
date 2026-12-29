@@ -17,6 +17,9 @@ const campos = [
   "manutencion",
   "otros",
   "discordantes",
+  "marca_actividades",
+  "marca_viajes",
+  "marca_obsequios",
 ];
 export async function adac() {
   const filas = await datos("adac");
@@ -42,7 +45,7 @@ export async function adac() {
             url: "actividad",
             obligatorio: true,
             valor: "viajes",
-            formato: (v) => (v === "viajes" ? "Viajes" : "Obsequios"),
+            formato: (v) => ({ agenda: "Agenda", viajes: "Viajes", obsequios: "Obsequios" })[v],
             reiniciar: ["entidad"],
           },
         ],
@@ -55,7 +58,8 @@ export async function adac() {
         ["entidad", "Órgano o departamento", { omitirVacio: true, url: "departamento" }],
       ],
       (r, s) => {
-        const viajes = s.tema === "viajes";
+        const viajes = s.tema === "viajes",
+          agenda = s.tema === "agenda";
         const documento = r[0];
         if (!documento) return leve("Sin registros.");
         const detalle = agrupar(r, "anio", (v, anio) => ({
@@ -68,6 +72,13 @@ export async function adac() {
           importe = suma(r, "coste"),
           recibidos = suma(r, "recibidos");
         const recuentos = [cuenta("registros", documento.unidad)];
+        const marcas = agenda && hay(suma(r, "marca_viajes"));
+        if (marcas)
+          recuentos.push(
+            cuenta("marca_actividades", "Actividad · S"),
+            cuenta("marca_viajes", "Viaje · S"),
+            cuenta("marca_obsequios", "Obsequio · S"),
+          );
         if (hay(recibidos))
           recuentos.push(cuenta("recibidos", "Recibidos"), cuenta("entregados", "Entregados"));
         if (hay(importe))
@@ -84,23 +95,32 @@ export async function adac() {
         return [
           indicadores(
             [documento.unidad, num(n), "Legislatura " + s.legislatura],
-            viajes
-              ? [
-                  "Coste declarado",
-                  hay(importe) ? dinero(importe) : "Sin importe",
-                  hay(importe)
-                    ? num(n - suma(r, "con_coste")) + " líneas sin importe"
-                    : "No consta en el CSV",
-                ]
-              : [
-                  "Obsequios recibidos",
-                  num(recibidos),
-                  hay(recibidos)
-                    ? num(suma(r, "entregados")) + " entregados"
-                    : "Sin clasificación por sentido",
-                ],
+            agenda
+              ? ["Filas idénticas adicionales", num(suma(r, "repetidas")), "Incluidas en el recuento"]
+              : viajes
+                ? [
+                    "Coste declarado",
+                    hay(importe) ? dinero(importe) : "Sin importe",
+                    hay(importe)
+                      ? num(n - suma(r, "con_coste")) + " líneas sin importe"
+                      : "No consta en el CSV",
+                  ]
+                : [
+                    "Obsequios recibidos",
+                    num(recibidos),
+                    hay(recibidos)
+                      ? num(suma(r, "entregados")) + " entregados"
+                      : "Sin clasificación por sentido",
+                  ],
             ["Último registro", dia(detalle[0].hasta), "En la selección actual"],
           ),
+          agenda &&
+            nota(
+              "Cada fila corresponde a una declaración por fecha de inicio. Un mismo acto puede figurar en varias agendas. ",
+              marcas
+                ? "Las columnas con S cuentan marcas de la agenda. Un acto puede tener varias marcas. Los registros de viajes y obsequios se consultan por separado."
+                : "La hoja histórica carece de campos específicos para el departamento y las marcas de actividad, viaje u obsequio.",
+            ),
           viajes &&
             !hay(importe) &&
             nota(
@@ -158,7 +178,8 @@ export async function adac() {
               : "Hoja histórica de GVA Oberta",
           ),
           leve(
-            "Cada registro corresponde a una declaración. Los obsequios carecen de valoración económica en estas tablas. Solo se publican agregados.",
+            "Solo se publican agregados. " +
+              (s.tema === "obsequios" ? "La fuente no valora económicamente los obsequios." : ""),
           ),
         ];
       },

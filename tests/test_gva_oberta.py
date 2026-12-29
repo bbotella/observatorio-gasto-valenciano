@@ -3,6 +3,7 @@ from pathlib import Path
 
 import polars as pl
 import pytest
+from lxml import html
 
 from ingest import gva_oberta as go
 
@@ -120,4 +121,26 @@ def test_datasets():
     assert go.dataset_convenios(2019) == "gob-convenios-2019"
     assert go.dataset_contratos(2026) == "eco-gvo-contratos-2026"
     with pytest.raises(ValueError):
-        go.dataset_convenios(2023)
+        go.dataset_convenios(go.ANIO_MIN_CONVENIOS - 1)
+
+
+def test_convenios_usa_ejercicios_publicados_aunque_haya_huecos():
+    class Catalogo:
+        hoy = dt.date(2035, 1, 1)
+
+        def pagina(self, url):
+            if url.endswith("page=2"):
+                return html.fromstring('<a href="/es/dataset/gob-convenios-2029"></a>')
+            return html.fromstring("""
+                <a href="/es/dataset/gob-convenios-2036"></a>
+                <a href="/es/dataset/gob-convenios-2035"></a>
+                <a href="/es/dataset/gob-convenios-2035"></a>
+                <a href="https://otro.test/es/dataset/gob-convenios-2034"></a>
+                <a href="/es/dataset/otro-convenios-2031"></a>
+                <ul class="pagination"><li><a href="?q=convenios&amp;page=2"></a></li></ul>
+            """)
+
+    assert go.ejercicios_convenios(Catalogo()) == [2029, 2035]
+    assert go.dataset_convenios(2035) == "gob-convenios-2035"
+    with pytest.raises(ValueError, match="disponibles"):
+        go.archivos_convenios(Catalogo(), [2030])

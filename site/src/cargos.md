@@ -13,7 +13,7 @@ Aquí se consulta quién gobierna cada institución y qué reuniones registran l
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["#viajes", "Viajes y obsequios →"],["#retribuciones", "Altos cargos en la ley de presupuestos →"],["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
+display(bloqueEnlaces("ogv",relacionados(["#viajes", "Agenda, viajes y obsequios →"],["#retribuciones", "Altos cargos en la ley de presupuestos →"],["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
 ```
 
 <style>
@@ -358,7 +358,7 @@ display(Inputs.table(retrib.filter((d) => d.tipo === tipoR), {
 
 <div id="viajes"></div>
 
-## Viajes y obsequios de altos cargos
+## Agenda, viajes y obsequios de altos cargos
 
 ```js
 import {adac} from "./components/adac.js";
@@ -367,7 +367,7 @@ display(await adac());
 
 ## Agenda de los altos cargos y empresas
 
-La agenda pública de los altos cargos de la Generalitat (GVA Oberta, desde julio de 2023) registra reuniones, visitas y actos.
+Este cruce usa las fichas individuales de agenda descargadas el 11 de diciembre de 2026, con actividad desde julio de 2023. El recuento agregado de arriba procede de una descarga posterior y también incluye la legislatura anterior.
 Aquí se buscan las **empresas mencionadas en esos actos** («Reunión con…», «Visita a…») y lo que después contrataron o recibieron
 **de la misma conselleria** en los 365 días siguientes. Completa el registro de grupos de interés: muchas reuniones con empresas no figuran en él.
 Reunirse con empresas es parte normal de la gestión; la secuencia interesa sobre todo cuando el contrato posterior no fue competitivo

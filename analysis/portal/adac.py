@@ -13,7 +13,8 @@ from analysis.portal.comun import unico
 from ingest.adac import DESTINO, organismo
 
 COSTES = ("coste", "transporte", "alojamiento", "manutencion", "otros")
-RECUENTOS = ("con_coste", "discordantes", "recibidos", "entregados")
+MARCAS = ("marca_actividades", "marca_viajes", "marca_obsequios")
+RECUENTOS = ("con_coste", "discordantes", "recibidos", "entregados", *MARCAS)
 
 
 def preparar(ruta=DESTINO):
@@ -27,7 +28,7 @@ def preparar(ruta=DESTINO):
             u.scheme != "https"
             or u.netloc != "gvaoberta.gva.es"
             or not (u.path.startswith("/documents/") or u.path == f"/es/{tema}/buscador")
-            or tema not in ("viajes", "obsequios")
+            or tema not in ("viajes", "obsequios", "agenda")
             or not re.fullmatch("[IVXL]+", leg)
             or not re.fullmatch("[a-f0-9]{64}", f["sha256"])
             or sum(v["registros"] for v in f["datos"]) != f["registros"]
@@ -45,6 +46,11 @@ def preparar(ruta=DESTINO):
                 or dt.date.fromisoformat(fila["desde"]).year != fila["anio"]
                 or dt.date.fromisoformat(fila["hasta"]).year != fila["anio"]
                 or not fila["desde"] <= fila["hasta"] <= edicion
+                or any(not 0 <= fila[k] <= n for k in RECUENTOS if k in fila)
+                or any(
+                    (k in fila) != (tema == "agenda" and u.path.endswith("/buscador"))
+                    for k in MARCAS
+                )
                 or ("recibidos" in fila and fila["recibidos"] + fila["entregados"] != n)
                 or ("coste" in fila and (not 0 < fila["con_coste"] <= n or tema != "viajes"))
                 or (

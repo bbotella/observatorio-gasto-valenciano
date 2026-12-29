@@ -4,8 +4,8 @@ GVA Oberta (gvaoberta.gva.es) publica muchas secciones solo en HTML/PDF, pero la
 tienen datos estructurados se vuelcan como datasets CKAN en dadesobertes.gva.es (prefijos
 ``gob-``, ``eco-gvo-``, ``sec-regia-``). Este módulo descarga y normaliza esos datasets:
 
-* ``gob-convenios-{AAAA}`` (2013-2022): Registro de Convenios de la Generalitat
-  (Decreto 176/2014). Una fila por convenio x parte firmante. **No hay dataset 2023+.**
+* ``gob-convenios-{AAAA}`` (desde 2013): Registro de Convenios de la Generalitat
+  (Decreto 176/2014). Una fila por convenio y parte. Se consultan los años publicados.
 * ``eco-gvo-contratos-{AAAA}`` (2013-): Registro Oficial de Contratos de la Generalitat
   (REGCON), una fila por contrato x lote x adjudicatario, con NIF del adjudicatario.
   ``eco-contratos-dana``: subconjunto DANA (desde 29/10/2024).
@@ -21,7 +21,7 @@ entre descargas de ficheros no cacheados.
 
 Uso:
     uv run python -m ingest.gva_oberta inventario
-    uv run python -m ingest.gva_oberta convenios 2019 2022
+    uv run python -m ingest.gva_oberta convenios
     uv run python -m ingest.gva_oberta contratos
     uv run python -m ingest.gva_oberta regia
 """
@@ -35,17 +35,24 @@ import sys
 import time
 import unicodedata
 from pathlib import Path
+from urllib.parse import urljoin
 
 import httpx
 import polars as pl
 
 from ingest import gva_ckan
 from ingest.http import RAW_DIR, download
+from ingest.publicos import GVA, Descargas, recursos_gva
+from pipeline.periodos import PRIMER_ANIO
 
 RAW = RAW_DIR / "gva_oberta"
 PAUSA = 10.0  # Crawl-Delay de dadesobertes.gva.es
 
-ANIOS_CONVENIOS = range(2013, 2023)  # gob-convenios-2013 ... 2022 (no hay 2023+)
+ANIO_MIN_CONVENIOS = 2013
+INDICE_CONVENIOS = (
+    GVA.rstrip("/") + "?q=convenios+suscritos+por+la+generalitat+y+su+sector"
+    "+p%C3%BAblico+instrumental&tags=Convenios&sort=title_string+desc"
+)
 ANIO_MIN_CONTRATOS = 2013
 DATASET_CONTRATOS_DANA = "eco-contratos-dana"
 DATASET_REGIA = "sec-regia-actividades"
@@ -61,8 +68,8 @@ _ENTIDAD_NUM = re.compile(r"&#(x[0-9a-fA-F]+|\d+);")
 
 
 def dataset_convenios(anio: int) -> str:
-    if anio not in ANIOS_CONVENIOS:
-        raise ValueError(f"Convenios en CKAN solo para {ANIOS_CONVENIOS.start}-2022")
+    if anio < ANIO_MIN_CONVENIOS:
+        raise ValueError(f"Convenios en CKAN desde {ANIO_MIN_CONVENIOS}")
     return f"gob-convenios-{anio}"
 
 
@@ -285,13 +292,117 @@ def normalizar_convenios(df: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def cargar_convenios(anios=ANIOS_CONVENIOS) -> tuple[pl.DataFrame, pl.DataFrame]:
+def ejercicios_convenios(d: Descargas) -> list[int]:
+    """Leer los años efectivamente enlazados. El catálogo no siempre es continuo."""
+    publicados = set()
+    pagina = 1
+    while True:
+        url = INDICE_CONVENIOS + (f"&page={pagina}" if pagina > 1 else "")
+        indice = d.pagina(url)
+        nuevos = {
+            int(m[1])
+            for href in indice.xpath("//a/@href")
+            if (m := re.fullmatch(re.escape(GVA) + r"gob-convenios-(\d{4})", urljoin(GVA, href)))
+            and ANIO_MIN_CONVENIOS <= int(m[1]) <= d.hoy.year
+        }
+        if not nuevos - publicados:
+            raise ValueError("Sin nuevos ejercicios en el catálogo de convenios")
+        publicados.update(nuevos)
+        enlaces = indice.xpath('//ul[contains(@class,"pagination")]//a/@href')
+        if not any(re.search(rf"[?&]page={pagina + 1}(?:&|$)", u) for u in enlaces):
+            return sorted(publicados)
+        pagina += 1
+
+
+def archivos_convenios(d: Descargas, anios=None):
+    publicados = ejercicios_convenios(d)
+    pedidos = sorted(anios) if anios is not None else publicados
+    if not pedidos or set(pedidos) - set(publicados):
+        raise ValueError(f"Ejercicios disponibles en Dades Obertes: {publicados}")
+    archivos = []
+    for anio in pedidos:
+        nombre = dataset_convenios(anio)
+        recursos = recursos_gva(d.pagina(GVA + nombre))
+        csv = [u for u in recursos if u.lower().endswith(".csv")]
+        if len(csv) != 1:
+            raise ValueError(f"Se esperaba un CSV de convenios para {anio}")
+        archivos.append(
+            d.archivo(nombre + ".csv", csv[0], dias=1 if anio >= d.hoy.year - 1 else 90)
+        )
+    return archivos
+
+
+def reparar_convenios(df: pl.DataFrame) -> pl.DataFrame:
+    """Cuatro fichas del CSV de 2018 contienen dos separadores dentro del texto bilingüe.
+
+    El original trunca el final de las nueve filas afectadas. No se pueden recuperar
+    los últimos campos. Se dejan en blanco, sin atribuirles importes por parte.
+    """
+    fichas = {"3892": 9, "4608": 18, "4609": 18, "4627": 18}
+    if "2018" not in df["EJERCICIO_CONV"]:
+        return df
+    filas = []
+    for r in df.iter_rows():
+        if (
+            r[0] == "2018"
+            and r[1] in fichas
+            and len(r) == 67
+            and r[43:45] == ("Convenio singular", "Conveni singular")
+            and r[42] == "3"
+            and r[64:] == (None, None, None)
+            and r[48]
+            and r[48].isdigit()
+            and r[24] in ("0.0", "30000.0")
+        ):
+            i = fichas[r[1]]
+            par = (";".join(r[i : i + 2]), ";".join(r[i + 2 : i + 4]))
+            r = r[:i] + par + r[i + 4 : 64] + (None,) * 5
+        filas.append(r)
+    df = pl.DataFrame(filas, schema=df.schema, orient="row")
+    return df.with_columns(
+        pl.col(c)
+        .str.replace(
+            r"^\w{3} (\w{3}) (\d{2}) \d\d:\d\d:\d\d CES?T (\d{4})$",
+            r"${2} ${1} ${3}",
+        )
+        .str.strptime(pl.Date, "%d %b %Y", strict=False)
+        .dt.to_string("%Y-%m-%d")
+        .fill_null(pl.col(c))
+        .alias(c)
+        for c in df.columns
+        if c.startswith("FECHA_")
+    )
+
+
+def leer_convenios(rutas: list[Path]) -> tuple[pl.DataFrame, pl.DataFrame]:
     crudos = []
-    for a in anios:
-        for p in descargar_dataset(dataset_convenios(a)):
-            crudos.append(leer_csv_gva(p))
+    for ruta in rutas:
+        df = reparar_convenios(leer_csv_gva(ruta))
+        if df["EJERCICIO_CONV"].unique().to_list() != [ruta.stem.rsplit("-", 1)[-1]]:
+            raise ValueError("El ejercicio del fichero de convenios no coincide con su contenido")
+        crudos.append(df)
     df = pl.concat(crudos, how="diagonal_relaxed")
-    return normalizar_convenios(df), normalizar_partes(df)
+    conv, partes = normalizar_convenios(df), normalizar_partes(df)
+    if (
+        partes.height != df.height
+        or conv["fecha_firma"].null_count()
+        or conv["importe"].null_count()
+        or not conv["cod_convenio"].str.contains(r"^\d+$").all()
+        or df.group_by("EJERCICIO_CONV", "COD_CONVENIO")
+        .agg(pl.struct("IMPORTE_CONV", "FECHA_FIRMA_CONV", "NUMERO_REGISTRO_CONV").n_unique())
+        .select((pl.col("IMPORTE_CONV") != 1).any())
+        .item()
+    ):
+        raise ValueError("Identificadores, fechas, importes o partes de convenio incompatibles")
+    return conv, partes
+
+
+def cargar_convenios(anios=None) -> tuple[pl.DataFrame, pl.DataFrame]:
+    d = Descargas()
+    try:
+        return leer_convenios(archivos_convenios(d, anios))
+    finally:
+        d.sesion.close()
 
 
 # --------------------------------------------------------------------------- #
@@ -503,12 +614,13 @@ def main(argv: list[str]) -> None:
         with pl.Config(tbl_rows=100, fmt_str_lengths=80):
             print(inventario())
     elif cmd == "convenios":
-        a0, a1 = (int(args[0]), int(args[1])) if args else (2019, 2022)
-        conv, partes = cargar_convenios(range(a0, a1 + 1))
+        pedidos = range(int(args[0]), int(args[1]) + 1) if args else None
+        conv, partes = cargar_convenios(pedidos)
+        a0, a1 = conv["anio"].min(), conv["anio"].max()
         print(_guardar(conv, f"convenios_{a0}_{a1}"), conv.height)
         print(_guardar(partes, f"convenios_partes_{a0}_{a1}"), partes.height)
     elif cmd == "contratos":
-        a0, a1 = (int(args[0]), int(args[1])) if args else (2019, dt.date.today().year)
+        a0, a1 = (int(args[0]), int(args[1])) if args else (PRIMER_ANIO, dt.date.today().year)
         desde = int(args[2]) if len(args) > 2 else None
         df = cargar_contratos(range(a0, a1 + 1), dana=True, actualizar_desde=desde)
         print(_guardar(df, f"regcon_{a0}_{a1}"), df.height)

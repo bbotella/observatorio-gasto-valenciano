@@ -571,6 +571,9 @@ async function entes(estado, t) {
             leve(
               "La coincidencia exige un NIF único. INVENTE y la base de entidades locales de Hacienda (BDGEL) reflejan sus cortes actuales. Una matriz distinta no cambia la adscripción histórica. Consultado INVENTE el " +
                 dia(invente[0]?.corte) +
+                (invente[0]?.corte_invens
+                  ? " para las entidades del INVENS de " + dia(invente[0].corte_invens)
+                  : "") +
                 ".",
             ),
             tabla(

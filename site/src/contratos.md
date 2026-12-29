@@ -10,7 +10,7 @@ Consulta los expedientes, los procedimientos y los importes adjudicados por la G
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["#recursos", "Recursos ante el TACRC →"],["./explorar", "Buscar un expediente →"],["./local?vista=organos", "Perfiles del contratante →"],["./local?vista=encargos", "Encargos a medios propios →"],["./local?vista=consultas", "Consultas de mercado →"],["./contraste?vista=registros", "Contrastar registros →"])));
+display(bloqueEnlaces("ogv",relacionados(["#recursos", "Recursos ante el TACRC →"],["./explorar", "Buscar un expediente →"],["./local?vista=organos", "Perfiles del contratante →"],["./local?vista=encargos", "Encargos a medios propios →"],["#encomiendas", "Encomiendas de gestión →"],["./local?vista=consultas", "Consultas de mercado →"],["./contraste?vista=registros", "Contrastar registros →"])));
 ```
 
 <style>
@@ -462,11 +462,26 @@ display(Inputs.table(busquedaR, {
 
 </div>
 
+<div id="encomiendas"></div>
+
+## Encomiendas de gestión
+
+Consulta las encomiendas que el registro identifica como tales. El archivo histórico de [GVA Oberta](https://gvaoberta.gva.es/es/comandes-de-gestio) contiene también publicaciones por departamento que quedan fuera de esta consulta.
+
+```js
+import {encomiendas as registroEncomiendas} from "./components/encomiendas.js";
+display(await registroEncomiendas());
+```
+
 ## Encargos a medios propios
 
-Los encargos a medios propios (TRAGSA, VAERSA, ISTEC…) y las encomiendas de gestión son adjudicaciones **directas, sin licitación**,
-a entidades del sector público (LCSP, arts. 32 y 33). No figuran como contratos en el Registro de la Generalitat ni, salvo excepciones, en PLACSP,
-así que su única fuente son los documentos del portal de transparencia GVA Oberta (descargados a mano). Cobertura parcial: ${num(encargos.length)} encargos, sobre todo de 2018–2019.
+Consulta los encargos publicados en la Plataforma de Contratación del Sector Público y abre las fichas originales en Registros locales y encargos.
+
+```js
+display(bloqueEnlaces("ogv", relacionados(["./local?vista=encargos", "Consultar encargos en PLACSP →"])));
+```
+
+La siguiente tabla reúne una selección histórica de ${num(encargos.length)} documentos de GVA Oberta. Las series pueden solaparse y se presentan por separado.
 
 ```js
 display(Inputs.table(encargos, {
