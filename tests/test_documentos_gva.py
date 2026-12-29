@@ -32,6 +32,58 @@ def test_programa_comprueba_las_dos_lenguas_y_los_subtotales():
     assert programa.celdas(["TOTAL 1.105,9 0,00", "8 7"], 0, 2) == []
 
 
+def test_indices_y_adendas_de_varios_ejercicios(tmp_path):
+    base = tmp_path / "adendas"
+    assert list(programa.indices(tmp_path, "adendas")) == []
+    with pytest.raises(ValueError, match="provinciales"):
+        list(programa.indices(tmp_path, "contratos"))
+
+    def guardar(provincia, anio, carpeta):
+        p = base / carpeta / provincia / "indice.html"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(
+            f"<html><title>Index of /auto/planificacion-organizacion/Adendas {anio}/{provincia}"
+            '</title><table><tr><td class="indexcolname"><a href="municipio.pdf">Texto</a>'
+            "</td></tr></table></html>"
+        )
+
+    for p in programa.PROVINCIAS:
+        guardar(p, 2034, "")
+        guardar(p, 2035, "2035")
+    assert Counter(t[-1] for t in programa.indices(tmp_path, "adendas")) == {2034: 3, 2035: 3}
+    guardar("Valencia", 2035, "2036")
+    with pytest.raises(ValueError, match="carpeta"):
+        list(programa.indices(tmp_path, "adendas"))
+    guardar("Valencia", 2036, "2036")
+    with pytest.raises(ValueError, match="provinciales"):
+        list(programa.indices(tmp_path, "adendas"))
+    guardar("Valencia", 2034, "2034")
+    with pytest.raises(ValueError, match="Dos índices"):
+        list(programa.indices(tmp_path, "adendas"))
+
+
+def test_adenda_del_ultimo_ejercicio_y_conservacion_del_historial():
+    portada = "CPBAS/2034/188/03 T0017"
+    cuadro = "Servicio 10,00 1,00 2,50 0,25 12,50 1,25"
+    otra = "TOTAL 9,00 8,00 7,00 6,00 5,00 4,00"
+    r = programa.adenda([portada, cuadro, otra, cuadro, otra], [2037])
+    assert (r["pagina"], r["pagina_es"]) == (2, 4)
+    assert r["importes"] == [1000, 100, 250, 25, 1250, 125]
+    with pytest.raises(ValueError, match="dos cuadros"):
+        programa.adenda([portada, cuadro, cuadro, cuadro], [2037])
+    with pytest.raises(ValueError, match="incremento"):
+        programa.adenda([portada, otra, otra], [2037])
+    with pytest.raises(ValueError, match="continuo"):
+        programa.adenda([portada, cuadro, cuadro], [2034, 2037])
+    inicio = {"consulta": "2036-10-10", "documentos": [{"url": "contrato"}], "indices": []}
+    nueva = dict(
+        inicio, consulta="2037-01-03", documentos=[*inicio["documentos"], {"url": "adenda"}]
+    )
+    programa.conservar(inicio, nueva)
+    with pytest.raises(ValueError, match="omite"):
+        programa.conservar(nueva, dict(inicio, consulta="2037-04-04"))
+
+
 def test_periodo_publicado_reproduce_variaciones_sin_duplicar_anualidades():
     d = json.loads((programa.DESTINO / "2025-2028.json").read_bytes())
     docs, financiacion = sociales.periodo(d)

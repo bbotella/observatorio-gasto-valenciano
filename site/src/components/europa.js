@@ -25,6 +25,7 @@ import {
 } from "./ui.js";
 import { fuente } from "./estado.js";
 import { programas } from "./programas.js";
+import { operacionesFeder } from "./feder.js";
 import { perceptores } from "./perceptores.js";
 
 const zona = { ES521: "Alicante", ES522: "Castellón", ES523: "Valencia", ES52: "Comunitat Valenciana" };
@@ -443,6 +444,7 @@ export async function europa() {
   const vistas = {
     cohesion: ["FEDER y FSE · 2014–2020", operacion],
     programas: ["Ejecución · 2021–2027", programas],
+    feder: ["Operaciones FEDER · 2021–2027", operacionesFeder],
     fse: ["Operaciones FSE+", seleccionadas],
     territorio: ["Actuaciones por municipio", territorio],
     cordis: ["Investigación · CORDIS", investigacion],
@@ -462,6 +464,12 @@ export async function europa() {
         programa: null,
         corte: null,
         prioridad: null,
+        ambitoFeder: null,
+        ejeFeder: null,
+        objFeder: null,
+        zonaFeder: null,
+        anioFeder: null,
+        tasaFeder: null,
       });
       cargarEn(destino, vistas[k][1]);
     },

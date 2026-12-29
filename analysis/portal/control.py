@@ -86,6 +86,8 @@ def cobertura(df):
     if {"cci", "fondo", "corte", "version", "campo"} <= set(df.columns):
         campo = "periodo" if "comunicacion" in df.columns else "corte"
         info["ultimo_programa"] = dict(df.group_by("cci").agg(pl.col(campo).max()).iter_rows())
+    if {"ambito", "eje", "indicadores", "primera_fila", "programa"} <= set(df.columns):
+        info["operaciones_ambito"] = dict(df.group_by("ambito").len().iter_rows())
     # Fechas de corte y de observación de un índice vivo. El próximo
     # corte sustituye al anterior, sin constituir otro periodo contable.
     if "corte" in df.columns:
@@ -129,10 +131,20 @@ class PerdidaCobertura(ValueError):
 def comprobar(actual, anterior, tabla=""):
     if not actual["filas"]:
         raise PerdidaCobertura(f"Tabla vacía · {tabla}")
-    if tabla in {"infodana", "compras_sanidad", "compradores", "programas_plan"} and actual.get(
-        "hasta", ""
-    ) < anterior.get("hasta", ""):
+    if tabla in {
+        "infodana",
+        "compras_sanidad",
+        "compradores",
+        "programas_plan",
+        "feder_operaciones",
+        "alcaldias",
+        "escrutinio",
+        "fisabio",
+    } and actual.get("hasta", "") < anterior.get("hasta", ""):
         raise PerdidaCobertura(f"Retroceso del último corte · {tabla}")
+    for k, n in anterior.get("operaciones_ambito", {}).items():
+        if actual.get("operaciones_ambito", {}).get(k, 0) < n * 0.85:
+            raise PerdidaCobertura(f"Pérdida de operaciones por ámbito · {tabla}")
     for cci, corte in anterior.get("ultimo_programa", {}).items():
         if actual.get("ultimo_programa", {}).get(cci, "") < corte:
             raise PerdidaCobertura(f"Retroceso de un programa europeo · {tabla}")
@@ -670,8 +682,12 @@ def novedades(antes, fuentes, fecha):
     return historial[:36]
 
 
+def huella_documento(d):
+    return d.get("sha256_contenido", d["sha256"])
+
+
 def identidad_documentos(documentos):
-    pares = sorted((d["url"], d["sha256"]) for d in documentos)
+    pares = sorted((d["url"], huella_documento(d)) for d in documentos)
     return hashlib.sha256(json.dumps(pares, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -685,6 +701,7 @@ def huella_normativa(base):
 def comprobar_copia(f, registro, base=None):
     f = dict(f)
     f.pop("verificacion_externa", None)
+    f.pop("verificacion_contenido", None)
     f.pop("cotejo_indice", None)
     if (
         registro
@@ -709,7 +726,8 @@ def comprobar_copia(f, registro, base=None):
         and len(docs) == registro.get("documentos")
         and identidad_documentos(docs) == registro["huella"]
     ):
-        f["verificacion_externa"] = registro["fecha"]
+        interior = any("sha256_contenido" in doc for doc in docs)
+        f["verificacion_contenido" if interior else "verificacion_externa"] = registro["fecha"]
     return f
 
 
@@ -790,6 +808,15 @@ def comprobar_documento(doc):
         or archivo.startswith(("/", "\\"))
         or ".." in archivo
         or not re.fullmatch(r"[a-f0-9]{64}", doc.get("sha256", ""))
+        or (
+            ("sha256_contenido" in doc or "miembros" in doc)
+            and (
+                archivo != "cuentas-eell.zip"
+                or not re.fullmatch(r"[a-f0-9]{64}", doc.get("sha256_contenido", ""))
+                or type(doc.get("miembros")) is not int
+                or doc["miembros"] <= 0
+            )
+        )
     ):
         raise PerdidaCobertura("Documento sin enlace público o huella válida")
 

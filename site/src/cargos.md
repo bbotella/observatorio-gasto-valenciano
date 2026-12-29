@@ -6,14 +6,14 @@ toc: true
 # Cargos y contexto político
 
 <div class="warning" label="Alcance de los datos">
-Aquí se consulta quién gobierna cada institución y qué reuniones registran los grupos de interés con la Generalitat. Las retribuciones de las alcaldías se muestran por cargo y ejercicio, sin identificar a las personas. El portal no ofrece un registro completo de retribuciones y declaraciones patrimoniales de altos cargos autonómicos. Una reunión o un cambio de gobierno, por sí solos, no acreditan un trato de favor.
+Aquí se consulta la composición de los gobiernos al inicio del mandato municipal, el historial de la Generalitat y las diputaciones y las reuniones de los grupos de interés. Las retribuciones de las alcaldías se muestran por cargo y ejercicio, sin identificar a las personas. El portal no ofrece un registro completo de retribuciones y declaraciones patrimoniales de altos cargos autonómicos. Una reunión o un cambio de gobierno, por sí solos, no acreditan un trato de favor.
 
 </div>
 
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["#viajes", "Agenda, viajes y obsequios →"],["#retribuciones", "Altos cargos en la ley de presupuestos →"],["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
+display(bloqueEnlaces("ogv",relacionados(["#alcaldias", "Alcaldías y actas →"],["#viajes", "Agenda, viajes y obsequios →"],["#retribuciones", "Altos cargos en la ley de presupuestos →"],["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
 ```
 
 <style>
@@ -55,8 +55,7 @@ const cargoLegible = (c) => {
 ```
 
 <div class="note" label="Fuentes y cobertura">
-<strong>Gobiernos municipales</strong>: partido del alcalde al inicio de las legislaturas 2019 y 2023 (Institut Cartogràfic Valencià y
-resultados electorales del Ministerio del Interior); no recoge mociones de censura ni cambios posteriores.
+El <strong>Institut Cartogràfic Valencià</strong> identifica el partido de la alcaldía al principio de cada mandato. La serie no registra cambios posteriores. Los resultados electorales proceden de Dades Obertes y del BOE.
 <strong>Generalitat y diputaciones</strong>: tabla curada a mano a partir del BOE, el DOGV y webs institucionales (algunos datos de socios, de prensa).
 <strong>Grupos de interés</strong>: Registro de Grupos de Interés de la Generalitat (REGIA), ${num(resumen.regia?.n)} reuniones del
 ${fecha(resumen.regia?.desde)} al ${fecha(resumen.regia?.hasta)}; solo se muestran grupos que son personas jurídicas.
@@ -105,7 +104,20 @@ display(Inputs.table(tramos, {
 
 </div>
 
-## Ayuntamientos: quién gobierna
+<div id="alcaldias"></div>
+
+## Alcaldías al inicio del mandato
+
+Selecciona una elección para ver qué partido obtuvo la alcaldía y consultar la página del BOE con los resultados de tu municipio. El [mapa electoral del ICV](https://dadesobertes.gva.es/es/dataset/mapa-electoral-municipal-de-la-comunitat-valenciana-partidos-gobernantes-al-inicio-legislatura) agrupa varias listas locales como «OTROS». Si este código se repite en dos elecciones, no se puede saber si continúa la misma lista.
+
+```js
+import {alcaldias} from "./components/alcaldias.js";
+display(await alcaldias());
+```
+
+## Comparación de los mandatos de 2019 y 2023
+
+El análisis de la contratación que sigue compara estos dos mandatos. Las estimaciones de mayoría se calcularon con los votos por candidatura de Dades Obertes. El contraste con las actas se puede consultar arriba.
 
 ```js
 const cuenta = (anio) => d3.rollup(municipios, (v) => v.length, (d) => d[`familia_${anio}`]);
@@ -179,7 +191,7 @@ display(Inputs.table(busquedaMun, {
 }));
 ```
 
-«OTROS» agrupa listas locales e independientes. En los municipios de menos de 250 habitantes (listas abiertas) el reparto de concejales es aproximado.
+«OTROS» agrupa listas locales e independientes. En los municipios de hasta 250 habitantes (listas abiertas) el reparto de concejales es aproximado.
 
 </div>
 

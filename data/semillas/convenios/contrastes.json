@@ -511,9 +511,9 @@
   "62306": {
     "huella_ficha": "20c0cfdad195f05737d774f237f724031f8ec63e12a769025c23794e868b56a6",
     "centimos": 10000000,
-    "nota": "El adjunto revisado contiene estatutos de la asociación. No acredita la cuantía del convenio.",
-    "sha256": "58b12c47763ad4d1a42164d9a235bd2b1a72b8b046ce33b05a76fcfc16168fa8",
-    "precaucion": true
+    "nota": "El convenio con Iniciatives Solidàries fija 100.000 € para 2025 en la línea S0975. La ficha también presenta los estatutos como convenio.",
+    "sha256": "68b69cbf386813ba04d081ab1dd065c7d37baac9696fa1abdb5cd61dd2596634",
+    "pagina": 4
   },
   "62383": {
     "huella_ficha": "8a53a40e4031aa8af5382cd7eb83c3ecd518a1282a5208e1852d1d4d4b172af7",
@@ -624,9 +624,13 @@
   "8186D": {
     "huella_ficha": "636006ed5f4c8b5ec491e9cff62949e819e10cb325969de2b3084828be592507",
     "centimos": 4000000,
-    "nota": "El adjunto cita a Abbott y la ficha a Sanofi. Ese archivo no permite verificar este importe.",
-    "sha256": "167fd7003a7c3d1c4d6b53e0e99df0e20dc9c000c8053df91d660d0335e789f0",
-    "precaucion": true
+    "nota": "El adjunto de GVA se refiere a Abbott. La adenda de Sanofi, publicada por Fisabio, confirma en su apartado tercero 40.000 € anuales en 2021 y 2022. El registro recoge una anualidad.",
+    "fisabio": {
+      "archivo": "Fisabio · inscripción 116/2022",
+      "url": "https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2021/39-adenda-i-sanofi-ucv.docx",
+      "fecha": "2026-12-29",
+      "sha256": "7c5adf8056f1dfeb887485f9012e440fb9e1c1c8140e3aee74a0842525fe6d4e"
+    }
   },
   "8391D": {
     "huella_ficha": "d599bb77a22f3ec123e7d15028d3d2ad4a8e97e212ab40867bd0ecdd83edab0e",
@@ -842,6 +846,75 @@
       "firma_externa": "2025-02-10",
       "gva": 1617600,
       "externa": 1617600
+    }
+  },
+  "54089": {
+    "huella_ficha": "c0a9cb55db37299293c971f7edd76f22ba1e5cc0db59672d5cd2782a42b63b97",
+    "centimos": 26000000,
+    "nota": "La cláusula tercera recoge 70.000 € de la UPV, 35.000 € de la UJI y 25.000 € de la UMH. Fisabio compromete otros 130.000 €. El convenio suma 260.000 €.",
+    "fisabio": {
+      "archivo": "Fisabio · inscripción 964/2023",
+      "url": "https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2023/30-bil-convenio-unisalut2023-def-anon.doc",
+      "fecha": "2026-12-29",
+      "sha256": "21d47f1321641cbe0d9e49a840da447eae2b047e26e6973e5b203d181603ef29"
+    }
+  },
+  "55320": {
+    "huella_ficha": "f52983e9871ed25b7313a18d1c371e0eae02216acf830dee522e621ba840a8c4",
+    "centimos": 2200000,
+    "nota": "El convenio suma 22.000 €. Fisabio y las otras cuatro entidades aportan 4.400 € cada una.",
+    "fisabio": {
+      "archivo": "Fisabio · inscripción 103/2024",
+      "url": "https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2024/21-marc/convenio-numero-6.pdf",
+      "fecha": "2026-12-29",
+      "sha256": "373d7fbb8840749c7fbf3031dd8dccfaff77beed48b76c8a2f19652564dedb20"
+    },
+    "pagina": 7
+  },
+  "57230": {
+    "huella_ficha": "3f338735dbb65d59d33d5a4cb3577eaff063f8647aa5b4fbdccb7fc3a82d0998",
+    "centimos": 26000000,
+    "nota": "Las páginas 6 y 7 recogen 70.000 € de la UPV, 35.000 € de la UJI y 25.000 € de la UMH. Fisabio aporta otros 130.000 €. El total es de 260.000 €.",
+    "fisabio": {
+      "archivo": "Fisabio · inscripción 1005/2024",
+      "url": "https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2024/21-marc/convenio-numero-49.pdf",
+      "fecha": "2026-12-29",
+      "sha256": "dff626e920a6a7ac138f99ca4084e74bab0b85eee60a0cf90da0a9abafe0aff8"
+    },
+    "pagina": 6
+  },
+  "58264": {
+    "huella_ficha": "3bd8d8f33d3ee5ec00e336aa664a4cbc3f37b8f6804052219447819e9e4b19cb",
+    "centimos": 249625,
+    "nota": "En la página 2 del convenio con Medtronic figuran 2.496,25 €, igual que en GVA. La fila 38 del libro de 2024 indica 1.980 €. Se conservan las dos cifras.",
+    "fisabio": {
+      "archivo": "Fisabio · inscripción 289/2025",
+      "url": "https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2024/21-marc/convenio-numero-25.pdf",
+      "fecha": "2026-12-29",
+      "sha256": "e00b98938560bbab36ec6fdc2b9114a79d045c996e538334f0b62773fe2e7415"
+    },
+    "pagina": 2
+  },
+  "63099": {
+    "huella_ficha": "c3357074337a9f7d7425026c925e65193cbc8922632752c39ea958054ea81c62",
+    "centimos": 37100000,
+    "nota": "La cláusula tercera desglosa las aportaciones de la UPV, la UJI, la UMH y el CEU por un total de 185.500 €. Fisabio compromete otros 185.500 €. El total asciende a 371.000 €.",
+    "fisabio": {
+      "archivo": "Fisabio · inscripción 578/2026",
+      "url": "https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2026/envio-1/convenio-139.docx",
+      "fecha": "2026-12-29",
+      "sha256": "c369ee0bc220b3878fb2293d6634f0dc024f8d868686611292ea6a50ef3b5381"
+    }
+  },
+  "8095D": {
+    "huella_ficha": "65d5de1fd65257821c2d59393d6d3fb0765ddeaa4bfa9b4b7b0e1c5ced94fd43",
+    "centimos": 2400000,
+    "nota": "La cláusula segunda fija 24.000 € de ViiV para Fisabio, como en GVA. La fila 31 del libro de 2021 consigna 240.000 €.",
+    "fisabio": {
+      "archivo": "Fisabio · inscripción 27/2022",
+      "url": "https://fisabio.san.gva.es/media/upload/arxius/fisabio/fisabio-abierta/cifras/convenios/2021/31-viihealthcare.doc",
+      "fecha": "2026-12-29",
+      "sha256": "b87ba12e27d6bf0d4b9fc9a98835b69609ccabe1842caab02541c8cd33288852"
     }
   }
 }

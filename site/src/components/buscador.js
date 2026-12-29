@@ -47,6 +47,7 @@ const etiqueta = (d) =>
     d.n_bdns && "BDNS",
     d.n_gva && "GVA",
     d.n_cordis && "CORDIS",
+    d.n_feder && "FEDER 21–27",
     d.n_emp && "Medios propios",
     (d.n_ayudasestado || d.n_minimis) && "Regímenes de ayuda",
   ]
@@ -213,6 +214,7 @@ function referencias(filas, repartos) {
     ({
       CORDIS: "Contribución neta",
       FEDER: "Coste subvencionable",
+      "FEDER 21–27": d.clase === "Varias comunidades" ? "Coste de todas las comunidades" : "Coste total",
       "FSE+": "Coste total",
       "Consulta previa": "Sin importe",
       Encargo: "Presupuesto sin IVA",
@@ -220,7 +222,7 @@ function referencias(filas, repartos) {
       "De minimis": "Ayuda equivalente",
       BDNS: d.clase === "Convocatoria" ? "Presupuesto convocatoria" : "Concesión",
     })[d.fuente] ?? "Adjudicación sin IVA";
-  const vistasUE = { FEDER: "cohesion", "FSE+": "fse", CORDIS: "cordis" };
+  const vistasUE = { FEDER: "cohesion", "FEDER 21–27": "feder", "FSE+": "fse", CORDIS: "cordis" };
   const enlaceRef = (v, r) =>
     vistasUE[r.fuente]
       ? enlace("./europa?vista=" + vistasUE[r.fuente] + "&codigo=" + encodeURIComponent(v), v)

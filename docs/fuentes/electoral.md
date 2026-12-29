@@ -56,6 +56,23 @@ Gobiernos supramunicipales (Consell y diputaciones): `config/gobiernos.yaml`, cu
 
 Familias normalizadas: PP, PSOE/PSPV, Compromís, Vox, Cs, EUPV/Podem, Independientes/locales y Otros (minoritarios autonómicos o estatales: UPyD, PACMA, Ens Uneix, UCIN, España 2000…). En el código ICV, "OTROS" agrupa locales y otros, como `Otros/locales`. Las coaliciones Compromís–EUPV cuentan como Compromís, igual que en el ICV. Las listas locales "Ciutadans per X" o "Sí se puede X" cuentan como locales, no como Cs ni como Podemos.
 
+## Alcaldías y escrutinio oficial que se muestran en el portal
+
+[Alcaldías por legislatura](https://bbotella.github.io/observatorio-gasto-valenciano/cargos#alcaldias) distingue el partido que ocupaba la alcaldía al constituirse la corporación del resultado electoral. La capa del ICV proporciona las columnas completas `p_AAAA` desde 2015. Se usan todas las disponibles y se comprueba que cada una cubra el censo municipal. Si se publica una nueva legislatura, la ficha de cada ayuntamiento utiliza la más reciente. Una sigla desconocida queda sin asignar. La comparación histórica entre 2019 y 2023 sigue acotada a esas dos elecciones.
+
+Las [actas de la Junta Electoral Central](../../data/semillas/electoral/escrutinio.json) permiten comprobar las cifras de 542 municipios en dos elecciones. Se conserva el número de página del PDF, la cifra de electos por candidatura y los totales del escrutinio. El portal agrega los electos sin publicar nombres. El padrón de referencia es el del 1 de enero del año anterior.
+
+| Elección | Alicante | Castellón | Valencia |
+|---|---|---|---|
+| 2019 | [BOE-A-2019-10021](https://www.boe.es/boe/dias/2019/07/05/pdfs/BOE-A-2019-10021.pdf) | [BOE-A-2019-11388](https://www.boe.es/boe/dias/2019/08/02/pdfs/BOE-A-2019-11388.pdf) | [BOE-A-2019-13900](https://www.boe.es/boe/dias/2019/09/30/pdfs/BOE-A-2019-13900.pdf) |
+| 2023 | [BOE-A-2023-16886](https://www.boe.es/boe/dias/2023/07/21/pdfs/BOE-A-2023-16886.pdf) | [BOE-A-2023-19490](https://www.boe.es/boe/dias/2023/09/15/pdfs/BOE-A-2023-19490.pdf) | [BOE-A-2023-22387](https://www.boe.es/boe/dias/2023/11/01/pdfs/BOE-A-2023-22387.pdf) |
+
+- En 1.064 casos coinciden censo, votantes, votos en blanco, válidos y nulos en el BOE y las mesas de Dades Obertes. En 19 hay diferencias. Se conservan las dos lecturas.
+- En la Granja de la Costera se [anuló la votación de 2019](https://www.boe.es/boe/dias/2019/09/30/pdfs/BOE-A-2019-13900.pdf#page=174). La [votación parcial](https://www.boe.es/boe/dias/2020/01/20/pdfs/BOE-A-2020-847.pdf#page=45) se muestra aparte, con una advertencia sobre los totales que no cuadran en la propia publicación.
+- Hay seis casos en que el número de electos es inferior al que indica la escala de población. Se trata de Els Poblets y Olocau del Rey en 2019, Matet y Villores en 2023 y Fuente la Reina en ambas elecciones. La comparación no explica por qué quedaron menos puestos cubiertos.
+
+Para verificar la transcripción, guardar los originales con los nombres del inventario en `data/raw/manual/electoral/` y ejecutar `uv run python -m ingest.actas`. De las 1.084 fichas, 949 se cotejan con el texto extraído. Las 135 de Castellón de 2023 se revisaron visualmente y se valida la huella de su PDF. Las [pruebas](../../tests/test_alcaldias.py) comprueban la cobertura, las excepciones documentadas y la lectura de nuevas columnas.
+
 ## Validación
 
 - Contra concejales oficiales conocidos (`CASOS_CONOCIDOS`, comprobados en cada ejecución):

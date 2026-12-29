@@ -1,6 +1,14 @@
 # Encargos a medios propios y encomiendas de gestión (GVA Oberta)
 
-Los encargos a medios propios (LCSP arts. 32-33) y las encomiendas de gestión (Ley 40/2015, art. 11) son adjudicaciones directas: la administración encarga el trabajo a una entidad propia (TRAGSA, EPSAR, ISTEC, IVACE...) sin licitación. Es dinero público que no pasa por la competencia, por lo que interesa saber cuánto, a quién, para qué y quién lo encarga.
+El portal mantiene separadas ambas figuras. Los [encargos a medios propios](https://gvaoberta.gva.es/es/encarrecs-a-mitjans-propis) se consultan en PLACSP y las [encomiendas de gestión](https://gvaoberta.gva.es/es/comandes-de-gestio) se identifican en el Registro de Convenios. Cada fuente tiene su propio periodo de cobertura.
+
+## Comprobación del 29 de diciembre de 2026
+
+- El enlace de GVA a la plataforma estatal permite consultar encargos recientes. La tabla `emp` reúne 1.426 registros de 2021 a 2026. La Generalitat conserva documentos anteriores a abril de 2022.
+- Para las [encomiendas del registro](https://bbotella.github.io/observatorio-gasto-valenciano/contratos#encomiendas), la consulta sin mínimo de importe encuentra 54 fichas entre febrero de 2023 y julio de 2026. Sus importes nominales suman 28.329.921,58 €. Las 49 positivas ya constan en la tabla de convenios. Las cinco de importe cero se conservan en el buscador de encomiendas. Los títulos que solo mencionan una encomienda se pueden consultar aparte.
+- El archivo histórico enlazado desde GVA cubre varios departamentos y contiene documentos previos a abril de 2023. El inventario de PDF que sigue corresponde a la muestra inicial. Sumarlo a los resultados actuales puede repetir acuerdos, prórrogas o modificaciones.
+
+## Muestra histórica de PDF
 
 - Código: `ingest/encargos.py` (`uv run python -m ingest.encargos`).
 - Entrada: `data/raw/manual/gvaoberta/encargos/<año>/*.pdf`, descargados a mano (ver `gvaoberta_manual.md`).

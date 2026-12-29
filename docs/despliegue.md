@@ -91,10 +91,15 @@ uv run python -m pipeline.verificar_series
 uv run python -m pipeline.verificar_series --fuentes planifica campanas ligate encargos_alicante caja_dip dotaciones_DIP03
 uv run python -m pipeline.verificar_series --fuentes saldo deuda deuda_provincial compensaciones
 uv run python -m pipeline.verificar_series --fuentes vlc_ejecucion_gastos vlc_ejecucion_ingresos vlc_caja_fija vlc_nominativas vlc_pmp
+uv run python -m pipeline.verificar_series --fuentes invens invente cuentas_locales impulsa --registrar
 uv run python -m pipeline.verificar_series --registrar
 ```
 
-La última orden registra una comprobación en [verificacion_fuentes.json](../data/semillas/verificacion_fuentes.json) únicamente si coinciden todas las URL y huellas con lo publicado. Cambiar una sola fuente invalida su fecha de comprobación en la próxima exportación. Si hay altas o cambios hay que renovar la fuente con el procedimiento normal para disponer de los nuevos datos, incluidos los cruces que dependen del histórico.
+La opción `--registrar` guarda una comprobación en [verificacion_fuentes.json](../data/semillas/verificacion_fuentes.json) únicamente si coinciden todas las URL y huellas con lo publicado. Cambiar una sola fuente invalida su fecha de comprobación en la próxima exportación. Si hay altas o cambios hay que renovar la fuente con el procedimiento normal para disponer de los nuevos datos, incluidos los cruces que dependen del histórico.
+
+El libro de cuentas municipales de Tableau se vuelve a empaquetar en cada descarga. Se conserva el SHA-256 del ZIP original. Para verificar su contenido se ordenan los nombres de los ficheros internos con la huella de cada uno y se calcula una segunda huella sobre esa lista. Cualquier cambio de nombre o de bytes, una entrada repetida o una variación del directorio DIR3 impide certificar la copia. La tabla de documentos ofrece ambas huellas en la descarga CSV.
+
+Las [ediciones de GVA Oberta](descarga_manual_gvaoberta.md) se preparan en el navegador. El proceso de publicación puede reconstruir los cruces desde las tablas revisadas que están en el repositorio. En cada ficha se distingue la fecha de consulta original del día en que se ha reconstruido la web.
 
 El comando `uv run python -m pipeline.verificar_indices --registrar` vuelve a consultar el BOE y el DOGV con una caché temporal vacía. Compara los artículos y fragmentos de texto que se sirven en el índice de normativa. También consulta el BORME desde el último sumario con actos inscritos en la Comunitat Valenciana hasta el último día completo. Este segundo control solo certifica el corte, sin repetir la lectura de las inscripciones. Ambos cotejos conservan el aviso del ejecutor. Al cambiar el contenido del índice o la fecha del último boletín se retira la comprobación correspondiente.
 

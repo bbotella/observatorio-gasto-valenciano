@@ -16,6 +16,13 @@ FSE14 = (
     "https://www.mites.gob.es/UAFSE/ficheros/FSE14_20/listado-op/xls/listado_op_cvalenciana.xlsx"
 )
 FSE21 = "https://www.mites.gob.es/UAFSE/ficheros/FSE21_27/listado_op/regionales/listado_op_cva.xlsx"
+# El visor «Operaciones seleccionadas» enlazado desde Programas FEDER ofrece
+# esta hoja nacional en «Articulo 49» → «Descargar datos».
+INDICE_FEDER = "https://fondoseuropeos.gob.es/es-es/fondosprogramas/feder/progfeder/Paginas/programasfeder.aspx"
+FEDER21 = (
+    "https://www.oficinavirtual.pap.hacienda.gob.es/sitios/oficinavirtual/es-ES/"
+    "CatalogoSistemasInformacion/CoFFEE/ANALITGICA/Datos%20Art%2049.xlsx"
+)
 ICV = "https://dadesobertes.gva.es/es/dataset/38fa97fa-512c-4222-a698-adc93431d190"
 CORDIS = "https://cordis.europa.eu/projects"
 MARCOS = {"H2020": "h2020", "HORIZON": "HORIZON"}

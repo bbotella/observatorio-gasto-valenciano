@@ -29,6 +29,7 @@ INDICES = {
     ALC: "https://www.alicante.es/es/documentos/el-ayuntamiento",
     CORTS: f.CORTS + "/es/parlament-obert/transparencia/economica/presupuesto/subvenciones",
 }
+PRESUPUESTOS_CORTS = INDICES[CORTS].removesuffix("/subvenciones") + "/presupuesto"
 ORGANOS = {
     VLC: "Ayuntamiento de València",
     DIPA: "Diputación de Alicante",
@@ -90,6 +91,24 @@ def certificado(html, url):
     return (preferentes or candidatos).pop()
 
 
+class ExtractoSinTexto(ValueError):
+    """El PDF del índice solo contiene gráficos, como en la edición de 2026."""
+
+
+def bases_corts(pagina, ejercicio):
+    """Usar las bases completas del mismo año, nunca el documento de otro ejercicio."""
+    documentos = {
+        url
+        for url, _, nombre in enlaces(pagina, PRESUPUESTOS_CORTS)
+        if re.fullmatch(rf"presupuesto de l[ae]s corts valencianes {ejercicio}", nombre)
+        and urlsplit(url).path.lower().startswith("/sites/")
+        and urlsplit(url).path.lower().endswith(".pdf")
+    }
+    if len(documentos) != 1:
+        raise ValueError("No se identifica un único presupuesto de Les Corts para el ejercicio")
+    return documentos.pop()
+
+
 def leer(entidad, ej, archivo, titulo, url):
     if entidad == DIPA:
         with CalamineWorkbook.from_path(archivo) as libro:
@@ -102,6 +121,8 @@ def leer(entidad, ej, archivo, titulo, url):
     else:
         texto = f.texto_pdf(archivo)
         if entidad == CORTS:
+            if not texto.strip():
+                raise ExtractoSinTexto("El PDF de dotaciones de Les Corts no contiene texto")
             filas = f.parse_subvenciones_grupos(texto)
             fuente = "Bases de ejecución del presupuesto de Les Corts"
         elif entidad == ALC:
@@ -235,6 +256,12 @@ def incorporar(entidad, anterior, filas):
     return pl.concat([anterior, altas.sort(["ejercicio", "periodo", "partido", "concepto"])])
 
 
+def archivo_dotacion(d, entidad, url):
+    sufijo = ".xlsx" if entidad == DIPA else ".pdf"
+    nombre = entidad + "-" + hashlib.sha256(url.encode()).hexdigest()[:16] + sufijo
+    return d.archivo(nombre, url, dias=5)
+
+
 def renovar(d, entidad, base):
     ruta = semilla(entidad, base)
     previo = pl.read_parquet(ruta)
@@ -244,11 +271,15 @@ def renovar(d, entidad, base):
     for ej, url, titulo in enlaces:
         if entidad == ALC:
             url = certificado(d.pagina(url), url)
-        sufijo = ".xlsx" if entidad == DIPA else ".pdf"
-        nombre = entidad + "-" + hashlib.sha256(url.encode()).hexdigest()[:16] + sufijo
-        path = d.archivo(nombre, url, dias=5)
-        filas.extend(leer(entidad, ej, path, titulo, url))
-        documentos.append({"ejercicio": ej, "archivo": nombre, **recibo(path)})
+        path = archivo_dotacion(d, entidad, url)
+        try:
+            datos = leer(entidad, ej, path, titulo, url)
+        except ExtractoSinTexto:
+            url = bases_corts(d.pagina(PRESUPUESTOS_CORTS), ej)
+            path = archivo_dotacion(d, entidad, url)
+            datos = leer(entidad, ej, path, titulo, url)
+        filas.extend(datos)
+        documentos.append({"ejercicio": ej, "archivo": path.name, **recibo(path)})
     resultado = incorporar(entidad, previo, filas)
     if resultado.height > previo.height:
         temporal = ruta.with_suffix(".part")

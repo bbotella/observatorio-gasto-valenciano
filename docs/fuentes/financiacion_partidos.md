@@ -42,7 +42,9 @@ Los [cotejos documentales de las bases](../../data/semillas/financiacion_publica
 
 El [BOCV 101 de 8 de noviembre de 2024, pp. 370 y 371](https://www.cortsvalencianes.es/sites/default/files/page/doc/Subvenciones%20GGPP_extracto%20bases%20ejecuci%C3%B3n%202025.pdf#page=1) recoge para 2025 la misma distribución ordinaria que la tabla siguiente. La [asignación extraordinaria](https://www.cortsvalencianes.es/sites/default/files/page/doc/Subvenciones%20GGPP_extracto%20bases%20ejecuci%C3%B3n%202025.pdf#page=2) de 57.648 € al Grupo Socialista se mantiene aparte.
 
-Comprobación manual del proyecto de 2026 en la disposición adicional segunda del [BOCV 177 de 29 de octubre de 2025, pp. 84 y 85](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf#page=13). El apartado primero, punto 1.1, prevé 10.500 € mensuales por grupo y 2.580 € por diputado y mes. El cálculo de doce meses reproduce los importes publicados.
+El [extracto de 2026](https://www.cortsvalencianes.es/sites/default/files/page/doc/Subvenciones_GGPP_extracto_bases_ejecuci%C3%B3n_2026.pdf) reproduce las dos páginas con trazos que no se pueden leer como texto. Cuando el extracto está vacío al extraer el texto, el lector busca en el [índice de presupuestos de Les Corts](https://www.cortsvalencianes.es/es/parlament-obert/transparencia/economica/presupuesto/presupuesto) las bases completas del mismo año. La publicación conserva la huella y URL del PDF que aportó las cifras. Si hay más de un candidato, el ejercicio difiere o las cantidades no cuadran, se mantiene el reparto validado.
+
+El 29 de diciembre se comprobaron las doce filas ordinarias del proyecto de 2026 en la disposición adicional segunda del [BOCV 177 de 29 de octubre de 2025, pp. 84 y 85](https://www.cortsvalencianes.es/sites/default/files/page/doc/Bases_ejecuci%C3%B3n_Presupuesto_Corts_2026.pdf#page=13). El apartado primero, punto 1.1, prevé 10.500 € mensuales por grupo y 2.580 € por diputado y mes. El cálculo de doce meses reproduce los importes publicados.
 
 | Grupo | Diputados | Parte fija | Parte variable | Total ordinario |
 |---|---:|---:|---:|---:|

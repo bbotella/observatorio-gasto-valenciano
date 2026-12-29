@@ -1,7 +1,8 @@
-"""Revisar los documentos de Hacienda, Alicante, València y la Sindicatura sin rehacer el almacén.
+"""Verificar documentos de administraciones y entidades locales sin rehacer el almacén.
 
 La opción --registrar solo actualiza la constancia de comprobación si coinciden
-las URL y los bytes de todos los documentos con el manifiesto del portal.
+las URL y los bytes de los documentos con el manifiesto del portal. En el ZIP
+de Tableau se comprueban los nombres y los bytes de cada archivo interior.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from urllib.parse import urlsplit
 from analysis.portal import control
 from analysis.portal.catalogo import catalogo
 from analysis.portal.comun import DATA
-from ingest import dotaciones, sindicatura_contratacion, sindicatura_control
+from ingest import cuentas_locales, dotaciones, sindicatura_contratacion, sindicatura_control
 from ingest.publicos import Descargas, escribir_json, recibo
 
 GRUPOS = (
@@ -36,6 +37,9 @@ GRUPOS = (
     "vlc_nominativas",
     "vlc_pmp",
 )
+# A petición. El libro de Tableau es grande y los índices de entes se renuevan
+# con otro calendario, por lo que se pueden contrastar por separado.
+ADICIONALES = ("invens", "cuentas_locales", "invente", "impulsa")
 
 
 def sindicom(descargas):
@@ -65,8 +69,8 @@ def dotaciones_diputacion(descargas, documentos):
 
 
 def contrastar(actual, referencias):
-    esperado = {r["url"]: r["sha256"] for r in referencias}
-    descargado = {r["url"]: r["sha256"] for r in actual}
+    esperado = {r["url"]: control.huella_documento(r) for r in referencias}
+    descargado = {r["url"]: control.huella_documento(r) for r in actual}
     if not esperado or len(esperado) != len(referencias) or len(descargado) != len(actual):
         raise ValueError("Referencias ausentes o repetidas")
     nuevas = descargado.keys() - esperado.keys()
@@ -98,8 +102,11 @@ def revisar(fuentes, descargas):
                 rutas = dotaciones_diputacion(descargas, referencia[k])
             else:
                 rutas = gestores[k].archivos(descargas)
-            comprobaciones[k] = contrastar([recibo(path) for path in rutas], referencia[k])
+            actual = [recibo(p) | cuentas_locales.contenido(p) for p in rutas]
+            comprobaciones[k] = contrastar(actual, referencia[k])
             unidad = "documento idéntico" if len(rutas) == 1 else "documentos idénticos"
+            if any("sha256_contenido" in doc for doc in actual):
+                unidad = "documentos con el mismo contenido"
             print(f"{k} · {len(rutas)} {unidad}", flush=True)
         except Exception as exc:
             print(f"{k} · falta verificar · {exc}", flush=True)
@@ -108,7 +115,7 @@ def revisar(fuentes, descargas):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fuentes", nargs="+", choices=GRUPOS, default=GRUPOS)
+    parser.add_argument("--fuentes", nargs="+", choices=GRUPOS + ADICIONALES, default=GRUPOS)
     parser.add_argument(
         "--registrar",
         action="store_true",

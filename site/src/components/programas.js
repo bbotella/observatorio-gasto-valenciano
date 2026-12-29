@@ -137,6 +137,11 @@ export async function programas() {
             ["Gasto declarado", meur(suma(filas, "declarado")), ciclo(r.periodo)],
           ),
           leve(r.cci + " · " + (envio[r.estado] || r.estado) + " · " + r.comunicacion),
+          r.fondo === "FEDER" &&
+            enlace(
+              "./europa?vista=feder&ambitoFeder=CV" + (filtros.eje ? "&ejeFeder=" + encodeURIComponent(filtros.eje) : ""),
+              "Abrir las operaciones seleccionadas en el último listado de Hacienda →",
+            ),
           tabla(totales, [...eje, ...presupuesto, ...gasto], {
             nombre: "Prioridades " + titulo,
             buscar: false,

@@ -10,11 +10,13 @@ import polars as pl
 from analysis.portal import (
     actividad_local,
     adac,
+    alcaldias,
     ambulatoria,
     cobertura,
     control,
     convenios,
     convenios_bdns,
+    fisabio,
     recursos,
     sociales,
 )
@@ -22,6 +24,11 @@ from ingest import encomiendas, publicidad_institucional
 from ingest.sociales import PORTAL
 
 FUENTES = {
+    "escrutinio": (
+        "Elecciones municipales · contraste de las actas de proclamación",
+        "Junta Electoral Central · GVA · INE",
+        "https://www.juntaelectoralcentral.es/",
+    ),
     "convenios_registro": (
         "Registro de Convenios · consulta desde un euro",
         "GVA Oberta",
@@ -240,9 +247,22 @@ def publicar(base, previo, indice):
         t["registros"].sum(),
         guardar("adac", {"adac": t}),
     )
+    yield resultado_electoral(base, previo)
     yield publicidad(base, previo.get("publicidad_gva", {}).get("tablas", {}))
     registro = control.leer(encomiendas.DESTINO)
     t, ds = convenios.registro(base, registro)
+    cotejo = fisabio.cruzar(
+        pl.read_parquet(base / "fisabio.parquet"),
+        t,
+        pl.read_parquet(base / "convenios_abiertos.parquet"),
+    )
+    indice["tablas"].update(
+        control.publicar_grupo(
+            base,
+            {"fisabio_cruce": cotejo},
+            {k: v for k, v in previo_indice.items() if k == "fisabio_cruce"},
+        )
+    )
     yield serie(
         "convenios_registro",
         ds,
@@ -283,4 +303,25 @@ def publicar(base, previo, indice):
     )
 
 
-CRUCES = {"bdgel_invens", "actividad_entes", "cuentas_municipios", "hacienda_individual"}
+def resultado_electoral(base, previo):
+    censados = pl.read_parquet(base / "alcaldias.parquet", columns=["ine"])
+    t, ds = alcaldias.actas(censados["ine"].unique())
+    return serie(
+        "escrutinio",
+        ds,
+        t["anio"].min(),
+        t["anio"].max(),
+        t.height,
+        control.publicar_grupo(
+            base, {"escrutinio": t}, previo.get("escrutinio", {}).get("tablas", {})
+        ),
+    )
+
+
+CRUCES = {
+    "fisabio_cruce",
+    "bdgel_invens",
+    "actividad_entes",
+    "cuentas_municipios",
+    "hacienda_individual",
+}

@@ -1,5 +1,7 @@
 # Fuentes candidatas (nuevas) — evaluación
 
+La revisión del 29 de diciembre de 2026 incorpora las [fuentes de GVA Oberta](gvaoberta_manual.md), los [inventarios INVENS e INVENTE, cuentas locales y recursos del TACRC](series_portal.md) y el [listado de operaciones FEDER](programas_ue.md). La clasificación de prioridades que sigue es histórica.
+
 Actualización del 27 de diciembre de 2026 en [Ampliación de fuentes](ampliacion.md),
 con nuevas líneas de investigación, muestras y cruces municipales. Se conserva debajo
 la evaluación inicial y su numeración.

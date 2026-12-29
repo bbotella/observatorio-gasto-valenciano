@@ -1,9 +1,10 @@
 """Cruces de entidades locales sin depender de descargas ni del proceso de Tableau."""
 
 import datetime as dt
+import hashlib
 import io
 import json
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 import httpx
 import polars as pl
@@ -15,6 +16,56 @@ from ingest import cuentas_locales, estados_sindicatura
 
 NIF = "P4600100A"
 MAPA = {NIF: "46001"}
+
+
+def test_comprobar_zip_de_tableau_aunque_cambie_el_empaquetado(tmp_path):
+    from analysis.portal import control
+    from pipeline.verificar_series import contrastar
+
+    def libro(datos, metodo=ZIP_STORED):
+        archivo = tmp_path / "cuentas-eell.zip"
+        with ZipFile(archivo, "w", compression=metodo) as z:
+            for nombre, contenido in datos:
+                z.writestr(nombre, contenido)
+        return {
+            "archivo": archivo.name,
+            "url": "https://public.tableau.com/workbooks/libro.twb",
+            "sha256": hashlib.sha256(archivo.read_bytes()).hexdigest(),
+            **cuentas_locales.contenido(archivo),
+        }
+
+    archivos = [("a.twb", "tabla"), ("datos/b.hyper", "extracto")]
+    inicial = libro(archivos)
+    alternativa = libro(archivos[::-1], ZIP_DEFLATED)
+    dir3 = {"url": "https://ejemplo.es/dir3.xlsx", "sha256": "a" * 64}
+    assert inicial["sha256"] != alternativa["sha256"]
+    assert inicial["miembros"] == 2
+    control.comprobar_documento(inicial)
+    originales = [inicial, dir3]
+    registro = contrastar([dir3, alternativa], originales)
+    fuente = {"id": "cuentas_locales", "documentos": originales}
+    vigente = control.comprobar_copia(fuente, registro)
+    assert vigente["verificacion_contenido"] == registro["fecha"]
+    assert "verificacion_externa" not in vigente
+    for docs in (
+        [libro(archivos[:1]), dir3],
+        [libro([("otro.twb", "tabla"), archivos[1]]), dir3],
+        [libro([("a.twb", "cambio"), archivos[1]]), dir3],
+        [alternativa, dir3 | {"sha256": "0" * 64}],
+    ):
+        with pytest.raises(ValueError, match="revisadas"):
+            contrastar(docs, originales)
+        revisada = control.comprobar_copia(vigente | {"documentos": docs}, registro)
+        assert "verificacion_contenido" not in revisada
+    for error in ({"miembros": 0}, {"archivo": "b.zip"}, {"sha256_contenido": "cambio"}):
+        with pytest.raises(control.PerdidaCobertura):
+            control.comprobar_documento(inicial | error)
+
+    assert cuentas_locales.contenido(tmp_path / "dir3-eell.xlsx") == {}
+    with pytest.raises(ValueError, match="Contenido inesperado"):
+        libro([])
+    with pytest.warns(UserWarning, match="Duplicate"), pytest.raises(ValueError):
+        libro(archivos * 2)
 
 
 def test_corte_invens_no_mezcla_ediciones_y_libro_actual():

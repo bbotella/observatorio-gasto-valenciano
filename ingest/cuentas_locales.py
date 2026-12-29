@@ -7,7 +7,10 @@ Tableau Public es el libro de la visualización enlazada, con sus extractos Hype
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import json
 import re
+import zipfile
 from urllib.parse import urljoin
 
 import httpx
@@ -20,6 +23,26 @@ INVENS = SINDIC + "inventari-dens-subjectes-a-rendicio-de-comptes-invens"
 CUENTAS = SINDIC + "detall-i-agregats-de-les-entitats-locals"
 INVENTE = "https://www.pap.hacienda.gob.es/invente2/pagDocumentosPublicosDescarga.aspx"
 API = "https://www.pap.hacienda.gob.es/Invente2/api/EntidadesSPI?ambito="
+
+
+def contenido(ruta):
+    """Tableau vuelve a empaquetar el libro en cada petición. Conservar ambas huellas."""
+    if ruta.name != "cuentas-eell.zip":
+        return {}
+    with zipfile.ZipFile(ruta) as libro:
+        entradas = libro.infolist()
+        if (
+            not entradas
+            or len({i.filename for i in entradas}) != len(entradas)
+            or sum(i.file_size for i in entradas) > 1024**3
+        ):
+            raise ValueError("Contenido inesperado en el libro de cuentas")
+        firmas = []
+        for i in entradas:
+            with libro.open(i) as archivo:
+                firmas.append((i.filename, hashlib.file_digest(archivo, "sha256").hexdigest()))
+    serie = json.dumps(sorted(firmas), separators=(",", ":")).encode()
+    return {"sha256_contenido": hashlib.sha256(serie).hexdigest(), "miembros": len(firmas)}
 
 
 def enlaces_invens(pagina):

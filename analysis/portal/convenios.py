@@ -12,7 +12,7 @@ import polars as pl
 
 from analysis.portal.comun import unico
 from ingest import convenios as entrada
-from ingest import gva_oberta
+from ingest import fisabio, gva_oberta
 from ingest.encomiendas import REGISTRO
 from ingest.publicos import recibo
 
@@ -151,6 +151,11 @@ def evidencia(fila, revision, documentos):
         documentos.append(municipal)
         doc = municipal
         origen = "Documento municipal"
+    elif doc := revision.get("fisabio"):
+        if not doc["url"].startswith(fisabio.ORIGEN):
+            raise ValueError("Documento externo a Fisabio")
+        documentos.append(doc)
+        origen = "Convenio de Fisabio"
     elif revision.get("sha256"):
         (doc,) = [a for a in adjuntos if a["sha256"] == revision["sha256"]]
         origen = "Revisar el adjunto" if revision.get("precaucion") else "Adjunto de GVA"

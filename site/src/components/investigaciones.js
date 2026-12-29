@@ -238,6 +238,7 @@ async function dana() {
       ["./inversiones?plan=dana&fase=proyectos", "Proyectos tramitados por las diputaciones →"],
       ["./mapa?medida=infodana", "Inversión sobre el mapa →"],
       ["./europa?vista=programas&programa=FEDER&prioridad=P2E", "FEDER · prioridad RESTORE →"],
+      ["./europa?vista=feder&ambitoFeder=CV&ejeFeder=P2E", "Operaciones de reconstrucción del FEDER →"],
       ["./europa?vista=programas&programa=FSE%2B&prioridad=R", "FSE+ · respuesta a catástrofes →"],
       ["./subvenciones", "Decretos, programas y revisión de pagos →"],
     ),

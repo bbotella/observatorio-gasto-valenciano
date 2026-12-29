@@ -20,10 +20,13 @@ TABLAS = [
     "pi_acciones",
     "pi_medios",
     "adac",
+    "alcaldias",
     "recursos",
     "convenios_registro",
     "convenios_ayudas",
     "convenios_abiertos",
+    "fisabio",
+    "fisabio_cruce",
     "encomiendas",
     "subv_gva_concedentes",
     "contratos_anual",
@@ -161,6 +164,19 @@ def preparar(carpeta):
     ]
     (carpeta / "estado.json").write_text(json.dumps(estado))
     ficha_simulada(carpeta, anio)
+    feder = pl.read_parquet(DATOS / "feder_operaciones.parquet")
+    # Una nueva fecha de inicio solo en el programa regional.
+    ejemplo = feder.filter(pl.col("ambito") == "CV")["codigo"][0]
+    feder.with_columns(
+        pl.when(pl.col("codigo") == ejemplo)
+        .then(anio)
+        .otherwise(pl.col("anio_inicio"))
+        .alias("anio_inicio"),
+        pl.when(pl.col("codigo") == ejemplo)
+        .then(pl.lit(f"{anio}-01-01"))
+        .otherwise(pl.col("inicio"))
+        .alias("inicio"),
+    ).write_parquet(carpeta / "feder_operaciones.parquet")
     for nombre in ("perceptores_mrr", "perceptores_detalle"):
         datos = pl.read_parquet(DATOS / f"{nombre}.parquet")
         nuevas = datos.filter(pl.col("periodo") == pl.col("periodo").max()).with_columns(

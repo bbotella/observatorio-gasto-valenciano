@@ -415,6 +415,8 @@ export async function fichaJuridica(nif) {
         ),
       conAnticipos &&
         links(["./tesoreria?vista=expedientes&proveedor=" + nif, "Caja fija con referencia a contrato →"]),
+      entidad.n_feder > 0 &&
+        links(["./europa?vista=feder&nif=" + nif, "Participaciones en operaciones FEDER 2021–2027 · " + num(entidad.n_feder) + " →"]),
     ),
     h2("Histórico completo por registro"),
     porRegistro(hechos),

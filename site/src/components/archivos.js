@@ -6,6 +6,8 @@ import { filas } from "./fmt.js";
 import { parteNif, parteRef, referencia } from "./modelo.js";
 
 const fuentes = {
+  alcaldias: () => leerParquet(FileAttachment("../data/alcaldias.parquet")).then(filas),
+  escrutinio: () => leerParquet(FileAttachment("../data/escrutinio.parquet")).then(filas),
   adac: () => leerParquet(FileAttachment("../data/adac.parquet")).then(filas),
   encomiendas: () => leerParquet(FileAttachment("../data/encomiendas.parquet")).then(filas),
   recursos: () => leerParquet(FileAttachment("../data/recursos.parquet")).then(filas),
@@ -55,6 +57,9 @@ const fuentes = {
   programas_nuts: () => leerParquet(FileAttachment("../data/programas_nuts.parquet")).then(filas),
   cohesion: () => leerParquet(FileAttachment("../data/cohesion.parquet")).then(filas),
   fse_mas: () => leerParquet(FileAttachment("../data/fse_mas.parquet")).then(filas),
+  feder_operaciones: () => leerParquet(FileAttachment("../data/feder_operaciones.parquet")).then(filas),
+  feder_beneficiarios: () => leerParquet(FileAttachment("../data/feder_beneficiarios.parquet")).then(filas),
+  feder_indicadores: () => leerParquet(FileAttachment("../data/feder_indicadores.parquet")).then(filas),
   ue_territorio: () => leerParquet(FileAttachment("../data/ue_territorio.parquet")).then(filas),
   cordis: () => leerParquet(FileAttachment("../data/cordis.parquet")).then(filas),
   cohesion_resumen: () => leerParquet(FileAttachment("../data/cohesion_resumen.parquet")).then(filas),

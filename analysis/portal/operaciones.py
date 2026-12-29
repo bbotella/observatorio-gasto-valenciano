@@ -10,6 +10,7 @@ import polars as pl
 
 from analysis import reparto
 from analysis.export_site import _pj, _sin_personas
+from analysis.portal import feder
 from analysis.portal.identidad import PATRON_PJ
 from pipeline.periodos import PRIMER_ANIO
 
@@ -206,6 +207,8 @@ def otras_referencias(tablas):
             "nif",
         )
     )
+    if "feder_operaciones" in tablas:
+        referencias.append(feder.referencias(tablas["feder_operaciones"]))
     return pl.concat(referencias, how="vertical_relaxed")
 
 

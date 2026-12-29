@@ -5449,6 +5449,10 @@
           {
             "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_260691.pdf",
             "sha256": "58b12c47763ad4d1a42164d9a235bd2b1a72b8b046ce33b05a76fcfc16168fa8"
+          },
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_265076.pdf",
+            "sha256": "68b69cbf386813ba04d081ab1dd065c7d37baac9696fa1abdb5cd61dd2596634"
           }
         ],
         "numero": "0362/2026",

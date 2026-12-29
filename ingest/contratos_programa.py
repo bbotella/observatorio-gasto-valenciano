@@ -29,7 +29,7 @@ SERVICIOS = "https://serviciossociales.gva.es/auto/planificacion-organizacion/"
 BLOQUES = {"A": "T0017", "B": "T0018", "C": "T0019", "D": "T0020"}
 MONEDA = re.compile(r"-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}\b")
 ENTIDAD = re.compile(r"\b[ABCDEFGHJNPQRSUVW] ?[0-9]{7}[0-9A-J]\b")
-CABECERA = re.compile(r"\b(BLOC|BLOQUE)\s+([ABCD])\s+((?:20\d\d\s*){2,})")
+CABECERA = re.compile(r"\b(BLOC|BLOQUE)\s+([ABCD])\s+((?:20\d\d\s*)+)")
 CODIGOS = re.compile(r"\bT00(?:1[789]|20)\b")
 
 # Las adendas se identifican con el nombre de la entidad y la provincia. Se
@@ -162,6 +162,8 @@ def adenda(pags, anios):
     """El cuadro de cambios solo refleja los servicios afectados. La ficha 8
     posterior puede repetir esos importes o incluir otros servicios ya existentes.
     """
+    if not anios or anios != list(range(anios[0], anios[-1] + 1)):
+        raise ValueError("Se necesita un periodo continuo para la adenda")
     doc = "\n".join(pags)
     referencias = re.compile(r"\bCP[A-Z]{3}/20\d\d/\d+/\d\d\b")
     exps = referencias.findall(pags[0])
@@ -192,14 +194,21 @@ def adenda(pags, anios):
             cambios = [dinero(linea) for linea in pg.splitlines() if len(dinero(linea)) >= n - 2]
             if len(t) == 1 and len(cambios) == 1 and len(t[0]) == n - 4:
                 filas[i].append(cambios[0][:4] + t[0])
+
+    def cuadra(c):
+        return c[0] + c[2] == c[4] and c[1] + c[3] == c[5]
+
+    if len(anios) == 1 and len(filas) > 2:
+        # En el último año la ficha 8 puede tener el mismo ancho que el cuadro
+        # de cambios. Distinguir páginas completas, sin descartar celdas sueltas.
+        filas = {i: f for i, f in filas.items() if all(cuadra(c) for c in f)}
     if len(filas) != 2:
         raise ValueError("Se esperaban dos cuadros de modificación")
     va, es = sorted(filas)
     if filas[va] != filas[es]:
         raise ValueError("Las versiones de la adenda no coinciden")
-    for f in filas[va]:
-        if f[0] + f[2] != f[4] or f[1] + f[3] != f[5]:
-            raise ValueError("No cuadra el incremento del servicio")
+    if not all(cuadra(f) for f in filas[va]):
+        raise ValueError("No cuadra el incremento del servicio")
     return {
         "expediente": exp,
         "referencias_distintas": distintos,
@@ -230,15 +239,54 @@ def directorio(path):
     return ruta, archivos
 
 
+PROVINCIAS = {"Alicante", "Castellon", "Valencia"}
+
+
+def indices(base, tipo):
+    """También admite la primera entrega de adendas en la carpeta sin año."""
+    vistos = defaultdict(set)
+    for p in sorted((base / tipo).rglob("indice.html")):
+        ruta, nombres = directorio(p)
+        provincia = p.parent.name
+        carpetas = p.relative_to(base / tipo).parts[:-2]
+        if (
+            provincia not in PROVINCIAS
+            or ruta.split("/")[-1].replace("ó", "o") != provincia
+            or ".." in ruta.split("/")
+        ):
+            raise ValueError("El índice no identifica la misma provincia")
+        if tipo == "contratos":
+            fechas = re.findall(r"20\d\d", ruta)
+            if carpetas or len(fechas) != 2 or fechas[0] > fechas[1]:
+                raise ValueError("Índice de contratos programa sin ciclo válido")
+            anio = None
+        else:
+            m = re.search(r"(?:^|/)Adendas[ -](20\d\d)/[^/]+$", ruta, re.I)
+            if not m or carpetas not in ((), (m[1],)):
+                raise ValueError("El año de la carpeta no coincide con la adenda")
+            anio = int(m[1])
+        if provincia in vistos[anio]:
+            raise ValueError("Dos índices de la misma provincia y anualidad")
+        vistos[anio].add(provincia)
+        yield p, ruta, nombres, anio
+    if (tipo == "contratos" and not vistos) or any(v != PROVINCIAS for v in vistos.values()):
+        raise ValueError("Faltan índices provinciales")
+
+
+def conservar(anterior, actual):
+    """No perder adendas guardadas al incorporar un nuevo ejercicio."""
+    if anterior["consulta"] > actual["consulta"]:
+        raise ValueError("La fecha de consulta es anterior a la edición guardada")
+    for tabla in ("indices", "documentos"):
+        if not {d["url"] for d in anterior[tabla]} <= {d["url"] for d in actual[tabla]}:
+            raise ValueError("La edición omite documentos o índices publicados")
+
+
 def edicion(base, fecha):
     doc = {"consulta": fecha, "indices": [], "documentos": []}
     ids = {}
     for tipo in ("contratos", "adendas"):
-        rutas = sorted((base / tipo).glob("*/indice.html"))
-        if len(rutas) != 3:
-            raise ValueError("Faltan índices provinciales")
-        for p in rutas:
-            ruta, nombres = directorio(p)
+        for p, ruta, nombres, anio in indices(base, tipo):
             prov = p.parent.name
             url = SERVICIOS + quote(ruta) + "/"
             doc["indices"].append({"url": url, "sha256": huella(p), "archivos": len(nombres)})
@@ -246,8 +294,8 @@ def edicion(base, fecha):
                 a, b = (int(v) for v in re.findall(r"20\d\d", ruta))
                 if (a, b) != (doc.setdefault("inicio", a), doc.setdefault("fin", b)):
                     raise ValueError("Los índices no tienen el mismo periodo")
-            else:
-                anio = int(re.findall(r"20\d\d", ruta)[0])
+            elif not doc["inicio"] <= anio <= doc["fin"]:
+                raise ValueError("El ejercicio de la adenda queda fuera del ciclo")
             for nom in nombres:
                 f = p.parent / nom
                 pags = paginas(f)
@@ -314,7 +362,11 @@ def main():
     doc = edicion(CARPETA, args.fecha.isoformat())
     DESTINO.mkdir(exist_ok=True, parents=True)
     ruta = DESTINO / f"{doc['inicio']}-{doc['fin']}.json"
-    ruta.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if ruta.exists():
+        conservar(json.loads(ruta.read_bytes()), doc)
+    tmp = ruta.with_suffix(".tmp")
+    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(ruta)
 
 
 if __name__ == "__main__":

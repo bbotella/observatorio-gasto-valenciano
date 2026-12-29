@@ -37,6 +37,13 @@ from ingest.http import RAW_DIR, download, get, get_json
 RAW = RAW_DIR / "electoral"
 
 WFS_GOBERNANTE = "https://terramapas.icv.gva.es/2001_PartidoGobernante"
+PARAMETROS_GOBERNANTE = {
+    "service": "WFS",
+    "version": "2.0.0",
+    "request": "GetFeature",
+    "typename": "PartidoGobernante.WFS",
+    "outputformat": "csv",
+}
 INE_TABLA = "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/{}"
 # Tablas INE "Cifras oficiales de población de los municipios españoles" por provincia
 INE_TABLAS_POBLACION = {"03": 2856, "12": 2865, "46": 2903}
@@ -200,14 +207,7 @@ def dhondt(
 
 def descargar_partido_gobernante(cache: bool = True) -> bytes:
     """CSV del WFS (capa ``PartidoGobernante.WFS``, todas las legislaturas, sin geometría)."""
-    params = {
-        "service": "WFS",
-        "version": "2.0.0",
-        "request": "GetFeature",
-        "typename": "PartidoGobernante.WFS",
-        "outputformat": "csv",
-    }
-    contenido = get(WFS_GOBERNANTE, params, cache=cache)
+    contenido = get(WFS_GOBERNANTE, PARAMETROS_GOBERNANTE, cache=cache)
     RAW.mkdir(parents=True, exist_ok=True)
     df = pl.read_csv(io.BytesIO(contenido), infer_schema=False).drop("WKT", strict=False)
     df.write_csv(RAW / "icv_partido_gobernante_wfs.csv")

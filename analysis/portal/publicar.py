@@ -26,6 +26,7 @@ from analysis.portal import (
     dana_estado,
     documentales,
     estudios,
+    feder,
     fondos,
     operaciones,
     perfiles,
@@ -36,6 +37,7 @@ from analysis.portal import (
 from analysis.portal.catalogo import catalogo
 from analysis.portal.comun import DATA, municipios, poblaciones
 from analysis.portal.identidad import razones
+from ingest import cuentas_locales
 from ingest.publicos import Descargas, escribir_json, recibo
 from ingest.semilla_fiscalizacion import DESTINO, META
 from warehouse.build import connect
@@ -101,7 +103,13 @@ def renovar(f, d, base, anterior, local):
     try:
         rutas = f.archivos(d, local)
         recibos = [recibo(p) for p in rutas]
-        huella = hashlib.sha256("".join(sorted(x["sha256"] for x in recibos)).encode()).hexdigest()
+        documentos = [
+            {"url": r["url"], "fecha": r["fecha"], "archivo": p.name, "sha256": r["sha256"]}
+            | cuentas_locales.contenido(p)
+            for p, r in zip(rutas, recibos, strict=True)
+        ]
+        firmas = [control.huella_documento(r) for r in documentos]
+        huella = hashlib.sha256("".join(sorted(firmas)).encode()).hexdigest()
         tablas = f.procesar(rutas)
         if f.id == "compras_sanidad" and f.id in anterior.get("tablas", {}):
             tablas[f.id] = compras.historico(
@@ -158,10 +166,7 @@ def renovar(f, d, base, anterior, local):
             "huella": huella,
             "tablas": info,
             **principal,
-            "documentos": [
-                {"url": r["url"], "fecha": r["fecha"], "archivo": p.name, "sha256": r["sha256"]}
-                for p, r in zip(rutas, recibos, strict=True)
-            ],
+            "documentos": documentos,
         }
         if aviso := getattr(d, "avisos_indice", {}).get(f.url):
             res.update(estado="parcial", aviso=aviso)
@@ -224,6 +229,8 @@ def indices(con, base, nombres, anterior):
         "compradores",
         "compras_sanidad",
         "cohesion",
+        "feder_operaciones",
+        "feder_beneficiarios",
         "fse_mas",
         "cordis",
         "ayudasestado",
@@ -247,6 +254,8 @@ def indices(con, base, nombres, anterior):
     )
     directorio = pl.concat([directorio, extras], how="diagonal")
     directorio = regimenes.directorio_ampliado(directorio, tablas)
+    if "feder_beneficiarios" in tablas:
+        directorio = feder.directorio(directorio, tablas["feder_beneficiarios"])
     historia = base / "revisiones_fcm.parquet"
     resumen = {
         "revisiones_fcm": fondos.revisiones(

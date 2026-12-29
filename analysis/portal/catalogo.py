@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from urllib.parse import urlencode
 
 from analysis.portal import (
+    alcaldias,
     campanas,
     canales,
     cartografia,
@@ -15,7 +17,9 @@ from analysis.portal import (
     cuentas,
     dana_estado,
     europa,
+    feder,
     finanzas,
+    fisabio,
     fondo_provincial,
     fondos,
     inventarios,
@@ -36,6 +40,7 @@ from analysis.portal.comun import DATA
 from ingest import (
     altos_cargos,
     bop_valencia,
+    electoral,
     gva_oberta,
     municipal,
     provincial,
@@ -46,6 +51,7 @@ from ingest import canales as feeds
 from ingest import cuentas_locales as censos
 from ingest import dana_estado as age
 from ingest import europa as eu
+from ingest import fisabio as fundacion
 from ingest import fondos as ayudas
 from ingest import perceptores_mrr as mrr
 from ingest import regimenes as snpsap
@@ -160,6 +166,31 @@ def catalogo(mun, pob, nombres, con=None, *, base=DATA, previo=None):
             "gob-convenios-????.csv",
             gva_oberta.archivos_convenios,
             convenios.abiertos,
+        ),
+        Fuente(
+            "fisabio",
+            "Convenios de investigación sanitaria · obligaciones económicas",
+            "Fundación Fisabio",
+            fundacion.INDICE,
+            "fisabio-????.libro",
+            fundacion.descargar,
+            fisabio.libros,
+        ),
+        Fuente(
+            "alcaldias",
+            "Partido de la alcaldía al inicio de cada legislatura",
+            "Institut Cartogràfic Valencià · Argos",
+            GVA + "mapa-electoral-municipal-de-la-comunitat-valenciana-"
+            "partidos-gobernantes-al-inicio-legislatura",
+            "alcaldias-icv.csv",
+            lambda d: [
+                d.archivo(
+                    "alcaldias-icv.csv",
+                    electoral.WFS_GOBERNANTE + "?" + urlencode(electoral.PARAMETROS_GOBERNANTE),
+                    dias=14,
+                )
+            ],
+            lambda rutas: alcaldias.corporaciones(rutas[0], mun),
         ),
         Fuente(
             "programas_sociales",
@@ -521,6 +552,15 @@ def catalogo(mun, pob, nombres, con=None, *, base=DATA, previo=None):
             "cohesion-ue-*.json",
             eu.programas,
             programas.programas,
+        ),
+        Fuente(
+            "feder_operaciones",
+            "FEDER 2021–2027 · operaciones seleccionadas y beneficiarios",
+            "Hacienda",
+            eu.INDICE_FEDER,
+            "europa-feder21.xlsx",
+            lambda d: [d.archivo("europa-feder21.xlsx", eu.FEDER21, dias=7)],
+            lambda r: feder.operaciones(r[0]),
         ),
         Fuente(
             "fse_mas",

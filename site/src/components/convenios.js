@@ -74,6 +74,7 @@ export function registroConvenios(lista, detalle, ayudas) {
       ["./subvenciones?edicionConvenio=Incorporado%20en%20la%20consulta#registro", "Acuerdos incorporados →"],
       ["#ayudas-convenios", "Pagos y documentos de la BDNS →"],
       ["#sanidad", "Centros de salud →"],
+      ["#fisabio", "Convenios de Fisabio →"],
       ["./subvenciones?cruceConvenio=Importes%20distintos#registro", "Comparar importes →"],
       [
         "./subvenciones?marcaConvenio=Menci%C3%B3n%20en%20el%20t%C3%ADtulo#registro",

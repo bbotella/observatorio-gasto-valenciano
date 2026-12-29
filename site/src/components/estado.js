@@ -17,6 +17,9 @@ import {
 } from "./ui.js";
 
 export const DESTINOS = {
+  alcaldias: "cargos#alcaldias",
+  escrutinio: "cargos#alcaldias",
+  fisabio: "subvenciones#fisabio",
   invens: "cuentas?vista=entes",
   invente: "cuentas?vista=entes",
   expedientes_locales: "cuentas?vista=documentos",
@@ -38,6 +41,7 @@ export const DESTINOS = {
   programas_ue: "europa?vista=programas",
   perceptores_mrr: "europa?vista=mrr",
   fse_mas: "europa?vista=fse",
+  feder_operaciones: "europa?vista=feder",
   ue_territorio: "europa?vista=territorio",
   cordis: "europa?vista=cordis",
   deuda_provincial: "entidad?ine=DIP46",
@@ -111,6 +115,14 @@ const actividad = (s) => badge(ESTADOS[s] || s, s === "ok" ? "" : s === "sin con
 const boletinReciente = (f) => f.boletines?.find((b) => String(b.ejercicio) === f.hasta);
 function comprobacion(f) {
   const indice = f.cotejo_indice;
+  if (f.verificacion_contenido) {
+    const libro = f.documentos.find((d) => d.sha256_contenido);
+    return (
+      " · Coinciden los " + num(libro.miembros) +
+      " archivos internos del libro y la hoja DIR3 al descargarlos de nuevo el " +
+      dia(f.verificacion_contenido) + ". Tableau puede cambiar el empaquetado del ZIP."
+    );
+  }
   if (indice && f.id === "articulos")
     return (
       " · Los " +
@@ -241,7 +253,7 @@ export function listado(estado) {
   const filas = estado.fuentes.map((f) => ({
     ...f,
     cobertura: periodo(f) + (f.manual ? " · Descarga manual" : ""),
-    verificacion: f.cotejo_indice?.fecha ?? f.verificacion_externa ?? boletinReciente(f)?.fecha,
+    verificacion: f.cotejo_indice?.fecha ?? f.verificacion_externa ?? f.verificacion_contenido ?? boletinReciente(f)?.fecha,
     cantidad: f.apuntes ?? f.filas,
     unidad: f.apuntes
       ? "apuntes"
@@ -379,7 +391,7 @@ export function documentos(estado) {
           ["fecha", "Descarga", dia, "derecha"],
           ["sha256", "SHA-256", (v) => Object.assign(el("code", "", v.slice(0, 14) + "…"), { title: v })],
         ],
-        { nombre: "Documentos de origen y huellas", extra: [["url", "Enlace"]], limite: 8 },
+        { nombre: "Documentos de origen y huellas", extra: [["url", "Enlace"], ["sha256_contenido", "SHA-256 del contenido del libro"], ["miembros", "Archivos internos"]], limite: 8 },
       ),
   );
 }

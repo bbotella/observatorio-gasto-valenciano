@@ -44,7 +44,8 @@ async function probar(browser, width) {
     ["cuentas?vista=liquidaciones&anio=" + anio, 1],
     ["cuentas?vista=sociedades&anio=" + anio, 1],
     ["medios?ejercicioPI=" + anio + "#acciones", 1],
-    ["cargos?anioActividad=" + anio + "#viajes", 2],
+    ["cargos?anioActividad=" + anio + "#viajes", 3],
+    ["cargos?anioActividad=" + anio + "&eleccion=" + anio + "#alcaldias", 3],
     ["mapa?ine=03031&medida=deuda&anio=" + anio, 1],
     ["inversiones?plan=dana&fase=concesiones&anioAyuda=" + anio, 1],
     ["mapa?medida=dana_estado&anio=" + anio, 1],
@@ -55,13 +56,16 @@ async function probar(browser, width) {
         anio +
         "&anioAyudaConvenio=" +
         anio +
+        "&libroFisabio=" +
+        anio +
         "#sanidad",
-      4,
+      5,
     ],
     ["contratos?anio=" + anio + "&anioRecurso=" + anio + "&anioEncomienda=" + anio, 3],
     ["partidos?institucion=46250&ejercicioCampana=" + anio, 3],
     ["estado?anioRevision=" + anio, 1],
     ["europa?vista=programas&corte=" + (anio - 1) + "-01", 0],
+    ["europa?vista=feder&anioFeder=" + anio, 1],
     ["fondos?vista=provincial&anio=" + anio, 1],
     ["tesoreria?serie=Caja+fija&anio=" + anio, 1],
   ]) {
@@ -86,7 +90,10 @@ async function probar(browser, width) {
         url.startsWith("subvenciones") && !(await selector.evaluate((s) => s.closest(".ogv") !== null));
       assert.equal(elegido, String(antigua ? anterior : anio), paso);
     }
-    if (url.startsWith("indicadores")) {
+    if (url.endsWith("#alcaldias")) {
+      assert.equal(await page.getByLabel("Elección", { exact: true }).inputValue(), String(anio));
+      assert((await page.locator("main").innerText()).includes("No se ha incorporado el escrutinio"));
+    } else if (url.startsWith("indicadores")) {
       const total = await page.locator(".card .big").first().innerText();
       assert(locales > 0 && Number(total.replace(/\D/g, "")) === locales, paso);
       const columnas = page.locator('form[class*="-table"]').first().locator("thead th[scope=col]");
@@ -150,7 +157,14 @@ async function probar(browser, width) {
       await page.waitForFunction(() => !new URL(location.href).searchParams.has("ambito"));
       assert(await administracion.isDisabled(), paso);
       assert.equal(new URL(page.url()).searchParams.get("anio"), String(anio), paso);
-    } else if (url.startsWith("europa")) {
+    } else if (url.startsWith("europa?vista=feder")) {
+      const inicio = page.getByLabel("Año de inicio", { exact: true });
+      assert.equal(await inicio.inputValue(), String(anio), paso);
+      assert.equal(await page.locator('table[aria-label="Operaciones FEDER 2021–2027"] tbody tr').count(), 1, paso);
+      await page.getByLabel("Ámbito del programa").selectOption("PE");
+      assert.equal(await inicio.inputValue(), "", paso);
+      assert(!new URL(page.url()).searchParams.has("anioFeder"), paso);
+    } else if (url.startsWith("europa?vista=programas")) {
       const corte = page.getByLabel("Corte acumulado", { exact: true });
       assert.equal(await corte.inputValue(), anio + "-01", paso);
       assert(!(await corte.innerText()).includes(String(anio - 1)), paso);

@@ -11,7 +11,7 @@ cuánto, por qué vía (concurrencia competitiva o concesión directa), quién c
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["#registro","Convenios →"],["#ayudas-convenios","Convenios y pagos →"],["#sanidad","Centros de salud →"],["#archivo-convenios","Archivo histórico de convenios →"],["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
+display(bloqueEnlaces("ogv",relacionados(["#registro","Convenios →"],["#ayudas-convenios","Convenios y pagos →"],["#sanidad","Centros de salud →"],["#fisabio","Investigación sanitaria →"],["#archivo-convenios","Archivo histórico de convenios →"],["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
 ```
 
 <style>
@@ -461,6 +461,19 @@ display(asistenciaAmbulatoria(convSanidad));
 ```
 
 **Dos pueblos con nombres parecidos.** En el [anexo, filas 304 y 305](https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_246443.pdf#page=15), Quatretonda figura con 52.680 € y Quatretondeta con 8.800 €. En el registro, [Quatretonda](https://gvaoberta.gva.es/es/convenios?verDetalle=59838) y [Quatretondeta](https://gvaoberta.gva.es/es/convenios?verDetalle=59840) figuran con 52.680 € cada una. Las anualidades del [convenio que publica Quatretondeta](https://transparencia.quatretondeta.es/wp-content/uploads/2025/09/Convenio-colaboracion-entre-la-Generalitat-Valencia-y-el-Ayuntamiento-para-la-prestacion-de-asistencia-sanitaria-ambulatoria-2025-2029-1.pdf#page=3) suman 8.800 €. Se mantienen las cifras de cada fuente.
+
+<div id="fisabio"></div>
+
+### Convenios de investigación sanitaria
+
+[Los libros de Fisabio](https://fisabio.san.gva.es/es/fisabio/fisabio-abierta-portal-de-transparencia/cifras/convenios/) permiten comparar las obligaciones económicas de la fundación con las cifras del Registro de Convenios y de los CSV históricos. Para enlazar una fila se exige una inscripción única en cada fuente, una mención a Fisabio y la misma fecha de firma. La falta de enlace puede deberse al umbral de 1 €, a una fecha incompleta o a diferencias de cobertura.
+
+```js
+import {conveniosFisabio} from "./components/fisabio.js";
+const librosFisabio = filas(await leerParquet(FileAttachment("data/fisabio.parquet")));
+const cruceFisabio = filas(await leerParquet(FileAttachment("data/fisabio_cruce.parquet")));
+display(conveniosFisabio(librosFisabio, cruceFisabio, convenios, convArchivo));
+```
 
 <div id="archivo-convenios"></div>
 

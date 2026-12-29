@@ -423,7 +423,19 @@ Para las [ayudas](./fondos), el NIF y el código BDNS permiten comparar concesio
 
 Los [movimientos de la Generalitat](./tesoreria) se cotejan con NEFIS por periodo y partida común. Solo se muestra una vinculación nominal a un tercero cuando la razón social normalizada corresponde a un único NIF de persona jurídica y no hay endoso. La publicación carece de una clave común que permita enlazar cada factura con su contrato. El portal muestra hasta dónde llega la evidencia en cada registro.
 
+Las [cuentas municipales](./cuentas) distinguen el presupuesto consolidado del ayuntamiento y sus entidades dependientes de las cifras del ayuntamiento por separado. Solo se comparan las mismas fases, capítulos y ejercicios. Cuando falta un dato de Hacienda se indica si proviene de la Sindicatura, de Rendición de Cuentas, del ayuntamiento o de un boletín provincial. Una casilla vacía puede reflejar una publicación pendiente o una diferencia sin resolver.
+
+Para los [convenios](./subvenciones#ayudas-convenios) se revisan las partes, el objeto, el importe y las fechas. Una subvención que se formaliza mediante un convenio se cuenta una vez. En [servicios sociales](./sociales) se coteja la concesión con el conjunto de anualidades del bloque a cargo de la Generalitat. La parte de la entidad local se muestra por separado. Las adendas se aplican por la variación que introducen sobre la dotación original.
+
+Los [recursos de contratación](./contratos#recursos) corresponden a una selección de resoluciones revisadas. Se comprueba el órgano, la referencia, el objeto y la fecha antes de enlazar cada licitación. Puede haber más de una resolución sobre el mismo expediente.
+
+En [los convenios de Fisabio](./subvenciones#fisabio), la comparación exige una inscripción única, la identificación de la fundación y la fecha completa. Se distingue la obligación recogida en cada libro del importe total del convenio. Los registros autonómicos y los de la fundación se solapan. Los textos confidenciales quedan fuera de la consulta.
+
+Las [alcaldías](./cargos#alcaldias) se refieren al inicio de cada legislatura. El escrutinio del BOE permite comparar los concejales electos con la escala por población y los datos de participación con los de la Generalitat. Se conservan las diferencias y las votaciones repetidas. El resultado electoral por sí mismo no identifica a quien ocupa hoy la alcaldía.
+
 Los [programas europeos](./europa) distinguen el coste de una operación, la tasa de cofinanciación y el importe neto atribuido a un socio de investigación. Las ubicaciones del ICV son puntos de actuación. Una misma operación puede estar en varias localidades. El mapa del coste FEDER excluye las operaciones con destino compartido.
+
+En el [listado de operaciones FEDER](https://bbotella.github.io/observatorio-gasto-valenciano/europa?vista=feder) se suman los tramos de cada beneficiario por indicador y se comprueba que todos los indicadores dan el mismo coste. Cada parte se cuenta una vez. En el programa plurirregional, las operaciones con otras comunidades se muestran con el coste conjunto, sin atribuirlo a la Comunitat Valenciana. El contraste con la Comisión se limita al programa regional en el mismo corte.
 
 La [lista de perceptores finales del Plan de Recuperación](https://bbotella.github.io/observatorio-gasto-valenciano/europa?vista=mrr) se publica para toda España. Se comparan las [cien posiciones y su desglose](https://github.com/bbotella/observatorio-gasto-valenciano/blob/main/docs/fuentes/perceptores_mrr.md) con los documentos del Estado y se enlazan las fichas por NIF. Los importes de distintas fechas son acumulados. La sede de una entidad no determina dónde se ejecutó el gasto. Dejar de figurar entre las cien primeras tampoco indica que haya dejado de recibir fondos.
 
@@ -451,7 +463,9 @@ La siguiente tabla resume las fuentes principales. El [catálogo detallado](http
 | [BOE — BORME](https://www.boe.es/diario_borme/) | Actos inscritos en el Registro Mercantil (Alicante, Castellón, Valencia) | Condiciones de reutilización del BOE |
 | [BOE](https://www.boe.es/datosabiertos/) y [DOGV](https://dogv.gva.es/) | Normas consolidadas, decretos de ayudas, nombramientos y ceses de altos cargos, leyes de presupuestos | Condiciones de reutilización del BOE y del DOGV |
 | [Institut Cartogràfic Valencià](https://icv.gva.es/) | Partido gobernante municipal, municipios afectados por la DANA | CC BY 4.0 |
-| [Ministerio del Interior](https://infoelectoral.interior.gob.es/) | Resultados de las elecciones municipales | Ley 37/2007 |
+| [Junta Electoral Central](https://www.juntaelectoralcentral.es/) y [BOE](https://www.boe.es/) | Resúmenes del escrutinio general de las elecciones municipales y repeticiones de votación | Documentos públicos, con cita |
+| [Dades Obertes](https://dadesobertes.gva.es/es/dataset/pre-result-elec-local-2023) | Participación por mesa en las elecciones municipales | Datos abiertos, con cita |
+| [Fundación Fisabio](https://fisabio.san.gva.es/es/fisabio/fisabio-abierta-portal-de-transparencia/cifras/convenios/) | Inscripción y obligaciones económicas en los libros de convenios | Documentos públicos, con cita |
 | [INE](https://www.ine.es/) | Padrón municipal | Ley 37/2007 |
 
 ## Limitaciones conocidas

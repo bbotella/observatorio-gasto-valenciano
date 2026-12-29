@@ -92,6 +92,27 @@ def test_lectura_de_les_corts_abre_un_ejercicio_y_conserva_el_anterior(tmp_path,
         assert t.height == 2 * viejo.height
         assert t.head(viejo.height).equals(viejo)
         assert g.principal(g.CORTS, t)["importe_periodo"].sum() == 864
+
+    class SinTexto(Fuente):
+        def pagina(self, url):
+            if url != g.PRESUPUESTOS_CORTS:
+                return super().pagina(url)
+            return html.fromstring(
+                '<a href="/sites/previo.pdf">Presupuesto de las Corts Valencianes 2032</a>'
+                '<a href="/sites/bases.pdf">Presupuesto de las Corts Valencianes 2033</a>'
+            )
+
+    monkeypatch.setattr(
+        f,
+        "texto_pdf",
+        lambda p: "\f\f" if g.recibo(p)["url"].endswith("anexo.pdf") else texto(2033),
+    )
+    doc = g.renovar(SinTexto(), g.CORTS, tmp_path)["documentos"]
+    assert len(doc) == 1 and doc[0]["url"].endswith("/sites/bases.pdf")
+    assert pl.read_parquet(ruta).equals(t)
+    with pytest.raises(ValueError, match="único presupuesto"):
+        g.bases_corts(SinTexto().pagina(g.PRESUPUESTOS_CORTS), 2035)
+
     monkeypatch.setattr(f, "texto_pdf", lambda p: texto(2034))
     with pytest.raises(ValueError, match="ejercicio"):
         g.renovar(Fuente(), g.CORTS, tmp_path)

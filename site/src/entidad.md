@@ -5,7 +5,7 @@ toc: true
 
 # Ficha por entidad
 
-Consulta quién gobierna, cuánto gasta y con quién contrata cada ayuntamiento o diputación. Para los ayuntamientos también puedes comparar la deuda, los plazos de pago y las retribuciones con las de municipios similares.
+Consulta el contexto político, el gasto y los contratos de cada ayuntamiento o diputación. Para los ayuntamientos también puedes comparar la deuda, los plazos de pago y las retribuciones con las de municipios similares.
 
 <div class="warning" label="Cómo leer esta ficha">
 Los indicadores señalan patrones que <strong>merecen revisión</strong>, no irregularidades. Las comparaciones
@@ -24,7 +24,8 @@ revisar contratos concretos, no para puntuar la gestión de un ayuntamiento (ver
 import {leerParquet} from "./components/parquet.js";
 import {meur, nf, pct, pct1, fecha, num, filas, CAPITULOS, ETIQUETA_IND, valorPresupuesto, tramoTexto} from "./components/fmt.js";
 const entidades = filas(await leerParquet(FileAttachment("data/eell_entidades.parquet")));
-const gobierno = filas(await leerParquet(FileAttachment("data/gobierno_municipal.parquet")));
+import {ultimaAlcaldia, sigla} from "./components/legislaturas.js";
+const gobierno = filas(await leerParquet(FileAttachment("data/alcaldias.parquet")));
 const capitulos = filas(await leerParquet(FileAttachment("data/eell_capitulos.parquet")));
 const pares = filas(await leerParquet(FileAttachment("data/eell_pares.parquet")));
 const control = filas(await leerParquet(FileAttachment("data/control_interno.parquet")));
@@ -62,7 +63,7 @@ const ent = view(Inputs.select(sel.length ? sel : opciones, {label: "Entidad", f
 ```js
 const cod = ent.codigo_ine;
 const esMunicipio = !cod.startsWith("DIP");
-const gob = gobierno.find((d) => d.cod_ine === cod);
+const gob = ultimaAlcaldia(gobierno, cod);
 const presDip = esMunicipio ? null : (gobiernos.diputaciones[DIP_CLAVE[ent.provincia]] ?? []).find((d) => !d.hasta);
 const ca = contAnual.filter((d) => d.administracion === cod);
 const tot = {n: d3.sum(ca, (d) => d.n), importe: d3.sum(ca, (d) => d.importe), alertas: d3.sum(ca, (d) => d.n_con_alertas),
@@ -73,7 +74,7 @@ const tot = {n: d3.sum(ca, (d) => d.n), importe: d3.sum(ca, (d) => d.importe), a
 
 <div class="grid grid-cols-4">
   <div class="card"><h2>${esMunicipio ? "Población" : "Provincia"}</h2><span class="big">${esMunicipio ? nf.format(ent.poblacion) : PROV[ent.provincia]}</span><p class="muted">${esMunicipio ? `Provincia de ${PROV[ent.provincia] ?? "—"} · se compara con municipios de ${tramoTexto(ent.tramo)}` : "Diputación provincial"}</p></div>
-  ${esMunicipio ? htl.html`<div class="card"><h2>Alcaldía</h2><span class="big">${gob ? gob.partido_2023 : "—"}</span><p class="muted">${gob ? `En 2019: ${gob.partido_2019}${gob.mayoria_absoluta_2023 ? " · mayoría absoluta en 2023" : ""}` : "Ver página de contexto político"}</p></div>` : htl.html`<div class="card"><h2>Presidencia</h2><span class="big">${presDip?.partido ?? "—"}</span><p class="muted">${presDip?.gobierno ?? ""} · ver <a href="./cargos">Cargos y contexto político</a></p></div>`}
+  ${esMunicipio ? htl.html`<div class="card"><h2>Alcaldía al inicio ${gob ? "de " + gob.anio : "del mandato"}</h2><span class="big">${gob ? sigla(gob) : "—"}</span><p class="muted">Puede haber cambios posteriores. <a href=${"./cargos?municipioEleccion=" + cod + "#alcaldias"}>Ver mandatos y actas</a></p></div>` : htl.html`<div class="card"><h2>Presidencia</h2><span class="big">${presDip?.partido ?? "—"}</span><p class="muted">${presDip?.gobierno ?? ""} · ver <a href="./cargos">Cargos y contexto político</a></p></div>`}
   <div class="card"><h2>Contratos publicados desde 2019</h2><span class="big">${num(tot.n)}</span><p class="muted">${meur(tot.importe)} adjudicados · ${tot.n ? pct.format(tot.menores / tot.n) : "—"} son contratos menores · Plataforma de Contratación del Sector Público</p></div>
   <div class="card"><h2>Contratos con alguna alerta</h2><span class="big">${num(tot.alertas)}</span><p class="muted">${tot.n ? pct.format(tot.alertas / tot.n) : "—"} del total${tot.conOfertas ? ` · una sola oferta en el ${pct.format(tot.unica / tot.conOfertas)} de las licitaciones con ese dato` : ""}</p></div>
 </div>
