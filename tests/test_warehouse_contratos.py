@@ -131,9 +131,7 @@ def _construye(tmp_path, entradas, menores=()):
 
 
 def test_version_unica_ante_empates_de_fecha(tmp_path):
-    org = _org(
-        "Ayuntamiento de Alzira", "111", "L01460174", "P4601700J", ["ENTIDADES LOCALES"]
-    )
+    org = _org("Ayuntamiento de Alzira", "111", "L01460174", "P4601700J", ["ENTIDADES LOCALES"])
     instante = "2026-09-14T12:03:56.252+02:00"
     resuelta = _entrada(
         "a",
