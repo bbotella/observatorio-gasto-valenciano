@@ -18,6 +18,8 @@ from pathlib import Path
 import duckdb
 import polars as pl
 
+from ingest.placsp import ORDEN_ESTADOS
+
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 DB_PATH = ROOT / "data" / "warehouse.duckdb"
@@ -296,19 +298,28 @@ def build_regcon(con: duckdb.DuckDBPyConnection) -> None:
 # ---------------------------------------------------------------------------
 # Contratos (PLACSP)
 # ---------------------------------------------------------------------------
-_CONTRATOS_SQL = """
+_CONTRATOS_SQL = f"""
 CREATE OR REPLACE TABLE contratos_raw AS
 SELECT * FROM read_json(
-    {files}, format='newline_delimited', union_by_name=true,
+    {{files}}, format='newline_delimited', union_by_name=true,
     sample_size=-1, maximum_object_size=67108864, filename=true
-);
+) WITH ORDINALITY;
+
+-- Una única versión para cabecera, adjudicatarios, resultados y modificaciones.
+-- Hay entradas pendientes y resueltas con idéntico updated. Desempatar una sola
+-- vez por estado y, si coincide, por posición en los extractos ordenados.
+CREATE OR REPLACE TEMP TABLE _versiones AS
+SELECT ordinality FROM contratos_raw
+QUALIFY row_number() OVER (
+    PARTITION BY id ORDER BY updated::TIMESTAMPTZ DESC NULLS LAST,
+        list_position({list(ORDEN_ESTADOS)}, estado_code) DESC NULLS LAST,
+        ordinality DESC
+) = 1;
+CREATE OR REPLACE TEMP VIEW _vigentes AS
+SELECT * FROM contratos_raw SEMI JOIN _versiones USING (ordinality);
 
 -- Una fila por expediente: la versión más reciente.
 CREATE OR REPLACE TABLE contratos AS
-WITH dedup AS (
-    SELECT *, row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
-    FROM contratos_raw
-)
 SELECT
     id,
     CASE WHEN filename LIKE '%/menores/%' THEN 'menores' ELSE 'licitaciones' END AS feed,
@@ -333,7 +344,7 @@ SELECT
                            'SOCIEDADES, FUNDACIONES Y CONSORCIOS ENTIDADES LOCALES')
           OR organo.nif LIKE 'P%' OR organo.dir3 LIKE 'L%'
           OR (cv_motivo = 'cp' AND regexp_matches(coalesce(organo.nombre, ''),
-                '{re_local}'))
+                '{{re_local}}'))
           THEN 'local'
         WHEN cv_motivo = 'cp' AND NOT (coalesce(organo.dir3, '') LIKE 'U%'
                 OR regexp_matches(coalesce(organo.nombre, ''), '(?i)universi'))
@@ -368,7 +379,7 @@ SELECT
                 lambda x: x IS NOT NULL AND TRY_CAST(x AS DATE) IS NOT NULL
                           AND fecha_ok(x) IS DISTINCT FROM TRY_CAST(x AS DATE))
       AS fechas_corregidas
-FROM dedup WHERE rn = 1;
+FROM _vigentes;
 
 -- Fecha del anuncio de licitación: el primer DOC_CN de *todas* las versiones. El parser toma
 -- el primer DOC_CN, DOC_PIN o DOC_CD de la última versión (o, si no hay, cualquier aviso):
@@ -418,11 +429,10 @@ WHERE v.id = c.id;
 CREATE OR REPLACE TEMP TABLE _resultados AS
 WITH d AS (
     SELECT id, resultados, sistema_contratacion_code AS sis,
-           filename LIKE '%/menores/%' AS menor, presupuesto_sin_iva AS pres,
-           row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
-    FROM contratos_raw),
+           filename LIKE '%/menores/%' AS menor, presupuesto_sin_iva AS pres
+    FROM _vigentes),
 u AS (SELECT id, sis, menor, pres, unnest(resultados) AS r
-      FROM d WHERE rn = 1 AND len(resultados) > 0),
+      FROM d WHERE len(resultados) > 0),
 v AS (
     SELECT id, sis, menor, pres, r.lote, r.resultado_code, r.importe_sin_iva, r.importe_con_iva,
            r.oferta_minima, r.oferta_maxima, r.motivo,
@@ -497,14 +507,10 @@ UPDATE contratos SET fecha_ref = coalesce(fecha_adjudicacion, fecha_formalizacio
 -- con dos grafías del nombre aparecía dos veces y su importe se sumaba dos veces en las
 -- ventanas de fraccionamiento).
 CREATE OR REPLACE TABLE adjudicaciones AS
-WITH dedup AS (
-    SELECT id, adjudicatarios, row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
-    FROM contratos_raw
-),
-u AS (
+WITH u AS (
     SELECT id, unnest(adjudicatarios) AS a,
            unnest(generate_series(1, len(adjudicatarios))) AS orden
-    FROM dedup WHERE rn = 1 AND len(adjudicatarios) > 0),
+    FROM _vigentes WHERE len(adjudicatarios) > 0),
 a AS (
     SELECT id AS contrato_id, a.nombre AS adjudicatario_nombre,
            a.nif AS adjudicatario_nif_raw, a.nif_norm AS adjudicatario_nif, orden
@@ -518,11 +524,7 @@ QUALIFY row_number() OVER (
 -- Modificaciones de la última versión. ``numero_contrato`` es el ContractID del registro (el
 -- número de contrato de PLACSP, que también lleva cada resultado: tabla ``resultados``).
 CREATE OR REPLACE TABLE modificaciones AS
-WITH dedup AS (
-    SELECT id, modificaciones, row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
-    FROM contratos_raw
-),
-u AS (SELECT id, unnest(modificaciones) AS m FROM dedup WHERE rn = 1 AND len(modificaciones) > 0)
+WITH u AS (SELECT id, unnest(modificaciones) AS m FROM _vigentes WHERE len(modificaciones) > 0)
 SELECT id AS contrato_id, m.id AS id, m.contrato_id AS numero_contrato, m.nota,
        m.duracion_modificacion, m.duracion_final, m.duracion_unidad,
        m.importe_modificacion_sin_iva, m.importe_final_sin_iva,
@@ -533,10 +535,7 @@ FROM u;
 -- Resultados (TenderResult) de la última versión, uno por lote y adjudicatario: importe por
 -- lote y número de contrato (ContractID) para reconstruir las modificaciones por lote.
 CREATE OR REPLACE TABLE resultados AS
-WITH d AS (
-    SELECT id, resultados, row_number() OVER (PARTITION BY id ORDER BY updated DESC) AS rn
-    FROM contratos_raw),
-u AS (SELECT id, unnest(resultados) AS r FROM d WHERE rn = 1 AND len(resultados) > 0)
+WITH u AS (SELECT id, unnest(resultados) AS r FROM _vigentes WHERE len(resultados) > 0)
 SELECT id AS contrato_id, r.lote, r.resultado_code, r.contrato_id AS numero_contrato,
        r.importe_sin_iva, r.importe_con_iva, r.adjudicatarios[1].nif_norm AS adjudicatario_nif,
        coalesce(len(r.adjudicatarios) = 1, false) AS adjudicatario_unico,
@@ -544,6 +543,8 @@ SELECT id AS contrato_id, r.lote, r.resultado_code, r.contrato_id AS numero_cont
        fecha_ok(r.fecha_inicio_contrato) AS fecha_inicio_contrato
 FROM u;
 
+DROP VIEW _vigentes;
+DROP TABLE _versiones;
 DROP TABLE contratos_raw;
 
 -- Vinculación órgano -> municipio por NIF del ayuntamiento (P + provincia + municipio...).

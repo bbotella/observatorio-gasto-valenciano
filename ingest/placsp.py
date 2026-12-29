@@ -66,6 +66,9 @@ ESTADOS = {
     "RES": "Resuelta",
     "ANUL": "Anulada",
 }
+# A igualdad de instante manda el estado más avanzado. Una anulación
+# prevalece sobre la adjudicación incluso si las dos llevan la misma hora.
+ORDEN_ESTADOS = ("PRE", "PUB", "EV", "ADJ", "RES", "ANUL")
 TIPOS_CONTRATO = {  # ContractCode-2.08
     "1": "Suministros",
     "2": "Servicios",
@@ -543,14 +546,22 @@ def parse_entry(entry) -> dict[str, Any]:
     }
 
 
+def _orden_version(e: dict[str, Any]) -> tuple[dt.datetime, int]:
+    instante = dt.datetime.fromisoformat(e["updated"]) if e.get("updated") else dt.datetime.min
+    if instante.tzinfo is None:
+        instante = instante.replace(tzinfo=dt.UTC)
+    estado = e.get("estado_code")
+    return instante, ORDEN_ESTADOS.index(estado) if estado in ORDEN_ESTADOS else -1
+
+
 def latest_versions(entries: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Deduplica por ``id`` quedándose con la versión de ``updated`` más reciente."""
+    """Última versión por instante, estado y orden de entrada, como en el almacén."""
     out: dict[str, dict[str, Any]] = {}
     for e in entries:
         if e.get("deleted"):
             continue
         prev = out.get(e["id"])
-        if prev is None or (e["updated"] or "") >= (prev["updated"] or ""):
+        if prev is None or _orden_version(e) >= _orden_version(prev):
             out[e["id"]] = e
     return out
 

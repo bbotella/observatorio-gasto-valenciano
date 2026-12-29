@@ -44,6 +44,10 @@ ZIP → varios ficheros `.atom` (ATOM 1.0, páginas encadenadas con `rel="next"`
 
 **Versionado:** cada `<entry>` es una *instantánea* del expediente al publicarse un cambio. El mismo `id` aparece varias veces (en nov-2026: 60 554 entries → 39 375 ids únicos en licitaciones). Hay que deduplicar por `id` quedándose con el `updated` más reciente (`latest_versions`). Un ZIP mensual contiene las actualizaciones de ese mes, **incluidas las de expedientes antiguos** (p. ej. modificaciones en 2026 de un contrato de 2022): para reconstruir el estado actual hay que procesar toda la serie.
 
+**Empates de fecha.** El almacén elige una sola versión para el estado, el importe, los adjudicatarios, los resultados y las modificaciones. Compara los instantes con su huso horario. Solo en caso de empate aplica el orden de prioridad del Observatorio, de mayor a menor, `ANUL`, `RES`, `ADJ`, `EV`, `PUB`, `PRE`. Si también coincide el estado, conserva la última aparición en los extractos ordenados. Una rectificación posterior prevalece siempre, aunque devuelva el expediente a una fase anterior. Para reconstruir el primer anuncio y el último plazo de presentación se sigue consultando todo el historial.
+
+El [expediente 20416018 de La Fe](https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=MBm6G8X9XVZ4zIRvjBVCSw%3D%3D) aparece dos veces en el [archivo de septiembre de 2026](https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3_202609.zip) con el mismo `updated` del 14 de septiembre. La entrada resuelta incluye el adjudicatario y 242,36 € sin IVA. La pendiente carece de ambos. El asiento 2026-26873 del registro autonómico coincide en expediente y proveedor. Ambas fuentes se muestran por separado.
+
 ## 3. Campos y ruta XML
 
 Rutas relativas a `entry/cac-place-ext:ContractFolderStatus` (CFS) salvo indicación.

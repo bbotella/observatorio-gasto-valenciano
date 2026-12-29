@@ -5,6 +5,7 @@ import json
 
 import duckdb
 
+from ingest.placsp import latest_versions
 from warehouse.build import (
     _CONTRATOS_SQL,
     _MODIFICACIONES_CORRECCIONES_SQL,
@@ -127,6 +128,56 @@ def _construye(tmp_path, entradas, menores=()):
     ejecutar_script(con, _MODIFICACIONES_SQL)
     ejecutar_script(con, _MODIFICACIONES_CORRECCIONES_SQL)
     return con
+
+
+def test_version_unica_ante_empates_de_fecha(tmp_path):
+    org = _org(
+        "Ayuntamiento de Alzira", "111", "L01460174", "P4601700J", ["ENTIDADES LOCALES"]
+    )
+    instante = "2026-09-14T12:03:56.252+02:00"
+    resuelta = _entrada(
+        "a",
+        instante,
+        org,
+        [_res("1", 242.36, "B1")],
+        avisos=[{"tipo": "DOC_CAN_ADJ", "medio": "Perfil", "fechas": ["2026-09-14"]}],
+        estado_code="RES",
+        estado="Resuelta",
+    )
+    pendiente = _entrada(
+        "a", instante, org, estado_code="EV", estado="Pendiente", modificaciones=[]
+    )
+    # Pendiente y resuelta pueden aparecer en cualquier orden a la misma hora.
+    # Una anulación simultánea o una actualización posterior sí las sustituyen.
+    entradas = [
+        resuelta,
+        pendiente,
+        dict(pendiente, id="b", updated="2026-09-14T10:03:56.252Z"),
+        dict(resuelta, id="b"),
+        dict(pendiente, id="c", estado_code="ANUL"),
+        dict(resuelta, id="c"),
+        dict(pendiente, id="d", updated="2026-09-14T10:03:56.253Z"),
+        dict(resuelta, id="d"),
+        dict(resuelta, id="e", objeto="primera"),
+        dict(resuelta, id="e", objeto="segunda"),
+    ]
+    con = _construye(tmp_path, entradas)
+    estados = {"a": "RES", "b": "RES", "c": "ANUL", "d": "EV", "e": "RES"}
+    versiones = latest_versions(entradas)
+    assert {k: v["estado_code"] for k, v in versiones.items()} == estados
+    assert dict(con.sql("SELECT id, estado_code FROM contratos").fetchall()) == estados
+    assert versiones["e"]["objeto"] == "segunda"
+    assert con.sql("SELECT objeto FROM contratos WHERE id='e'").fetchall() == [("segunda",)]
+    ids = ["a", "b", "e"]
+    for tabla in ("adjudicaciones", "resultados", "modificaciones"):
+        assert con.sql(f"SELECT contrato_id FROM {tabla} ORDER BY 1").fetchall() == [
+            (i,) for i in ids
+        ]
+    assert con.sql("""
+        SELECT id, importe_adjudicacion_sin_iva, a.adjudicatario_nif, r.adjudicatario_nif
+        FROM contratos c JOIN adjudicaciones a ON a.contrato_id=c.id
+        JOIN resultados r ON r.contrato_id=c.id ORDER BY id
+    """).fetchall() == [(i, 242.36, "B1", "B1") for i in ids]
 
 
 def test_contratos_organo_ambito_importes_y_fechas(tmp_path):
