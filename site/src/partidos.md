@@ -134,12 +134,11 @@ display(Inputs.table(grupos, {
 }));
 ```
 
-## Indicios de financiación irregular: cuatro pistas
+## Cuatro cruces sobre financiación y contratación
 
-Los casos juzgados en la Comunitat Valenciana (Gürtel, Taula, Erial, Brugal, Imelsa) siguen unas pocas vías: dinero
-institucional que acaba en el partido, bancos que prestan al partido y contratan con sus gobiernos, empresas que ganan
-peso con un gobierno con el que se reúnen, y entes públicos instrumentales usados para pagar servicios de comunicación.
-Estas tablas buscan esas pautas en los datos públicos. **Ninguna prueba una irregularidad**: señalan dónde mirar.
+Estas tablas permiten revisar aportaciones a los partidos, operaciones con entidades financieras,
+coincidencias entre proveedores y reuniones, y contratos de comunicación. Las coincidencias
+por sí solas no acreditan una irregularidad.
 
 ### 1. Lo que los grupos de Les Corts pasan a su partido
 
@@ -156,22 +155,27 @@ display(Inputs.table(transf, {
 }));
 ```
 
-### 2. Bancos acreedores de partidos que contratan con sus gobiernos
+<div id="bancos"></div>
 
-Bancos con deuda de un partido (cuentas de los partidos) o que financiaron sus campañas (Sindicatura y Tribunal de
-Cuentas), y sus contratos en la Comunitat Valenciana: con administraciones gobernadas por ese partido en la fecha del
-contrato y con las demás. *Referencia* es la parte de todo el gasto contratado que corresponde a administraciones de
-ese partido: una cuota del banco muy por encima merece revisión. Los grandes bancos contratan con todas las
-administraciones y las operaciones de crédito siguen la deuda de cada una; el nombre del banco se empareja por texto.
+### 2. Contratos con entidades financieras citadas en las cuentas
+
+Las cuentas de los partidos y los informes electorales identifican a los bancos por nombre. El cruce con los contratos
+de PLACSP exige el NIF del Banco de España. Puedes abrir el registro desde cada NIF. El importe de un contrato
+financiero puede incluir el principal de un préstamo. No equivale al coste del servicio ni a un pago al banco.
+
+En el expediente 04101/2021/212-SER de València, los [100 millones de una de las ofertas](https://contrataciondelestado.es/wps/wcm/connect/PLACE_es/Site/area/docAccCmpnt?DocumentIdParam=74bb57b8-b41d-47e0-968e-a6edf8556718&cmpntname=GetDocumentsById&source=library&srv=cmpnt#page=4)
+son un umbral de saldo exento de comisión. El cruce cuenta la participación de los cinco bancos y deja
+sin asignar ese importe.
+
+**Cuota del banco** indica qué parte del importe atribuible a la entidad corresponde a administraciones gobernadas
+por esa familia política. La **referencia** aplica el mismo cálculo a todos los adjudicatarios. Ambas medidas
+requieren un gobierno identificado en la fecha del contrato. En los municipios se toma la alcaldía al inicio
+del mandato y la fecha ordinaria de constitución. Los cambios posteriores pueden quedar fuera del cálculo.
 
 ```js
-display(Inputs.table(bancos, {
-  columns: ["banco", "partido_acreedor", "cuota_gobierno_partido", "cuota_referencia", "importe_gobierno_partido", "importe_otros", "contratos_gobierno_partido", "contratos_otros", "deuda_max"],
-  header: {banco: "Banco", partido_acreedor: "Partido deudor", deuda_max: "Deuda máxima", contratos_gobierno_partido: "Contratos con sus gobiernos", importe_gobierno_partido: "Importe con sus gobiernos", contratos_otros: "Contratos con otros", importe_otros: "Importe con otros", cuota_gobierno_partido: "Cuota con sus gobiernos", cuota_referencia: "Referencia"},
-  format: {partido_acreedor: partido, deuda_max: eur, importe_gobierno_partido: eur, importe_otros: eur, contratos_gobierno_partido: num, contratos_otros: num, cuota_gobierno_partido: (d) => d == null ? "—" : pct.format(d), cuota_referencia: (d) => d == null ? "—" : pct.format(d)},
-  width: {banco: 150, partido_acreedor: 110, cuota_gobierno_partido: 170, cuota_referencia: 90, importe_gobierno_partido: 190, importe_otros: 140, contratos_gobierno_partido: 200, contratos_otros: 150, deuda_max: 120},
-  rows: 12, select: false
-}));
+import {financiacionBancaria} from "./components/bancos.js";
+const registroBancos = filas(await leerParquet(FileAttachment("data/registro_bancos.parquet")));
+display(financiacionBancaria(bancos, registroBancos, partido));
 ```
 
 ### 3. Proveedores que ganan peso tras el cambio de gobierno y se reúnen con cargos
@@ -192,10 +196,10 @@ display(Inputs.table(emergentes, {
 
 ### 4. Entes instrumentales que contratan comunicación y publicidad
 
-Empresas, fundaciones y consorcios públicos (autonómicos y dependientes de entidades locales) que contratan
-publicidad, comunicación, encuestas o gabinete de prensa con un mismo proveedor: **menores encadenados** (tres o más en
-12 meses) o un proveedor que concentra la mitad o más de ese gasto del ente. La vía de Taula e Imelsa fue pagar desde
-empresas públicas servicios que no se prestaban al ente.
+El análisis agrupa los contratos por NIF del ente público y del proveedor. Incluye parejas con tres o más
+contratos menores en 365 días o con al menos tres contratos, 50.000 € y la mitad del importe atribuible del ente
+en estas actividades. Solo se incluyen importes positivos con adjudicatario único o lotes que cuadran con el
+total del contrato. El periodo preelectoral va del 1 de diciembre a la víspera de las elecciones municipales ordinarias.
 
 ```js
 display(Inputs.table(instrumentales, {

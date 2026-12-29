@@ -975,6 +975,39 @@ def comprobar_perceptores_mrr(base, fuente):
         raise PerdidaCobertura("Documento o desglose MRR sin clasificación")
 
 
+def comprobar_cruces_financieros(base):
+    """No publicar una tabla antigua tras cambiar el reparto por adjudicatario."""
+    from ingest import entidades_credito
+
+    registro, _ = entidades_credito.registro()
+    entidades = pl.read_parquet(base / "registro_bancos.parquet")
+    bancos = pl.read_parquet(base / "partidos_bancos_acreedores.parquet")
+    comunicacion = pl.read_parquet(base / "partidos_instrumentales_comunicacion.parquet")
+    claves = ["nif", "partido_acreedor"]
+    if (
+        not entidades.sort("nif").equals(pl.DataFrame(registro).sort("nif"))
+        or not bancos.height
+        or not {*claves, "sin_reparto", "sin_gobierno"} <= set(bancos.columns)
+        or bancos.select(claves).is_duplicated().any()
+        or bancos.join(entidades, on=["banco", "nif"], how="anti").height
+        or "nif_ente" not in comunicacion.columns
+        or comunicacion.select("nif_ente", "nif").is_duplicated().any()
+    ):
+        raise PerdidaCobertura("Revisar el cruce de bancos y proveedores por NIF")
+    # Para un banco, la distribución por familia política cambia en cada fila,
+    # pero el conjunto de sus contratos y el importe atribuible deben ser únicos.
+    totales = bancos.group_by("nif").agg(
+        (pl.col("importe_gobierno_partido") + pl.col("importe_otros"))
+        .round(2).n_unique().alias("total"),
+        (pl.col("contratos_gobierno_partido") + pl.col("contratos_otros"))
+        .n_unique().alias("contratos"),
+        pl.col("sin_reparto").n_unique(),
+        pl.col("sin_gobierno").n_unique(),
+    )
+    if totales.drop("nif").max_horizontal().max() != 1:
+        raise PerdidaCobertura("Los contratos de un banco cambian de una formación a otra")
+
+
 def comprobar_manifiesto(base):
     """El estado, la portada y los índices deben describir exactamente lo servido."""
     from analysis.portal import documentales
@@ -1005,6 +1038,8 @@ def comprobar_manifiesto(base):
             vistas.add(nombre)
 
     comprobar_dotaciones(base, fuentes)
+    if "registro_bancos" in ids:
+        comprobar_cruces_financieros(base)
     comprobar_periodos(base, fuentes)
     if "placsp" in ids:
         comprobar_clasificacion(base)

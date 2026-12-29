@@ -503,11 +503,11 @@ def bancos_acreedores(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     con.register("_mandatos_bancos", gob)
     try:
         # Una fecha sin gobierno identificable no pertenece a la columna «otros».
-        con.execute("""
+        con.execute(f"""
             CREATE OR REPLACE TEMP TABLE _gobierno_bancos AS
             SELECT c.id, min(g.familia) AS familia
             FROM contratos c JOIN _mandatos_bancos g USING (administracion)
-            WHERE c.fecha_ref >= DATE '2017-01-01'
+            WHERE c.fecha_ref BETWEEN DATE '{PRIMER_ANIO}-01-01' AND current_date
               AND c.fecha_ref >= g.desde::DATE
               AND (g.hasta IS NULL OR c.fecha_ref < g.hasta::DATE)
             GROUP BY c.id HAVING count(DISTINCT g.familia) = 1
@@ -515,10 +515,11 @@ def bancos_acreedores(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     finally:
         con.unregister("_mandatos_bancos")
     ctr = con.execute(
-        """SELECT a.nif, c.id, g.familia, a.importe
+        f"""SELECT a.nif, c.id, g.familia, a.importe
            FROM _reparto a JOIN contratos c ON c.id=a.contrato_id
            LEFT JOIN _gobierno_bancos g ON g.id=c.id
-           WHERE c.fecha_ref >= DATE '2017-01-01' AND a.nif IN (SELECT unnest(?))
+           WHERE c.fecha_ref BETWEEN DATE '{PRIMER_ANIO}-01-01' AND current_date
+             AND a.nif IN (SELECT unnest(?))
            ORDER BY a.nif, c.id""",
         [list(por_nif)],
     ).df()
@@ -613,7 +614,7 @@ def instrumentales_comunicacion(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                    c.fecha_ref::DATE AS f, a.importe, a.nif,
                    min(a.nombre) OVER (PARTITION BY a.nif) AS proveedor
             FROM contratos c JOIN _reparto a ON a.contrato_id = c.id
-            WHERE c.fecha_ref >= DATE '{PRIMER_ANIO}-01-01' AND a.importe > 0
+            WHERE c.fecha_ref BETWEEN DATE '{PRIMER_ANIO}-01-01' AND current_date AND a.importe > 0
               AND {_pj("a.nif")}
               AND (({cpv}) OR regexp_matches(lower(coalesce(c.objeto, '')),
                                              '{_RE_COMUNICACION}'))

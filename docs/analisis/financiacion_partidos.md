@@ -90,13 +90,43 @@ Son cuatro indicadores basados en las vías de los casos juzgados en la CV (Gür
    - en el grupo del PP la aportación «no consta» en 2022 ni en 2023.
 
    Es el patrón investigado en la Diputación de Alicante: 446.000 € del grupo del PP al partido.
-2. **Bancos acreedores de partidos que contratan con sus gobiernos** (`partidos_bancos_acreedores`). Compara la cuota de los contratos del banco con administraciones gobernadas por el partido deudor con la cuota de todo el gasto contratado de esas administraciones:
-   - **Sabadell:** acreedor del PP (4 M€); el 85 % de lo que contrata en la CV es con gobiernos del PP, frente a una referencia del 47 %.
-   - **CaixaBank:** el 70 %.
-   - **Caja Rural de Granada:** el 100 %, con pocos contratos.
+2. **Contratos con entidades financieras** ([consulta](https://bbotella.github.io/observatorio-gasto-valenciano/partidos#bancos)).
+   Los informes contables y electorales citan bancos por nombre. Los contratos de la plataforma
+   estatal se identifican por NIF. El [directorio de 15 entidades](../../data/semillas/entidades_credito.json)
+   conserva las páginas y huellas del registro del Banco de España de [2017](https://www.bde.es/f/webbde/SGE/regis/ficheros/es/LIBRO_31122017..pdf#page=18)
+   para Banco Popular y de [2021](https://www.bde.es/f/webbde/SGE/regis/ficheros/es/LIBRO_31122021.pdf#page=15)
+   para las demás. Es una selección histórica. La identificación por nombre en las cuentas
+   puede ser incompleta, sobre todo ante fusiones o denominaciones abreviadas.
 
-   Cautelas: los préstamos a las administraciones siguen la deuda de cada una, el periodo del PP en la Generalitat coincide con los años de más contratos registrados y el banco se identifica por el nombre.
+   Un ejemplo es el [acuerdo marco 04101/2021/212-SER de València](https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=kSTZl4YoBv57h85%2Fpmmsfw%3D%3D).
+   En la versión de PLACSP del 18 de enero de 2023, los importes de los cinco resultados coinciden
+   con los saldos medios exentos de comisión de cada oferta, según el [informe de valoración, páginas 1 y 4](https://contrataciondelestado.es/wps/wcm/connect/PLACE_es/Site/area/docAccCmpnt?DocumentIdParam=74bb57b8-b41d-47e0-968e-a6edf8556718&cmpntname=GetDocumentsById&source=library&srv=cmpnt#page=4).
+   El almacén conserva el máximo de 100 millones para el expediente. Los cinco resultados suman
+   145,34 millones, por lo que el reparto no cuadra. Ninguna de las dos cifras demuestra un pago.
+
+   El [reparto por adjudicatario](../../analysis/reparto.py) exige que los lotes con un único
+   adjudicatario por lote cuadren con el total cuando intervienen varias entidades.
+   Se apartan las participaciones sin importe individual y, a continuación, las que carecen
+   de un gobierno identificable. En los municipios se aplica el calendario ordinario de
+   elección y constitución previsto en los [artículos 42](https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672#a42)
+   y [195 de la LOREG](https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672#a195). Es una
+   aproximación que no recoge recursos electorales, cambios de alcaldía durante el mandato
+   ni pactos posteriores. Los intervalos de Generalitat y diputaciones proceden del
+   [histórico de gobiernos](../../config/gobiernos.yaml).
+
+   La referencia es la parte de los importes atribuibles con gobierno identificado que corresponde
+   a cada familia política. La cuota del banco aplica ese cálculo a sus propios contratos.
+   Cuando un banco figura en varias filas, se repite su contratación. La cifra de un préstamo
+   puede corresponder al principal. No debe interpretarse como gasto financiero. La revisión del
+   29 de diciembre de 2026 sustituye las antiguas cuotas, que podían asignar el total de una
+   adjudicación a uno solo de los bancos participantes.
+
 3. **Proveedores que ganan cuota tras julio de 2023 y se reúnen con cargos (REGIA)** (`partidos_proveedores_cambio_gobierno`): 42 casos. La mayoría son concesiones grandes (residuos, transporte) que se licitan cada muchos años.
-4. **Entes instrumentales que contratan comunicación y publicidad** (`partidos_instrumentales_comunicacion`): menores encadenados con el mismo proveedor, o un proveedor con la mitad o más de ese gasto del ente. Son 106 pares ente-proveedor.
+4. **Entes instrumentales que contratan comunicación y publicidad** (`partidos_instrumentales_comunicacion`).
+   Se agrupan las adjudicaciones por NIF del ente y del proveedor. Se incluyen las parejas con
+   al menos tres menores en 365 días o que reúnen tres condiciones, un mínimo de tres contratos,
+   50.000 euros y al menos la mitad del importe atribuible a empresas y entidades en estas
+   actividades. El intervalo preelectoral comienza en diciembre y termina la víspera de las
+   elecciones municipales ordinarias. Se recalcula para cada ciclo.
 
 Los cruces con personas (administradores de esas empresas que coinciden con cargos públicos) solo están en el informe privado. Para pasar de indicio a caso, cada fila necesita la revisión del expediente.

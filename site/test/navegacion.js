@@ -48,6 +48,7 @@ async function probar(browser, width) {
     ["cargos?anioActividad=" + anio + "&eleccion=" + anio + "#alcaldias", 3],
     ["mapa?ine=03031&medida=deuda&anio=" + anio, 1],
     ["inversiones?plan=dana&fase=concesiones&anioAyuda=" + anio, 1],
+    ["inversiones?plan=planifica&vistaPlan=bdns", 0],
     ["mapa?medida=dana_estado&anio=" + anio, 1],
     [
       "subvenciones?anioConvenio=" +
@@ -160,7 +161,11 @@ async function probar(browser, width) {
     } else if (url.startsWith("europa?vista=feder")) {
       const inicio = page.getByLabel("Año de inicio", { exact: true });
       assert.equal(await inicio.inputValue(), String(anio), paso);
-      assert.equal(await page.locator('table[aria-label="Operaciones FEDER 2021–2027"] tbody tr').count(), 1, paso);
+      assert.equal(
+        await page.locator('table[aria-label="Operaciones FEDER 2021–2027"] tbody tr').count(),
+        1,
+        paso,
+      );
       await page.getByLabel("Ámbito del programa").selectOption("PE");
       assert.equal(await inicio.inputValue(), "", paso);
       assert(!new URL(page.url()).searchParams.has("anioFeder"), paso);
@@ -185,7 +190,30 @@ async function probar(browser, width) {
       assert.equal(await revisiones.inputValue(), "", paso);
       assert.equal(new URL(page.url()).searchParams.get("anioRevision"), String(anio - 2), paso);
       assert((await cambios.textContent()).includes(String(anio - 2)), paso);
+    } else if (url.startsWith("inversiones?plan=planifica")) {
+      const contraste = page.getByRole("table", { name: "Planifica · contraste con la BDNS" });
+      const busqueda = page.getByPlaceholder("Entidad, NIF o código de concesión…");
+      await busqueda.fill("P0304900D");
+      assert.equal(await contraste.locator("tbody tr").count(), 1, paso);
+      assert.match(await contraste.textContent(), /Callosa de Segura/, paso);
+      await page.getByRole("button", { name: "Obras aprobadas" }).click();
+      await page.getByLabel("Asignación", { exact: true }).selectOption("Ampliación");
+      const altas = page.getByRole("table", { name: "Planifica · obras" });
+      assert.match(await altas.textContent(), /Elda/, paso);
+      await page.getByLabel("Municipio", { exact: true }).selectOption("03028");
+      assert.equal(await altas.locator("tbody tr").count(), 2, paso);
+      await page.getByRole("button", { name: "Contraste con la BDNS" }).click();
+      assert.equal(await contraste.locator("tbody tr").count(), 1, paso);
+      assert.match(await contraste.textContent(), /Beniarrés/, paso);
     } else if (url.startsWith("partidos")) {
+      const bancos = page.getByRole("table", { name: "Contratos con entidades financieras" });
+      await page.getByLabel("Banco", { exact: true }).selectOption("Caixa Ontinyent");
+      const registro = bancos.locator('a[href*="www.bde.es"]').first();
+      assert.match(await registro.getAttribute("href"), /#page=27$/, paso);
+      const entidad = bancos.locator('a[href*="explorar"]').first();
+      const destinoBanco = new URL(await entidad.getAttribute("href"), page.url());
+      assert.equal(destinoBanco.searchParams.get("nif"), "G46002796", paso);
+      assert.equal(destinoBanco.searchParams.get("fuente"), "PLACSP", paso);
       const ejercicio = page.getByLabel("Ejercicio del contrato", { exact: true });
       const tabla = page.locator('table[aria-label="Proveedores de campañas"]');
       const destino = async () => {

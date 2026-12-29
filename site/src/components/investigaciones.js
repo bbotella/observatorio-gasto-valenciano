@@ -958,7 +958,7 @@ async function partidos() {
     proveedoresElectorales(d.partidos_proveedores_contratistas),
     h2("Comunicación en entes instrumentales"),
     leve(
-      "En esta tabla se seleccionan específicamente los contratos de comunicación de los entes estudiados. Los menores consecutivos se miden por pareja de organismo y proveedor en ventanas móviles.",
+      "Los importes proceden de adjudicaciones únicas o de lotes que cuadran con el total. Los contratos menores se cuentan por NIF del ente y del proveedor en ventanas de 365 días.",
     ),
     tabla(
       d.partidos_instrumentales_comunicacion,
@@ -971,7 +971,12 @@ async function partidos() {
         ["max_menores_12m", "Máximo en 12 meses", num, "derecha"],
         ["cuota_en_ente", "Cuota del proveedor", pctOrDash, "derecha"],
       ],
-      { nombre: "Contratos de comunicación", orden: ["importe", -1], extra: [nifCol], limite: 6 },
+      {
+        nombre: "Contratos de comunicación",
+        orden: ["importe", -1],
+        extra: [nifCol, ["nif_ente", "NIF del ente"]],
+        limite: 6,
+      },
     ),
     links(
       ["./partidos", "Informes, cuentas y financiación electoral →"],

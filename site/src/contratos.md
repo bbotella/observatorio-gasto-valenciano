@@ -241,6 +241,10 @@ display(Inputs.table(otrasF, {
 
 ## Contratos de un millón de euros o más
 
+En servicios financieros, el importe publicado puede ser un límite de la oferta. Por ejemplo, los 100 millones
+del expediente 04101/2021/212-SER de València corresponden al [saldo medio exento de comisión que ofrecía
+una entidad](https://contrataciondelestado.es/wps/wcm/connect/PLACE_es/Site/area/docAccCmpnt?DocumentIdParam=74bb57b8-b41d-47e0-968e-a6edf8556718&cmpntname=GetDocumentsById&source=library&srv=cmpnt#page=4). Esa cifra no acredita un pago del Ayuntamiento.
+
 ```js
 const grandesF = grandes.filter((d) => d.fuente === fuente &&
   (!ambito || d.ambito === ambito) &&
