@@ -6,7 +6,7 @@ import zipfile
 
 import polars as pl
 
-from analysis.portal import transferencias
+from analysis.portal import rastro, transferencias
 from analysis.portal.identidad import clave_empresa, directorio_univoco
 from ingest.gva_ckan import RAW as NEFIS
 from ingest.publicos import recibo
@@ -76,7 +76,7 @@ def vincular(df, directorio):
     # La normalización se hace una vez por grafía, no una por cada apunte de la nómina.
     etiquetas = df.select("tercero").unique().with_columns(clave_empresa("tercero"))
     etiquetas = etiquetas.join(directorio, on="clave", how="inner").select("tercero", "nif")
-    return df.join(etiquetas, on="tercero", how="left", validate="m:1")
+    return df.join(etiquetas, on="tercero", how="left", validate="m:1", maintain_order="left")
 
 
 def _euros(col="centimos"):
@@ -183,11 +183,13 @@ def repeticion(df):
     )
 
 
-def tesoreria(paths, nombres, caja=False):
+def tesoreria(paths, nombres, caja=False, con=None):
     directorio = directorio_univoco(nombres)
     resumen, vinculados, alertas, centros = [], [], [], []
     partidas, sanidad, receptores = [], [], []
     municipales = []
+    registros = rastro.seleccion(rastro.contratos(con)) if caja and con is not None else None
+    rastros = []
     for path in sorted(paths):
         bruto = _csv(path)
         datos = normalizar(bruto, caja)
@@ -205,6 +207,8 @@ def tesoreria(paths, nombres, caja=False):
         centros.append(df.group_by(CENTRO).agg(pl.len().alias("apuntes"), _euros().alias("euros")))
         if caja:
             alertas.append(repeticion(df).with_columns(url=pl.lit(url)))
+            if registros is not None:
+                rastros.append(rastro.vinculos(bruto, df, registros, url))
         else:
             municipales.append(transferencias.movimientos(df))
             partidas.append(
@@ -226,6 +230,7 @@ def tesoreria(paths, nombres, caja=False):
         pref + "_centros": pl.concat(centros),
         pref + "_concentracion": concentracion(mes, pj),
         pref + "_entidades": pj.drop("positivos"),
+        **({"caja_expedientes": rastro.verificar(rastros)} if rastros else {}),
         **(
             {"caja_repeticiones": pl.concat(alertas)}
             if caja

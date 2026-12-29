@@ -51,6 +51,8 @@ const avisos = portada.avisos;
   </div>
   <div><span>02</span><h3>Presupuestos y pagos</h3>
     <a href="./presupuestos">Presupuesto y ejecución</a>
+    <a href="./cuentas">Cuentas municipales y entes</a>
+    <a href="./sociales">Contratos programa de servicios sociales</a>
     <a href="./tesoreria">Pagos y caja fija</a>
     <a href="./contratos">Contratos y adjudicatarios</a>
     <a href="./subvenciones">Subvenciones y beneficiarios</a>

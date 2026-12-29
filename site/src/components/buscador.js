@@ -1,3 +1,4 @@
+import { tablaRecursos } from "./recursos.js";
 import { resultadosDana } from "./dana.js";
 import { tablaPerfiles, urlPerfil, perfil } from "./compradores.js";
 import { datos, porReferencia } from "./archivos.js";
@@ -286,7 +287,7 @@ export async function resultados(q) {
   if (evadir(q))
     return alerta("El buscador se limita a entidades jurídicas y registros públicos sin datos personales.");
   const codigoDana = normal(q).replaceAll(" ", "").toUpperCase();
-  const [mun, pj, org, ref, conv, perfiles, dana, reparto] = await Promise.all([
+  const [mun, pj, org, ref, conv, perfiles, dana, reparto, decisiones, caja, programas] = await Promise.all([
     consultar("eell_entidades", q),
     consultar("directorio", q),
     consultar("organismos", q),
@@ -301,8 +302,46 @@ export async function resultados(q) {
     /^\d{4}-\d+$/.test(q)
       ? datos("regcon_repartos").then((filas) => filas.find((d) => d.registro === q))
       : null,
+    datos("recursos").then((filas) =>
+      filas.filter((f) =>
+        [f.referencia, f.expediente, f.recurso, f.resolucion].some((v) => v && normal(v) === normal(q)),
+      ),
+    ),
+    datos("caja_expedientes").then((filas) =>
+      filas.filter((f) => [f.registro_id, f.expediente, f.nif].some((v) => normal(v) === normal(q))),
+    ),
+    datos("programa_contraste").then((filas) =>
+      filas.filter((f) => [f.nif, f.concesion, f.bdns, f.linea].includes(q.toUpperCase())),
+    ),
   ]);
   const r = [h2("Resultados para «" + q + "»")];
+  if (decisiones.length)
+    r.push(
+      el("h3", "", "Recursos de contratación"),
+      tablaRecursos(decisiones, true),
+      enlace("./contratos#recursos", "Ver alcance de la selección →"),
+    );
+  if (caja.length)
+    r.push(
+      el("h3", "", "Apuntes de caja fija con referencia"),
+      ...agrupar(caja, "registro_id", (a, id) =>
+        enlace(
+          "./tesoreria?vista=expedientes&inscripcion=" + encodeURIComponent(id),
+          id + " · " + num(a.length) + " apuntes por " + dinero(suma(a, "importe")) + " →",
+        ),
+      ),
+    );
+  if (programas.length) {
+    const porNif = unicos(programas, "nif"),
+      bloques = unicos(programas, "bloque");
+    const filtro = new URLSearchParams({ vista: "ayudas" });
+    if (porNif.length === 1) filtro.set("nif", porNif[0]);
+    if (bloques.length === 1) filtro.set("bloque", bloques[0]);
+    r.push(
+      el("h3", "", "Servicios sociales"),
+      enlace("./sociales?" + filtro, "Consultar contratos programa, concesiones y pagos →"),
+    );
+  }
   if (reparto)
     r.push(
       el("h3", "", "Inscripción de REGCON · " + reparto.registro),

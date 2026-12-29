@@ -13,7 +13,7 @@ Aquí se consulta quién gobierna cada institución y qué reuniones registran l
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["#retribuciones", "Altos cargos en la ley de presupuestos →"],["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
+display(bloqueEnlaces("ogv",relacionados(["#viajes", "Viajes y obsequios →"],["#retribuciones", "Altos cargos en la ley de presupuestos →"],["./mapa?medida=ispa", "Retribuciones de alcaldías →"],["./contraste?vista=gobierno", "Cambios de gobierno →"],["./investigaciones#partidos", "Partidos y proveedores →"])));
 ```
 
 <style>
@@ -355,6 +355,15 @@ display(Inputs.table(retrib.filter((d) => d.tipo === tipoR), {
 <p class="muted">Tipo «Máximo»: solo consta el tope retributivo, no la tabla del puesto.</p>
 
 </div>
+
+<div id="viajes"></div>
+
+## Viajes y obsequios de altos cargos
+
+```js
+import {adac} from "./components/adac.js";
+display(await adac());
+```
 
 ## Agenda de los altos cargos y empresas
 

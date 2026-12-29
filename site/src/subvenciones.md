@@ -11,7 +11,7 @@ cuánto, por qué vía (concurrencia competitiva o concesión directa), quién c
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
+display(bloqueEnlaces("ogv",relacionados(["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
 ```
 
 <style>

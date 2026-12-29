@@ -1,0 +1,1839 @@
+{
+  "consulta": "2026-12-29",
+  "archivos": [
+    {
+      "tema": "obsequios",
+      "legislatura": "X",
+      "url": "https://gvaoberta.gva.es/documents/7843050/176675166/ADAC_OBSEQUIOS_LEGISLATURA_X_def.xlsx/07af7e8c-d44b-4efe-9bb0-cbf6defd2837",
+      "registros": 5725,
+      "sha256": "57e731a55d367486d6676bf355afbfbc13a53246129bc295bc218dabc00e7b14",
+      "datos": [
+        {
+          "anio": 2019,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2019-06-17",
+          "hasta": "2019-12-30",
+          "registros": 835,
+          "repetidas": 0,
+          "recibidos": 835,
+          "entregados": 0
+        },
+        {
+          "anio": 2020,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2020-01-01",
+          "hasta": "2020-12-31",
+          "registros": 1267,
+          "repetidas": 0,
+          "recibidos": 1267,
+          "entregados": 0
+        },
+        {
+          "anio": 2021,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2021-01-01",
+          "hasta": "2021-12-30",
+          "registros": 1570,
+          "repetidas": 0,
+          "recibidos": 1570,
+          "entregados": 0
+        },
+        {
+          "anio": 2022,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2022-01-03",
+          "hasta": "2022-12-30",
+          "registros": 1619,
+          "repetidas": 4,
+          "recibidos": 1616,
+          "entregados": 3
+        },
+        {
+          "anio": 2023,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2023-01-02",
+          "hasta": "2023-07-12",
+          "registros": 434,
+          "repetidas": 0,
+          "recibidos": 412,
+          "entregados": 22
+        }
+      ]
+    },
+    {
+      "tema": "viajes",
+      "legislatura": "X",
+      "url": "https://gvaoberta.gva.es/documents/7843050/176675166/ADAC_VIAJES_LEGISLATURA_X_def.xlsx/da526e4b-3270-4a67-bbb3-ccf128db3471",
+      "registros": 4563,
+      "sha256": "cb01d4f69a5d13e76c4538c3b60c5c3391c5af5a8e354a51a97491f372d86add",
+      "datos": [
+        {
+          "anio": 2019,
+          "entidad": null,
+          "unidad": "Líneas de gasto",
+          "desde": "2019-06-18",
+          "hasta": "2019-12-20",
+          "registros": 624,
+          "repetidas": 3,
+          "transporte": 9339293,
+          "con_coste": 607,
+          "coste": 15289949,
+          "manutencion": 836696,
+          "alojamiento": 5111710,
+          "otros": 2250
+        },
+        {
+          "anio": 2020,
+          "entidad": null,
+          "unidad": "Líneas de gasto",
+          "desde": "2020-01-07",
+          "hasta": "2020-12-16",
+          "registros": 512,
+          "repetidas": 0,
+          "transporte": 9504738,
+          "con_coste": 492,
+          "coste": 15079877,
+          "alojamiento": 4297363,
+          "manutencion": 1277776
+        },
+        {
+          "anio": 2021,
+          "entidad": null,
+          "unidad": "Líneas de gasto",
+          "desde": "2021-01-14",
+          "hasta": "2021-12-28",
+          "registros": 861,
+          "repetidas": 0,
+          "manutencion": 1913006,
+          "con_coste": 841,
+          "coste": 18580957,
+          "transporte": 9956367,
+          "alojamiento": 6711584
+        },
+        {
+          "anio": 2022,
+          "entidad": null,
+          "unidad": "Líneas de gasto",
+          "desde": "2022-01-10",
+          "hasta": "2022-12-22",
+          "registros": 1525,
+          "repetidas": 0,
+          "transporte": 28188367,
+          "con_coste": 1483,
+          "coste": 47624636,
+          "alojamiento": 16011219,
+          "manutencion": 2855550,
+          "otros": 569500
+        },
+        {
+          "anio": 2023,
+          "entidad": null,
+          "unidad": "Líneas de gasto",
+          "desde": "2023-01-04",
+          "hasta": "2023-07-16",
+          "registros": 1041,
+          "repetidas": 2,
+          "manutencion": 1328651,
+          "con_coste": 992,
+          "coste": 20351813,
+          "transporte": 12293471,
+          "alojamiento": 6613382,
+          "otros": 116309
+        }
+      ]
+    },
+    {
+      "tema": "obsequios",
+      "legislatura": "IX",
+      "url": "https://gvaoberta.gva.es/documents/7843050/176675166/Obsequios+IX+Legislatura+2015-2019_def.ods/b2284865-2a31-4eb8-a56c-64b206b29ff9",
+      "registros": 5651,
+      "sha256": "45dc4c5893814611e5e20e56a74d42325ba8cfba3625116c716f0f269ade7128",
+      "datos": [
+        {
+          "anio": 2015,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2015-06-29",
+          "hasta": "2015-12-30",
+          "registros": 653,
+          "repetidas": 2
+        },
+        {
+          "anio": 2016,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2016-01-01",
+          "hasta": "2016-12-30",
+          "registros": 1475,
+          "repetidas": 0
+        },
+        {
+          "anio": 2017,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2017-01-02",
+          "hasta": "2017-12-29",
+          "registros": 1593,
+          "repetidas": 0
+        },
+        {
+          "anio": 2018,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2018-01-01",
+          "hasta": "2018-12-28",
+          "registros": 1476,
+          "repetidas": 0
+        },
+        {
+          "anio": 2019,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2019-01-02",
+          "hasta": "2019-06-25",
+          "registros": 454,
+          "repetidas": 5
+        }
+      ]
+    },
+    {
+      "tema": "viajes",
+      "legislatura": "IX",
+      "url": "https://gvaoberta.gva.es/documents/7843050/176675166/Viajes_IX_legislatura+2015-2019_def.ods/e877f3c5-a741-4c4c-97f6-0410f6298a72",
+      "registros": 2551,
+      "sha256": "6c78ca55b3e488311dda2af6451892642919e728f350de7b71190f41c624d10b",
+      "datos": [
+        {
+          "anio": 2015,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2015-07-02",
+          "hasta": "2015-12-16",
+          "registros": 228,
+          "repetidas": 0,
+          "alojamiento": 2206956,
+          "manutencion": 680962,
+          "transporte": 5757953,
+          "discordantes": 1,
+          "con_coste": 228,
+          "coste": 8633081
+        },
+        {
+          "anio": 2016,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2016-01-08",
+          "hasta": "2016-12-22",
+          "registros": 634,
+          "repetidas": 0,
+          "alojamiento": 5401613,
+          "manutencion": 1512563,
+          "transporte": 15184401,
+          "discordantes": 2,
+          "con_coste": 634,
+          "coste": 22092087
+        },
+        {
+          "anio": 2017,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2017-01-08",
+          "hasta": "2017-12-27",
+          "registros": 733,
+          "repetidas": 0,
+          "alojamiento": 8543838,
+          "manutencion": 1944580,
+          "transporte": 17987126,
+          "discordantes": 8,
+          "con_coste": 733,
+          "coste": 28452471
+        },
+        {
+          "anio": 2018,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2018-01-08",
+          "hasta": "2018-12-28",
+          "registros": 712,
+          "repetidas": 1,
+          "alojamiento": 10973466,
+          "manutencion": 2312198,
+          "transporte": 25029175,
+          "discordantes": 2,
+          "con_coste": 712,
+          "coste": 38315679
+        },
+        {
+          "anio": 2019,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2019-01-07",
+          "hasta": "2019-07-12",
+          "registros": 244,
+          "repetidas": 0,
+          "alojamiento": 3008314,
+          "manutencion": 546844,
+          "transporte": 5350244,
+          "discordantes": 2,
+          "con_coste": 244,
+          "coste": 8904659
+        }
+      ]
+    },
+    {
+      "tema": "obsequios",
+      "legislatura": "XI",
+      "url": "https://gvaoberta.gva.es/es/obsequios/buscador?fechaIni=2023-07-17&fechaFin=2026-12-29",
+      "registros": 4126,
+      "sha256": "7edd37781eb370919b6eb105576f7f6787e7fff71f699a01fde5d6d2e36b84a8",
+      "datos": [
+        {
+          "anio": 2023,
+          "entidad": "President de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2023-07-26",
+          "hasta": "2023-12-29",
+          "registros": 160,
+          "repetidas": 0,
+          "recibidos": 160,
+          "entregados": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Medio Ambiente, Agua, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2023-07-27",
+          "hasta": "2023-12-28",
+          "registros": 44,
+          "repetidas": 0,
+          "recibidos": 44,
+          "entregados": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Hacienda, Economía y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2023-08-01",
+          "hasta": "2023-12-29",
+          "registros": 36,
+          "repetidas": 0,
+          "recibidos": 36,
+          "entregados": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Vicepresidencia Segunda y Conselleria de Servicios Sociales, Igualdad y Vivienda",
+          "unidad": "Registros",
+          "desde": "2023-08-01",
+          "hasta": "2023-12-28",
+          "registros": 128,
+          "repetidas": 0,
+          "recibidos": 126,
+          "entregados": 2
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Educación, Universidades y Empleo",
+          "unidad": "Registros",
+          "desde": "2023-08-09",
+          "hasta": "2023-12-27",
+          "registros": 71,
+          "repetidas": 0,
+          "recibidos": 70,
+          "entregados": 1
+        },
+        {
+          "anio": 2023,
+          "entidad": "Vicepresidencia Primera y Conselleria de Cultura y Deporte",
+          "unidad": "Registros",
+          "desde": "2023-08-10",
+          "hasta": "2023-12-29",
+          "registros": 120,
+          "repetidas": 0,
+          "recibidos": 119,
+          "entregados": 1
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Agricultura, Ganadería y Pesca",
+          "unidad": "Registros",
+          "desde": "2023-08-11",
+          "hasta": "2023-12-27",
+          "registros": 141,
+          "repetidas": 0,
+          "recibidos": 138,
+          "entregados": 3
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Innovación, Industria, Comercio y Turismo",
+          "unidad": "Registros",
+          "desde": "2023-08-17",
+          "hasta": "2023-12-29",
+          "registros": 43,
+          "repetidas": 0,
+          "recibidos": 43,
+          "entregados": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Presidencia de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2023-08-24",
+          "hasta": "2023-12-26",
+          "registros": 101,
+          "repetidas": 0,
+          "recibidos": 100,
+          "entregados": 1
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Justicia e Interior",
+          "unidad": "Registros",
+          "desde": "2023-08-25",
+          "hasta": "2023-12-19",
+          "registros": 24,
+          "repetidas": 0,
+          "recibidos": 24,
+          "entregados": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Sanidad",
+          "unidad": "Registros",
+          "desde": "2023-09-06",
+          "hasta": "2023-12-28",
+          "registros": 34,
+          "repetidas": 0,
+          "recibidos": 34,
+          "entregados": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "CONSELLERIA DE EDUCACIÓN, INVESTIGACIÓN, CULTURA Y DEPORTE",
+          "unidad": "Registros",
+          "desde": "2023-11-23",
+          "hasta": "2023-12-20",
+          "registros": 3,
+          "repetidas": 0,
+          "recibidos": 3,
+          "entregados": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "CONSELLERIA DE POLÍTICA TERRITORIAL, OBRAS PÚBLICAS Y MOVILIDAD",
+          "unidad": "Registros",
+          "desde": "2023-12-14",
+          "hasta": "2023-12-14",
+          "registros": 1,
+          "repetidas": 0,
+          "recibidos": 1,
+          "entregados": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "CONSELLERIA DE HACIENDA Y MODELO ECONÓMICO",
+          "unidad": "Registros",
+          "desde": "2023-12-18",
+          "hasta": "2023-12-27",
+          "registros": 3,
+          "repetidas": 0,
+          "recibidos": 3,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Vicepresidencia Primera y Conselleria de Cultura y Deporte",
+          "unidad": "Registros",
+          "desde": "2024-01-02",
+          "hasta": "2024-12-13",
+          "registros": 106,
+          "repetidas": 0,
+          "recibidos": 105,
+          "entregados": 1
+        },
+        {
+          "anio": 2024,
+          "entidad": "Presidencia de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2024-01-02",
+          "hasta": "2024-12-30",
+          "registros": 137,
+          "repetidas": 0,
+          "recibidos": 137,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Medio Ambiente, Agua, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2024-01-02",
+          "hasta": "2024-06-27",
+          "registros": 29,
+          "repetidas": 0,
+          "recibidos": 28,
+          "entregados": 1
+        },
+        {
+          "anio": 2024,
+          "entidad": "President de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2024-01-02",
+          "hasta": "2024-12-30",
+          "registros": 196,
+          "repetidas": 1,
+          "recibidos": 196,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Vicepresidencia Segunda y Conselleria de Servicios Sociales, Igualdad y Vivienda",
+          "unidad": "Registros",
+          "desde": "2024-01-02",
+          "hasta": "2024-07-08",
+          "registros": 90,
+          "repetidas": 0,
+          "recibidos": 90,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Agricultura, Ganadería y Pesca",
+          "unidad": "Registros",
+          "desde": "2024-01-03",
+          "hasta": "2024-07-10",
+          "registros": 73,
+          "repetidas": 0,
+          "recibidos": 73,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Justicia e Interior",
+          "unidad": "Registros",
+          "desde": "2024-01-05",
+          "hasta": "2024-07-22",
+          "registros": 27,
+          "repetidas": 0,
+          "recibidos": 27,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Educación, Universidades y Empleo",
+          "unidad": "Registros",
+          "desde": "2024-01-09",
+          "hasta": "2024-07-11",
+          "registros": 90,
+          "repetidas": 0,
+          "recibidos": 89,
+          "entregados": 1
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Sanidad",
+          "unidad": "Registros",
+          "desde": "2024-01-15",
+          "hasta": "2024-12-27",
+          "registros": 54,
+          "repetidas": 0,
+          "recibidos": 54,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Hacienda, Economía y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2024-01-16",
+          "hasta": "2024-10-15",
+          "registros": 33,
+          "repetidas": 0,
+          "recibidos": 33,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Innovación, Industria, Comercio y Turismo",
+          "unidad": "Registros",
+          "desde": "2024-01-17",
+          "hasta": "2024-12-19",
+          "registros": 38,
+          "repetidas": 0,
+          "recibidos": 37,
+          "entregados": 1
+        },
+        {
+          "anio": 2024,
+          "entidad": "CONSELLERIA DE POLÍTICA TERRITORIAL, OBRAS PÚBLICAS Y MOVILIDAD",
+          "unidad": "Registros",
+          "desde": "2024-02-22",
+          "hasta": "2024-02-22",
+          "registros": 1,
+          "repetidas": 0,
+          "recibidos": 1,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "CONSELLERIA DE HACIENDA Y MODELO ECONÓMICO",
+          "unidad": "Registros",
+          "desde": "2024-05-03",
+          "hasta": "2024-09-24",
+          "registros": 2,
+          "repetidas": 0,
+          "recibidos": 2,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Justicia y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2024-07-15",
+          "hasta": "2024-12-23",
+          "registros": 19,
+          "repetidas": 0,
+          "recibidos": 19,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Medio Ambiente, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2024-07-15",
+          "hasta": "2024-12-30",
+          "registros": 68,
+          "repetidas": 0,
+          "recibidos": 60,
+          "entregados": 8
+        },
+        {
+          "anio": 2024,
+          "entidad": "Vicepresidencia y Conselleria de Servicios Sociales, Igualdad y Vivienda",
+          "unidad": "Registros",
+          "desde": "2024-07-16",
+          "hasta": "2024-10-23",
+          "registros": 26,
+          "repetidas": 0,
+          "recibidos": 26,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Educación, Cultura, Universidades y Empleo",
+          "unidad": "Registros",
+          "desde": "2024-07-19",
+          "hasta": "2024-12-27",
+          "registros": 97,
+          "repetidas": 0,
+          "recibidos": 97,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Servicios Sociales y Justicia",
+          "unidad": "Registros",
+          "desde": "2024-07-19",
+          "hasta": "2024-07-19",
+          "registros": 1,
+          "repetidas": 0,
+          "recibidos": 1,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Agricultura, Agua, Ganadería y Pesca",
+          "unidad": "Registros",
+          "desde": "2024-07-19",
+          "hasta": "2024-12-27",
+          "registros": 75,
+          "repetidas": 0,
+          "recibidos": 75,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Vicepresidencia Primera y Conselleria de Servicios Sociales, Igualdad y Vivienda",
+          "unidad": "Registros",
+          "desde": "2024-11-26",
+          "hasta": "2024-12-23",
+          "registros": 28,
+          "repetidas": 0,
+          "recibidos": 28,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Hacienda y Economía",
+          "unidad": "Registros",
+          "desde": "2024-12-12",
+          "hasta": "2024-12-23",
+          "registros": 17,
+          "repetidas": 0,
+          "recibidos": 17,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Vicepresidencia Segunda y Conselleria para la Recuperación Económica y Social de la Comunitat Valenciana y de Medio Ambiente, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2024-12-12",
+          "hasta": "2024-12-23",
+          "registros": 12,
+          "repetidas": 0,
+          "recibidos": 12,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Vicepresidencia Segunda y Conselleria para la Recuperación Económica y Social de la Comunitat Valenciana",
+          "unidad": "Registros",
+          "desde": "2024-12-17",
+          "hasta": "2024-12-30",
+          "registros": 8,
+          "repetidas": 0,
+          "recibidos": 8,
+          "entregados": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Emergencias e Interior",
+          "unidad": "Registros",
+          "desde": "2024-12-18",
+          "hasta": "2024-12-27",
+          "registros": 7,
+          "repetidas": 0,
+          "recibidos": 7,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Medio Ambiente, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2025-01-02",
+          "hasta": "2025-12-05",
+          "registros": 39,
+          "repetidas": 0,
+          "recibidos": 38,
+          "entregados": 1
+        },
+        {
+          "anio": 2025,
+          "entidad": "Presidencia de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2025-01-02",
+          "hasta": "2025-12-02",
+          "registros": 71,
+          "repetidas": 0,
+          "recibidos": 66,
+          "entregados": 5
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Agricultura, Agua, Ganadería y Pesca",
+          "unidad": "Registros",
+          "desde": "2025-01-03",
+          "hasta": "2025-12-29",
+          "registros": 118,
+          "repetidas": 0,
+          "recibidos": 118,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Sanidad",
+          "unidad": "Registros",
+          "desde": "2025-01-03",
+          "hasta": "2025-12-23",
+          "registros": 50,
+          "repetidas": 0,
+          "recibidos": 50,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "President de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2025-01-03",
+          "hasta": "2025-12-30",
+          "registros": 113,
+          "repetidas": 0,
+          "recibidos": 113,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Educación, Cultura, Universidades y Empleo",
+          "unidad": "Registros",
+          "desde": "2025-01-07",
+          "hasta": "2025-12-04",
+          "registros": 149,
+          "repetidas": 1,
+          "recibidos": 149,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Primera y Conselleria de Servicios Sociales, Igualdad y Vivienda",
+          "unidad": "Registros",
+          "desde": "2025-01-09",
+          "hasta": "2025-11-25",
+          "registros": 92,
+          "repetidas": 0,
+          "recibidos": 92,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Primera y Conselleria de Cultura y Deporte",
+          "unidad": "Registros",
+          "desde": "2025-01-11",
+          "hasta": "2025-11-25",
+          "registros": 29,
+          "repetidas": 0,
+          "recibidos": 29,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Justicia y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2025-01-21",
+          "hasta": "2025-11-28",
+          "registros": 15,
+          "repetidas": 0,
+          "recibidos": 15,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Innovación, Industria, Comercio y Turismo",
+          "unidad": "Registros",
+          "desde": "2025-01-28",
+          "hasta": "2025-12-02",
+          "registros": 31,
+          "repetidas": 0,
+          "recibidos": 31,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Hacienda y Economía",
+          "unidad": "Registros",
+          "desde": "2025-01-29",
+          "hasta": "2025-12-05",
+          "registros": 12,
+          "repetidas": 0,
+          "recibidos": 12,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Emergencias e Interior",
+          "unidad": "Registros",
+          "desde": "2025-02-20",
+          "hasta": "2025-12-29",
+          "registros": 47,
+          "repetidas": 0,
+          "recibidos": 47,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Educación, Cultura y Universidades",
+          "unidad": "Registros",
+          "desde": "2025-02-27",
+          "hasta": "2025-12-29",
+          "registros": 26,
+          "repetidas": 0,
+          "recibidos": 22,
+          "entregados": 4
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Segunda y Conselleria para la Recuperación Económica y Social de la Comunitat Valenciana",
+          "unidad": "Registros",
+          "desde": "2025-04-10",
+          "hasta": "2025-06-12",
+          "registros": 4,
+          "repetidas": 0,
+          "recibidos": 4,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Segunda y Conselleria para la Recuperación Económica y Social de la Comunitat Valenciana y de Medio Ambiente, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2025-11-03",
+          "hasta": "2025-12-02",
+          "registros": 5,
+          "repetidas": 0,
+          "recibidos": 5,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Servicios Sociales, Familia e Infancia",
+          "unidad": "Registros",
+          "desde": "2025-12-10",
+          "hasta": "2025-12-26",
+          "registros": 16,
+          "repetidas": 0,
+          "recibidos": 16,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Tercera y Conselleria de Servicios Sociales y Justicia",
+          "unidad": "Registros",
+          "desde": "2025-12-10",
+          "hasta": "2025-12-16",
+          "registros": 6,
+          "repetidas": 0,
+          "recibidos": 5,
+          "entregados": 1
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Economía, Hacienda y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2025-12-11",
+          "hasta": "2025-12-22",
+          "registros": 21,
+          "repetidas": 0,
+          "recibidos": 21,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Primera y Conselleria de Vivienda, Empleo, Juventud e Igualdad",
+          "unidad": "Registros",
+          "desde": "2025-12-11",
+          "hasta": "2025-12-29",
+          "registros": 19,
+          "repetidas": 0,
+          "recibidos": 19,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Justicia, Transparencia y Participación",
+          "unidad": "Registros",
+          "desde": "2025-12-11",
+          "hasta": "2025-12-26",
+          "registros": 10,
+          "repetidas": 0,
+          "recibidos": 10,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Industria, Turismo, Innovación y Comercio",
+          "unidad": "Registros",
+          "desde": "2025-12-11",
+          "hasta": "2025-12-26",
+          "registros": 21,
+          "repetidas": 0,
+          "recibidos": 21,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Tercera y Conselleria de Medio Ambiente, Infraestructuras, Territorio y de la Recuperación",
+          "unidad": "Registros",
+          "desde": "2025-12-12",
+          "hasta": "2025-12-30",
+          "registros": 43,
+          "repetidas": 0,
+          "recibidos": 43,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Segunda y Conselleria de Medio Ambiente, Infraestructuras, Territorio y de la Recuperación",
+          "unidad": "Registros",
+          "desde": "2025-12-12",
+          "hasta": "2025-12-16",
+          "registros": 7,
+          "repetidas": 0,
+          "recibidos": 7,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Segunda y Conselleria de Presidencia",
+          "unidad": "Registros",
+          "desde": "2025-12-12",
+          "hasta": "2025-12-29",
+          "registros": 30,
+          "repetidas": 0,
+          "recibidos": 30,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Primera y Conselleria de Presidencia",
+          "unidad": "Registros",
+          "desde": "2025-12-16",
+          "hasta": "2025-12-16",
+          "registros": 2,
+          "repetidas": 0,
+          "recibidos": 2,
+          "entregados": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": null,
+          "unidad": "Registros",
+          "desde": "2025-12-16",
+          "hasta": "2025-12-17",
+          "registros": 2,
+          "repetidas": 0,
+          "recibidos": 2,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Justicia, Transparencia y Participación",
+          "unidad": "Registros",
+          "desde": "2026-01-02",
+          "hasta": "2026-12-15",
+          "registros": 78,
+          "repetidas": 0,
+          "recibidos": 70,
+          "entregados": 8
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Sanidad",
+          "unidad": "Registros",
+          "desde": "2026-01-02",
+          "hasta": "2026-12-22",
+          "registros": 68,
+          "repetidas": 0,
+          "recibidos": 66,
+          "entregados": 2
+        },
+        {
+          "anio": 2026,
+          "entidad": "Vicepresidencia Tercera y Conselleria de Medio Ambiente, Infraestructuras, Territorio y de la Recuperación",
+          "unidad": "Registros",
+          "desde": "2026-01-02",
+          "hasta": "2026-12-23",
+          "registros": 93,
+          "repetidas": 0,
+          "recibidos": 91,
+          "entregados": 2
+        },
+        {
+          "anio": 2026,
+          "entidad": "President de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2026-01-05",
+          "hasta": "2026-12-14",
+          "registros": 80,
+          "repetidas": 0,
+          "recibidos": 80,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Vicepresidencia Segunda y Conselleria de Presidencia",
+          "unidad": "Registros",
+          "desde": "2026-01-05",
+          "hasta": "2026-12-23",
+          "registros": 156,
+          "repetidas": 0,
+          "recibidos": 150,
+          "entregados": 6
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Educación, Cultura y Universidades",
+          "unidad": "Registros",
+          "desde": "2026-01-08",
+          "hasta": "2026-12-23",
+          "registros": 83,
+          "repetidas": 0,
+          "recibidos": 81,
+          "entregados": 2
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Emergencias e Interior",
+          "unidad": "Registros",
+          "desde": "2026-01-13",
+          "hasta": "2026-12-23",
+          "registros": 51,
+          "repetidas": 0,
+          "recibidos": 51,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Agricultura, Agua, Ganadería y Pesca",
+          "unidad": "Registros",
+          "desde": "2026-01-13",
+          "hasta": "2026-12-22",
+          "registros": 96,
+          "repetidas": 0,
+          "recibidos": 96,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Servicios Sociales, Familia e Infancia",
+          "unidad": "Registros",
+          "desde": "2026-01-14",
+          "hasta": "2026-12-02",
+          "registros": 93,
+          "repetidas": 0,
+          "recibidos": 91,
+          "entregados": 2
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Economía, Hacienda y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2026-01-16",
+          "hasta": "2026-12-22",
+          "registros": 45,
+          "repetidas": 0,
+          "recibidos": 45,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Vicepresidencia Primera y Conselleria de Vivienda, Empleo, Juventud e Igualdad",
+          "unidad": "Registros",
+          "desde": "2026-01-20",
+          "hasta": "2026-12-28",
+          "registros": 65,
+          "repetidas": 0,
+          "recibidos": 60,
+          "entregados": 5
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Industria, Turismo, Innovación y Comercio",
+          "unidad": "Registros",
+          "desde": "2026-01-24",
+          "hasta": "2026-12-21",
+          "registros": 70,
+          "repetidas": 0,
+          "recibidos": 70,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Dirección General de Participación",
+          "unidad": "Registros",
+          "desde": "2026-11-07",
+          "hasta": "2026-11-18",
+          "registros": 6,
+          "repetidas": 0,
+          "recibidos": 6,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Secretaría Autonómica de Justicia y Autogobierno",
+          "unidad": "Registros",
+          "desde": "2026-11-13",
+          "hasta": "2026-11-13",
+          "registros": 1,
+          "repetidas": 0,
+          "recibidos": 1,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Secretaría Autonómica de Transparencia y Participación",
+          "unidad": "Registros",
+          "desde": "2026-11-16",
+          "hasta": "2026-11-16",
+          "registros": 1,
+          "repetidas": 0,
+          "recibidos": 1,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Servicios Sociales y Justicia",
+          "unidad": "Registros",
+          "desde": "2026-11-17",
+          "hasta": "2026-12-21",
+          "registros": 16,
+          "repetidas": 0,
+          "recibidos": 16,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Secretaría Autonómica de Servicios Sociales, Familia e Infancia",
+          "unidad": "Registros",
+          "desde": "2026-11-20",
+          "hasta": "2026-11-20",
+          "registros": 2,
+          "repetidas": 0,
+          "recibidos": 2,
+          "entregados": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Justicia y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2026-12-11",
+          "hasta": "2026-12-11",
+          "registros": 1,
+          "repetidas": 0,
+          "recibidos": 1,
+          "entregados": 0
+        }
+      ]
+    },
+    {
+      "tema": "viajes",
+      "legislatura": "XI",
+      "url": "https://gvaoberta.gva.es/es/viajes/buscador?fechaIni=2023-07-17&fechaFin=2026-12-29",
+      "registros": 2041,
+      "sha256": "bb9ac7af438326c2f7dbd757be305f90fb87c7d1876370c280dde71b5f54db04",
+      "datos": [
+        {
+          "anio": 2023,
+          "entidad": "CONSELLERIA DE HACIENDA Y MODELO ECONÓMICO",
+          "unidad": "Registros",
+          "desde": "2023-07-18",
+          "hasta": "2023-12-14",
+          "registros": 16,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "CONSELLERIA DE EDUCACIÓN, INVESTIGACIÓN, CULTURA Y DEPORTE",
+          "unidad": "Registros",
+          "desde": "2023-07-24",
+          "hasta": "2023-07-24",
+          "registros": 1,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Vicepresidencia Primera y Conselleria de Cultura y Deporte",
+          "unidad": "Registros",
+          "desde": "2023-08-18",
+          "hasta": "2023-12-12",
+          "registros": 8,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Educación, Universidades y Empleo",
+          "unidad": "Registros",
+          "desde": "2023-08-30",
+          "hasta": "2023-12-15",
+          "registros": 26,
+          "repetidas": 1
+        },
+        {
+          "anio": 2023,
+          "entidad": "Presidencia de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2023-09-04",
+          "hasta": "2023-12-13",
+          "registros": 43,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Hacienda, Economía y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2023-09-11",
+          "hasta": "2023-12-18",
+          "registros": 29,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Vicepresidencia Segunda y Conselleria de Servicios Sociales, Igualdad y Vivienda",
+          "unidad": "Registros",
+          "desde": "2023-09-14",
+          "hasta": "2023-12-18",
+          "registros": 17,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "President de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2023-09-14",
+          "hasta": "2023-12-12",
+          "registros": 11,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Innovación, Industria, Comercio y Turismo",
+          "unidad": "Registros",
+          "desde": "2023-09-16",
+          "hasta": "2023-12-12",
+          "registros": 20,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Sanidad",
+          "unidad": "Registros",
+          "desde": "2023-09-20",
+          "hasta": "2023-12-13",
+          "registros": 12,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "CONSELLERIA DE ECONOMÍA SOSTENIBLE, SECTORES PRODUCTIVOS, COMERCIO Y TRABAJO",
+          "unidad": "Registros",
+          "desde": "2023-09-22",
+          "hasta": "2023-09-26",
+          "registros": 2,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Medio Ambiente, Agua, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2023-10-02",
+          "hasta": "2023-12-14",
+          "registros": 14,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Agricultura, Ganadería y Pesca",
+          "unidad": "Registros",
+          "desde": "2023-10-03",
+          "hasta": "2023-12-21",
+          "registros": 13,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "CONSELLERIA DE POLÍTICA TERRITORIAL, OBRAS PÚBLICAS Y MOVILIDAD",
+          "unidad": "Registros",
+          "desde": "2023-10-10",
+          "hasta": "2023-11-29",
+          "registros": 2,
+          "repetidas": 0
+        },
+        {
+          "anio": 2023,
+          "entidad": "Conselleria de Justicia e Interior",
+          "unidad": "Registros",
+          "desde": "2023-11-20",
+          "hasta": "2023-11-20",
+          "registros": 1,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Medio Ambiente, Agua, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2024-01-09",
+          "hasta": "2024-07-09",
+          "registros": 44,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Presidencia de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2024-01-10",
+          "hasta": "2024-12-13",
+          "registros": 129,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Hacienda, Economía y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2024-01-10",
+          "hasta": "2024-11-18",
+          "registros": 61,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Innovación, Industria, Comercio y Turismo",
+          "unidad": "Registros",
+          "desde": "2024-01-10",
+          "hasta": "2024-12-18",
+          "registros": 89,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Vicepresidencia Primera y Conselleria de Cultura y Deporte",
+          "unidad": "Registros",
+          "desde": "2024-01-10",
+          "hasta": "2024-12-16",
+          "registros": 39,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "President de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2024-01-11",
+          "hasta": "2024-12-13",
+          "registros": 26,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Educación, Universidades y Empleo",
+          "unidad": "Registros",
+          "desde": "2024-01-15",
+          "hasta": "2024-10-02",
+          "registros": 53,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Vicepresidencia Segunda y Conselleria de Servicios Sociales, Igualdad y Vivienda",
+          "unidad": "Registros",
+          "desde": "2024-01-15",
+          "hasta": "2024-06-13",
+          "registros": 18,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Agricultura, Ganadería y Pesca",
+          "unidad": "Registros",
+          "desde": "2024-01-16",
+          "hasta": "2024-07-04",
+          "registros": 43,
+          "repetidas": 1
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Sanidad",
+          "unidad": "Registros",
+          "desde": "2024-01-21",
+          "hasta": "2024-12-18",
+          "registros": 39,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "CONSELLERIA DE HACIENDA Y MODELO ECONÓMICO",
+          "unidad": "Registros",
+          "desde": "2024-02-02",
+          "hasta": "2024-10-24",
+          "registros": 16,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Justicia e Interior",
+          "unidad": "Registros",
+          "desde": "2024-02-13",
+          "hasta": "2024-11-21",
+          "registros": 13,
+          "repetidas": 1
+        },
+        {
+          "anio": 2024,
+          "entidad": "CONSELLERIA DE POLÍTICA TERRITORIAL, OBRAS PÚBLICAS Y MOVILIDAD",
+          "unidad": "Registros",
+          "desde": "2024-02-14",
+          "hasta": "2024-09-11",
+          "registros": 2,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "CONSELLERIA DE EDUCACIÓN, INVESTIGACIÓN, CULTURA Y DEPORTE",
+          "unidad": "Registros",
+          "desde": "2024-07-09",
+          "hasta": "2024-09-25",
+          "registros": 2,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Educación, Cultura, Universidades y Empleo",
+          "unidad": "Registros",
+          "desde": "2024-07-12",
+          "hasta": "2024-12-18",
+          "registros": 24,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Hacienda y Economía",
+          "unidad": "Registros",
+          "desde": "2024-07-15",
+          "hasta": "2024-12-18",
+          "registros": 20,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Vicepresidencia y Conselleria de Servicios Sociales, Igualdad y Vivienda",
+          "unidad": "Registros",
+          "desde": "2024-07-21",
+          "hasta": "2024-10-28",
+          "registros": 11,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Agricultura, Agua, Ganadería y Pesca",
+          "unidad": "Registros",
+          "desde": "2024-07-23",
+          "hasta": "2024-12-18",
+          "registros": 24,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Conselleria de Medio Ambiente, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2024-07-26",
+          "hasta": "2024-12-12",
+          "registros": 12,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Dirección General de Fondos Europeos y Sector Público",
+          "unidad": "Registros",
+          "desde": "2024-11-18",
+          "hasta": "2024-11-18",
+          "registros": 1,
+          "repetidas": 0
+        },
+        {
+          "anio": 2024,
+          "entidad": "Vicepresidencia Primera y Conselleria de Servicios Sociales, Igualdad y Vivienda",
+          "unidad": "Registros",
+          "desde": "2024-12-10",
+          "hasta": "2024-12-10",
+          "registros": 1,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Primera y Conselleria de Servicios Sociales, Igualdad y Vivienda",
+          "unidad": "Registros",
+          "desde": "2025-01-10",
+          "hasta": "2025-12-01",
+          "registros": 47,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Innovación, Industria, Comercio y Turismo",
+          "unidad": "Registros",
+          "desde": "2025-01-14",
+          "hasta": "2025-12-01",
+          "registros": 99,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Agricultura, Agua, Ganadería y Pesca",
+          "unidad": "Registros",
+          "desde": "2025-01-14",
+          "hasta": "2025-12-18",
+          "registros": 60,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Medio Ambiente, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2025-01-15",
+          "hasta": "2025-11-13",
+          "registros": 46,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Educación, Cultura, Universidades y Empleo",
+          "unidad": "Registros",
+          "desde": "2025-01-15",
+          "hasta": "2025-12-01",
+          "registros": 75,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Hacienda y Economía",
+          "unidad": "Registros",
+          "desde": "2025-01-16",
+          "hasta": "2025-11-28",
+          "registros": 84,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Presidencia de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2025-01-21",
+          "hasta": "2025-11-16",
+          "registros": 71,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Primera y Conselleria de Cultura y Deporte",
+          "unidad": "Registros",
+          "desde": "2025-01-21",
+          "hasta": "2025-12-03",
+          "registros": 18,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "President de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2025-01-21",
+          "hasta": "2025-12-16",
+          "registros": 13,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Sanidad",
+          "unidad": "Registros",
+          "desde": "2025-01-23",
+          "hasta": "2025-12-17",
+          "registros": 46,
+          "repetidas": 1
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Segunda y Conselleria para la Recuperación Económica y Social de la Comunitat Valenciana",
+          "unidad": "Registros",
+          "desde": "2025-01-28",
+          "hasta": "2025-09-23",
+          "registros": 4,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Justicia y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2025-02-23",
+          "hasta": "2025-11-21",
+          "registros": 13,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Emergencias e Interior",
+          "unidad": "Registros",
+          "desde": "2025-02-23",
+          "hasta": "2025-12-02",
+          "registros": 23,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Segunda y Conselleria para la Recuperación Económica y Social de la Comunitat Valenciana y de Medio Ambiente, Infraestructuras y Territorio",
+          "unidad": "Registros",
+          "desde": "2025-05-12",
+          "hasta": "2025-11-26",
+          "registros": 8,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Economía, Hacienda y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2025-11-10",
+          "hasta": "2025-11-19",
+          "registros": 2,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Primera y Conselleria de Vivienda, Empleo, Juventud e Igualdad",
+          "unidad": "Registros",
+          "desde": "2025-11-17",
+          "hasta": "2025-11-17",
+          "registros": 1,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Conselleria de Educación, Cultura y Universidades",
+          "unidad": "Registros",
+          "desde": "2025-12-03",
+          "hasta": "2025-12-18",
+          "registros": 5,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Primera y Conselleria de Presidencia",
+          "unidad": "Registros",
+          "desde": "2025-12-06",
+          "hasta": "2025-12-06",
+          "registros": 1,
+          "repetidas": 0
+        },
+        {
+          "anio": 2025,
+          "entidad": "Vicepresidencia Segunda y Conselleria de Presidencia",
+          "unidad": "Registros",
+          "desde": "2025-12-16",
+          "hasta": "2025-12-27",
+          "registros": 8,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Vicepresidencia Segunda y Conselleria de Presidencia",
+          "unidad": "Registros",
+          "desde": "2026-01-13",
+          "hasta": "2026-12-16",
+          "registros": 113,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Industria, Turismo, Innovación y Comercio",
+          "unidad": "Registros",
+          "desde": "2026-01-13",
+          "hasta": "2026-11-30",
+          "registros": 89,
+          "repetidas": 2
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Economía, Hacienda y Administración Pública",
+          "unidad": "Registros",
+          "desde": "2026-01-13",
+          "hasta": "2026-12-15",
+          "registros": 54,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Sanidad",
+          "unidad": "Registros",
+          "desde": "2026-01-14",
+          "hasta": "2026-11-23",
+          "registros": 34,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Vicepresidencia Tercera y Conselleria de Medio Ambiente, Infraestructuras, Territorio y de la Recuperación",
+          "unidad": "Registros",
+          "desde": "2026-01-15",
+          "hasta": "2026-11-14",
+          "registros": 50,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Educación, Cultura y Universidades",
+          "unidad": "Registros",
+          "desde": "2026-01-20",
+          "hasta": "2026-11-27",
+          "registros": 58,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Servicios Sociales, Familia e Infancia",
+          "unidad": "Registros",
+          "desde": "2026-01-20",
+          "hasta": "2026-11-10",
+          "registros": 12,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "President de la Generalitat",
+          "unidad": "Registros",
+          "desde": "2026-01-20",
+          "hasta": "2026-11-03",
+          "registros": 12,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Vicepresidencia Primera y Conselleria de Vivienda, Empleo, Juventud e Igualdad",
+          "unidad": "Registros",
+          "desde": "2026-01-21",
+          "hasta": "2026-10-27",
+          "registros": 20,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Justicia, Transparencia y Participación",
+          "unidad": "Registros",
+          "desde": "2026-01-22",
+          "hasta": "2026-09-24",
+          "registros": 18,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Emergencias e Interior",
+          "unidad": "Registros",
+          "desde": "2026-01-27",
+          "hasta": "2026-11-19",
+          "registros": 11,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Agricultura, Agua, Ganadería y Pesca",
+          "unidad": "Registros",
+          "desde": "2026-01-28",
+          "hasta": "2026-12-14",
+          "registros": 61,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "CONSELLERIA DE EDUCACIÓN, INVESTIGACIÓN, CULTURA Y DEPORTE",
+          "unidad": "Registros",
+          "desde": "2026-09-16",
+          "hasta": "2026-09-16",
+          "registros": 1,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Secretaría Autonómica de Justicia y Autogobierno",
+          "unidad": "Registros",
+          "desde": "2026-11-09",
+          "hasta": "2026-11-09",
+          "registros": 1,
+          "repetidas": 0
+        },
+        {
+          "anio": 2026,
+          "entidad": "Conselleria de Servicios Sociales y Justicia",
+          "unidad": "Registros",
+          "desde": "2026-11-30",
+          "hasta": "2026-11-30",
+          "registros": 1,
+          "repetidas": 0
+        }
+      ]
+    }
+  ]
+}

@@ -17,6 +17,15 @@ import {
 } from "./ui.js";
 
 export const DESTINOS = {
+  invens: "cuentas?vista=entes",
+  invente: "cuentas?vista=entes",
+  expedientes_locales: "cuentas?vista=documentos",
+  cuentas_locales: "cuentas?vista=liquidaciones",
+  programas_sociales: "sociales?vista=ayudas",
+  contratos_programa: "sociales",
+  tacrc: "contratos#recursos",
+  adac: "cargos#viajes",
+  publicidad_gva: "medios#publicidad-institucional",
   dotaciones_CORTS: "partidos#grupos-parlamentarios-de-les-corts",
   dotaciones_03014: "partidos?institucion=03014#dotaciones-a-grupos-municipales-y-provinciales",
   dotaciones_46250: "partidos?institucion=46250#dotaciones-a-grupos-municipales-y-provinciales",
@@ -227,7 +236,7 @@ export function cortesGrupos(estado, parlamentarios) {
 export function listado(estado) {
   const filas = estado.fuentes.map((f) => ({
     ...f,
-    cobertura: periodo(f),
+    cobertura: periodo(f) + (f.manual ? " · Descarga manual" : ""),
     verificacion: f.cotejo_indice?.fecha ?? f.verificacion_externa ?? boletinReciente(f)?.fecha,
     cantidad: f.apuntes ?? f.filas,
     unidad: f.apuntes

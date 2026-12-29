@@ -1,0 +1,34 @@
+{
+  "fecha": "2026-12-29",
+  "informes": [
+    {
+      "fichero": "Coste de las campañas de publicidad y promoción institucional de 2023 por departamentos (publicado 30.12.2024).pdf",
+      "url": "https://gvaoberta.gva.es/documents/7843050/177251434/Coste+de+las+campa%C3%B1as+de+publicidad+y+promoci%C3%B3n+institucional+de+2023+por+departamentos+%28publicado+30.12.2024%29.pdf/5c24cb28-6203-4429-bb8e-a7229790ed6e?t=1773913532450",
+      "sha256": "a576918d272d4c054690be05094129fa4ec6a19e2539d4e86b1c6f89aa71d525",
+      "filas": 100,
+      "centimos": 744916037
+    },
+    {
+      "fichero": "Coste de las campañas de publicidad y promoción institucional de 2023 por entidades del sector público instrumental de la Generalitat (publicado 30.12.2024).pdf",
+      "url": "https://gvaoberta.gva.es/documents/7843050/177251434/Coste+de+las+campa%C3%B1as+de+publicidad+y+promoci%C3%B3n+institucional+de+2023+por+entidades+del+sector+p%C3%BAblico+instrumental+de+la+Generalitat+%28publicado+30.12.2024%29.pdf/39767fc4-53bb-485b-9502-0d9849853224?t=1773913542803",
+      "sha256": "275bbf5c70d70ca258895575534384938ff32a43a73b3450753efbf975752a8b",
+      "filas": 96,
+      "centimos": 1035595567
+    },
+    {
+      "fichero": "Desglose de los expedientes de 2023 por departamento, tipo de medio, medio de comunicación e importe sin IVA (publicado 30.12.2024).pdf",
+      "url": "https://gvaoberta.gva.es/documents/7843050/177251434/Desglose+de+los+expedientes+de+2023+por+departamento%2C+tipo+de+medio%2C+medio+de+comunicaci%C3%B3n+e+importe+sin+IVA+%28publicado+30.12.2024%29.pdf/9e97d29b-22c2-4f15-a726-798742442dd4?t=1773913553306",
+      "sha256": "a2689814851c9ec8cacae737451ea41a1f0d2212cd00cec85ec50c2c29acc166",
+      "filas": 543,
+      "centimos": 734319469
+    },
+    {
+      "fichero": "Desglose de los expedientes de 2023 por entidades del sector público instrumental, tipo de medio, medio de comunicación e importe sin IVA (publicado 30.12.2024).pdf",
+      "url": "https://gvaoberta.gva.es/documents/7843050/177251434/Desglose+de+los+expedientes+de+2023+por+entidades+del+sector+p%C3%BAblico+instrumental%2C+tipo+de+medio%2C+medio+de+comunicaci%C3%B3n+e+importe+sin+IVA+%28publicado+30.12.2024%29.pdf/2b444b19-b256-45a2-8fc0-7d7d1b896dad?t=1773913570567",
+      "sha256": "0c14b2176c77024737ca3e7f7e781f637e7cba8c9073cd5fb83beb774432b449",
+      "filas": 915,
+      "centimos": 1010077065
+    }
+  ],
+  "sha256": "2decb2089252c2db178d1ea52b08e972ce05170ae561c874db46a5f64d053868"
+}

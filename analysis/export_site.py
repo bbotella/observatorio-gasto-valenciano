@@ -1063,6 +1063,30 @@ def _exporta_redes(con, t: set[str]) -> None:
         )
 
 
+def _exporta_publicidad(con, t: set[str]) -> None:
+    """Mostrar los costes de las acciones y del reparto por medio en series separadas."""
+    if "pi_medios" in t:
+        _parquet(
+            con,
+            """SELECT anio, sector, organismo, tipo, medio, cabecera, grupo, importe,
+                      CASE WHEN url LIKE '%/documents/%' THEN url END AS url, pagina
+               FROM pi_medios ORDER BY anio, importe DESC""",
+            "pi_medios.parquet",
+        )
+        _parquet(con, "SELECT * FROM pi_grupos_anual", "pi_grupos_anual.parquet")
+        _parquet(con, "SELECT * FROM pi_tipos_anual", "pi_tipos_anual.parquet")
+        if "pi_audiencia" in t:
+            _parquet(con, "SELECT * FROM pi_audiencia", "pi_audiencia.parquet")
+        if "publicidad_institucional_campanas" in t:
+            _parquet(
+                con,
+                """SELECT anio, sector, organismo, campana AS titulo, tipo, importe, url, pagina
+                   FROM publicidad_institucional_campanas WHERE url LIKE '%/documents/%'
+                   ORDER BY anio DESC, sector, pagina, importe DESC""",
+                "pi_acciones.parquet",
+            )
+
+
 def _exporta_medios(con, t: set[str]) -> None:
     """Financiación de medios: publicidad institucional, patrocinios y ayudas. Sin nombres de
     personas físicas (autónomos que venden publicidad o reciben ayudas)."""
@@ -1133,17 +1157,7 @@ def _exporta_medios(con, t: set[str]) -> None:
         "medios_periodo_electoral.parquet",
     )
     _parquet(con, "SELECT * FROM medios_concentracion", "medios_concentracion.parquet")
-    if "pi_medios" in t:
-        _parquet(
-            con,
-            """SELECT anio, sector, organismo, tipo, medio, cabecera, grupo, importe
-               FROM pi_medios ORDER BY anio, importe DESC""",
-            "pi_medios.parquet",
-        )
-        _parquet(con, "SELECT * FROM pi_grupos_anual", "pi_grupos_anual.parquet")
-        _parquet(con, "SELECT * FROM pi_tipos_anual", "pi_tipos_anual.parquet")
-        if "pi_audiencia" in t:
-            _parquet(con, "SELECT * FROM pi_audiencia", "pi_audiencia.parquet")
+    _exporta_publicidad(con, t)
     if "medios_dinero_audiencia" in t:
         _parquet(
             con,

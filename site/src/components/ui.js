@@ -148,8 +148,7 @@ export function consulta(datos, campos, pintar, opciones = {}) {
       // Al cambiar de serie, un ejercicio o centro anterior puede haber dejado de existir.
       // Solo guardar la selección válida que está viendo el usuario.
       if (config.url && actualizar)
-        cambios[config.url] =
-          valores[campo] || (config.valor === "ultimo" && !config.obligatorio ? "todos" : "");
+        cambios[config.url] = valores[campo] || (config.valor != null && !config.obligatorio ? "todos" : "");
       if (config.omitirVacio && !lista.length) continue;
       const opciones = lista.map((v) => [v, config.formato ? config.formato(v, visibles) : v]);
       if (!config.obligatorio) opciones.unshift(["", todos]);

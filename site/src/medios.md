@@ -37,6 +37,8 @@ const mensual = leerParquet(FileAttachment("data/medios_mensual.parquet"));
 const electoral = leerParquet(FileAttachment("data/medios_periodo_electoral.parquet"));
 const concentracion = leerParquet(FileAttachment("data/medios_concentracion.parquet"));
 const dineroAud = leerParquet(FileAttachment("data/medios_dinero_audiencia.parquet"));
+const piArchivo = leerParquet(FileAttachment("data/pi_archivo.parquet"));
+const piAcciones = leerParquet(FileAttachment("data/pi_acciones.parquet"));
 const piMedios = leerParquet(FileAttachment("data/pi_medios.parquet"));
 const piGrupos = leerParquet(FileAttachment("data/pi_grupos_anual.parquet"));
 const piAud = leerParquet(FileAttachment("data/pi_audiencia.parquet"));
@@ -125,9 +127,11 @@ display(Inputs.table(busquedaRec, {
 }));
 ```
 
+<div id="publicidad-institucional"></div>
+
 ## Reparto por medio de la publicidad de la Generalitat
 
-Los informes anuales de publicidad institucional desglosan, para cada conselleria y entidad del sector público, lo pagado a **cada medio**
+Los informes anuales de publicidad institucional desglosan, para cada conselleria y entidad del sector público, el coste atribuido a **cada medio**
 (cabecera, emisora, cadena, web, red social o soporte exterior), sin IVA. Incluye lo comprado a través de agencias.
 Los informes disponibles cubren ${periodoAnual(gr)}. El reparto por ejercicio asciende a ${totalesPI}.
 2023 mezcla los dos gobiernos (el Consell cambió en julio) y el informe no separa por fechas.
@@ -142,11 +146,58 @@ display(Inputs.table(tablaGr, {
   columns: ["grupo", ...anios],
   header: Object.fromEntries([["grupo", "Grupo de comunicación"], ...anios.map((a) => [a, String(a)])]),
   format: Object.fromEntries(anios.map((a) => [a, (d) => d == null ? "—" : pct1.format(d)])),
-  width: {grupo: 240}, rows: 22, select: false
+  width: {grupo: 220, ...Object.fromEntries(anios.map(a => [a, 90]))}, rows: 22, select: false
 }));
 ```
 
 <p class="muted">Parte de cada grupo en el total del año. «Otros» reúne cientos de medios pequeños (prensa comarcal, televisiones locales, revistas, medios extranjeros de las campañas de turismo).</p>
+
+<div id="acciones"></div>
+
+### Campañas e inserciones con documento original
+
+```js
+import {tabla as tablaAcciones, consulta as consultaPI, param as parametroPI, direccion as direccionPI} from "./components/ui.js";
+const accionesPI = Array.from(piAcciones, d => ({...d, anio: Number(d.anio), pagina: Number(d.pagina)}));
+const edicionesPI = [...new Set(accionesPI.map(d => d.anio))].sort((a,b) => b-a);
+const solicitadoPI = Number(parametroPI("ejercicioPI"));
+const controlPI = Inputs.select(edicionesPI, {label: "Ejercicio del informe", format: String, value: edicionesPI.includes(solicitadoPI) ? solicitadoPI : edicionesPI[0]});
+controlPI.addEventListener("input", () => direccionPI({ejercicioPI: controlPI.value}));
+const ejercicioPI = view(controlPI);
+```
+
+```js
+const seleccionPI = accionesPI.filter(d => d.anio === ejercicioPI);
+const repartoPI = Array.from(piMedios).filter(d => Number(d.anio) === ejercicioPI && d.url);
+const exactoPI = new Intl.NumberFormat("es-ES", {style: "currency", currency: "EUR", useGrouping: "always"});
+const costePI = filas => d3.sum(filas, d => Math.round(d.importe * 100)) / 100;
+const totalAcciones = costePI(seleccionPI);
+const totalMedios = costePI(repartoPI);
+const documentosPI = ["departamentos", "sector_publico"].map(sector => {
+  const campanas = seleccionPI.filter(d => d.sector === sector);
+  const medios = repartoPI.filter(d => d.sector === sector);
+  return {sector: sector === "departamentos" ? "Consellerias" : "Sector público instrumental", acciones: costePI(campanas), medios: costePI(medios), diferencia: costePI(campanas) - costePI(medios), informe: campanas[0]?.url, reparto: medios[0]?.url};
+});
+display(bloqueEnlaces("ogv", tablaAcciones(documentosPI, [
+  ["sector","Sector"], ["acciones","Acciones",exactoPI.format,"derecha"],
+  ["medios","Medios",exactoPI.format,"derecha"],
+  ["diferencia","Diferencia",exactoPI.format,"derecha"],
+  ["informe","Informe de acciones",u => enlace(u,"PDF ↗")],
+  ["reparto","Informe de medios",u => enlace(u,"PDF ↗")]
+], {nombre:"Informes por sector " + ejercicioPI, buscar:false})));
+```
+
+En ${ejercicioPI} las **${num(seleccionPI.length)} acciones** suman **${exactoPI.format(totalAcciones)}** sin IVA. El desglose de ${num(repartoPI.length)} líneas por medio suma **${exactoPI.format(totalMedios)}**. La diferencia entre los dos informes es de ${exactoPI.format(totalAcciones - totalMedios)}. Cada importe se ha verificado por página. Los informes describen dos perspectivas del gasto y **no se suman**. Tampoco permiten atribuir a cada campaña qué cobró cada medio.
+
+```js
+display(bloqueEnlaces("ogv", tablaAcciones(seleccionPI, [
+  ["organismo", "Organismo"], ["titulo", "Campaña o acción", null, "ancha"], ["tipo", "Tipo"],
+  ["importe", "Sin IVA", exactoPI.format, "derecha"],
+  ["url", "Original", (u,d) => enlace(u + "#page=" + d.pagina, "Pág. " + d.pagina + " ↗")],
+], {extra: [["pagina", "Página"]], nombre: "Acciones de publicidad institucional " + ejercicioPI, limite: 6, placeholder: "Buscar una campaña, organismo o expediente…"})));
+```
+
+En Turisme, por ejemplo, el ${enlace("./medios?ejercicioPI=2025#acciones","informe de 2025")} detalla las campañas por lote y periodo del ${enlace("./explorar?q=TCV06%2F24","expediente TCV06/24")}. La adjudicación cubre varios periodos. El importe de la campaña recoge el coste comunicado para ese tramo.
 
 ### Dinero frente a audiencia, por soporte
 
@@ -194,21 +245,41 @@ display(Inputs.table(filasA, {
 - **Límites.** Las audiencias digitales son de 2025–2026 y las de prensa de 2022–2023, así que la comparación de cada año es aproximada. Una razón alta no prueba favoritismo: hay campañas dirigidas a públicos concretos, y los informes no explican los criterios de reparto (Ley 12/2018, art. 8).
 
 ```js
-const pm = Array.from(piMedios, (d) => ({...d, anio: Number(d.anio), sector: d.sector === "sector_publico" ? "Sector público" : "Consellerias"}));
+const pm = Array.from(piMedios, (d) => ({...d, anio: Number(d.anio), original: d.url ? d.url + "#page=" + d.pagina : null, sector: d.sector === "sector_publico" ? "Sector público" : "Consellerias"}));
 const busquedaPM = view(Inputs.search(pm, {placeholder: "Buscar medio, conselleria o entidad…", columns: ["medio", "cabecera", "grupo", "organismo"], format: (n) => `${nf.format(n)} líneas`}));
 ```
 
 ```js
 display(Inputs.table(busquedaPM, {
-  columns: ["anio", "organismo", "tipo", "medio", "grupo", "importe"],
-  header: {anio: "Año", organismo: "Conselleria o entidad", tipo: "Tipo", medio: "Medio (como figura en el informe)", grupo: "Grupo", importe: "Importe sin IVA"},
-  format: {anio: String, importe: meur},
+  columns: ["anio", "organismo", "tipo", "medio", "grupo", "importe", "original"],
+  header: {anio: "Año", organismo: "Conselleria o entidad", tipo: "Tipo", medio: "Medio o soporte", grupo: "Grupo", importe: "Importe sin IVA", original: "Documento"},
+  format: {anio: String, importe: exactoPI.format, original: u => enlace(u, "PDF ↗")},
   width: {anio: 55, organismo: 280, tipo: 110, medio: 260, grupo: 150},
   sort: "importe", reverse: true, rows: 15, select: false
 }));
 ```
 
-<p class="muted">Fuente: informes de publicidad y promoción institucional de la Generalitat (GVA Oberta), «Desglose de los expedientes por departamento / por entidades del sector público instrumental, tipo de medio, medio de comunicación e importe sin IVA», 2019–2024, convertidos de PDF a datos y comprobados contra los totales de campañas. Lo que queda sin leer son unos pocos miles de euros.</p>
+<p class="muted">Los <a href="https://gvaoberta.gva.es/es/publicidad-y-promocion-institucional">informes de GVA Oberta</a> se publican en PDF. El desglose por medio cubre ${periodoAnual(gr)}. El enlace de cada fila lleva al informe original. Si el soporte identifica a una persona, se conserva la cabecera cuando consta. Los dos importes de cine y televisión sin cabecera de Igualtat completan el coste de sus acciones en 2019. El subtotal del Circuit Ricardo Tormo ya se reparte entre sus soportes y queda fuera de la suma.</p>
+
+<div id="archivo-publicidad"></div>
+
+### Archivo anterior a la serie anual
+
+Las carpetas de [GVA Oberta](https://gvaoberta.gva.es/es/publicidad-y-promocion-institucional) combinan resúmenes, expedientes y materiales por campaña. La carpeta identifica dónde se publicó el fichero. Puede incluir campañas referidas a otro ejercicio. Se ofrecen por separado porque los formatos y el alcance cambian.
+
+```js
+const indicePI = Array.from(piArchivo, d => ({...d, carpeta: Number(d.carpeta)}))
+  .sort((a,b) => b.carpeta - a.carpeta || a.titulo.localeCompare(b.titulo, "es"));
+display(consultaPI(indicePI, [
+  ["carpeta", "Carpeta", {url: "carpeta", todos: "Todas"}],
+  ["formato", "Formato"]
+], r => [tablaAcciones(r, [
+  ["carpeta", "Carpeta", String],
+  ["titulo", "Documento", null, "ancha"],
+  ["formato", "Formato"],
+  ["url", "Original", (u,d) => enlace(u,d.formato === "PDF" ? "Ver PDF ↗" : "Descargar ↗")]
+], {nombre:"Archivo de publicidad institucional", limite: 5, extra: [["sha256","SHA-256"],["consulta","Fecha de consulta"],["paginas","Páginas"],["hojas","Hojas"]], placeholder: "Buscar informe o campaña…"})]));
+```
 
 ## Antes y después del cambio de gobierno (Generalitat)
 

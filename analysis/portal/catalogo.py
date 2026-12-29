@@ -11,11 +11,13 @@ from analysis.portal import (
     cartografia,
     compradores,
     compras,
+    cuentas,
     dana_estado,
     europa,
     finanzas,
     fondo_provincial,
     fondos,
+    inventarios,
     perceptores_mrr,
     perfiles,
     planes,
@@ -25,16 +27,19 @@ from analysis.portal import (
     resoluciones,
     retribuciones,
     servicios,
+    sociales,
     tesoreria,
     valencia,
 )
 from ingest import altos_cargos, bop_valencia, municipal, provincial, sectores, territorio
 from ingest import canales as feeds
+from ingest import cuentas_locales as censos
 from ingest import dana_estado as age
 from ingest import europa as eu
 from ingest import fondos as ayudas
 from ingest import perceptores_mrr as mrr
 from ingest import regimenes as snpsap
+from ingest import sociales as financiacion_social
 from ingest import tesoreria as pagos
 from ingest.publicos import GVA, Descargas, coincide, recibo
 
@@ -67,7 +72,7 @@ class Fuente:
         return res if isinstance(res, dict) else {self.id: res}
 
 
-def catalogo(mun, pob, nombres):
+def catalogo(mun, pob, nombres, con=None):
     def local(codigo, titulo, patrones, fn):
         return Fuente(
             codigo,
@@ -100,7 +105,7 @@ def catalogo(mun, pob, nombres):
             GVA + "?q=" + slug,
             patron,
             lambda d: pagos.serie(d, codigo),
-            lambda r: tesoreria.tesoreria(r, nombres, caja),
+            lambda r: tesoreria.tesoreria(r, nombres, caja, con),
         )
 
     def vlc(codigo, titulo, transformar):
@@ -137,6 +142,42 @@ def catalogo(mun, pob, nombres):
         )
 
     return [
+        Fuente(
+            "programas_sociales",
+            "Contratos programa de servicios sociales · concesiones",
+            "BDNS · Generalitat Valenciana",
+            financiacion_social.PORTAL,
+            "social-T*.json social-conc-*.json social-ficha-*.json",
+            financiacion_social.descargar,
+            sociales.bdns,
+        ),
+        Fuente(
+            "invens",
+            "Entes valencianos y rendición de cuentas · INVENS",
+            "Sindicatura de Comptes",
+            censos.INVENS,
+            "invens.xlsx invens.pdf dir3-eell.xlsx",
+            censos.invens,
+            lambda rutas: inventarios.invens(rutas, mun),
+        ),
+        Fuente(
+            "invente",
+            "Inventario estatal de entes públicos · coincidencias con INVENS",
+            "Intervención General de la Administración del Estado",
+            censos.INVENTE,
+            "invente-?.json invens.xlsx",
+            censos.invente,
+            inventarios.invente,
+        ),
+        Fuente(
+            "cuentas_locales",
+            "Liquidaciones por entidad y cuentas de sociedades",
+            "Sindicatura de Comptes",
+            censos.CUENTAS,
+            "cuentas-eell.zip dir3-eell.xlsx",
+            censos.cuentas,
+            lambda rutas: cuentas.cuentas(rutas, mun),
+        ),
         local(
             "saldo",
             "Gastos pendientes · cuenta 413",

@@ -10,7 +10,7 @@ Consulta los expedientes, los procedimientos y los importes adjudicados por la G
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["./explorar", "Buscar un expediente →"],["./local?vista=organos", "Perfiles del contratante →"],["./local?vista=encargos", "Encargos a medios propios →"],["./local?vista=consultas", "Consultas de mercado →"],["./contraste?vista=registros", "Contrastar registros →"])));
+display(bloqueEnlaces("ogv",relacionados(["#recursos", "Recursos ante el TACRC →"],["./explorar", "Buscar un expediente →"],["./local?vista=organos", "Perfiles del contratante →"],["./local?vista=encargos", "Encargos a medios propios →"],["./local?vista=consultas", "Consultas de mercado →"],["./contraste?vista=registros", "Contrastar registros →"])));
 ```
 
 <style>
@@ -352,6 +352,17 @@ No se suman los **acuerdos marco** (su importe es el techo del acuerdo, no un ga
 ni los importes incoherentes con el valor estimado o con la suma de las ofertas ganadoras (errores de unidades en origen). Sin esa limpieza, 2025 sumaría más de 25.000 M€.
 
 </div>
+
+<div id="recursos"></div>
+
+## Recursos de contratación
+
+Elige una resolución para abrir el PDF en la página del fallo. Los filtros de este apartado se aplican al año de la resolución y al acto recurrido, con independencia del año de adjudicación.
+
+```js
+import {recursos as recursosTACRC} from "./components/recursos.js";
+display(await recursosTACRC());
+```
 
 ## Cruces entre fuentes
 

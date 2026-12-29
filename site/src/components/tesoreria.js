@@ -23,6 +23,8 @@ import {
   tabla,
   indicadores,
   oficial,
+  enlace,
+  receptor,
   nota,
   vacio,
   links,
@@ -35,6 +37,7 @@ import {
   cargarEn,
 } from "./ui.js";
 import { diccionario, conNombres, nombreReceptor } from "./ficha.js";
+import { rastroPorContrato } from "./cuentasModelo.js";
 import { fuente } from "./estado.js";
 
 const capitulo = (v) => CAPITULOS[v] ?? v;
@@ -341,11 +344,127 @@ export async function conciliar() {
   );
 }
 
+export async function expedientes() {
+  const {
+    caja_expedientes: c,
+    movimientos_mes: m,
+    caja_mes: a,
+  } = await varios("caja_expedientes", "movimientos_mes", "caja_mes");
+  const alcance = [...m, ...a].filter((r) => ["2", "6"].includes(r.capitulo));
+  return div(
+    "",
+    h2("Del expediente al apunte de caja fija"),
+    nota(
+      "Se exige referencia explícita del expediente en el texto de la factura, un único contrato menor de REGCON sin lotes, órgano compatible, denominación exacta de una persona jurídica unívoca y registro en fecha igual o posterior a la adjudicación. La suma de los apuntes localizados no puede superar el precio con IVA salvo redondeo.",
+    ),
+    consulta(
+      c,
+      [
+        ["nif", "NIF del proveedor", { url: "proveedor" }],
+        ["contratante", "Órgano"],
+        ["registro_id", "Inscripción de REGCON", { url: "inscripcion" }],
+      ],
+      (r) => {
+        const contratos = rastroPorContrato(r);
+        const n = contratos.filter((d) => d.cerca_total).length;
+        return [
+          indicadores(
+            ["Contratos enlazados", num(contratos.length), "Una fila por inscripción"],
+            ["Apuntes localizados", num(r.length), "En anticipos de caja fija"],
+            ["Importe de los apuntes", dinero(suma(r, "importe")), "Sin sumar la adjudicación"],
+            ["Próximos al total", num(n), "Diferencia de hasta 0,05 €"],
+          ),
+          tabla(
+            contratos,
+            [
+              [
+                "expediente",
+                "Expediente",
+                (v, d) => div("", enlace("./explorar?q=" + encodeURIComponent(v), v), leve(d.registro_id)),
+              ],
+              ["contratante", "Órgano", null, "ancha"],
+              ["nif", "Proveedor", (v) => receptor(v)],
+              ["adjudicacion", "Adjudicación", dia],
+              ["con_iva", "Precio con IVA", dinero, "derecha"],
+              ["apuntes", "Apuntes", num, "derecha"],
+              ["importe", "Caja fija", dinero, "derecha"],
+              ["cerca_total", "Alcance", (v) => (v ? "Próximo al total" : "Parcial")],
+            ],
+            { nombre: "Contratos con apuntes identificados", extra: [["registro_id", "Inscripción"]] },
+          ),
+          leve(
+            "REGCON redondea esta serie a una décima de euro. La proximidad al precio no acredita que el contrato esté saldado. Un pago parcial puede corresponder a otras facturas o periodos.",
+          ),
+          panel(
+            "Localizar cada apunte en el fichero oficial",
+            leve(
+              "El registro es la fecha contable que consta en caja fija. La fila es la posición del registro CSV, contando la cabecera como primera fila. El portal omite las descripciones libres y los códigos de factura.",
+            ),
+            tabla(
+              r,
+              [
+                ["expediente", "Expediente"],
+                ["anio", "Año"],
+                ["mes", "Mes", (v) => MESES[v]],
+                ["registro", "Registro", dia],
+                ["economica", "Económica"],
+                ["importe", "Apunte", dinero, "derecha"],
+                ["url", "CSV oficial", (v, f) => oficial(v, "Fila " + num(f.fila_csv))],
+              ],
+              {
+                nombre: "Apuntes con expediente",
+                limite: 6,
+                extra: [
+                  ["fila_csv", "Fila"],
+                  ["nif", "NIF"],
+                  ["registro_id", "Inscripción"],
+                  ["centro", "Centro"],
+                  ["seccion", "Sección"],
+                ],
+              },
+            ),
+          ),
+        ];
+      },
+    ),
+    h2("Cuánto se puede identificar por nombre"),
+    leve(
+      "Capítulos 2 y 6, solo importes positivos. Vincular un nombre con una empresa no identifica el expediente. Movimientos y caja fija son series que se pueden solapar.",
+    ),
+    consulta(alcance, [serieFiltro, anioFiltro, capFiltro], (r) => {
+      const porMes = agrupar(r, "mes", (v, mes) => ({
+        mes,
+        positivos: suma(v, "positivos"),
+        vinculado: suma(v, "vinculado"),
+        url: v[0].url,
+      })).sort(asc("mes"));
+      return [
+        indicadores(
+          ["Importe positivo", dinero(suma(r, "positivos"))],
+          ["Con NIF por nombre", dinero(suma(r, "vinculado"))],
+          ["Cobertura por importe", cuota(suma(r, "vinculado"), suma(r, "positivos"))],
+        ),
+        tabla(
+          porMes,
+          [
+            ["mes", "Mes", (v) => MESES[v]],
+            ["positivos", "Importe positivo", dinero, "derecha"],
+            ["vinculado", "Vinculado por nombre", dinero, "derecha"],
+            ["url", "Origen", (u) => oficial(u)],
+          ],
+          { nombre: "Cobertura por nombre", limite: 12, buscar: false },
+        ),
+      ];
+    }),
+  );
+}
+
 export async function tesoreria() {
   const { plazos_gva, estado } = await varios("plazos_gva", "estado");
   const vista = div("");
   const secciones = {
     pagos: ["Pagos por mes", flujo],
+    expedientes: ["Expedientes y apuntes", expedientes],
     contraste: ["Presupuesto y pagos", conciliar],
     concentracion: ["Concentración", concentracion],
     repetidos: ["Caja fija y repeticiones", repetidos],

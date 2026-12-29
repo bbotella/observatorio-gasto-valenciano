@@ -945,12 +945,14 @@ def comprobar_perceptores_mrr(base, fuente):
 
 def comprobar_manifiesto(base):
     """El estado, la portada y los índices deben describir exactamente lo servido."""
+    from analysis.portal import documentales
     from analysis.portal.catalogo import catalogo
 
     fuentes = leer(base / "estado.json")["fuentes"]
     ids = {s["id"] for s in fuentes}
     esperadas = set(PRINCIPALES) | {"sindicatura", "indices"}
     esperadas.update(f.id for f in catalogo(None, None, None))
+    esperadas.update(documentales.FUENTES)
     esperadas.update("dotaciones_" + k for k in dotaciones.INDICES)
     if len(ids) != len(fuentes) or ids != esperadas:
         raise PerdidaCobertura("El panel no contiene exactamente una entrada por fuente")

@@ -1,0 +1,34 @@
+{
+  "fecha": "2026-12-29",
+  "informes": [
+    {
+      "fichero": "Coste de las campañas de publicidad y promoción institucional de 2021 por departamentos (publicado el 29.12.2022).pdf",
+      "url": "https://gvaoberta.gva.es/documents/7843050/175929606/Coste+de+las+campa%C3%B1as+de+publicidad+y+promoci%C3%B3n+institucional+de+2021+por+departamentos+%28publicado+el+29.12.2022%29.pdf/93389939-12aa-4d34-8ebe-5152f37e264c?t=1773913395799",
+      "sha256": "52dbb9885dee856686409d6bc4414ab40fe2e01717106620e44f8da602ec941a",
+      "filas": 101,
+      "centimos": 856573987
+    },
+    {
+      "fichero": "Coste de las campañas de publicidad y promoción institucional de 2021 por entidades del sector público instrumental de la Generalitat (publicado el 29.12.2022).pdf",
+      "url": "https://gvaoberta.gva.es/documents/7843050/175929606/Coste+de+las+campa%C3%B1as+de+publicidad+y+promoci%C3%B3n+institucional+de+2021+por+entidades+del+sector+p%C3%BAblico+instrumental+de+la+Generalitat+%28publicado+el+29.12.2022%29.pdf/4cfd0995-330f-43a0-9d3d-72b553c443fb?t=1773913409637",
+      "sha256": "333c116018e67791dc9f2c1abe8b2b64a02faa6b91b5e75f389e0abe13736975",
+      "filas": 208,
+      "centimos": 579856523
+    },
+    {
+      "fichero": "Desglose de los expedientes de 2021 por departamento, tipo de medio, medio de comunicación e importe sin IVA (publicado el 29.12.2022).pdf",
+      "url": "https://gvaoberta.gva.es/documents/7843050/175929606/Desglose+de+los+expedientes+de+2021+por+departamento%2C+tipo+de+medio%2C+medio+de+comunicaci%C3%B3n+e+importe+sin+IVA+%28publicado+el+29.12.2022%29.pdf/bb481aa5-c434-4084-b878-984c21be23e9?t=1773913422834",
+      "sha256": "080e7bd3448a28579289daf2d96fd857dbd0caabe5e506d9fec8f4b72b297a6c",
+      "filas": 502,
+      "centimos": 856573988
+    },
+    {
+      "fichero": "Desglose de los expedientes de 2021 por entidades del sector público instrumental, tipo de medio, medio de comunicación e importe sin IVA (publicado el 29.12.2022).pdf",
+      "url": "https://gvaoberta.gva.es/documents/7843050/175929606/Desglose+de+los+expedientes+de+2021+por+entidades+del+sector+p%C3%BAblico+instrumental%2C+tipo+de+medio%2C+medio+de+comunicaci%C3%B3n+e+importe+sin+IVA+%28publicado+el+29.12.2022%29.pdf/4bb02b06-e5f0-493a-ad83-531a5e649f4e?t=1773913434870",
+      "sha256": "00852f97af13f4536289bb2c48f69a378772b2d0e4edfd5b06fb4cc2c01c1379",
+      "filas": 738,
+      "centimos": 579856523
+    }
+  ],
+  "sha256": "0cc642b5a99005ba198d02482237f8b55a882c9ba681dcebc1e785c08e31f659"
+}

@@ -27,8 +27,13 @@ Uso:  uv run python -m ingest.publicidad_institucional
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
+import subprocess
 import unicodedata
+from collections import Counter
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -36,8 +41,23 @@ import pandas as pd
 from warehouse.build import connect
 
 DIR = Path(__file__).resolve().parents[1] / "data/raw/publicidad_institucional"
-RE_ANIO = re.compile(r"\b(20[12]\d)\b")
+SEMILLAS = DIR.parents[1] / "semillas/publicidad"
+PORTAL = "https://gvaoberta.gva.es/es/publicidad-y-promocion-institucional"
+RE_ANIO = re.compile(r"(?<!\d)(20\d{2})(?!\d)")
 RE_IMPORTE = re.compile(r"^-?[\d.]+,\d{2}\s*€?$")
+# Excepciones documentales de 2019, ancladas a la edición comprobada.
+MEDIOS_IGUALDAD = "4bfa870ea9b54c0788a72fb52203962594203958a0977d1819766c4e107edce6"
+MEDIOS_CIRCUIT = "221dbf1014bf0ed1763e7ea45f9bc60f1fd8dc8498dca36ddad170a3f5cb382c"
+
+# La columna de medio contiene a veces un nombre de persona. La huella del
+# literal permite sustituirlo también en la copia de trabajo que se versiona.
+SOPORTES = {
+    "4ad6f1f6175733b985e4e3af6ae5acc8113b1ba73dd52f1af85694e72e43f954": "[persona física]",
+    "33e6622b89b6754131794ea1d0461c9e98a21f3c7a55632fca7e0a30ddcf462f": "Revista Beat",
+    "50d292ddab30d9543b1b40d852feaa9ee0637ed3c5d6183305fabb1d145b77d3": "[persona física]",
+    "db959a7d4fc57ccf8f7167f56492ad3a212444a07c9c1620729a39c17093e5e1": "[persona física]",
+    "c978a7f7d15b24cf20c07a1f3798d0417e51c93e1e7e462d1bc217fb2ddcddc5": "Verlanga",
+}
 
 
 def _nfc(s: str) -> str:
@@ -65,6 +85,11 @@ def tipo_fichero(nombre: str) -> tuple[str, str] | None:
     """(clase, sector): clase «medios» o «campanas»; sector «departamentos» o
     «sector_publico»."""
     n = _nfc(nombre).lower()
+    if m := re.fullmatch(r"\d+_(mitjans|accions)_comunicacio_(spi|conselleries)_20\d\d\.pdf", n):
+        return (
+            "medios" if m[1] == "mitjans" else "campanas",
+            "sector_publico" if m[2] == "spi" else "departamentos",
+        )
     if n.startswith(("desglose", "desglossament")):
         clase = "medios"
     elif n.startswith(("coste", "cost ")):
@@ -132,8 +157,9 @@ CORRECCIONES = [
     (r"^CONSELLERIA (?!D[E'])", "CONSELLERIA DE "),
     (r"^CONSELLERIA DE (?=[AEIOUÀÈÉÍÒÓÚ])", "CONSELLERIA D'"),
     (r"HISENDA ECONOM[IÍ]A", "HISENDA, ECONOMIA"),
+    (r"TERRITORIA I DE LA RECUPERACIÓ", "TERRITORI I DE LA RECUPERACIÓ"),
     (r"SERVICIS", "SERVEIS"),
-    (r"VICEPRESID[EÈ]NCIA PRIMERA I", "VICEPRESIDÈNCIA I"),
+    (r"VICEPRESID[EÈ]NCIA PRIMERA I(?= CONSELLERIA D.IGUALTAT)", "VICEPRESIDÈNCIA I"),
     (r"UNIVERSITATS I ESPORT", "UNIVERSITATS I OCUPACIÓ"),
     (r"^CONSELLERIA D'IGUALTAT I POL[IÍ]TIQUES INCLUSIVES.*",
      "VICEPRESIDÈNCIA I CONSELLERIA D'IGUALTAT I POLÍTIQUES INCLUSIVES"),
@@ -222,7 +248,9 @@ def _parte_importe(texto: str | None) -> tuple[str, str | None]:
     m = RE_FIN_IMPORTE.search(texto)
     if not m:
         return texto, None
-    return texto[: m.start()].strip(), m.group(0).strip()
+    resto = texto[: m.start()].strip()
+    # En cabeceras a dos líneas «IVA» invade la primera fila del desglose.
+    return "" if resto == "IVA" else resto, m.group(0).strip()
 
 
 def _divide(page, bandas, x_imp0: float, x_imp1: float) -> list[tuple[float, float]]:
@@ -261,7 +289,7 @@ def _texto(page, x0: float, y0: float, x1: float, y1: float) -> str | None:
     return _limpia(page.filter(dentro).extract_text())
 
 
-def filas_pdf(ruta: Path, clase: str) -> list[list[str | None]]:
+def filas_pdf(ruta: Path, clase: str, *, con_pagina: bool = False) -> list[list]:
     """Filas [organismo, col1, col2, importe] de todo el PDF.
 
     Las columnas salen de los bordes verticales de cada página y las filas, de los bordes
@@ -273,16 +301,31 @@ def filas_pdf(ruta: Path, clase: str) -> list[list[str | None]]:
     de una sección toma la del tramo siguiente."""
     import pdfplumber
 
-    filas: list[list[str | None]] = []
+    filas: list[list] = []
     organismo: str | None = None
     tipo_prev: str | None = None
     pendientes: list[int] = []  # filas cuya celda de tipo sigue en la página siguiente
     with pdfplumber.open(ruta) as pdf:
         for page in pdf.pages:
+            localizador = [page.page_number] if con_pagina else []
             X = _columnas(page)
             if X is None:
                 continue
-            bandas = _divide(page, _bandas(page, X[2], X[3]), X[3], X[4])
+            bandas = _bandas(page, X[2], X[3])
+            # Al pasar de página puede faltar la raya horizontal de cierre.
+            # Exigir los dos lados de la última celda y un importe en ella.
+            if bandas:
+                fin = bandas[-1][1]
+                borde = min(
+                    max(
+                        (e["bottom"] for e in page.vertical_edges if abs(e["x0"] - x) <= 2),
+                        default=fin,
+                    )
+                    for x in X[3:5]
+                )
+                if borde > fin + 4 and importe(_texto(page, X[3], fin, X[4], borde)) is not None:
+                    bandas.append((fin, borde))
+            bandas = _divide(page, bandas, X[3], X[4])
             # títulos: bandas cuyo texto a todo lo ancho contiene «TRAMITAT»
             eventos = []
             for y0, y1 in bandas:
@@ -304,10 +347,15 @@ def filas_pdf(ruta: Path, clase: str) -> list[list[str | None]]:
                     if tipo == "titulo":
                         organismo = v
                     else:
-                        filas.append([organismo, v[0], v[1], v[2]])
+                        filas.append([organismo, v[0], v[1], v[2], *localizador])
                 continue
             palabras = [w for w in page.extract_words() if X[1] - 1 <= w["x0"] < X[2] - 1]
-            bordes = _bordes_y(page, X[1], X[2])
+            # Los fondos blancos de una celda combinada pueden ser una serie
+            # de rectángulos independientes. No son separaciones del soporte.
+            visibles = page.filter(
+                lambda e: e.get("stroke") or e.get("non_stroking_color") not in (1, (1, 1, 1))
+            )
+            bordes = _bordes_y(visibles, X[1], X[2])
             secciones: list[list] = [[]]
             for ev in eventos:
                 if ev[0] == "titulo":
@@ -358,7 +406,7 @@ def filas_pdf(ruta: Path, clase: str) -> list[list[str | None]]:
                         # celda combinada sin etiqueta en esta página: puede tenerla en la
                         # siguiente
                         pendientes.append(len(filas))
-                    filas.append([organismo, tipo, v[1], v[2]])
+                    filas.append([organismo, tipo, v[1], v[2], *localizador])
     return filas
 
 
@@ -369,18 +417,31 @@ def leer(ruta: Path) -> pd.DataFrame | None:
     clase, sector = t
     m = RE_ANIO.search(_nfc(ruta.name))
     anio = int(m.group(1)) if m else None
+    huella = hashlib.sha256(ruta.read_bytes()).hexdigest()
     out = []
-    for org, tipo, texto, imp in filas_pdf(ruta, clase):
+    for org, tipo, texto, imp, pagina in filas_pdf(ruta, clase, con_pagina=True):
         valor = importe(imp)
+        if clase == "campanas" and tipo and not texto:
+            texto = "Sin tipo indicado"
         if valor is None or texto is None:
             continue  # cabeceras, títulos y totales sin importe
         if re.fullmatch(r"(?i)total.*", texto):
-            continue
+            # Partidas sin cabecera de Igualtat. Las dos completan exactamente
+            # el coste del organismo en el informe independiente de acciones.
+            if (
+                huella != MEDIOS_IGUALDAD
+                or pagina != 2
+                or texto not in {"total cinema", "total televisió"}
+            ):
+                continue
+            texto = texto.removeprefix("total ").capitalize() + " sin medio identificado"
         if clase == "medios":
+            texto = SOPORTES.get(hashlib.sha256(texto.encode()).hexdigest(), texto)
             out.append({"organismo": org, "tipo_medio": tipo, "medio": texto, "importe": valor})
         else:
             # columnas: organismo, campaña, tipo, coste: la campaña es la 2.ª columna
             out.append({"organismo": org, "campana": tipo, "tipo": texto, "importe": valor})
+        out[-1]["pagina"] = pagina
     if not out:
         return None
     df = pd.DataFrame(out)
@@ -389,25 +450,129 @@ def leer(ruta: Path) -> pd.DataFrame | None:
     return df.assign(anio=anio, sector=sector, clase=clase, fichero=_nfc(ruta.name))
 
 
-def cargar(dir_: Path = DIR) -> dict[str, pd.DataFrame]:
-    medios, campanas = [], []
-    for ruta in sorted(dir_.glob("*.pdf")):
+def contrastar(ruta: Path, df: pd.DataFrame) -> None:
+    """Contraste independiente de todos los importes, incluyendo repeticiones y página."""
+    texto = subprocess.check_output(["pdftotext", "-layout", str(ruta), "-"]).decode()
+    fuente = Counter(
+        (i, Decimal(x.replace(".", "").replace(" ", "").replace(",", ".")))
+        for i, pagina in enumerate(texto.split("\f"), 1)
+        for x in re.findall(r"(-?\d+(?:[. ]\d{3})*,\d\d)\b", pagina)
+    )
+    if hashlib.sha256(ruta.read_bytes()).hexdigest() == MEDIOS_CIRCUIT:
+        # La página 8 también imprime el subtotal sin etiqueta. Solo se
+        # descuenta una aparición si la suma de las filas lo reproduce.
+        importe_circuit = sum(
+            Decimal(str(r.importe))
+            for r in df.itertuples()
+            if r.pagina == 8 and r.organismo == "Circuit Ricardo Tormo"
+        )
+        if importe_circuit != Decimal("45554.26"):
+            raise ValueError("No cuadra el subtotal del Circuit en la página 8")
+        fuente[8, importe_circuit] -= 1
+    leidos = Counter((r.pagina, Decimal(str(r.importe))) for r in df.itertuples())
+    if not fuente or leidos != fuente or df.isna().any().any():
+        raise ValueError(f"Revisar el desglose por página de {ruta.name}")
+    anio = df.anio.iat[0]
+    if not re.search(rf"EXERCICI\s+{anio}\b", texto, re.I):
+        raise ValueError("El ejercicio del informe y el del nombre no coinciden")
+
+
+def preparar_edicion(rutas: dict[Path, str], fecha: str, destino: Path = SEMILLAS):
+    """Genera una copia tabular auditable de los cuatro informes descargados en el navegador."""
+    documentos = []
+    marcos = []
+    for ruta, url in sorted(rutas.items()):
+        if not url.startswith("https://gvaoberta.gva.es/documents/"):
+            raise ValueError("Se necesita el enlace oficial al PDF")
         df = leer(ruta)
         if df is None:
-            print(f"  (sin filas) {ruta.name}")
-            continue
-        (medios if df["clase"].iat[0] == "medios" else campanas).append(df.drop(columns="clase"))
+            raise ValueError(f"Informe sin identificar: {ruta.name}")
+        contrastar(ruta, df)
+        documentos.append(
+            {
+                "fichero": _nfc(ruta.name),
+                "url": url,
+                "sha256": hashlib.sha256(ruta.read_bytes()).hexdigest(),
+                "filas": len(df),
+                "centimos": int((df.importe * 100).round().sum()),
+            }
+        )
+        marcos.append(df.assign(url=url))
+    df = pd.concat(marcos, ignore_index=True)
+    comprobar_edicion(df, documentos)
+    destino.mkdir(exist_ok=True, parents=True)
+    ruta = destino / f"{df.anio.iat[0]}.parquet"
+    df.to_parquet(ruta, index=False)
+    info = {
+        "fecha": fecha,
+        "informes": documentos,
+        "sha256": hashlib.sha256(ruta.read_bytes()).hexdigest(),
+    }
+    ruta.with_suffix(".json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n")
+    return ruta
+
+
+def comprobar_edicion(df, documentos):
+    if (
+        len(documentos) != 4
+        or df.anio.nunique() != 1
+        or len({d["url"] for d in documentos}) != 4
+        or len({d["sha256"] for d in documentos}) != 4
+    ):
+        raise ValueError("Faltan informes de publicidad o están repetidos")
+    esperados = {
+        (c, s) for c in ("medios", "campanas") for s in ("departamentos", "sector_publico")
+    }
+    for d in documentos:
+        m = df[df.fichero == d["fichero"]]
+        if (
+            len(m) != d["filas"]
+            or m.empty
+            or not m.url.eq(d["url"]).all()
+            or int((m.importe * 100).round().sum()) != d["centimos"]
+            or not m.pagina.ge(1).all()
+            or m[["clase", "sector"]].drop_duplicates().shape[0] != 1
+        ):
+            raise ValueError("La copia tabular no coincide con su ficha")
+        esperados.discard((m.clase.iat[0], m.sector.iat[0]))
+    if esperados or sum(d["filas"] for d in documentos) != len(df):
+        raise ValueError("Edición de publicidad incompleta")
+
+
+def ediciones(base: Path):
+    for ruta in sorted(base.glob("20??.parquet")):
+        ficha = json.loads(ruta.with_suffix(".json").read_text())
+        if hashlib.sha256(ruta.read_bytes()).hexdigest() != ficha["sha256"]:
+            raise ValueError("Ha cambiado la copia tabular de publicidad")
+        df = pd.read_parquet(ruta)
+        comprobar_edicion(df, ficha["informes"])
+        if not df.anio.eq(int(ruta.stem)).all():
+            raise ValueError("Ejercicio incorrecto en la copia de publicidad")
+        yield df
+
+
+def cargar(dir_: Path = DIR, semillas: Path = SEMILLAS) -> dict[str, pd.DataFrame]:
+    muestras = list(ediciones(semillas))
+    cubiertos = {int(m.anio.iat[0]) for m in muestras}
+    for ruta in sorted(dir_.glob("*.pdf")):
+        if (m := RE_ANIO.search(ruta.name)) and int(m[1]) in cubiertos:
+            continue  # una única edición por ejercicio, incluso con los PDF presentes
+        df = leer(ruta)
+        if df is not None:
+            muestras.append(df.assign(url=PORTAL))
+    if not muestras:
+        return {}
+    filas = pd.concat(muestras, ignore_index=True)
     return {
-        "publicidad_institucional_medios": pd.concat(medios, ignore_index=True),
-        "publicidad_institucional_campanas": pd.concat(campanas, ignore_index=True),
+        "publicidad_institucional_" + clase: g.drop(columns=["clase"]).dropna(axis=1, how="all")
+        for clase, g in filas.groupby("clase")
     }
 
 
 def main() -> None:
-    if not any(DIR.glob("*.pdf")):
-        print(f"(sin PDF en {DIR})")
-        return
     res = cargar()
+    if not res:
+        return
     with connect() as con:
         for nombre, df in res.items():
             con.register("_df", df)

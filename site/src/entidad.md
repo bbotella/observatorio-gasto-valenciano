@@ -81,10 +81,12 @@ const tot = {n: d3.sum(ca, (d) => d.n), importe: d3.sum(ca, (d) => d.importe), a
 ${esMunicipio && ent.afectado_dana ? htl.html`<div class="note" label="DANA">Municipio incluido en el listado oficial de afectados por la DANA de octubre de 2024 (Decreto 164/2024 y ampliaciones): desde 2024 su gasto y sus contratos de emergencia reflejan la reconstrucción.</div>` : ""}
 
 ```js
+import {resumenMunicipal} from "./components/cuentas.js";
 import {situacion,provincial} from "./components/municipio.js";
 import {direccion,receptor} from "./components/ui.js";
 direccion({ine: cod});
 display(esMunicipio ? await situacion(ent,capitulos) : await provincial(ent));
+if (esMunicipio) display(await resumenMunicipal(cod));
 ```
 
 ## Contratación

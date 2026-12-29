@@ -24,6 +24,7 @@ from analysis.portal import (
     compras,
     control,
     dana_estado,
+    documentales,
     estudios,
     fondos,
     operaciones,
@@ -57,6 +58,7 @@ def _causa(error):
 # Columnas de las que dependen los cruces. En una actualización parcial hay que
 # regenerar una serie si su última versión aún no exportaba el esquema necesario.
 REQUISITOS = {
+    "caja": {"caja_expedientes": {"expediente", "nif", "fila_csv"}},
     "fcm": {
         "fcm": {
             "recepcion",
@@ -267,7 +269,8 @@ def indices(con, base, nombres, anterior):
         "compradores_actividad": compradores.actividad(con, tablas["compradores"]),
         "compras_contraste": compras.contraste(con, tablas["compras_sanidad"]),
     }
-    info = control.publicar_grupo(base, resumen, anterior.get("tablas", {}))
+    normales = {k: v for k, v in anterior.get("tablas", {}).items() if k not in documentales.CRUCES}
+    info = control.publicar_grupo(base, resumen, normales)
     operaciones.preparar_expedientes(con, tablas)
     filas = {"ficha": 0, "referencias": 0}
     with TemporaryDirectory(dir=base) as tmp:
@@ -377,7 +380,7 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
     try:
         with connect(read_only=True) as con:
             nombres = razones(con)
-            for f in catalogo(municipios(), poblaciones(), nombres):
+            for f in catalogo(municipios(), poblaciones(), nombres, con):
                 anterior = previo.get(f.id, {})
                 if not red and reutilizable(base, f.id, anterior):
                     fuentes.append(anterior | {"estado": control.situacion(anterior, False, False)})
@@ -385,6 +388,7 @@ def construir(base, local=False, elegidas=(), avisos=(), solo_series=False, red=
                 fuentes.append(renovar(f, d, base, anterior, local))
             if not solo_series:
                 fuentes.append(indices(con, base, nombres, previo.get("indices", {})))
+                fuentes.extend(documentales.publicar(base, previo, fuentes[-1]))
                 portada(base, fuentes)
     finally:
         d.sesion.close()

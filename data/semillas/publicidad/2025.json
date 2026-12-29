@@ -1,0 +1,34 @@
+{
+  "fecha": "2026-12-29",
+  "informes": [
+    {
+      "fichero": "00_accions_comunicacio_conselleries_2025.pdf",
+      "url": "https://gvaoberta.gva.es/documents/d/gva-oberta/00_accions_comunicacio_conselleries_2025",
+      "sha256": "340465424bd3da4896f443aa21ad7646a0fb949f31852a3ffc1425a64020c7b5",
+      "filas": 102,
+      "centimos": 849769870
+    },
+    {
+      "fichero": "01_mitjans_comunicacio_conselleries_2025.pdf",
+      "url": "https://gvaoberta.gva.es/documents/d/gva-oberta/01_mitjans_comunicacio_conselleries_2025",
+      "sha256": "69e44eb8988f551038626220b068df7da019b64a8bbd13f3c72c76ad5510c683",
+      "filas": 561,
+      "centimos": 845180409
+    },
+    {
+      "fichero": "02_accions_comunicacio_SPI_2025.pdf",
+      "url": "https://gvaoberta.gva.es/documents/d/gva-oberta/02_accions_comunicacio_spi_2025",
+      "sha256": "7422b8005310a9417f1f9b0c51a021015d8419171d4ca00bcb6a84a84baeb8d7",
+      "filas": 112,
+      "centimos": 983900852
+    },
+    {
+      "fichero": "03_mitjans_comunicacio_SPI_2025.pdf",
+      "url": "https://gvaoberta.gva.es/documents/d/gva-oberta/03_mitjans_comunicacio_spi_2025",
+      "sha256": "f898a325e2c8fda5d5987ed771509956ccae8cce887c974440e292d920107a7c",
+      "filas": 980,
+      "centimos": 974032592
+    }
+  ],
+  "sha256": "8a0b8bdc3a2284d7be6be4146beefbebdefd37f2a09c1b819858f6c97975bcb2"
+}

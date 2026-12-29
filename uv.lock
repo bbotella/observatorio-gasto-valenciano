@@ -2920,6 +2920,21 @@ wheels = [
 ]
 
 [[package]]
+name = "tableauhyperapi"
+version = "0.0.27579"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cffi" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/cd/6c/051c70563e959ef6425080a2ccfa4a9ce168f7e2c2fa0ae1e0c8dc5c04b2/tableauhyperapi-0.0.27579-py3-none-macosx_10_11_x86_64.whl", hash = "sha256:28f7277f91a9d00d47b305ab6c1ff356557741276dbf1e93ba51f5b64e21597c", size = 89489907, upload-time = "2026-12-02T20:30:20.162Z" },
+    { url = "https://files.pythonhosted.org/packages/dc/85/5d5f097d67a3e15bcf8b2beaaeeb8f2935871134dc2c187396425e2cabc5/tableauhyperapi-0.0.27579-py3-none-macosx_13_0_arm64.whl", hash = "sha256:1b43ca0a462c91d803791a0a9ddc2c3d579f773a6b8d2440daa10588fa2a9c4f", size = 82109300, upload-time = "2026-12-02T20:29:13.812Z" },
+    { url = "https://files.pythonhosted.org/packages/a2/59/450582687f45ae604e69f358e7ac5d8d7bbd76b60e2e24d33912532c77fb/tableauhyperapi-0.0.27579-py3-none-manylinux2014_aarch64.whl", hash = "sha256:6290ab6d50672365f29940d302e2a21f13ca2b1c618e5cede219467b96910500", size = 86760688, upload-time = "2026-12-02T20:29:57.772Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/d7/31ec873f06dff31022e8a25683158fa2c01af7748866fb2a24ccd1714dd7/tableauhyperapi-0.0.27579-py3-none-manylinux2014_x86_64.whl", hash = "sha256:a755a7e016714b84c7fb1cebaad65ed0a487653e784de0323fe69cc3dd20ee10", size = 91809027, upload-time = "2026-12-02T20:29:36.175Z" },
+    { url = "https://files.pythonhosted.org/packages/21/db/b59412e1961fd73a7f58f0fb666f607c3dac078c993c40f73d717f6840f3/tableauhyperapi-0.0.27579-py3-none-win_amd64.whl", hash = "sha256:90e62a64cd1d9004a0cc6595bb4c460dbba2ab9ddb6de994579a82c293f210ba", size = 74164076, upload-time = "2026-12-02T20:28:53.932Z" },
+]
+
+[[package]]
 name = "tenacity"
 version = "9.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -3032,6 +3047,7 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "shapely" },
     { name = "statsmodels" },
+    { name = "tableauhyperapi" },
     { name = "tenacity" },
     { name = "xlrd" },
 ]
@@ -3062,6 +3078,7 @@ requires-dist = [
     { name = "scikit-learn", specifier = ">=1.10.0" },
     { name = "shapely", specifier = ">=2.1" },
     { name = "statsmodels", specifier = ">=0.15.0" },
+    { name = "tableauhyperapi", specifier = ">=0.0.27579" },
     { name = "tenacity", specifier = ">=9.2.1" },
     { name = "xlrd", specifier = ">=2.0.2" },
 ]

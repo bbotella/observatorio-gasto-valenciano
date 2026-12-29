@@ -263,7 +263,14 @@ function porRegistro(hechos) {
 }
 
 export async function fichaJuridica(nif) {
-  const [directorio, operaciones] = await Promise.all([datos("directorio"), porNif(nif)]);
+  const [directorio, operaciones, programas, anticipos] = await Promise.all([
+    datos("directorio"),
+    porNif(nif),
+    datos("programa_documentos"),
+    datos("caja_expedientes"),
+  ]);
+  const programa = programas.some((d) => d.nif === nif);
+  const conAnticipos = anticipos.some((d) => d.nif === nif);
   const entidad = directorio.find((f) => f.nif === nif);
   if (!entidad) return vacio("No se ha encontrado este NIF en el directorio de personas jurídicas.");
   const hechos = operaciones.map((r) => ({
@@ -401,6 +408,13 @@ export async function fichaJuridica(nif) {
       h2(entidad.nombre),
       leve("Denominación principal en el directorio. La ficha agrupa las variantes por NIF."),
       contexto,
+      programa &&
+        links(
+          ["./sociales?nif=" + nif, "Financiación de servicios sociales →"],
+          ["./sociales?vista=ayudas&nif=" + nif, "Concesiones y pagos del contrato programa →"],
+        ),
+      conAnticipos &&
+        links(["./tesoreria?vista=expedientes&proveedor=" + nif, "Caja fija con referencia a contrato →"]),
     ),
     h2("Histórico completo por registro"),
     porRegistro(hechos),
@@ -434,7 +448,7 @@ export async function fichaJuridica(nif) {
     perceptores,
     h2("Pagos de la Generalitat vinculados por nombre"),
     leve(
-      "En esta fuente no se facilita el NIF del tercero. Solo se usan coincidencias exactas de nombre normalizado con una persona jurídica única y sin endoso. No identifican un contrato o una factura concretos.",
+      "En esta fuente no se facilita el NIF del tercero. Solo se usan coincidencias exactas de nombre normalizado con una persona jurídica única y sin endoso. Por sí solas no identifican un contrato o una factura concretos.",
     ),
     pagos,
     riesgo,

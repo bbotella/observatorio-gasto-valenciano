@@ -6,6 +6,28 @@ import { filas } from "./fmt.js";
 import { parteNif, parteRef, referencia } from "./modelo.js";
 
 const fuentes = {
+  adac: () => leerParquet(FileAttachment("../data/adac.parquet")).then(filas),
+  recursos: () => leerParquet(FileAttachment("../data/recursos.parquet")).then(filas),
+  caja_expedientes: () => leerParquet(FileAttachment("../data/caja_expedientes.parquet")).then(filas),
+  invens: () => leerParquet(FileAttachment("../data/invens.parquet")).then(filas),
+  invente: () => leerParquet(FileAttachment("../data/invente.parquet")).then(filas),
+  bdgel_invens: () => leerParquet(FileAttachment("../data/bdgel_invens.parquet")).then(filas),
+  actividad_entes: () => leerParquet(FileAttachment("../data/actividad_entes.parquet")).then(filas),
+  liquidaciones_entidad: () =>
+    leerParquet(FileAttachment("../data/liquidaciones_entidad.parquet")).then(filas),
+  liquidaciones_capitulos: () =>
+    leerParquet(FileAttachment("../data/liquidaciones_capitulos.parquet")).then(filas),
+  sociedades_cuentas: () => leerParquet(FileAttachment("../data/sociedades_cuentas.parquet")).then(filas),
+  cuentas_municipios: () => leerParquet(FileAttachment("../data/cuentas_municipios.parquet")).then(filas),
+  documentos_municipales: () =>
+    leerParquet(FileAttachment("../data/documentos_municipales.parquet")).then(filas),
+  capitulos_municipales: () =>
+    leerParquet(FileAttachment("../data/capitulos_municipales.parquet")).then(filas),
+  hacienda_individual: () => leerParquet(FileAttachment("../data/hacienda_individual.parquet")).then(filas),
+  programa_anual: () => leerParquet(FileAttachment("../data/programa_anual.parquet")).then(filas),
+  programa_documentos: () => leerParquet(FileAttachment("../data/programa_documentos.parquet")).then(filas),
+  programa_contraste: () => leerParquet(FileAttachment("../data/programa_contraste.parquet")).then(filas),
+  programas_sociales: () => leerParquet(FileAttachment("../data/programas_sociales.parquet")).then(filas),
   sueldos_ley: () => leerParquet(FileAttachment("../data/sueldos_ley.parquet")).then(filas),
   bop_fondo: () => leerParquet(FileAttachment("../data/bop_fondo.parquet")).then(filas),
   bop_anuncios: () => leerParquet(FileAttachment("../data/bop_anuncios.parquet")).then(filas),

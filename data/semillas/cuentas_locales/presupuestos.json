@@ -1,0 +1,309 @@
+[
+  {
+    "ine": "03008",
+    "anio": 2026,
+    "fecha": "2026-06-22",
+    "pagina": 1,
+    "url": "https://www.dip-alicante.es/bop2/pdftotal/2026/06/22_116/2026_004804.pdf",
+    "sha256": "3485d521fa29959142577eefb98fab828f9f1ea7a52b1321b4641d754b8ecf6b",
+    "total": 25626400,
+    "capitulos": {
+      "1": 9564000,
+      "2": 10084339,
+      "3": 2900,
+      "4": 3402400,
+      "5": 0,
+      "6": 0,
+      "7": 1872691,
+      "8": 0,
+      "9": 700070
+    },
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "03029",
+    "anio": 2026,
+    "fecha": "2026-11-13",
+    "pagina": 1,
+    "url": "https://www.dip-alicante.es/bop2/pdftotal/2026/11/13_217/2026_008843.pdf",
+    "sha256": "c4e06487e298325283a39d85466a289e23cfc488ebe157229a6639e89cab9a7f",
+    "total": 58267315,
+    "capitulos": {
+      "1": 17990553,
+      "2": 28069744,
+      "3": 100000,
+      "4": 10107018,
+      "6": 2000000,
+      "7": 0
+    },
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "03031",
+    "anio": 2026,
+    "fecha": "2026-07-03",
+    "pagina": 1,
+    "url": "https://www.dip-alicante.es/bop2/pdftotal/2026/07/03_123/2026_005201.pdf",
+    "sha256": "8a57c6537478f63439b9a1d6aebe3e8c9359961a50e4995cfb5b6dfe4e099b65",
+    "total": 22477853351,
+    "capitulos": {
+      "1": 5004210878,
+      "2": 6800055812,
+      "3": 143600000,
+      "4": 610212893,
+      "5": 0,
+      "6": 9349294696,
+      "7": 75194072,
+      "8": 22785000,
+      "9": 472500000
+    },
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "03088",
+    "anio": 2026,
+    "fecha": "2026-09-17",
+    "pagina": 1,
+    "url": "https://www.dip-alicante.es/bop2/pdftotal/2026/09/17_177/2026_007103.pdf",
+    "sha256": "003711e911b775fe421571e3a916b08ceae0a362074687b1c9315a861d67982e",
+    "total": 1031023658,
+    "capitulos": {
+      "1": 586458116,
+      "2": 405803879,
+      "3": 2400000,
+      "4": 23860840,
+      "6": 12000823,
+      "8": 500000
+    },
+    "nota": "El desglose continúa en la página 2. La corrección del día siguiente incorpora la plantilla de personal.",
+    "correccion": "https://www.dip-alicante.es/bop2/pdftotal/2026/09/18_178/2026_007139.pdf",
+    "sha256_correccion": "48595c82c27711b5e629386bb49ab389901dc0adef268b325cb62b643339b204",
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "03129",
+    "anio": 2026,
+    "fecha": "2026-06-10",
+    "pagina": 2,
+    "url": "https://www.dip-alicante.es/bop2/pdftotal/2026/06/10_108/2026_004486.pdf",
+    "sha256": "c03280712b7d8627ae8884e42a0ec2614fc6d161d64eff8dabf9f1ebfe4e4b53",
+    "total": 231618030,
+    "capitulos": {
+      "1": 107281478,
+      "2": 87548501,
+      "3": 878619,
+      "4": 20008607,
+      "5": 2316180,
+      "6": 4349000,
+      "7": 255126,
+      "8": 0,
+      "9": 8980519
+    },
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "12080",
+    "anio": 2026,
+    "fecha": "2026-06-02",
+    "pagina": 1,
+    "url": "https://bop.dipcas.es/PortalBOP/api/descargarAnuncio/es/9rkutJQ6WH",
+    "sha256": "1a6dca04d145426741a92bfc141e104da652eef080db56215b9c8d612ac3c192",
+    "total": 495889950,
+    "capitulos": {
+      "1": 170589042,
+      "2": 183966489,
+      "3": 6446263,
+      "4": 57653969,
+      "5": 0,
+      "6": 76707798,
+      "7": 0,
+      "8": 0,
+      "9": 526389
+    },
+    "nota": "Los nueve capítulos cuadran con el total. Los subtotales del fondo de contingencia y de capital difieren en 50.000 € respecto de los capítulos 5 y 6.",
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "12139",
+    "anio": 2026,
+    "fecha": "2026-01-17",
+    "pagina": 2,
+    "url": "https://bop.dipcas.es/PortalBOP/api/descargarAnuncio/es/OlfwYBEA9S",
+    "sha256": "8e781ba288ba10f4fb2554fc987d79e1ea37612bb1e6586f4625b05740e3f2d9",
+    "total": 75043608,
+    "capitulos": {
+      "1": 39909691,
+      "2": 27088100,
+      "3": 350000,
+      "4": 1960200,
+      "5": 0,
+      "6": 5735617,
+      "7": 0,
+      "8": 0,
+      "9": 0
+    },
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "12142",
+    "anio": 2026,
+    "fecha": "2026-04-30",
+    "pagina": 1,
+    "url": "https://bop.dipcas.es/PortalBOP/api/descargarAnuncio/es/ZzMtI5RaSG",
+    "sha256": "fb0458c88f9280cf6514b98d428024884ff450fb15b44bd13992ce611860ff92",
+    "total": 39776300,
+    "capitulos": {
+      "1": 8905800,
+      "2": 16320500,
+      "3": 5000,
+      "4": 4280000,
+      "5": 0,
+      "6": 10365000,
+      "7": 0,
+      "8": 0,
+      "9": 0
+    },
+    "incidencia": "Total discrepante",
+    "nota": "El total impreso es 397.763 €. Los capítulos suman 398.763 €. Excluido del cómputo hasta su aclaración.",
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "46003",
+    "anio": 2026,
+    "fecha": "2026-06-22",
+    "pagina": 2,
+    "url": "https://bop.dival.es/bop/downloads?anuncioNumReg=2026%2F07523&lang=es",
+    "sha256": "3e5147697c961e3a4730b890ecec7bff61f82e43f9521324b1045eb8a171a395",
+    "total": 160740000,
+    "capitulos": {
+      "1": 73150000,
+      "2": 67380000,
+      "3": 50000,
+      "4": 18190000,
+      "5": 500000,
+      "6": 1510000,
+      "7": 0,
+      "9": 0
+    },
+    "incidencia": "Total discrepante",
+    "nota": "El total de gastos publicado es 1.607.400 €. Los capítulos suman 1.607.800 €. No se incorpora al cómputo.",
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "46073",
+    "anio": 2026,
+    "fecha": "2026-05-13",
+    "pagina": 2,
+    "url": "https://bop.dival.es/bop/downloads?anuncioNumReg=2026%2F05302&lang=es",
+    "sha256": "9ce453e5f912e8caaa356ceb84782886530da2944e8b4174d9db5f6b06fb8d00",
+    "total": 103695000,
+    "capitulos": {
+      "1": 44691763,
+      "2": 46932599,
+      "3": 100000,
+      "4": 11370660,
+      "5": 0,
+      "6": 599978,
+      "7": 0,
+      "8": 0,
+      "9": 0
+    },
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "46076",
+    "anio": 2026,
+    "fecha": "2026-12-21",
+    "pagina": 2,
+    "url": "https://bop.dival.es/bop/downloads?anuncioNumReg=2026%2F15484&lang=es",
+    "sha256": "83a3e8b2c089122c8191b1413a4c0b9342c8b4e2078e6be3bb39ba1253974611",
+    "total": 127137771,
+    "capitulos": {
+      "1": 32319851,
+      "2": 64382719,
+      "3": 50000,
+      "4": 11035000,
+      "5": 546271,
+      "6": 18803930,
+      "7": 0,
+      "8": 0,
+      "9": 0
+    },
+    "nota": "Se usan los capítulos que cuadran con el total. Los subtotales del documento presentan inconsistencias.",
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "46099",
+    "anio": 2026,
+    "fecha": "2025-12-30",
+    "pagina": 2,
+    "url": "https://bop.dival.es/bop/downloads?anuncioNumReg=2025%2F15575&lang=es",
+    "sha256": "19f36ca5d47fbdb01f8bcb6ed94d9d5d12f500c0e3372c4ccb8d14bcf6095ed8",
+    "total": 451484585,
+    "capitulos": {
+      "1": 309394585,
+      "2": 136140000,
+      "3": 200000,
+      "4": 1550000,
+      "5": 0,
+      "6": 2700000,
+      "8": 1500000,
+      "9": 0
+    },
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "46104",
+    "anio": 2026,
+    "fecha": "2026-09-08",
+    "pagina": 1,
+    "url": "https://bop.dival.es/bop/downloads?anuncioNumReg=2026%2F10944&lang=es",
+    "sha256": "6835e24969329e1129bc635058ae4d62babd085e2e96b5e9462f24273c356b3e",
+    "incidencia": "Sin cifras",
+    "nota": "El anuncio confirma la aprobación definitiva sin publicar importes.",
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "46170",
+    "anio": 2026,
+    "fecha": "2026-05-12",
+    "pagina": 1,
+    "url": "https://bop.dival.es/bop/downloads?anuncioNumReg=2026%2F05186&lang=es",
+    "sha256": "3bfb24942030f4f8e46e8dfdbcaabd1abdedbc442bed83295d63e8942617860c",
+    "total": 455000000,
+    "capitulos": {
+      "1": 265200000,
+      "2": 111930000,
+      "3": 600000,
+      "4": 38900000,
+      "5": 1000000,
+      "6": 37360000,
+      "7": 0,
+      "8": 10000,
+      "9": 0
+    },
+    "consulta": "2026-12-29"
+  },
+  {
+    "ine": "46204",
+    "anio": 2026,
+    "fecha": "2026-02-24",
+    "pagina": 2,
+    "url": "https://bop.dival.es/bop/downloads?anuncioNumReg=2026%2F01719&lang=es",
+    "sha256": "f3b5dadeec73b39dc9273eebe79db226893ff26fb55d1b17909459f87f38731d",
+    "total": 1522569321,
+    "capitulos": {
+      "1": 565128692,
+      "2": 419473129,
+      "3": 6710000,
+      "4": 68024477,
+      "5": 30200000,
+      "6": 299058978,
+      "7": 0,
+      "8": 1000000,
+      "9": 132974045
+    },
+    "nota": "El título y el acuerdo dicen 2026. La última frase de la página 1 dice 2025. El anexo cuadra con el total de gastos de la página 2.",
+    "consulta": "2026-12-29"
+  }
+]

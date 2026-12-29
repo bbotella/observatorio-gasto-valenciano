@@ -347,6 +347,7 @@ def test_estado_no_admite_indices_truncados_ni_mapas_desfasados(tmp_path, monkey
 
     monkeypatch.setattr(catalogo, "catalogo", lambda *_: [])
     monkeypatch.setattr(control, "PRINCIPALES", {})
+    monkeypatch.setattr("analysis.portal.documentales.FUENTES", {})
     monkeypatch.setattr(control.dotaciones, "INDICES", {})
     monkeypatch.setattr(control, "PARTES", 1)
     for k in ("directorio", "municipios_mapa", "ficha_00", "referencias_00"):

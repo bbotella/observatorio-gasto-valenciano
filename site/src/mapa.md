@@ -7,6 +7,8 @@ toc: false
 
 # Mapa municipal
 
+[Consultar la cobertura, las cuentas rendidas y los boletines municipales →](./cuentas)
+
 Elige una cifra y pulsa en el mapa para consultar la evolución de un ayuntamiento. El selector y la tabla permiten localizar también los municipios más pequeños.
 
 ```js

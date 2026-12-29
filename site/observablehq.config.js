@@ -30,6 +30,8 @@ export default {
       collapsible: false,
       pages: [
         { name: "Presupuestos y gastos", path: "/presupuestos" },
+        { name: "Cuentas municipales y entes", path: "/cuentas" },
+        { name: "Servicios sociales", path: "/sociales" },
         { name: "Contratos", path: "/contratos" },
         { name: "Subvenciones", path: "/subvenciones" },
         { name: "Pagos y caja fija", path: "/tesoreria" },
