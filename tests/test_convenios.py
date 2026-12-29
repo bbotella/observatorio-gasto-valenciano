@@ -99,11 +99,19 @@ def test_ficha_con_firmantes_repetidos_vacios_y_anexos(tmp_path):
     (carpeta / "Texto del acuerdo_31.odt").write_bytes(b"contenido")
     assert registro.detalle(p, fila)["anexos"][0]["url"].endswith("Texto%20del%20acuerdo_31.odt")
     p.write_text(doc.replace("1,00", "0,00"))
-    with pytest.raises(ValueError, match="firmantes"):
-        registro.detalle(p, fila)
+    detalle = registro.detalle(p, fila)
+    assert detalle["partes_distintas"] == {"gva": 200}
+    resultado = portal.reparto(fila | {"detalle": detalle}, {})
+    assert resultado["desglose"] == "Difieren resumen y firmantes"
+    assert resultado["gva"] == 3 and resultado["firmantes_gva"] == 2
     p.write_text(doc.replace(enlace, "https://example.invalid" + enlace))
     with pytest.raises(ValueError, match="anexo|Anexo"):
         registro.detalle(p, fila)
+    p.write_text(
+        doc.split("<body>")[0] + '<body><p class="convenio-titulo">No encontrado</p></body></html>'
+    )
+    ausente = registro.detalle(p, fila)
+    assert ausente["no_encontrado"] and "gva" not in ausente
 
 
 def test_encomiendas_requieren_filtro_y_comparan_importe_y_fecha(tmp_path):

@@ -722,7 +722,15 @@
       "entidad": "ASOCIACIÓN ESPAI AUDIOVISUAL DE PROXIMITAT",
       "fecha": "2026-10-06",
       "centimos": 5000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=64148",
+        "sha256": "9e47cad5c98c9bf77da9995363b19f3776f0e373a22d258d23a50fca0f6af527",
+        "gva": 5000000,
+        "externa": 0,
+        "numero": "1045/2026",
+        "fin": "2026-12-31"
+      }
     },
     {
       "id": "64150",
@@ -732,7 +740,15 @@
       "entidad": "AYUNTAMIENTO DE CASTELLÓN DE LA PLANA ;UNIVERISTAT JAUME I CASTELLÓ",
       "fecha": "2026-10-02",
       "centimos": 3872000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=64150",
+        "sha256": "7cc3ddf2a5fe8af59ad474c6e4e5cb20d60a9a5ebf1a898066eb0237d1635ef4",
+        "gva": 0,
+        "externa": 3872000,
+        "numero": "1026/2026",
+        "fin": "2027-12-31"
+      }
     },
     {
       "id": "64162",
@@ -742,7 +758,15 @@
       "entidad": "EL CENTRE D''ART I NATURALESA DE HUESCA-FUNDACIÓN BEULAS;FUNDACIÓ ES BALUARD, MUSEU D’ART CONTEMPORANI DE PALMA;MUSEU TERRA de la Fundació Carulla",
       "fecha": "2026-09-30",
       "centimos": 11750000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=64162",
+        "sha256": "39dbfa5a1a3182c7e3ddd650b6aaedfbdf92e8e90c1c9304b60fe72af0deebb0",
+        "gva": 11750000,
+        "externa": 0,
+        "numero": "1043/2026",
+        "fin": "2027-12-31"
+      }
     },
     {
       "id": "64786",

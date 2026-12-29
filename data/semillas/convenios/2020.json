@@ -982,7 +982,19 @@
       "entidad": "CENTRO EUROPEO DE EMPRESAS E INNOVACIÓN DE VALENCIA (CEEI VALENCIA)",
       "fecha": "2020-06-18",
       "centimos": 70000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=6184D",
+        "sha256": "565061ad1f488b5b7426bb4a02ec170d9f19ca4bbd8e4001a4e7b5b3a140a6fa",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2020/Conveni%20IVACE-CEEI%20Val%C3%A8ncia%202020_6184.docx",
+            "sha256": "68ad25eaeea4382b7da88a64ce44f94cf11b69f8c7af2f17dcee12cccf70cacc"
+          }
+        ],
+        "numero": "0940/2020",
+        "fin": "2020-12-31"
+      }
     },
     {
       "id": "6185D",
@@ -1162,7 +1174,19 @@
       "entidad": "AUTOCARES HERCA, S.L.",
       "fecha": "2020-07-03",
       "centimos": 1035000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=6215D",
+        "sha256": "ec32f185388ba78965e64f3a765faf439d2d0a69101fa0050835d8eba55ac7c3",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2020/CONV_HERCA-CV_6215.odt",
+            "sha256": "401642fafcaff221d755ba796a11852ae267f7f98f096eb519849b1d77b8e67a"
+          }
+        ],
+        "numero": "968",
+        "fin": "2020-12-31"
+      }
     },
     {
       "id": "6216D",
@@ -1392,7 +1416,19 @@
       "entidad": "EDETANIA BUS, S.A",
       "fecha": "2020-07-03",
       "centimos": 1600000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=6241D",
+        "sha256": "1f308a91cfd0d04a59ed5f1802fc00a518c0ec0a823c5562fc3b2a62f23c65e0",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2020/CONV_EDETANIA-CV_6241.odt",
+            "sha256": "8406fb1ad42035945cf804232033e4571a28728eb77002e310c7909ec845440b"
+          }
+        ],
+        "numero": "973",
+        "fin": "2020-12-31"
+      }
     },
     {
       "id": "6242D",
@@ -2052,7 +2088,19 @@
       "entidad": "VIA RESERVADA, S.A.",
       "fecha": "2020-07-03",
       "centimos": 90000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=6342D",
+        "sha256": "72283cb31fafeda8b08f4c01698ecd62667de1ef7bd76aea8900df4ccb48ee47",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2020/CONV_VIA%20RESERVADA_CV_6342.odt",
+            "sha256": "522d5bc4adf659b71e8bff1a67305d680fa587d7b45430c2f7a620f27a120e03"
+          }
+        ],
+        "numero": "1483",
+        "fin": "2020-12-31"
+      }
     },
     {
       "id": "6343D",
@@ -2772,7 +2820,19 @@
       "entidad": "CONSELL LOCAL DE JOVENTUT D'ONTINYENT",
       "fecha": "2020-09-20",
       "centimos": 832000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=6523D",
+        "sha256": "037092a320a9c469907eec80d8b02b81f166e07afb90bfe976129a5b15f17f9b",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2020/CONV_CONSELL%20LOCAL%20ONTINYENT-CV_6523.odt",
+            "sha256": "81ff4b93ee50b09fc5e216dee1d4943e8d329c24f26efaa94cb9b33ac30e5b5e"
+          }
+        ],
+        "numero": "1757",
+        "fin": "2020-12-31"
+      }
     },
     {
       "id": "6524D",
@@ -2782,7 +2842,19 @@
       "entidad": "CONSELL LOCAL DE LA JOVENTUT D'ALACANT",
       "fecha": "2020-09-20",
       "centimos": 1976000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=6524D",
+        "sha256": "9442461273dfc93e35653d1a46284b2707d361d9a068bfd78c2935bbafb0a93a",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2020/CONV_CONSELL%20LOCAL%20ALICANTE-CV_6524.odt",
+            "sha256": "bb2e544150b6b1fc770eeeac33202fbebfbb404696ce33d454e513d1e68d69ab"
+          }
+        ],
+        "numero": "1760",
+        "fin": "2020-12-31"
+      }
     },
     {
       "id": "6525D",
@@ -2942,7 +3014,19 @@
       "entidad": "XARXA PER LA INCLUSI? SOCIAL DE LA COMUNITAT VALENCIANA",
       "fecha": "2020-10-05",
       "centimos": 1500000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=6556D",
+        "sha256": "08d53bce4065deb9e6333f7d8bbde932343bed6e353a0130f40446c0ab663ccc",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2020/CONV_EAPN-V%20%28para%20firma%29_6556.odt",
+            "sha256": "a8adab9364e7308d2cc650b870d84a543f83f1bdfceb301364c3428a51a42e69"
+          }
+        ],
+        "numero": "1815",
+        "fin": "2020-12-31"
+      }
     },
     {
       "id": "6558D",
@@ -3322,7 +3406,20 @@
       "entidad": "UNIVERSIDAD DE ALICANTE",
       "fecha": "2020-09-20",
       "centimos": 10000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=6620D",
+        "sha256": "396870dc147940c43104532136a99e4a9ec9f34d002ed28c445363b691ce36c1",
+        "externa": 10000000,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2020/CONVENIO%20TRANSPARENCIA_6620.pdf",
+            "sha256": "ca8a32a3c38420e1d53c2749014387d2cccf46bb8b8c27efb2b2ab5f4f8bf0c0"
+          }
+        ],
+        "numero": "2156/2020",
+        "fin": "2020-12-31"
+      }
     },
     {
       "id": "6621D",

@@ -2014,3 +2014,10 @@ body {
     flex-basis: 100%;
   }
 }
+
+/* Una opción larga necesita todo el ancho al filtrar en el móvil. */
+@media (max-width: 600px) {
+  .ogv.convenios .filtros .campo:has(select option:checked:not([value=""])) {
+    flex-basis: 100%;
+  }
+}

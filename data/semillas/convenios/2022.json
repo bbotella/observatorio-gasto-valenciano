@@ -427,7 +427,21 @@
       "entidad": "Ayuntamiento de Càlig",
       "fecha": "2022-03-10",
       "centimos": 6000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=53423",
+        "sha256": "64ca38b9f7f340b522c278a4db7bde8b387b5fba2279d4e0ad3cc1fcd9b96960",
+        "gva": 6000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_167488.odt",
+            "sha256": "90e2041fe7683cefc289e7b03b6ec82fc622372f72870d0b627fb5f193b2b64d"
+          }
+        ],
+        "numero": "0621/2023",
+        "fin": "2022-12-31"
+      }
     },
     {
       "id": "53424",
@@ -627,7 +641,21 @@
       "entidad": "Ayuntamiento de Meliana",
       "fecha": "2022-03-31",
       "centimos": 30000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=53443",
+        "sha256": "73ce1ff46564329c5f00789a9b80fe1c48e760e08f851231b29fedbf376a464c",
+        "gva": 30000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_167768.odt",
+            "sha256": "45d6c7d52ab93fb571c71367d9c7230a357143e82d0671d58449d3c22edc8617"
+          }
+        ],
+        "numero": "0639/2023",
+        "fin": "2022-12-31"
+      }
     },
     {
       "id": "53444",
@@ -767,7 +795,21 @@
       "entidad": "AYUNTAMIENTO DE SANTA POLA",
       "fecha": "2022-04-26",
       "centimos": 15000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=53457",
+        "sha256": "20ca849ca4afa624e62eabc7591dd4a493d9c0bc61a21479495ed11f4b84cbec",
+        "gva": 15000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_167964.odt",
+            "sha256": "a4946939b873f93233a119c5c8fa1ba8110b12af95fb22fa6fab31b926ae9d5c"
+          }
+        ],
+        "numero": "0652/2023",
+        "fin": "2022-12-31"
+      }
     },
     {
       "id": "53458",
@@ -1817,7 +1859,19 @@
       "entidad": "AYUNTAMIENTO DE BENICARLÓ",
       "fecha": "2022-05-31",
       "centimos": 838854,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=8391D",
+        "sha256": "26ff00a8bafe912188f61f401db267897d550756447ed65f8a7e9db5917ddd54",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/MODELO%20Convenio%20renta%202021%20Benicarl%C3%B3%20-%20copia_8391.pdf",
+            "sha256": "1081679e5dc36f0512f9d00302f975d6dc1006e4402509cb7e0cc1f0a1c52ce5"
+          }
+        ],
+        "numero": "404/2022",
+        "fin": "2023-05-31"
+      }
     },
     {
       "id": "8392D",
@@ -1957,7 +2011,19 @@
       "entidad": "AYUNTAMIENTO DE VISTABELLA DEL MAESTRAT",
       "fecha": "2022-05-31",
       "centimos": 130745,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=8405D",
+        "sha256": "e2956783da738f1eaf06c178835b74f5f1a50583c5193c8cc16d900449c373be",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/MODELO%20Convenio%20renta%202021%20Vistabella%20del%20Maestrat_8405.pdf",
+            "sha256": "2ba15f526ea6281a41b55e362a1bb44807831b967eb52fc28b8d65ac706b428e"
+          }
+        ],
+        "numero": "417/2022",
+        "fin": "2023-05-31"
+      }
     },
     {
       "id": "8406D",
@@ -1967,7 +2033,19 @@
       "entidad": "AYUNTAMIENTO DE XALÓ",
       "fecha": "2022-05-31",
       "centimos": 245284,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=8406D",
+        "sha256": "f79bd90f52ac6f16ce6c92ae81239fde1d9b1bc5936e6898ed32a0f923442eaf",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/MODELO%20Convenio%20renta%202021%20Xal%C3%B3_8406.pdf",
+            "sha256": "072ce19b77b0adcd556971dad6782af0ba271d8b35384f56bff2fea72df1b8c0"
+          }
+        ],
+        "numero": "418/2022",
+        "fin": "2023-05-31"
+      }
     },
     {
       "id": "8407D",
@@ -1977,7 +2055,19 @@
       "entidad": "AYUNTAMIENTO DE JIJONA",
       "fecha": "2022-05-31",
       "centimos": 236733,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=8407D",
+        "sha256": "296918ff4ed3929a1b2c8490c4dcc61bbaa0d008e606334ab7cb7a6e1c95f057",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/MODELO%20Convenio%20renta%202021%20Xixona_8407.pdf",
+            "sha256": "c4c32f20dbc7efcadd078e7328a390691a86117dc1cc5833ff756a1daa9f8a23"
+          }
+        ],
+        "numero": "419/2022",
+        "fin": "2023-05-31"
+      }
     },
     {
       "id": "8408D",
@@ -3367,7 +3457,13 @@
       "entidad": "UNIVERSITAT POLITECNICA DE VALENCIA",
       "fecha": "2022-07-15",
       "centimos": 4000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=8705D",
+        "sha256": "aa143d5ce0108f9f949f9d0b5e4e1e8520c8ad3755c011a063350211a4eb6266",
+        "numero": "918/2022",
+        "fin": "2022-12-31"
+      }
     },
     {
       "id": "8708D",
@@ -3377,7 +3473,13 @@
       "entidad": "UNIVERSITAT DE VALÈNCIA",
       "fecha": "2022-07-15",
       "centimos": 4000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=8708D",
+        "sha256": "539f2d498e51fccdf83c84c090d028843f3401043dcbdce9236c9dbe251ede04",
+        "numero": "919/2022",
+        "fin": "2022-12-31"
+      }
     },
     {
       "id": "8709D",
@@ -3647,7 +3749,18 @@
       "entidad": null,
       "fecha": "2022-10-13",
       "centimos": 19510300,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=8757D",
+        "sha256": "6d74b99444a155477fa77d1d62950f38af99f45531d5d2915627a8b513d474c8",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/10.%20DUES%20FIRMES%20CONVENI%20IVC-MUSICA%20BARROCA%20PE%C3%91ISCOLA1_firmado%20%281%29_8757.pdf",
+            "sha256": "e867d2a11b9feed82d8d5699742404aefc63caf739cdd8bbcceaf3540483e2ea"
+          }
+        ],
+        "fin": "2022-12-31"
+      }
     },
     {
       "id": "8759D",
@@ -4087,7 +4200,18 @@
       "entidad": "CONSORCIO DEL AREA DE GESTION DE RESIDUOS A3",
       "fecha": "2022-07-26",
       "centimos": 1700000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=8819D",
+        "sha256": "d9db7fe452d153eae74cf8e8e3aeeb4895fb044ea56ff7edda8d8a2e5a7c791b",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/A3%20Convenio%20para%20firma%20cap%207_8819.odt",
+            "sha256": "92b372c2cfbb5b957051998b2283d88cc91970e27d3f55afe1db29c6996994fc"
+          }
+        ],
+        "numero": "1018/2022"
+      }
     },
     {
       "id": "8820D",
@@ -4097,7 +4221,20 @@
       "entidad": "CONSEJO GENERAL DEL PODER JUDICIAL",
       "fecha": "2022-09-14",
       "centimos": 7000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=8820D",
+        "sha256": "5d0bbe31fcbf150328d1d52d61073479515311882c5c67e97160e403a203cf3d",
+        "externa": 3000000,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/Texto%20GV%20Convenios_8820.odt",
+            "sha256": "151ad2353866678a436b0d1d6621d469c80233bcc71b01802911bfd963c68243"
+          }
+        ],
+        "numero": "1209/2022",
+        "fin": "2022-12-31"
+      }
     },
     {
       "id": "8822D",
@@ -5017,7 +5154,18 @@
       "entidad": "PROAVA, PROMOCI? AGROALIMENTARIA DE QUALITAT DE LA COMUNITAT VALENCIANA",
       "fecha": "2022-10-13",
       "centimos": 7500000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=8984D",
+        "sha256": "2641c5cfad9e0b22274b1e32e4a080be07b32831b620731ec9f0056bbd84e64c",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/CONVENIO%20GVA-PROAVA%20castellano_8984.docx",
+            "sha256": "56dd87b6d209cc425703504e9a9c90b785deecded58adcfad4458488b80ac7cd"
+          }
+        ],
+        "numero": "1256/2022"
+      }
     },
     {
       "id": "8985D",
@@ -5181,6 +5329,12 @@
       "detalle": {
         "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=9014D",
         "sha256": "3359d3c42eeb0ee6304dcee635110a5e40d0a408c074a891570bb18d2b67b140",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/2022_10_13%20CONVENIO%20RIBA_ROJA%20SUSCRITO%20ANONIMIZADO_c_9014.pdf",
+            "sha256": "6f134f36fd1306a9ea88c7ff7bb6c5f94a42fbae5b36dc67b6b84451bf21f48d"
+          }
+        ],
         "numero": "1399/2022",
         "fin": "2025-12-31"
       }
@@ -5613,7 +5767,20 @@
       "entidad": "CONSEJO DE COLEGIOS OFICIALES DE APAREJADORES Y ARQUITECTOS TECNICOS DE LA CV",
       "fecha": "2022-05-31",
       "centimos": 6000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=9104D",
+        "sha256": "70c013e69ae6a67973d93dc45b5efaee7b02808a35ad563a4acb75df8eba9e7f",
+        "externa": 6000000,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/Convenio%20CCOAATCV%202022%20cst_9104.docx",
+            "sha256": "0377b96263e0634651d9906c84abf7e742239fa2b62ac31d920e0bf76a32bc15"
+          }
+        ],
+        "numero": "0064/2023",
+        "fin": "2022-12-31"
+      }
     },
     {
       "id": "9108D",
@@ -5793,7 +5960,14 @@
       "entidad": "UNIVERSIDAD POLITÉCNICA DE VALENCIA (UPV)",
       "fecha": "2022-07-26",
       "centimos": 5000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=9173D",
+        "sha256": "aecf2f59dfde848a3563cd0345664fcce263b07482aa8bb277f440ce0de89f44",
+        "externa": 5000000,
+        "numero": "0114/2023",
+        "fin": "2022-12-31"
+      }
     },
     {
       "id": "9174D",
@@ -5923,7 +6097,18 @@
       "entidad": "UNIÓ DE LLAURADORS I RAMADERS (LA UNIÓ)",
       "fecha": "2022-11-24",
       "centimos": 12200000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=9353D",
+        "sha256": "49fbaeed5ba5ac90f324ae76b2e3a954be20eb426e915b43e567cf9dc0c006c0",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2022/Convenio%20LA%20UNI%C3%93_9353.pdf",
+            "sha256": "338719e0917835ac73f9e071fa620456708fe0015ad4865e4a58a576986c9b9d"
+          }
+        ],
+        "numero": "0055/2023"
+      }
     },
     {
       "id": "9355D",

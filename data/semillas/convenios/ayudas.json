@@ -1,0 +1,1029 @@
+{
+  "documentos": {
+    "ficha-691659": {
+      "archivo": "BDNS 691659 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=691659",
+      "sha256": "1b53b2420764f59847955373548ead02ac44cfaab6aeb3af72983f55d519cdb3",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-691659": {
+      "archivo": "BDNS 691659 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=691659&pageSize=600&page=0",
+      "sha256": "253e994657fcd07b2a017c0a6fbad7db9db94416d14d800456ff1e525306b334",
+      "fecha": "2026-12-29"
+    },
+    "1163143": {
+      "archivo": "BDNS 691659 · documento 1163143",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1163143",
+      "sha256": "3c247af45a0f1c3b5abe7456f6786a7161bc357784e2964c76b7bae9351ed2b8",
+      "fecha": "2026-12-29"
+    },
+    "ficha-709321": {
+      "archivo": "BDNS 709321 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=709321",
+      "sha256": "419b107d80c35cfcf5c53ee61cd3eae708794f198d6fc30f612c6f2042b168a9",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-709321": {
+      "archivo": "BDNS 709321 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=709321&pageSize=600&page=0",
+      "sha256": "13e90c29c0b2e5973b6514c587bead06a3610436cbc89e89885b0a5dd151a785",
+      "fecha": "2026-12-29"
+    },
+    "983829": {
+      "archivo": "BDNS 709321 · documento 983829",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=983829",
+      "sha256": "cd7619958e716904c00521953770393771e95e899dc5e563c37c5a43682785c3",
+      "fecha": "2026-12-29"
+    },
+    "ficha-699669": {
+      "archivo": "BDNS 699669 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=699669",
+      "sha256": "637db5b7db2ad6c3fcf230d74ce1f64db54d02c1150b2eff3f23e1c1438477b2",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-699669": {
+      "archivo": "BDNS 699669 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=699669&pageSize=600&page=0",
+      "sha256": "c3ee3fae591ac1643a70b6a9c12236b450f6462eb80e4ac8292a496e70acd3ad",
+      "fecha": "2026-12-29"
+    },
+    "912443": {
+      "archivo": "BDNS 699669 · documento 912443",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=912443",
+      "sha256": "9f27e5cf6b6b943d19944adb348a08bb2fef25e351398119c8c4a2dca2d77c36",
+      "fecha": "2026-12-29"
+    },
+    "ficha-711612": {
+      "archivo": "BDNS 711612 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=711612",
+      "sha256": "ce86295020de6173a21a4b0192b51f0ea9a39fe31711c84be71fcfc4ba36d48c",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-711612": {
+      "archivo": "BDNS 711612 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=711612&pageSize=600&page=0",
+      "sha256": "adf587009c381a1f560dbc90c94882449b9853b99c79d1f06cf6abd00913feb9",
+      "fecha": "2026-12-29"
+    },
+    "941582": {
+      "archivo": "BDNS 711612 · documento 941582",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=941582",
+      "sha256": "f7ceb4cbd5801e5146f58390886924e797715855955dab2a784e079f45b2cb39",
+      "fecha": "2026-12-29"
+    },
+    "ficha-686529": {
+      "archivo": "BDNS 686529 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=686529",
+      "sha256": "545e7ac1209275a076f54ddab10744c347c83e2c9e38d358cf79ce64b8deeede",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-686529": {
+      "archivo": "BDNS 686529 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=686529&pageSize=600&page=0",
+      "sha256": "f0782d078cc31fc64e149a147c807c9424253cadd3ecb2d317ade63413ad7299",
+      "fecha": "2026-12-29"
+    },
+    "879738": {
+      "archivo": "BDNS 686529 · documento 879738",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=879738",
+      "sha256": "f3b848aabcee6a96ce98055ae3aa13f9259a09f46093daa1bcb7f9d930778115",
+      "fecha": "2026-12-29"
+    },
+    "ficha-686526": {
+      "archivo": "BDNS 686526 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=686526",
+      "sha256": "411c6006c9d910939d7d259c908bebba9e53fe7f437a4ff47b84f28237525d63",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-686526": {
+      "archivo": "BDNS 686526 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=686526&pageSize=600&page=0",
+      "sha256": "48c71a60ef69002a68bf552ac629a91f15361a78e9d8a3a07ac572f938568897",
+      "fecha": "2026-12-29"
+    },
+    "879735": {
+      "archivo": "BDNS 686526 · documento 879735",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=879735",
+      "sha256": "384d52e8d04ed5693e5ba985c39a8158f0eba29c06ea1eadc3830797f5c23a30",
+      "fecha": "2026-12-29"
+    },
+    "ficha-686532": {
+      "archivo": "BDNS 686532 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=686532",
+      "sha256": "0d2fca5f50c9b7f68f3f6a6b840b5c3dfa6e9c2c17ae17452ad991c87bfdef7e",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-686532": {
+      "archivo": "BDNS 686532 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=686532&pageSize=600&page=0",
+      "sha256": "b3cc59a86509a1a515a48e5ee6936a110c85bc29ec7e1a4fe19d2b7f73faed5d",
+      "fecha": "2026-12-29"
+    },
+    "879745": {
+      "archivo": "BDNS 686532 · documento 879745",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=879745",
+      "sha256": "28dfee8e6c663b5f04949f0f9bfcda8285dec60c0fdbbc9ecee4e3e07af89618",
+      "fecha": "2026-12-29"
+    },
+    "ficha-728072": {
+      "archivo": "BDNS 728072 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=728072",
+      "sha256": "921edc041a31aa8ab74d5b9b3c0c2bc29273dc3c71ba7ae5956f9d2ef2b26699",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-728072": {
+      "archivo": "BDNS 728072 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=728072&pageSize=600&page=0",
+      "sha256": "aa561eb8cff09c1d030e375990dabde816ab6d69ceef89ee112bf9bc4f02bb27",
+      "fecha": "2026-12-29"
+    },
+    "981295": {
+      "archivo": "BDNS 728072 · documento 981295",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=981295",
+      "sha256": "8304d6e105379e5844a2eb5c008256383b9060c1c0714cb489cbdfe4a705b4a6",
+      "fecha": "2026-12-29"
+    },
+    "ficha-732281": {
+      "archivo": "BDNS 732281 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=732281",
+      "sha256": "a0f8fd550708c5f75365648d41cd7c775e832ffbb60ec145f152d5a346505a99",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-732281": {
+      "archivo": "BDNS 732281 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=732281&pageSize=600&page=0",
+      "sha256": "832ef810740ee76bc64ac01b18b395b6505583ab836414821e20ef7ca19d3dcc",
+      "fecha": "2026-12-29"
+    },
+    "989572": {
+      "archivo": "BDNS 732281 · documento 989572",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=989572",
+      "sha256": "73fd6f67ee63c3042b9c9134f7997e5f0ee6c2c026d498c48cc61482db7b7cf3",
+      "fecha": "2026-12-29"
+    },
+    "ficha-725901": {
+      "archivo": "BDNS 725901 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=725901",
+      "sha256": "ccb8f7fc6f5868119dac311c140ff6f9b37f46851ed5812fa2fd00d4f32d3252",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-725901": {
+      "archivo": "BDNS 725901 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=725901&pageSize=600&page=0",
+      "sha256": "6771a12227e8ab8cd5998f1e655c23db1e52d9ae831816ef36d64940b389941a",
+      "fecha": "2026-12-29"
+    },
+    "1293697": {
+      "archivo": "BDNS 725901 · documento 1293697",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1293697",
+      "sha256": "a6d60dcaaa32ac4c6f6da97148860c5c1bc1136a04da7da656d6644f5a4a65f9",
+      "fecha": "2026-12-29"
+    },
+    "ficha-732275": {
+      "archivo": "BDNS 732275 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=732275",
+      "sha256": "702fc4335d5331e8fbf2b4d59afc2f2bced9117c276d9c8f8dfe14758e4d917e",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-732275": {
+      "archivo": "BDNS 732275 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=732275&pageSize=600&page=0",
+      "sha256": "9c7ca2d40b44a3467691e2acb38f2f148b7a80093e101921fc2cacc0f2db5334",
+      "fecha": "2026-12-29"
+    },
+    "989562": {
+      "archivo": "BDNS 732275 · documento 989562",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=989562",
+      "sha256": "224b4ffbab81ea938ec2c690ee14f2bd1db4187bf3061c6a6b1d285da96a1451",
+      "fecha": "2026-12-29"
+    },
+    "ficha-801512": {
+      "archivo": "BDNS 801512 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=801512",
+      "sha256": "12ebc5a6b3f3fdce648a045bbca1e51784d9cdf832fbe3c9edb6e3e20b01219d",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-801512": {
+      "archivo": "BDNS 801512 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=801512&pageSize=600&page=0",
+      "sha256": "820455d6060d21a71dfe87aa1078c00336670c9e72b6d3f387dcac6f67a64744",
+      "fecha": "2026-12-29"
+    },
+    "1173072": {
+      "archivo": "BDNS 801512 · documento 1173072",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1173072",
+      "sha256": "e23cc88668119e45c2dea5d6b6b90ae09827b43fcf3c92b7a3c5d2c71a842a33",
+      "fecha": "2026-12-29"
+    },
+    "ficha-786594": {
+      "archivo": "BDNS 786594 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=786594",
+      "sha256": "34093db9d4d6a409ea9da7b17fd5ae117a44af01749bfe9e2de2c49d5d3fd526",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-786594": {
+      "archivo": "BDNS 786594 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=786594&pageSize=600&page=0",
+      "sha256": "9fec564a5933c5459fb783045b7d56f32b851012a6b289364b6b2d206968bbda",
+      "fecha": "2026-12-29"
+    },
+    "1133194": {
+      "archivo": "BDNS 786594 · documento 1133194",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1133194",
+      "sha256": "598f1e004e4338b98c1eb6706de67ff16e924642887d0db04db2644214dfbd5c",
+      "fecha": "2026-12-29"
+    },
+    "ficha-786474": {
+      "archivo": "BDNS 786474 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=786474",
+      "sha256": "317bc5e29244ca7df09eea1dce910cb99b5f5a57a428ec30b295fb91b51d1d19",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-786474": {
+      "archivo": "BDNS 786474 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=786474&pageSize=600&page=0",
+      "sha256": "1fb54563a811406e56ba4d1bc8ded0f2f237e051662e4b5265e2dc05a28fccec",
+      "fecha": "2026-12-29"
+    },
+    "1132865": {
+      "archivo": "BDNS 786474 · documento 1132865",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1132865",
+      "sha256": "cde7ec9662c643314fa4ceca88b67ac9154dce621b0791fec7e519d39e666094",
+      "fecha": "2026-12-29"
+    },
+    "ficha-787741": {
+      "archivo": "BDNS 787741 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=787741",
+      "sha256": "d5270d0f437534ba81481462b48996b35ff3dde14773eb848d60a9c7e8830da6",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-787741": {
+      "archivo": "BDNS 787741 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=787741&pageSize=600&page=0",
+      "sha256": "6e3f29b58d119693c04a23c7c181beedce25257dbcc381b8b86bcdbb80172649",
+      "fecha": "2026-12-29"
+    },
+    "1136059": {
+      "archivo": "BDNS 787741 · documento 1136059",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1136059",
+      "sha256": "8d2332f81efc381f6bcc91f2f51fc8f05909f34214ad5cb8407bad9ac7ddcb5f",
+      "fecha": "2026-12-29"
+    },
+    "ficha-797822": {
+      "archivo": "BDNS 797822 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=797822",
+      "sha256": "e2ce0dea99292712b1e6d15cf1519a77948ee1f3077e65ad4ed4de92286bc9ef",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-797822": {
+      "archivo": "BDNS 797822 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=797822&pageSize=600&page=0",
+      "sha256": "529ab2be7d4f2d1d4719e128fb8d9c294f53340bf9805c8c27d4bc2e34f847da",
+      "fecha": "2026-12-29"
+    },
+    "1164077": {
+      "archivo": "BDNS 797822 · documento 1164077",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1164077",
+      "sha256": "ec726fbe438d62f318fae2db5e648cc417f145dd01e680f4408748489647c45d",
+      "fecha": "2026-12-29"
+    },
+    "ficha-807015": {
+      "archivo": "BDNS 807015 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=807015",
+      "sha256": "908922b8cb127d785f1e215db3999a0cad30b012241dc2db66525500f034bd67",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-807015": {
+      "archivo": "BDNS 807015 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=807015&pageSize=600&page=0",
+      "sha256": "966e4d4ef847ea36645c2d5e582d26d2b7d10fe744e6c940a9ac745e69baac88",
+      "fecha": "2026-12-29"
+    },
+    "1185882": {
+      "archivo": "BDNS 807015 · documento 1185882",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1185882",
+      "sha256": "2d06777bbc139bfad173b75d53f3c4493f514d776413536d42fcdfed0d1975ed",
+      "fecha": "2026-12-29"
+    },
+    "ficha-800531": {
+      "archivo": "BDNS 800531 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=800531",
+      "sha256": "8c7827a43d124690eef6740b9b2b481d06eb5ed13d0bbf2ef87a42856844364e",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-800531": {
+      "archivo": "BDNS 800531 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=800531&pageSize=600&page=0",
+      "sha256": "7e3dd4c56d2b7453889b1044c85af6ecbae605161e23afcc6c6b7a36b10014dd",
+      "fecha": "2026-12-29"
+    },
+    "1170645": {
+      "archivo": "BDNS 800531 · documento 1170645",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1170645",
+      "sha256": "2d616ff09f4dd57d2dcc1862e9fada44dcce86cbb72679b96027d1c47256eff1",
+      "fecha": "2026-12-29"
+    },
+    "ficha-785808": {
+      "archivo": "BDNS 785808 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=785808",
+      "sha256": "4ac43e2675895bc5bc3da23dd17be0cc9a0cd9502566be53691c81723a1b8b7d",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-785808": {
+      "archivo": "BDNS 785808 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=785808&pageSize=600&page=0",
+      "sha256": "876b20d1a8d1dcbfcdd62f3a5243ca17d36d1462c78d4380ce49791d8e95d45b",
+      "fecha": "2026-12-29"
+    },
+    "1163880": {
+      "archivo": "BDNS 785808 · documento 1163880",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1163880",
+      "sha256": "80844994daf0caa1f762ce760f47cf9556bf9f60a992b060c6c65eaa625460a4",
+      "fecha": "2026-12-29"
+    },
+    "ficha-801568": {
+      "archivo": "BDNS 801568 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=801568",
+      "sha256": "bf27b28d79676b5387de2263fa1bc7925becff680266fe43bfd4716c01d30695",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-801568": {
+      "archivo": "BDNS 801568 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=801568&pageSize=600&page=0",
+      "sha256": "ff90dad33f46581dc3e1e26a9fdb6a444c2da82819037d7fd092568b9a57ba4d",
+      "fecha": "2026-12-29"
+    },
+    "1173678": {
+      "archivo": "BDNS 801568 · documento 1173678",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1173678",
+      "sha256": "7e55fa66ba4104491e693bcc9afa521ffe232ce9813df4a4b60b2e7ba14df2cc",
+      "fecha": "2026-12-29"
+    },
+    "ficha-801574": {
+      "archivo": "BDNS 801574 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=801574",
+      "sha256": "296582c958fcd3aef5f66e07a20e5850b1c31e2e43f255f6f4b46f9a6f7177db",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-801574": {
+      "archivo": "BDNS 801574 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=801574&pageSize=600&page=0",
+      "sha256": "b6397b08108a17c405d79bf81374ae57e75b5e61a3d1af042202e3f38c79704a",
+      "fecha": "2026-12-29"
+    },
+    "1173684": {
+      "archivo": "BDNS 801574 · documento 1173684",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1173684",
+      "sha256": "fcd14cf0ff1c8bb96988894423fc27d6fb9688d0bee6e88c252e709023c7d33d",
+      "fecha": "2026-12-29"
+    },
+    "ficha-875848": {
+      "archivo": "BDNS 875848 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=875848",
+      "sha256": "89f6e0e0c3e1673bfab8d0ffb4fd55d8924c36475e54c4b2b5ff4f777d453fbc",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-875848": {
+      "archivo": "BDNS 875848 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=875848&pageSize=600&page=0",
+      "sha256": "38c556a6fb9070cec85ab7d0887419e05cde18522198dc84bf491a48e5efbdc7",
+      "fecha": "2026-12-29"
+    },
+    "1372619": {
+      "archivo": "BDNS 875848 · documento 1372619",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1372619",
+      "sha256": "7d34cfd21b196a5e9964514f1994df2c30c0f81702b4a49e9ad6e8242166266c",
+      "fecha": "2026-12-29"
+    },
+    "ficha-873252": {
+      "archivo": "BDNS 873252 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=873252",
+      "sha256": "597b6222d9b2518624516914074e02892e079914cab7ca09854eb9e93a9de3f3",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-873252": {
+      "archivo": "BDNS 873252 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=873252&pageSize=600&page=0",
+      "sha256": "8dbc19485bee24985f9a9e789ca5ed1ad8678f8ea4c323f974ea18c8554beb3e",
+      "fecha": "2026-12-29"
+    },
+    "1365904": {
+      "archivo": "BDNS 873252 · documento 1365904",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1365904",
+      "sha256": "f29413be8c19ff5f5b36a083c5a20aee73cd6bc37ba67616d2f7fca7ac7f6e2b",
+      "fecha": "2026-12-29"
+    },
+    "ficha-934335": {
+      "archivo": "BDNS 934335 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=934335",
+      "sha256": "84d3e5c534a51312a5b30f21544142e3215a90ff9f09249f75f1eddf1f5581e4",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-934335": {
+      "archivo": "BDNS 934335 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=934335&pageSize=600&page=0",
+      "sha256": "71d775460f87907f9670160d0894593c4a3ce43020423271911861e643075992",
+      "fecha": "2026-12-29"
+    },
+    "1534396": {
+      "archivo": "BDNS 934335 · documento 1534396",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1534396",
+      "sha256": "25cc07c609887a3e732715e92e0f78730773fe92e03adca9cffc5e7a825c7309",
+      "fecha": "2026-12-29"
+    },
+    "ficha-661064": {
+      "archivo": "BDNS 661064 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=661064",
+      "sha256": "3ce978d7a35ac982e0bbe2e833ab7eb4b569264bf4dc32e60f989cc1d23b311d",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-661064": {
+      "archivo": "BDNS 661064 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=661064&pageSize=600&page=0",
+      "sha256": "eab8165a4eb5d01ab9cdc170e94731a8e745b2b9297d581c94e9d06d0d35c1f7",
+      "fecha": "2026-12-29"
+    },
+    "815105": {
+      "archivo": "BDNS 661064 · documento 815105",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=815105",
+      "sha256": "c572fcd00155dea3420c46f5736df19e7152a098919aff650802d38047ef34a3",
+      "fecha": "2026-12-29"
+    },
+    "ficha-661540": {
+      "archivo": "BDNS 661540 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=661540",
+      "sha256": "98d8df6c94e555047d717659ca7d285b7d0d279932cf320ce6d7e3d84da4f45d",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-661540": {
+      "archivo": "BDNS 661540 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=661540&pageSize=600&page=0",
+      "sha256": "4240e03c3c01628d41485cc09d36b13b1bbc484639f9e9520b351613c74cfe51",
+      "fecha": "2026-12-29"
+    },
+    "816319": {
+      "archivo": "BDNS 661540 · documento 816319",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=816319",
+      "sha256": "fda4a22e6e237604d191f97804abe8754f07f5b19733ed80bed9484ad4ee6d7a",
+      "fecha": "2026-12-29"
+    },
+    "ficha-611462": {
+      "archivo": "BDNS 611462 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=611462",
+      "sha256": "0e94b7475d841d2ff8600420ea9872ffba1e5a3e155b3c26f572e3dd8ca956b6",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-611462": {
+      "archivo": "BDNS 611462 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=611462&pageSize=600&page=0",
+      "sha256": "966d0b8f5ecdada06dea811b4a2cfa638c8c7da152e6831db0c926418aef9cf7",
+      "fecha": "2026-12-29"
+    },
+    "739593": {
+      "archivo": "BDNS 611462 · documento 739593",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=739593",
+      "sha256": "35dd8d608ffdffb7940218b5c77c167e695f5dd05fee02c42e07478123110849",
+      "fecha": "2026-12-29"
+    },
+    "ficha-656000": {
+      "archivo": "BDNS 656000 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=656000",
+      "sha256": "5cdbca7c6fa96b2ae7b45101c970f4d3d2947b09d8770ecffada80c22373c8c5",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-656000": {
+      "archivo": "BDNS 656000 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=656000&pageSize=600&page=0",
+      "sha256": "7479e17c1f9dbd692ad2452a2b9f324830613c9f958a104b42ceaf7a23a61b7b",
+      "fecha": "2026-12-29"
+    },
+    "1407285": {
+      "archivo": "BDNS 656000 · documento 1407285",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1407285",
+      "sha256": "87565bddb56277f59ab8ce1504ab244b62201c723351f3f5cd409d49f711c4d2",
+      "fecha": "2026-12-29"
+    },
+    "1407287": {
+      "archivo": "BDNS 656000 · documento 1407287",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1407287",
+      "sha256": "f142d3711e778577351b74cf5aa507696b614b4ea2ec1b2d0847a723feeca32b",
+      "fecha": "2026-12-29"
+    },
+    "ficha-661106": {
+      "archivo": "BDNS 661106 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=661106",
+      "sha256": "5d727553d21300cdbb5f4fba78dd967c942032f4ad0b5c8e258cefd2e2f000e7",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-661106": {
+      "archivo": "BDNS 661106 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=661106&pageSize=600&page=0",
+      "sha256": "9afd0f385b2e7bf09adde13b66e0af2b0fe72d19da2cabe85861ee7465e007cc",
+      "fecha": "2026-12-29"
+    },
+    "1107443": {
+      "archivo": "BDNS 661106 · documento 1107443",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1107443",
+      "sha256": "b887328e33530a587137d7be5b38ed9d7baf7a62e5fd7d3980caf90f6d1f224e",
+      "fecha": "2026-12-29"
+    },
+    "ficha-627260": {
+      "archivo": "BDNS 627260 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=627260",
+      "sha256": "140c1ae71703d8512909374a5ddb6e9f08d9aff6d4f0098147bebc0ebb6d4c26",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-627260": {
+      "archivo": "BDNS 627260 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=627260&pageSize=600&page=0",
+      "sha256": "407bf67b09014881b7605d6efc5033e6eb29c1f55fe55067b9cb3a5ceac01f89",
+      "fecha": "2026-12-29"
+    },
+    "762412": {
+      "archivo": "BDNS 627260 · documento 762412",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=762412",
+      "sha256": "bdd019e83889d5ac5101b6b3e2ab5cf3aef782e01f7432ebe04d8a3a0f01f21d",
+      "fecha": "2026-12-29"
+    },
+    "ficha-933721": {
+      "archivo": "BDNS 933721 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=933721",
+      "sha256": "4e1dc4c1faa4d354e12889a8895a5c8a77f8849eee7f3916e393f804025af7ec",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-933721": {
+      "archivo": "BDNS 933721 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=933721&pageSize=600&page=0",
+      "sha256": "5234c5e0c0f65b4261dd7a3dcc6b5b96617c10e0f4e886109c7fc9b7892deade",
+      "fecha": "2026-12-29"
+    },
+    "1532651": {
+      "archivo": "BDNS 933721 · documento 1532651",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1532651",
+      "sha256": "a9d8e67121d98ee587be2c189f4bccd61bc4cc23f94061d573890c54ebcadbee",
+      "fecha": "2026-12-29"
+    },
+    "ficha-596725": {
+      "archivo": "BDNS 596725 · convocatoria",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias?vpd=GE&numConv=596725",
+      "sha256": "20a742cfce3d0cf45e94d593cf7e42e2a6e5b70f83e3507fc1e2cfd2b4754e8c",
+      "fecha": "2026-12-29"
+    },
+    "ayudas-596725": {
+      "archivo": "BDNS 596725 · concesiones",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/concesiones/busqueda?vpd=GE&numeroConvocatoria=596725&pageSize=600&page=0",
+      "sha256": "1b19e54d28eabb3ba626497c07fcbb9a53631fcd1b1e7d04925d1475ad05b5f0",
+      "fecha": "2026-12-29"
+    },
+    "745019": {
+      "archivo": "BDNS 596725 · documento 745019",
+      "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=745019",
+      "sha256": "b9ac7a6608e9e887fb4c9e484020fcbcad2d02514f393a76b29976b37fa7291a",
+      "fecha": "2026-12-29"
+    }
+  },
+  "enlaces": [
+    {
+      "id": "53521",
+      "huella_ficha": "cebf7f883f23526bc28a0d9374442d031ecd178fb11e188c0b91c6efc20ed260",
+      "convocatoria": "691659",
+      "concesion": "SB87591424",
+      "nif": "Q4618001D",
+      "id_gva": "50068453",
+      "fecha": "2023-04-25",
+      "centimos": 4000000,
+      "tipo": "Texto del convenio",
+      "documento": 1163143,
+      "pagina": 7
+    },
+    {
+      "id": "53766",
+      "huella_ficha": "dbd88badae631bb535ede69f520fcfdb12841e98fad7a9051fa07bee6201c451",
+      "convocatoria": "709321",
+      "concesion": "SB91520831",
+      "nif": "P4600072E",
+      "id_gva": "53220731",
+      "fecha": "2023-06-12",
+      "centimos": 70000000,
+      "tipo": "Texto del convenio",
+      "documento": 983829,
+      "pagina": 3
+    },
+    {
+      "id": "53787",
+      "huella_ficha": "84efa97cc5424256c3b4c41c854c196f6991a08ef970b92796b1825a3aa20db8",
+      "convocatoria": "699669",
+      "concesion": "SB89057920",
+      "nif": "G97100168",
+      "id_gva": "50073635",
+      "fecha": "2023-05-30",
+      "centimos": 42000000,
+      "tipo": "Texto del convenio",
+      "documento": 912443,
+      "pagina": 5
+    },
+    {
+      "id": "53866",
+      "huella_ficha": "118f0dabd5756f9eb579dd1755d446b917deeb14c025255ac69bd51139ebc312",
+      "convocatoria": "711612",
+      "concesion": "SB94551779",
+      "nif": "Q2818002D",
+      "id_gva": "53394184",
+      "fecha": "2023-07-11",
+      "centimos": 6000000,
+      "tipo": "Texto del convenio",
+      "documento": 941582,
+      "pagina": 5
+    },
+    {
+      "id": "54830",
+      "huella_ficha": "b252efc3352b3b31ddc1b98e6be4766900f11227c4e5d80e3c3254ae2eb36bcd",
+      "convocatoria": "686529",
+      "concesion": "SB89563961",
+      "nif": "Q5350015C",
+      "id_gva": "49654861",
+      "fecha": "2023-06-12",
+      "centimos": 3000000,
+      "tipo": "Ficha presupuestaria",
+      "documento": 879738,
+      "pagina": 1
+    },
+    {
+      "id": "54867",
+      "huella_ficha": "c9f5cdb079880618f35e7a149aab3e6b575bc82a86682579baff60f9f6266dbd",
+      "convocatoria": "686526",
+      "concesion": "SB89069228",
+      "nif": "Q0332001G",
+      "id_gva": "49654851",
+      "fecha": "2023-05-30",
+      "centimos": 4000000,
+      "tipo": "Ficha presupuestaria",
+      "documento": 879735,
+      "pagina": 1
+    },
+    {
+      "id": "54887",
+      "huella_ficha": "f629c2d3a34170cea80abba2aa61916a2935bd188e57b3333ef44b2449aeea73",
+      "convocatoria": "686532",
+      "concesion": "SB89667357",
+      "nif": "G83117374",
+      "id_gva": "49655232",
+      "fecha": "2023-06-26",
+      "centimos": 16000000,
+      "tipo": "Ficha presupuestaria",
+      "documento": 879745,
+      "pagina": 3
+    },
+    {
+      "id": "55258",
+      "huella_ficha": "ea4c5b6155ae3466cecdb17fecdfb745e1c7b13defe1cb3340b55c925691aeeb",
+      "convocatoria": "728072",
+      "concesion": "SB97851078",
+      "nif": "G98718562",
+      "id_gva": "54547854",
+      "fecha": "2023-11-16",
+      "centimos": 4000000,
+      "tipo": "Texto del convenio",
+      "documento": 981295,
+      "pagina": 6
+    },
+    {
+      "id": "55312",
+      "huella_ficha": "89003e4435b9cc67c2c155439818d187411089cc3bbd43cd2e1aab7bb779ab96",
+      "convocatoria": "732281",
+      "concesion": "SB99998998",
+      "nif": "Q0332001G",
+      "id_gva": "54924720",
+      "fecha": "2023-12-11",
+      "centimos": 14000000,
+      "tipo": "Texto del convenio",
+      "documento": 989572,
+      "pagina": 7
+    },
+    {
+      "id": "55379",
+      "huella_ficha": "eda14edd62d8e728be80317df2c057990ce412eaacd39c3e64bb9fe75810b5dd",
+      "convocatoria": "725901",
+      "concesion": "SB96470042",
+      "nif": "Q6250003H",
+      "id_gva": "54414461",
+      "fecha": "2023-10-30",
+      "centimos": 14000000,
+      "tipo": "Ficha presupuestaria",
+      "documento": 1293697,
+      "pagina": 1,
+      "nota": "El anexo identifica la línea S6487000. El importe procede de la concesión."
+    },
+    {
+      "id": "55389",
+      "huella_ficha": "073038b80330561611dc7aeb0a10e5245899683480866b2f8fd9b5e3c99c2da4",
+      "convocatoria": "732275",
+      "concesion": "SB99998999",
+      "nif": "Q5350015C",
+      "id_gva": "54924710",
+      "fecha": "2023-12-11",
+      "centimos": 14000000,
+      "tipo": "Texto del convenio",
+      "documento": 989562,
+      "pagina": 8
+    },
+    {
+      "id": "56957",
+      "huella_ficha": "a4a76f2a5834bf5b54153cdb1c25fff604a0276f353589509761d3dfa4ac47a7",
+      "convocatoria": "801512",
+      "concesion": "SB116035923",
+      "nif": "G40520249",
+      "id_gva": "57696595",
+      "fecha": "2024-07-31",
+      "centimos": 30000000,
+      "tipo": "Texto del convenio",
+      "documento": 1173072,
+      "pagina": 6,
+      "nota": "La cláusula tercera recoge 300.000 €. En GVA Oberta difieren el resumen y la tabla de firmantes."
+    },
+    {
+      "id": "57233",
+      "huella_ficha": "bcf978c16f1f6236eed9f838f0211645782a4671bddf66e6331ad06c676524c5",
+      "convocatoria": "786594",
+      "concesion": "SB112063420",
+      "nif": "Q6250003H",
+      "id_gva": "55976626",
+      "fecha": "2024-07-22",
+      "centimos": 1400000,
+      "tipo": "Texto del convenio",
+      "documento": 1133194,
+      "pagina": 7
+    },
+    {
+      "id": "57234",
+      "huella_ficha": "34dcb870c3004b249ca419e34ba0e89f9c58435f6b2e4abe690d46040af58226",
+      "convocatoria": "786474",
+      "concesion": "SB112063276",
+      "nif": "Q4618001D",
+      "id_gva": "55976307",
+      "fecha": "2024-07-22",
+      "centimos": 1400000,
+      "tipo": "Texto del convenio",
+      "documento": 1132865,
+      "pagina": 6
+    },
+    {
+      "id": "57729",
+      "huella_ficha": "c480bba1721a68e56d4596051de3984116411334f54c14e0c1203062b0cb9336",
+      "convocatoria": "787741",
+      "concesion": "SB113913740",
+      "nif": "Q4618001D",
+      "id_gva": "56015916",
+      "fecha": "2024-09-24",
+      "centimos": 4000000,
+      "tipo": "Texto del convenio",
+      "documento": 1136059,
+      "pagina": 4
+    },
+    {
+      "id": "57844",
+      "huella_ficha": "53d316511b137460ec27dc5dbe20b1033de4dab535b2481d88c2a9697f2ba698",
+      "convocatoria": "797822",
+      "concesion": "SB115941435",
+      "nif": "G78350980",
+      "id_gva": "56713834",
+      "fecha": "2024-11-12",
+      "centimos": 2000000,
+      "tipo": "Texto del convenio",
+      "documento": 1164077,
+      "pagina": 6
+    },
+    {
+      "id": "58017",
+      "huella_ficha": "adc839f001026a33167b25b6d185c2035f854a258f2fed70fac8fac13f0be4f1",
+      "convocatoria": "807015",
+      "concesion": "SB125646722",
+      "nif": "P0300900H",
+      "id_gva": "59324260",
+      "fecha": "2024-10-24",
+      "centimos": 15500000,
+      "tipo": "Texto del convenio",
+      "documento": 1185882,
+      "pagina": 6
+    },
+    {
+      "id": "58034",
+      "huella_ficha": "9863b4a75fd9f156a1556a4d93afe5fd8584bd82463389e98026b62acc763521",
+      "convocatoria": "800531",
+      "concesion": "SB116012093",
+      "nif": "Q0332001G",
+      "id_gva": "57625211",
+      "fecha": "2024-07-22",
+      "centimos": 1400000,
+      "tipo": "Texto del convenio",
+      "documento": 1170645,
+      "pagina": 7
+    },
+    {
+      "id": "58126",
+      "huella_ficha": "853befc037beb21383793d0ab873ab06fd4b333e24a918a441e67bd900872e3e",
+      "convocatoria": "785808",
+      "concesion": "SB116036428",
+      "nif": "Q4618001D",
+      "id_gva": "55966540",
+      "fecha": "2024-12-09",
+      "centimos": 23960000,
+      "tipo": "Ficha presupuestaria",
+      "documento": 1163880,
+      "pagina": 1
+    },
+    {
+      "id": "58143",
+      "huella_ficha": "5a0e0e7007208d1730381630854694ba57dff37502be9860da7c3963641e23b7",
+      "convocatoria": "801568",
+      "concesion": "SB116132322",
+      "nif": "G46271144",
+      "id_gva": "57641619",
+      "fecha": "2024-12-09",
+      "centimos": 27000000,
+      "tipo": "Texto del convenio",
+      "documento": 1173678,
+      "pagina": 5
+    },
+    {
+      "id": "58144",
+      "huella_ficha": "b7c94673b775d98fb37f1e842420f69ba4446b3f1633d62fa1e154291e9b2147",
+      "convocatoria": "801574",
+      "concesion": "SB116174453",
+      "nif": "G03182870",
+      "id_gva": "57654262",
+      "fecha": "2024-12-09",
+      "centimos": 27000000,
+      "tipo": "Texto del convenio",
+      "documento": 1173684,
+      "pagina": 6
+    },
+    {
+      "id": "61872",
+      "huella_ficha": "7c4ee13aa01ceebc6962f8d75a2b81b20612e29ea7f31e4198ea337f69079c28",
+      "convocatoria": "875848",
+      "concesion": "SB137481020",
+      "nif": "G98911928",
+      "id_gva": "65996657",
+      "fecha": "2025-12-11",
+      "centimos": 3000000,
+      "tipo": "Texto del convenio",
+      "documento": 1372619,
+      "pagina": 5
+    },
+    {
+      "id": "62383",
+      "huella_ficha": "8a53a40e4031aa8af5382cd7eb83c3ecd518a1282a5208e1852d1d4d4b172af7",
+      "convocatoria": "873252",
+      "concesion": "SB137052809",
+      "nif": "Q0300549C",
+      "id_gva": "65471953",
+      "fecha": "2025-11-24",
+      "centimos": 13500000,
+      "tipo": "Ficha presupuestaria",
+      "documento": 1365904,
+      "pagina": 1
+    },
+    {
+      "id": "64148",
+      "huella_ficha": "edb6b3cc98584c1c2ed77f79f51d1556f8684f2d2132b48784d6cc59d45cb288",
+      "convocatoria": "934335",
+      "concesion": "SB157800630",
+      "nif": "G12992558",
+      "id_gva": "69613257",
+      "fecha": "2026-10-06",
+      "centimos": 5000000,
+      "tipo": "Texto del convenio",
+      "documento": 1534396,
+      "pagina": 4
+    },
+    {
+      "id": "9353D",
+      "huella_ficha": "61b020d0ce1cc11827aa01bc44c84352e481d54ab0d88a08643e1cd904362655",
+      "convocatoria": "661064",
+      "concesion": "SB76852992",
+      "nif": "G46143855",
+      "id_gva": "48274892",
+      "fecha": "2022-11-24",
+      "centimos": 12200000,
+      "tipo": "Texto del convenio",
+      "documento": 815105,
+      "pagina": 6
+    },
+    {
+      "id": "9104D",
+      "huella_ficha": "4672176a7c4fc587a8f37088571aeb46d37d7607e6065b9aa16ba7559e0d2ea2",
+      "convocatoria": "661540",
+      "concesion": "SB76821848",
+      "nif": "Q9655151J",
+      "id_gva": "44567676",
+      "fecha": "2022-05-31",
+      "centimos": 6000000,
+      "tipo": "Texto del convenio",
+      "documento": 816319,
+      "pagina": 12
+    },
+    {
+      "id": "8705D",
+      "huella_ficha": "1f28125a5984574cfd621e83de00c4c5223c971ee4f0d43f4e3624143b0249a1",
+      "convocatoria": "611462",
+      "concesion": "SB67178884",
+      "nif": "Q4618002B",
+      "id_gva": "43492380",
+      "fecha": "2022-07-15",
+      "centimos": 4000000,
+      "tipo": "Ficha presupuestaria",
+      "documento": 739593,
+      "pagina": 1
+    },
+    {
+      "id": "8708D",
+      "huella_ficha": "0ff45f4a9972bd5d8240a8c40675b9b1619460b0e302073d3118d315c950a3c0",
+      "convocatoria": "611462",
+      "concesion": "SB67178885",
+      "nif": "Q4618001D",
+      "id_gva": "43492380",
+      "fecha": "2022-07-15",
+      "centimos": 4000000,
+      "tipo": "Ficha presupuestaria",
+      "documento": 739593,
+      "pagina": 1
+    },
+    {
+      "id": "9014D",
+      "huella_ficha": "9d7644c5245c4f4bfa7b700fb4b488c6d922019d3ccbbb585bbe6555b34b9d70",
+      "convocatoria": "656000",
+      "concesion": "SB75549426",
+      "nif": "P4621600H",
+      "id_gva": "47927409",
+      "fecha": "2022-10-13",
+      "centimos": 295600000,
+      "tipo": "Texto del convenio",
+      "documento": 1407285,
+      "pagina": 2,
+      "nota": "La adenda redistribuye la financiación entre 2026 y 2027 (1.806.983,59 € y 1.149.016,41 €). Mantiene el total.",
+      "adenda": 1407287,
+      "pagina_adenda": 3
+    },
+    {
+      "id": "8984D",
+      "huella_ficha": "63123cdea03c6ff933306e825bb1206069c4e4b3208670498d41bf324e7809c9",
+      "convocatoria": "661106",
+      "concesion": "SB76830933",
+      "nif": "G96246756",
+      "id_gva": "48116822",
+      "fecha": "2022-10-13",
+      "centimos": 7500000,
+      "tipo": "Texto del convenio",
+      "documento": 1107443,
+      "pagina": 7
+    },
+    {
+      "id": "8819D",
+      "huella_ficha": "ebbc7c6b9638b1992a412a5a69b603acf10358887885efbd0e19a15c9ee05ba7",
+      "convocatoria": "627260",
+      "concesion": "SB69570252",
+      "nif": "P0300056I",
+      "id_gva": "44440025",
+      "fecha": "2022-07-26",
+      "centimos": 1700000,
+      "tipo": "Ficha presupuestaria",
+      "documento": 762412,
+      "pagina": 2,
+      "nota": "La ficha presupuestaria identifica la línea. El importe procede de la concesión."
+    },
+    {
+      "id": "62306",
+      "huella_ficha": "20c0cfdad195f05737d774f237f724031f8ec63e12a769025c23794e868b56a6",
+      "convocatoria": "933721",
+      "concesion": "SB158065302",
+      "nif": "G96206941",
+      "id_gva": "69568964",
+      "fecha": "2025-06-22",
+      "firma": "2025-10-30",
+      "centimos": 10000000,
+      "tipo": "Texto del convenio",
+      "documento": 1532651,
+      "pagina": 4,
+      "linea": "S0975",
+      "nota": "El texto de la BDNS identifica a Iniciatives Solidàries y la financiación del IVAJ para 2025. En la página 9 constan las firmas del 30 de octubre. La fecha de concesión es anterior."
+    },
+    {
+      "id": "9173D",
+      "huella_ficha": "870927451251e0d7e11c674dbc2be1148e159bab41b84331137a170f23b403fe",
+      "convocatoria": "596725",
+      "concesion": "SB68240905",
+      "nif": "Q4618002B",
+      "id_gva": "42102051",
+      "fecha": "2022-01-01",
+      "firma": "2022-07-26",
+      "centimos": 5000000,
+      "tipo": "Texto del convenio",
+      "documento": 745019,
+      "pagina": 4,
+      "linea": "S1541000",
+      "nota": "El convenio identifica a la UPV y la Cátedra Maderamen. La concesión figura el 1 de enero, inicio del periodo de actividades de 2022 (p. 6). La firma es posterior."
+    }
+  ]
+}

@@ -922,7 +922,21 @@
       "entidad": "AENA S.M.E., S. A.",
       "fecha": "2024-06-20",
       "centimos": 2000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=56719",
+        "sha256": "488f4973ab0e5edc0c69cce02e1a688711673e3f02c97f35dbc37d6c72dc3a8f",
+        "gva": 2000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_201673.pdf",
+            "sha256": "a8a2f4c308b80ee8b3cb5b22931796f7b7a016e9ba0e206346261846790586fd"
+          }
+        ],
+        "numero": "0792/2024",
+        "fin": "2028-06-20"
+      }
     },
     {
       "id": "56727",
@@ -1032,7 +1046,21 @@
       "entidad": "UNIVERSIDAD DE VALENCIA ESTUDIO GENERAL",
       "fecha": "2024-01-18",
       "centimos": 3000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=56808",
+        "sha256": "2b2dc490e63b222036406293b500384333d6d87d330c6f17553ba6408f414848",
+        "gva": 3000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_202489.doc",
+            "sha256": "b9428d276b58a40c5d26e604704bba35a514569bc94952a082ec54e84f539605"
+          }
+        ],
+        "numero": "0678/2024",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "56831",
@@ -1352,7 +1380,19 @@
       "entidad": "FONTILLES, FUNDACIÓN DE LA COMUNITAT VALENCIANA",
       "fecha": "2024-07-31",
       "centimos": 30000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=56957",
+        "sha256": "7455e8731c038dd6042d238266e7a4366079e1d8d19d3c3a36af645b92d08e82",
+        "gva": 30000000,
+        "externa": 0,
+        "partes_distintas": {
+          "gva": 0,
+          "externa": 0
+        },
+        "numero": "0865/2024",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "56960",
@@ -1632,7 +1672,21 @@
       "entidad": "ASOCIACIÓN DE INVESTIGACIÓN PARA LA INDUSTRIA DEL CALZADO Y CONEXAS (INESCOP)",
       "fecha": "2024-07-22",
       "centimos": 9999600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=57064",
+        "sha256": "b402e225b183693970071abc2454ffa188ccb94819be1120626595f13b56a3ed",
+        "gva": 9999600,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_204896.pdf",
+            "sha256": "14816aa31a3da778912f51ed48b3ed68a0b6746186bc5ff7e3357121dea2fc01"
+          }
+        ],
+        "numero": "0973/2024",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "57065",
@@ -2162,7 +2216,21 @@
       "entidad": "UNIVERSIDAD JAUME I DE CASTELLÓN",
       "fecha": "2024-07-22",
       "centimos": 1400000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=57233",
+        "sha256": "7fd5e63c7d4cc4301820732104528ca9ac95b9abdff1b00cad14d94ca5b66d07",
+        "gva": 1400000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_206974.pdf",
+            "sha256": "c13a9eaaf357725297de51e3f0515ced666c2c41a54a75471f0049ee40525c09"
+          }
+        ],
+        "numero": "1015/2024",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "57234",
@@ -2172,7 +2240,21 @@
       "entidad": "UNIVERSIDAD DE VALENCIA",
       "fecha": "2024-07-22",
       "centimos": 1400000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=57234",
+        "sha256": "80ef559d402763a26ab53cacc82229c4126d567a3dc8cf3809c3fc6a552ef40b",
+        "gva": 1400000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_206993.pdf",
+            "sha256": "935cfadf5008017cc8e1c17f956ed6f7eba8f80e8d137eeab1d45d52148a071c"
+          }
+        ],
+        "numero": "1022/2024",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "57244",
@@ -2632,7 +2714,21 @@
       "entidad": "CONSEJO DE CÁMARAS OFICIALES DE COMERCIO, INDUSTRIA, SERVICIOS Y NAVEGACIÓN DE LA COMUNITAT VALENCIANA",
       "fecha": "2024-07-22",
       "centimos": 60000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=57467",
+        "sha256": "b521aa543225c7c949fa11e897d1d22eb7345817c78d2cb428d6404e5ecb7d62",
+        "gva": 60000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_209568.pdf",
+            "sha256": "20a5b1235bc3c64e173d45669b9e6210fbb85783e4b75298bc1d51e25e990641"
+          }
+        ],
+        "numero": "1110/2024",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "57489",
@@ -2972,7 +3068,21 @@
       "entidad": "Ayuntamiento de Chiva",
       "fecha": "2024-10-24",
       "centimos": 4000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=57689",
+        "sha256": "54dc93607b83527588dd3e008314101c493c6c5d6477929a3c7c3e36b5d2bc83",
+        "gva": 4000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_211768.doc",
+            "sha256": "0c5eef8cfee8957fdb23a5ae0be0729c09cde4a3df3dd4e8508c62e244f71f68"
+          }
+        ],
+        "numero": "0106/2025",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "57707",
@@ -3122,7 +3232,21 @@
       "entidad": "UNIVERSITAT DE VALÈNCIA-ESTUDI GENERAL",
       "fecha": "2024-09-24",
       "centimos": 4000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=57729",
+        "sha256": "cfc18f6078bf321e59a34ea67c649d488c859812947bf3d915c1fc86478866f1",
+        "gva": 4000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_212227.pdf",
+            "sha256": "708f2ad73a7ca4e1759518ef32ddbe2115fed1124498a9ac70d5ec327fd39ea2"
+          }
+        ],
+        "numero": "0109/2025",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "57730",
@@ -3382,7 +3506,21 @@
       "entidad": "Ayuntamiento de Potries",
       "fecha": "2024-10-11",
       "centimos": 850000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=57820",
+        "sha256": "a264c170fdfd5b7b1d1ca6e16fb1f999155b794cb6f09be44c309e72a75f2be9",
+        "gva": 850000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_213435.pdf",
+            "sha256": "f4b68a67750c5fd6bcb271d81f6bc64a166bb824f676f79e14d518d8d7e2a11c"
+          }
+        ],
+        "numero": "0008/2025",
+        "fin": "2028-10-10"
+      }
     },
     {
       "id": "57821",
@@ -3502,7 +3640,21 @@
       "entidad": "FUNDACIÓN FAD JUVENTUD, TITULAR DEL CENTRO REINA SOFÍA SOBRE LA ADOLESCENCIA Y JUVENTUD",
       "fecha": "2024-11-12",
       "centimos": 2000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=57844",
+        "sha256": "180eb58aefc469000f2225eec9aa91298588319ac735e16c90ff9f3c9bbb8b85",
+        "gva": 2000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_213895.pdf",
+            "sha256": "f709df118c0b93c77eec635c05a59cf2405c201517776056f69a4584dfc84875"
+          }
+        ],
+        "numero": "0166/2025",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "57859",
@@ -3722,7 +3874,21 @@
       "entidad": "AYUNTAMIENTO DE ALCOY",
       "fecha": "2024-10-24",
       "centimos": 15500000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=58017",
+        "sha256": "fa1b507f129fe4a35e4e8a6e07e9d049649c33f53bd838cd68789340f93716ce",
+        "gva": 15500000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_215222.pdf",
+            "sha256": "a2e4954c429859434803b01c9c8b2d179d46c58fa6f1b1536fe1b53cc9f1547e"
+          }
+        ],
+        "numero": "0281/2025",
+        "fin": "2024-11-30"
+      }
     },
     {
       "id": "58020",
@@ -3782,7 +3948,21 @@
       "entidad": "FUNDACIÓN DE LA COMUNITAT VALENCIANA MARQ",
       "fecha": "2024-10-11",
       "centimos": 17500000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=58030",
+        "sha256": "908acbeef4d6f20ba862839e0e6933c10483e966216d4b2892727a59c2b36c24",
+        "gva": 17500000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_226373.pdf",
+            "sha256": "9ca74e6656a2b40e0aac797c53f871ed76a33c58d8e8f488d605148de04d2e10"
+          }
+        ],
+        "numero": "0278/2025",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "58032",
@@ -3802,7 +3982,21 @@
       "entidad": "UNIVERSIDAD DE ALICANTE",
       "fecha": "2024-07-22",
       "centimos": 1400000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=58034",
+        "sha256": "1f337c9928acebe377f77c8ae133d4a48da9c762197cfaad542fd58e5d9ccace",
+        "gva": 1400000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_215426.pdf",
+            "sha256": "d02a797f93c34dca037559c02981ec51e198a141f6b886ceadbbc113bfa446ad"
+          }
+        ],
+        "numero": "0195/2025",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "58035",
@@ -3918,6 +4112,12 @@
         "sha256": "5c247e89bd55ca0030ad19af1d4e7c251291e2afaa1762b21b1f661fcbd9fbe1",
         "gva": 0,
         "externa": 66062000,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_216186.pdf",
+            "sha256": "e1094b7dd55969f9f3af25df8ab5777dc8f33c7b04abc05e38bb74ecbbf0e699"
+          }
+        ],
         "numero": "0213/2025",
         "fin": "2026-12-08"
       }
@@ -3930,7 +4130,21 @@
       "entidad": "UNIVERSITAT DE VALÈNCIA-ESTUDI GENERAL",
       "fecha": "2024-12-09",
       "centimos": 23960000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=58126",
+        "sha256": "f871cc880e2880f2af068da2fbd6e8f4ad18a4d92e778cd4e4e736fd87cdd9ac",
+        "gva": 23960000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_216210.doc",
+            "sha256": "a6ac7331389efae905d12b46454bc1c47624282f5fca95c482df008b026e7eb1"
+          }
+        ],
+        "numero": "0065/2025",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "58143",
@@ -3940,7 +4154,21 @@
       "entidad": "ASOCIACIÓN DE INVESTIGACIÓN DE LAS INDUSTRIAS CERÁMICAS",
       "fecha": "2024-12-09",
       "centimos": 27000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=58143",
+        "sha256": "689456d974ce33c247ecffb1c20e8ae5ded73215326bd4eac42147a7fd3a2e4f",
+        "gva": 27000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_216280.pdf",
+            "sha256": "493ebd280b4973423f029772fc8ffcb17c07a515384e2cd5ebd01f461047d44e"
+          }
+        ],
+        "numero": "0364/2025",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "58144",
@@ -3950,7 +4178,21 @@
       "entidad": "ASOCIACIÓN DE INVESTIGACIÓN DE LA INDUSTRIA TEXTIL(AITEX)",
       "fecha": "2024-12-09",
       "centimos": 27000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=58144",
+        "sha256": "165587685409c98a6dec821daf0d88fc5254a92584a344da20400b652444b31f",
+        "gva": 27000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_216311.pdf",
+            "sha256": "1068531bc9bd81072c77ca00e86c242c7384168c8ce78d42a2c288c0172c6331"
+          }
+        ],
+        "numero": "0021/2025",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "58147",
@@ -4050,7 +4292,21 @@
       "entidad": "SEMINARIO MENOR DIOCESANO DE SAN MIGUEL",
       "fecha": "2024-12-09",
       "centimos": 5030000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=58185",
+        "sha256": "25d562f8066ee405e4e82a4a95d36711d71bd1cf4929aa01ddf1ed7e90a4726a",
+        "gva": 5030000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_216642.pdf",
+            "sha256": "4a2f68a82b6355f03cbf83464f004727019974155796f60e9b0678b2bd417efa"
+          }
+        ],
+        "numero": "0285/2025",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "58186",
@@ -5650,7 +5906,15 @@
       "entidad": "AYUNTAMIENTO DE GILET",
       "fecha": "2024-12-20",
       "centimos": 7716000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59673",
+        "sha256": "e17110b5dae3193386069d1b15c837fc4890a5658659066825b1ddcf780ac04c",
+        "gva": 7716000,
+        "externa": 0,
+        "numero": "0519/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59676",
@@ -5680,7 +5944,15 @@
       "entidad": "Ayuntamiento de Gorga",
       "fecha": "2024-12-01",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59680",
+        "sha256": "7b34c5a2cde9031047ae022aa713d2e1415ae611cf1f9d51f0b41c943a22ad64",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "0460/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59682",
@@ -5690,7 +5962,15 @@
       "entidad": "Ayuntamiento de Guardamar de la Safor",
       "fecha": "2024-12-01",
       "centimos": 1452000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59682",
+        "sha256": "3ddd5d0287ee47665176ab77768e530dec7932fe34aa40b813d168f2e1995ea8",
+        "gva": 1452000,
+        "externa": 0,
+        "numero": "0480/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59683",
@@ -5700,7 +5980,15 @@
       "entidad": "AYUNTAMIENTO DE HERBÉS",
       "fecha": "2024-12-10",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59683",
+        "sha256": "82b22f783650174666e4b3c6e19aa94bbbe77efed7359e252c98d04bbe7aba7f",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "0402/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59684",
@@ -5820,7 +6108,15 @@
       "entidad": "Ayuntamiento de Yesa, La",
       "fecha": "2024-12-01",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59711",
+        "sha256": "b816212c17d184c69f2425381baf17bb724f1a076868e787d6707a9350b311ae",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "0977/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59713",
@@ -5830,7 +6126,15 @@
       "entidad": "Ayuntamiento de Romana, la",
       "fecha": "2024-12-01",
       "centimos": 5179200,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59713",
+        "sha256": "3e6e0a04ac614822917479f317e0b5265a54c21ed2e2c74a448b75eba55ac733",
+        "gva": 5179200,
+        "externa": 0,
+        "numero": "0630/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59714",
@@ -5840,7 +6144,15 @@
       "entidad": "EATIM DE LA XARA",
       "fecha": "2024-12-01",
       "centimos": 4944000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59714",
+        "sha256": "e77e28ea286d22dca65bb1dae3ecdf6065a70950a6aa9ac0916a1508fc27c34a",
+        "gva": 4944000,
+        "externa": 0,
+        "numero": "1004/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59715",
@@ -5860,7 +6172,15 @@
       "entidad": "AJUNTAMIENTO DE LA VALL D'EBO",
       "fecha": "2024-12-20",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59716",
+        "sha256": "6c11c9284c0d5c1df4d89dc1d81f481cce93d0f5be73157cc417a4e8911ae5f0",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "0932/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59730",
@@ -5870,7 +6190,15 @@
       "entidad": "AYUNTAMIENTO DE LLOCNOU D'EN FENOLLET",
       "fecha": "2024-12-10",
       "centimos": 2179200,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59730",
+        "sha256": "4ccb95cace89f8bf313dc8f2592005d9c6f8a5b1d147e54629e4cfb0076f5d97",
+        "gva": 2179200,
+        "externa": 0,
+        "numero": "0644/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59731",
@@ -5970,7 +6298,15 @@
       "entidad": "AYUNTAMIENTO DE MANUEL",
       "fecha": "2024-12-01",
       "centimos": 5841600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59749",
+        "sha256": "168217657a246747a976f18e8f19fed82cfd778b5c57aed82fe96e79f63998c0",
+        "gva": 5841600,
+        "externa": 0,
+        "numero": "0703/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59752",
@@ -5980,7 +6316,15 @@
       "entidad": "Ayuntamiento de Orxa, l'/Lorcha",
       "fecha": "2024-12-01",
       "centimos": 1408800,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59752",
+        "sha256": "72a2fd09436aec4741f85ee4643e6edf9a8e7d1b75b16da050e3cadf8d5cce80",
+        "gva": 1408800,
+        "externa": 0,
+        "numero": "1001/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59758",
@@ -6000,7 +6344,15 @@
       "entidad": "Ayuntamiento de Massalavés",
       "fecha": "2024-12-01",
       "centimos": 3583200,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59759",
+        "sha256": "97d158c69f34d97ff8f5e228abf2489a44b721af67905b569d4aa6af38e06a18",
+        "gva": 3583200,
+        "externa": 0,
+        "numero": "0980/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59761",
@@ -6050,7 +6402,15 @@
       "entidad": "Ayuntamiento de Monòver/Monóvar",
       "fecha": "2024-12-01",
       "centimos": 993600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59767",
+        "sha256": "8ff560c6be6f680df989e2c5c1e3ce98deea08841f693baf9d53a0b3136a59ad",
+        "gva": 993600,
+        "externa": 0,
+        "numero": "1002/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59771",
@@ -6070,7 +6430,15 @@
       "entidad": "Ayuntamiento de Montanejos",
       "fecha": "2024-12-01",
       "centimos": 1447200,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59772",
+        "sha256": "334fb8564b48b3c7cc4a39ff00d488d43c1a02fd5a45c115d993e098291298d8",
+        "gva": 1447200,
+        "externa": 0,
+        "numero": "1010/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59773",
@@ -6080,7 +6448,15 @@
       "entidad": "Ayuntamiento de Montitxelvo/Montichelvo",
       "fecha": "2024-12-20",
       "centimos": 1420800,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59773",
+        "sha256": "3676425450aa348cf79137420b06d1c34693f9dc535572315778f672962e448c",
+        "gva": 1420800,
+        "externa": 0,
+        "numero": "1063/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59774",
@@ -6090,7 +6466,15 @@
       "entidad": "Ayuntamiento de Morella",
       "fecha": "2024-12-20",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59774",
+        "sha256": "94018a9bf22a436374fa4221348b9e0580d5072b19999996ae962c33b07612c9",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "1046/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59775",
@@ -6100,7 +6484,15 @@
       "entidad": "AYUNTAMIENTO DE NAVAJAS",
       "fecha": "2024-12-01",
       "centimos": 2016000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59775",
+        "sha256": "d878904a0337f693db85cc92c279cd5e0519d92230400677770a0fa0febf993f",
+        "gva": 2016000,
+        "externa": 0,
+        "numero": "0646/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59776",
@@ -6190,7 +6582,15 @@
       "entidad": "AYUNTAMIENTO DE PINET",
       "fecha": "2024-12-20",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59796",
+        "sha256": "fc56212181cc60a5170f401bd8a69996851c4a43963033dca682436429dbf1f3",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "0729/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59799",
@@ -6230,7 +6630,15 @@
       "entidad": "AYUNTAMIENTO DE PUEBLA DE ARENOSO",
       "fecha": "2024-12-01",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59829",
+        "sha256": "890ef9f7f62d6350951d8cd3ecc5d68272e0f9f1b076fdd782f6f8d4fd33e078",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "0947/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59830",
@@ -6240,7 +6648,15 @@
       "entidad": "AYUNTAMIENTO DE PUEBLA DE SAN MIGUEL",
       "fecha": "2024-12-20",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59830",
+        "sha256": "64f0840fcd47b3a5241afd46b144601dea6df3a07c90ed8a2e41c5fe989f4adc",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "1026/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59832",
@@ -6250,7 +6666,15 @@
       "entidad": "Ayuntamiento de Polinyà de Xúquer",
       "fecha": "2024-12-01",
       "centimos": 5025600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59832",
+        "sha256": "0c0b4930e3226392a616438bc4c8c89989f4439f580f9c540d3c2739d6f36164",
+        "gva": 5025600,
+        "externa": 0,
+        "numero": "0987/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59834",
@@ -6270,7 +6694,15 @@
       "entidad": "Ayuntamiento de Potries",
       "fecha": "2024-12-20",
       "centimos": 2592000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59835",
+        "sha256": "e9f2afa5a65598be4be3d5e5df0dcbcacc55fa3da20a120a2d82bf71bb0692b1",
+        "gva": 2592000,
+        "externa": 0,
+        "numero": "1064/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59837",
@@ -6310,7 +6742,15 @@
       "entidad": "AYUNTAMIENTO DE RAFELCOFER",
       "fecha": "2024-12-20",
       "centimos": 3537600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59888",
+        "sha256": "7d284195685a0eb181b349ffbf21b97a483f769ae0a692776b69cc3ca71cbdab",
+        "gva": 3537600,
+        "externa": 0,
+        "numero": "1052/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59889",
@@ -6320,7 +6760,15 @@
       "entidad": "AYUNTAMIENTO DE RAFELGUARAF",
       "fecha": "2024-12-20",
       "centimos": 5349600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59889",
+        "sha256": "f1a073f7aaa8fb779611983d222f2fa5cdc036afc10fc5f6d5b94a5c9377e615",
+        "gva": 5349600,
+        "externa": 0,
+        "numero": "0992/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59890",
@@ -6350,7 +6798,15 @@
       "entidad": "Ayuntamiento de Rotglà i Corberà",
       "fecha": "2024-12-01",
       "centimos": 2796000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59899",
+        "sha256": "db96febb7be3781034191160aa5cc81ad7a93369b75108640606a265a8c593f2",
+        "gva": 2796000,
+        "externa": 0,
+        "numero": "0999/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59900",
@@ -6370,7 +6826,15 @@
       "entidad": "Ayuntamiento de Ráfol de Salem",
       "fecha": "2024-12-01",
       "centimos": 1120800,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59902",
+        "sha256": "66bf5d4c371c16a9b947c0d6c7525c16794018e35d5cb3053672dfd4346396b3",
+        "gva": 1120800,
+        "externa": 0,
+        "numero": "0994/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59903",
@@ -6380,7 +6844,15 @@
       "entidad": "Ayuntamiento de Ròtova",
       "fecha": "2024-12-01",
       "centimos": 3350400,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59903",
+        "sha256": "182ab682c037da8e120cf339c06033862426513f5d9ea08aa3837ae4e1944d54",
+        "gva": 3350400,
+        "externa": 0,
+        "numero": "0649/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59911",
@@ -6390,7 +6862,15 @@
       "entidad": "AYUNTAMIENTO DE SACAÑET",
       "fecha": "2024-12-20",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59911",
+        "sha256": "e2963b60d1a9ca75bf3b8b06ab39cc73113f15f3291ce5e849bab99c876e4128",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "0963/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59912",
@@ -6440,7 +6920,15 @@
       "entidad": "AYUNTAMIENTO DE SELLENT",
       "fecha": "2024-12-20",
       "centimos": 914400,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59921",
+        "sha256": "1b987e81c09f674d710751fff50a35f38ab3f2d290441cc6512f890e5d20673c",
+        "gva": 914400,
+        "externa": 0,
+        "numero": "0965/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59922",
@@ -6470,7 +6958,15 @@
       "entidad": "Ayuntamiento de Sant Joan de Moró",
       "fecha": "2024-12-01",
       "centimos": 7521600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59927",
+        "sha256": "9211136efae9873f29dd85e350e7e294d937136fb08642136d4960ab8f7d6405",
+        "gva": 7521600,
+        "externa": 0,
+        "numero": "0919/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59931",
@@ -6480,7 +6976,15 @@
       "entidad": "Ayuntamiento de Segorbe",
       "fecha": "2024-12-20",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59931",
+        "sha256": "46115638d7d87bbb8dc96bc939cd4efafb79603dba4432e299fb60fe84e9295a",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "1041/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59943",
@@ -6490,7 +6994,15 @@
       "entidad": "AYUNTAMIENTO DE SOT DE CHERA",
       "fecha": "2024-12-20",
       "centimos": 1015200,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59943",
+        "sha256": "0d5fea6b7d48620903f8d59272759dac7a7c157fe88b088c8d81b75ebdacac9b",
+        "gva": 1015200,
+        "externa": 0,
+        "numero": "0921/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59946",
@@ -6500,7 +7012,15 @@
       "entidad": "Ayuntamiento de Sot de Ferrer",
       "fecha": "2024-12-01",
       "centimos": 1149600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59946",
+        "sha256": "cc955b913eeba82dc872428e71e3680b5ae59a56accf458827dd19990803f937",
+        "gva": 1149600,
+        "externa": 0,
+        "numero": "0655/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59947",
@@ -6530,7 +7050,15 @@
       "entidad": "Ayuntamiento de Teresa de Cofrentes",
       "fecha": "2024-12-20",
       "centimos": 1466400,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59951",
+        "sha256": "3ef6341bead2b9d6887469d03631e7db1574c8a53ac61482a0e1ec1f6af96a13",
+        "gva": 1466400,
+        "externa": 0,
+        "numero": "0922/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59952",
@@ -6576,6 +7104,12 @@
         "sha256": "1c3e1c305d2fea6ebb4be40e6ca93e7bdfeca05b4a438ba98b30904d3b565b1c",
         "gva": 0,
         "externa": 173595529,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_239266.pdf",
+            "sha256": "5ff2b810546aeb9fa279f168c9935910c1209886423861bc5039896a0141f06e"
+          }
+        ],
         "numero": "0863/2025",
         "fin": "2025-12-15"
       }
@@ -6598,7 +7132,15 @@
       "entidad": "AYUNTAMIENTO DE TODOLELLA",
       "fecha": "2024-12-01",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59963",
+        "sha256": "50ac0671054fa2e3883ec6776094705e87e78711e7ad6e182d69fc2f207fe7ba",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "0668/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59964",
@@ -6608,7 +7150,15 @@
       "entidad": "AYUNTAMIENTO DE TORMOS",
       "fecha": "2024-12-20",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59964",
+        "sha256": "8d7379a7728e65c86b85505aab10d34694edd95fe9452881c6861adad2d1c493",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "1058/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59965",
@@ -6638,7 +7188,15 @@
       "entidad": "AYUNTAMIENTO DE TOUS",
       "fecha": "2024-12-20",
       "centimos": 3019200,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59969",
+        "sha256": "31b917cdce74049759a8ffa126da86c901b23ad5c75f709ac7643315f048ade3",
+        "gva": 3019200,
+        "externa": 0,
+        "numero": "1023/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59970",
@@ -6688,7 +7246,15 @@
       "entidad": "Ayuntamiento de Torres Torres",
       "fecha": "2024-12-20",
       "centimos": 1788000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59974",
+        "sha256": "bc23348ab0caffffdec82754f45aab3c33e6faa78f0e0aa1a0822d41d46a691e",
+        "gva": 1788000,
+        "externa": 0,
+        "numero": "0952/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59975",
@@ -6698,7 +7264,15 @@
       "entidad": "Ayuntamiento de Torás",
       "fecha": "2024-12-20",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59975",
+        "sha256": "88d0330c159da95064e626d001f38534aad68f13609a55fbaab55c1d4a30fe12",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "0953/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59981",
@@ -6708,7 +7282,15 @@
       "entidad": "Ayuntamiento de Tuéjar",
       "fecha": "2024-12-20",
       "centimos": 2882400,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59981",
+        "sha256": "2c112cd3de16957398a8ff97e677bb11770d2174db7d453c9cb30cdcd3a0cdaa",
+        "gva": 2882400,
+        "externa": 0,
+        "numero": "0969/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59983",
@@ -6758,7 +7340,21 @@
       "entidad": "UNIVERSITAT POLITÈCNICA DE VALÈNCIA (UPV)",
       "fecha": "2024-12-13",
       "centimos": 5400000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59998",
+        "sha256": "47818ffaa74e07e1060702f33033f85a240ac0b9b28f6fa916e7034c6248de4a",
+        "gva": 5400000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_240037.doc",
+            "sha256": "93532a44c91485566a7ab87483fd2e525b379226743efe0bb92e8145d1b8151a"
+          }
+        ],
+        "numero": "0861/2025",
+        "fin": "2024-12-31"
+      }
     },
     {
       "id": "60023",
@@ -6788,7 +7384,15 @@
       "entidad": "Ayuntamiento de Villahermosa del Río",
       "fecha": "2024-12-20",
       "centimos": 1111200,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=60030",
+        "sha256": "db47e74eecc5e44d6184d76b48b55e95db930a72aa905b4741524d7551e7261a",
+        "gva": 1111200,
+        "externa": 0,
+        "numero": "0954/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "60035",
@@ -6838,7 +7442,15 @@
       "entidad": "Ayuntamiento de Zucaina",
       "fecha": "2024-12-20",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=60042",
+        "sha256": "4cd8f4607fb4f001b23920d7215b6b4e8829be86b6a98417a45c9c71cdc9e56a",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "1061/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "60043",
@@ -6848,7 +7460,15 @@
       "entidad": "Ayuntamiento de Chilches/Xilxes",
       "fecha": "2024-12-20",
       "centimos": 7000800,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=60043",
+        "sha256": "95938fb30f115688d3f75fef8767bed3cd05e3b02f31ad35b4c2214e20ed4e6d",
+        "gva": 7000800,
+        "externa": 0,
+        "numero": "0974/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "60404",
@@ -7008,7 +7628,15 @@
       "entidad": "Ayuntamiento de Benagéber",
       "fecha": "2024-12-10",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=60828",
+        "sha256": "d6f7512c15c3af2b2ac3562e0b39fb082304b89333362eda45feb0dbe8cef767",
+        "gva": 880000,
+        "externa": 0,
+        "numero": "1267/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "60829",
@@ -7018,7 +7646,21 @@
       "entidad": "Ayuntamiento de Castell de Cabres",
       "fecha": "2024-12-10",
       "centimos": 880000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=60829",
+        "sha256": "ed070493861b17082d502427cf5b865f8a17c88a83720fe1b13008ece7b15958",
+        "gva": 880000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_246443.pdf",
+            "sha256": "290fe67727de58b18e7a2d66aad50339e75c1e3c00ebf4537fc1b4974f6ce94f"
+          }
+        ],
+        "numero": "1266/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "60963",

@@ -1777,7 +1777,20 @@
       "entidad": "UNIVERSITAT POLITÈCNICA DE VALÈNCIA (UPV)",
       "fecha": "2019-06-17",
       "centimos": 6300000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=5395D",
+        "sha256": "2d1a167aae737b5d3471198ad46ed00b0a202cfa336660cdc5cba999470f4ff6",
+        "externa": 6300000,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2019/CONVENI%20DRONS%20GVOBERTA_5395.pdf",
+            "sha256": "6915174b685ade8a502c966d126a2968a7166f81dea317e1c2cefbdd76a9b979"
+          }
+        ],
+        "numero": "0811/2019",
+        "fin": "2019-12-31"
+      }
     },
     {
       "id": "5396D",
@@ -3431,6 +3444,12 @@
       "detalle": {
         "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=5918D",
         "sha256": "5b26505a29993bf2c33258720bf896eaacaa147fe553a519c0f700e9b14c5f23",
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSCONV/2019/CONVENI%20Elx%20per%20a%20signar%202019_5918.odt",
+            "sha256": "c813e7478b4d08c8177cd1be50f49a91001c1744d5f1338052bdf6c55f581fb3"
+          }
+        ],
         "numero": "1455/2019",
         "fin": "2019-12-14"
       }

@@ -22,6 +22,7 @@ TABLAS = [
     "adac",
     "recursos",
     "convenios_registro",
+    "convenios_ayudas",
     "convenios_abiertos",
     "encomiendas",
     "subv_gva_concedentes",

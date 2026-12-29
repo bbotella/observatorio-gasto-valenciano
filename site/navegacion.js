@@ -120,3 +120,33 @@ addEventListener("DOMContentLoaded", () => {
     }
   }).observe(contenido, { childList: true, subtree: true });
 });
+
+// Las tablas que llegan después del HTML cambian la posición de las secciones.
+// Mantener el destino de un enlace directo solo mientras el lector no se mueva.
+addEventListener("DOMContentLoaded", () => {
+  const hash = location.hash;
+  const destino = document.getElementById(hash.slice(1));
+  const main = document.querySelector("main");
+  if (
+    !hash ||
+    !destino ||
+    !main?.contains(destino) ||
+    performance.getEntriesByType("navigation")[0]?.type === "back_forward"
+  )
+    return;
+  const eventos = new AbortController();
+  const alturas = new ResizeObserver(() => {
+    if (location.hash === hash && destino.isConnected)
+      destino.scrollIntoView({ block: "start", behavior: "instant" });
+  });
+  const terminar = () => {
+    alturas.disconnect();
+    eventos.abort();
+    clearTimeout(limite);
+  };
+  const limite = setTimeout(terminar, 10000);
+  for (const evento of ["wheel", "touchstart", "pointerdown", "keydown", "hashchange", "pagehide"]) {
+    addEventListener(evento, terminar, { passive: true, signal: eventos.signal });
+  }
+  alturas.observe(main);
+});

@@ -97,7 +97,15 @@
       "entidad": "AYUNTAMIENTO DE ALBORACHE",
       "fecha": "2025-02-03",
       "centimos": 6177600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=58947",
+        "sha256": "177f355b1bba0cd07d9cbe049489b87df90586791d197dfb0fd47d7621c4ef61",
+        "gva": 3088800,
+        "externa": 3088800,
+        "numero": "0601/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "58948",
@@ -107,7 +115,15 @@
       "entidad": "AYUNTAMIENTO DE ALBUIXECH",
       "fecha": "2025-02-06",
       "centimos": 20193600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=58948",
+        "sha256": "20e2d80d75332f0aa7aa4f19c331c4a4be8bdaa5ff4a3ba863d5297c6ccdd77a",
+        "gva": 10096800,
+        "externa": 10096800,
+        "numero": "0607/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "58949",
@@ -127,7 +143,15 @@
       "entidad": "AYUNTAMIENTO DE ALMEDÍJAR",
       "fecha": "2025-01-02",
       "centimos": 1760000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=58952",
+        "sha256": "38eef0815208df6d371029bbf53d10d8b151fa7d2a7d995412b66369ddf16656",
+        "gva": 880000,
+        "externa": 880000,
+        "numero": "0448/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "58954",
@@ -1817,7 +1841,15 @@
       "entidad": "Ayuntamiento de Ràfol d'Almúnia , el",
       "fecha": "2025-02-24",
       "centimos": 1953600,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59901",
+        "sha256": "d915463dd47bc6d838fae036100b20e99dbd46146a98e4eda2e4a47a37683467",
+        "gva": 1953600,
+        "externa": 0,
+        "numero": "1078/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59904",
@@ -2047,7 +2079,15 @@
       "entidad": "Ayuntamiento de Suera/Sueras",
       "fecha": "2025-02-24",
       "centimos": 1372800,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=59956",
+        "sha256": "540c68227d0ed02acdccdeae0ac2ba3be9f5b23c4ed29c995c51e362c1052410",
+        "gva": 1372800,
+        "externa": 0,
+        "numero": "1111/2025",
+        "fin": "2028-12-31"
+      }
     },
     {
       "id": "59958",
@@ -2697,7 +2737,15 @@
       "entidad": "ALAQUÁS",
       "fecha": "2025-07-29",
       "centimos": 5561000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=60926",
+        "sha256": "8a1f0d356ac26806ab1bd986822ff7cf71db6cd288fbaa1054cc817302c4e873",
+        "gva": 5561000,
+        "externa": 0,
+        "numero": "1477/2025",
+        "fin": "2025-12-31"
+      }
     },
     {
       "id": "60928",
@@ -2707,7 +2755,15 @@
       "entidad": "BOCAIRENT",
       "fecha": "2025-07-29",
       "centimos": 2173000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=60928",
+        "sha256": "cfded1af2a87d9a124e4255288453cf60570f6f9f82986854920a4fbceb7db4b",
+        "gva": 1086500,
+        "externa": 1086500,
+        "numero": "1478/2025",
+        "fin": "2025-12-31"
+      }
     },
     {
       "id": "60932",
@@ -4407,7 +4463,21 @@
       "entidad": "Ayuntamiento de Paiporta",
       "fecha": "2025-11-10",
       "centimos": 15229000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=61650",
+        "sha256": "b00fee939dfe68221946cb8f7b53745e2e2e9e83a76926a56d071fef979d784c",
+        "gva": 15229000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_256891.pdf",
+            "sha256": "6394f610734e65318cd1ab1a80b1cb1ce803291820a5bea5f66c8271cc1859a3"
+          }
+        ],
+        "numero": "0122/2026",
+        "fin": "2025-12-31"
+      }
     },
     {
       "id": "61659",
@@ -5007,7 +5077,21 @@
       "entidad": "Asociación Bomberos por el mundo",
       "fecha": "2025-12-11",
       "centimos": 3000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=61872",
+        "sha256": "06c123e7422f74109877045722c7acb34360f60cbf49536acfaf26d379f7275d",
+        "gva": 3000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_257135.doc",
+            "sha256": "752a917d601c5c447e91fe4408f71e9681bb00adaf062cb20e81713c51c5a46e"
+          }
+        ],
+        "numero": "0209/2026",
+        "fin": "2026-12-11"
+      }
     },
     {
       "id": "61877",
@@ -5187,7 +5271,15 @@
       "entidad": "AYUNTAMIENTO DE SAN FULGENCIO",
       "fecha": "2025-11-24",
       "centimos": 1500000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=61987",
+        "sha256": "7933006b0490059c13d23e68a21fc095a404edef7a05615e077d9a349c4ee314",
+        "gva": 1500000,
+        "externa": 0,
+        "numero": "0285/2026",
+        "fin": "2029-11-24"
+      }
     },
     {
       "id": "62000",
@@ -5347,7 +5439,21 @@
       "entidad": "ASOCIACIÓN INICIATIVES SOLIDÀRIES",
       "fecha": "2025-10-30",
       "centimos": 10000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=62306",
+        "sha256": "117396cc19938ac61ad8ceface58bbb80ae870d8741cec6fe8d137997c9f1671",
+        "gva": 10000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_260691.pdf",
+            "sha256": "58b12c47763ad4d1a42164d9a235bd2b1a72b8b046ce33b05a76fcfc16168fa8"
+          }
+        ],
+        "numero": "0362/2026",
+        "fin": "2025-12-31"
+      }
     },
     {
       "id": "62313",
@@ -5377,7 +5483,21 @@
       "entidad": "CONSORCIO PARA LA EJECUCIÓN DEL PLAN ZONAL DE RESIDUOS 6. ÁREA DE GESTIÓN A1",
       "fecha": "2025-11-24",
       "centimos": 13500000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=62383",
+        "sha256": "5d89e89f075772fc8991d9d1ae5873f20006116e983d9e64a009b504712ebde3",
+        "gva": 13500000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_261228.doc",
+            "sha256": "b6e3f1d60854e0729c49e8f8229aa7d564af4f7017265b179c6d6e0fed849b6f"
+          }
+        ],
+        "numero": "0378/2026",
+        "fin": "2025-11-30"
+      }
     },
     {
       "id": "62543",

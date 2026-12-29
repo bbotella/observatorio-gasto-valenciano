@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal
 
 import polars as pl
@@ -72,11 +74,15 @@ def comparacion(fila, anterior):
     return "Importes distintos"
 
 
-def reparto(fila, guardada):
+def reparto(fila, guardada, transcripcion=None):
     datos = fila.get("detalle", {})
+    partes = datos.get("partes_distintas", {})
     if "gva" in datos or "externa" in datos:
         gva, externa = datos.get("gva"), datos.get("externa")
         procedencia = "Ficha del registro"
+    elif transcripcion:
+        gva, externa = transcripcion["gva"], transcripcion["externa"]
+        procedencia = "Transcripción de la ficha"
     else:
 
         def cantidad(k):
@@ -85,7 +91,9 @@ def reparto(fila, guardada):
 
         gva, externa = cantidad("parte_gva"), cantidad("parte_externa")
         procedencia = "Tabla de firmantes" if gva is not None or externa is not None else None
-    if gva is None and externa is None:
+    if "partes_distintas" in datos:
+        estado = "Difieren resumen y firmantes"
+    elif gva is None and externa is None:
         estado = "Sin desglose"
     elif gva is None or externa is None:
         estado = "Desglose parcial"
@@ -98,6 +106,69 @@ def reparto(fila, guardada):
         "externa": externa / 100 if externa is not None else None,
         "desglose": estado,
         "origen_desglose": procedencia,
+        "firmantes_gva": partes["gva"] / 100 if "gva" in partes else None,
+        "firmantes_externa": partes["externa"] / 100 if "externa" in partes else None,
+    }
+
+
+def identidad(fila):
+    """Vínculo revisado. Una reutilización del código no arrastra notas de otra ficha."""
+    contenido = "\n".join(fila[k] or "" for k in ("fecha", "entidad", "titulo"))
+    return hashlib.sha256(contenido.encode()).hexdigest()
+
+
+def revision_vigente(fila, revision):
+    if not revision or (
+        revision["huella_ficha"] != identidad(fila) or revision["centimos"] != fila["centimos"]
+    ):
+        return {}
+    return revision
+
+
+def transcripcion(fila, guardada, revision):
+    """Lectura de los campos visibles cuando no se conserva el HTML de la ficha."""
+    datos = revision_vigente(fila, revision).get("transcripcion")
+    if not datos or fila.get("detalle"):
+        return {}
+    consulta = date.fromisoformat(datos["consulta"])
+    if (
+        datos["gva"] + datos["externa"] != fila["centimos"]
+        or max(datos["firma_gva"], datos["firma_externa"]) != fila["fecha"]
+        or any(date.fromisoformat(datos[k]) > consulta for k in ("firma_gva", "firma_externa"))
+        or date.fromisoformat(datos["fin"]) < date.fromisoformat(fila["fecha"])
+        or not re.fullmatch(r"\d+/\d{4}", datos["numero"])
+        or guardada.get("numero_registro") not in (None, datos["numero"])
+        or guardada.get("fin_vigencia") not in (None, date.fromisoformat(datos["fin"]))
+    ):
+        raise ValueError("La transcripción no coincide con el convenio")
+    return datos
+
+
+def evidencia(fila, revision, documentos):
+    revision = revision_vigente(fila, revision)
+    adjuntos = fila.get("detalle", {}).get("anexos", [])
+    if municipal := revision.get("municipal"):
+        documentos.append(municipal)
+        doc = municipal
+        origen = "Documento municipal"
+    elif revision.get("sha256"):
+        (doc,) = [a for a in adjuntos if a["sha256"] == revision["sha256"]]
+        origen = "Revisar el adjunto" if revision.get("precaucion") else "Adjunto de GVA"
+    else:
+        doc = {}
+        origen = revision.get("no_disponible", "Sin adjunto cotejado")
+    url = doc.get("url")
+    pagina = revision.get("pagina")
+    if pagina:
+        if not url or not url.lower().endswith(".pdf") or pagina < 1:
+            raise ValueError("Página sin PDF de convenio")
+        url += f"#page={pagina}"
+    return {
+        "soporte": origen,
+        "documento": url,
+        "pagina": pagina,
+        "formato": ("PDF" if municipal else doc["url"].rsplit(".", 1)[-1].upper()) if doc else None,
+        "nota": revision.get("nota"),
     }
 
 
@@ -110,6 +181,8 @@ def registro(base, encomiendas, directorio=entrada.DESTINO):
         for r in abiertos.iter_rows(named=True)
     }
     incluidas = {r["id"] for p in encomiendas["paginas"] for r in p["filas"]}
+    path = directorio / "contrastes.json"
+    revisiones = json.loads(path.read_bytes()) if path.exists() else {}
     documentos = []
     filas = []
     for path in sorted(directorio.glob("????.json")):
@@ -128,8 +201,14 @@ def registro(base, encomiendas, directorio=entrada.DESTINO):
             doc(f"{anio} · total de resultados", d["control"])
         for j, r in enumerate(d["tramos"], start=1):
             doc(f"{anio} · intervalo {j}", r)
+        limites = [(entrada.intervalo(t["url"], anio), t["url"]) for t in d["tramos"]]
         for r in d["fichas"]:
             k = r["id"]
+            (listado,) = (
+                url
+                for (desde, hasta), url in limites
+                if r["centimos"] >= 100 * desde and (hasta is None or r["centimos"] < 100 * hasta)
+            )
             original = anteriores.get(k, {})
             if original and (
                 original["fecha_firma"].isoformat() != r["fecha"]
@@ -138,6 +217,18 @@ def registro(base, encomiendas, directorio=entrada.DESTINO):
                 # El detalle anterior no puede enriquecer un acuerdo modificado.
                 original = {}
             detalle = r.get("detalle", {})
+            revision = revisiones.get(k)
+            lectura_manual = transcripcion(r, original, revision)
+            if detalle.get("no_encontrado"):
+                lectura = "Solo listado · ficha no encontrada"
+            elif detalle:
+                lectura = "Ficha consultada"
+            elif lectura_manual:
+                lectura = "Ficha transcrita"
+            elif original:
+                lectura = "Detalle anterior coincidente"
+            else:
+                lectura = "Solo listado"
             if detalle:
                 doc(f"Ficha {k}", detalle)
                 for i, adjunto in enumerate(detalle.get("anexos", []), 1):
@@ -145,7 +236,11 @@ def registro(base, encomiendas, directorio=entrada.DESTINO):
             ficha = archivos.get((anio, k))
             comparado = comparacion(r, ficha)
             coinciden = ficha and ficha["fecha"] == r["fecha"]
-            numero = detalle.get("numero", original.get("numero_registro"))
+            numero = (
+                detalle.get("numero")
+                or lectura_manual.get("numero")
+                or original.get("numero_registro")
+            )
             registro_csv = ficha["numero_registro"] if coinciden else None
             if k in incluidas:
                 marca = "Filtro oficial"
@@ -171,10 +266,14 @@ def registro(base, encomiendas, directorio=entrada.DESTINO):
                     "importe": r["centimos"] / 100,
                     "consulta": d["consulta"],
                     "url": REGISTRO + "?verDetalle=" + k,
+                    "url_listado": listado,
+                    "lectura": lectura,
                     "encomienda": marca,
                     "numero_registro": numero,
                     "fin": detalle.get("fin")
+                    or lectura_manual.get("fin")
                     or (str(original["fin_vigencia"]) if original.get("fin_vigencia") else None),
+                    "transcrita": lectura_manual.get("consulta"),
                     "en_archivo": comparado,
                     "registro_csv": registro_csv,
                     "otro_numero": bool(
@@ -183,8 +282,8 @@ def registro(base, encomiendas, directorio=entrada.DESTINO):
                     "importe_csv": ficha["importe"] if coinciden else None,
                     "url_csv": ficha["url"] if coinciden else None,
                     "en_detalle": bool(original),
-                    "ficha_revisada": bool(detalle),
-                    **reparto(r, original),
+                    **reparto(r, original, lectura_manual),
+                    **evidencia(r, revision, documentos),
                 }
             )
     t = unico(
@@ -194,6 +293,8 @@ def registro(base, encomiendas, directorio=entrada.DESTINO):
             schema_overrides={
                 "gva": pl.Float64,
                 "externa": pl.Float64,
+                "firmantes_gva": pl.Float64,
+                "firmantes_externa": pl.Float64,
                 "importe_csv": pl.Float64,
             },
         ),

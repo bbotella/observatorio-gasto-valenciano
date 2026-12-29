@@ -48,7 +48,16 @@ async function probar(browser, width) {
     ["mapa?ine=03031&medida=deuda&anio=" + anio, 1],
     ["inversiones?plan=dana&fase=concesiones&anioAyuda=" + anio, 1],
     ["mapa?medida=dana_estado&anio=" + anio, 1],
-    ["subvenciones?anioConvenio=" + anio + "&archivoConvenio=" + anio, 3],
+    [
+      "subvenciones?anioConvenio=" +
+        anio +
+        "&archivoConvenio=" +
+        anio +
+        "&anioAyudaConvenio=" +
+        anio +
+        "#sanidad",
+      4,
+    ],
     ["contratos?anio=" + anio + "&anioRecurso=" + anio + "&anioEncomienda=" + anio, 3],
     ["partidos?institucion=46250&ejercicioCampana=" + anio, 3],
     ["estado?anioRevision=" + anio, 1],
@@ -89,6 +98,8 @@ async function probar(browser, width) {
       await page.keyboard.press("Enter");
       assert.equal(await columnas.nth(1).getAttribute("aria-sort"), "descending", paso);
     } else if (url.startsWith("subvenciones")) {
+      const top = await page.locator("#sanidad").evaluate((n) => n.getBoundingClientRect().top);
+      assert(top >= 0 && top < 180, paso + " · ancla de Sanidad a " + top);
       const selector = selectores.first();
       await selector.selectOption({ label: String(anio) });
       const tarjeta = page.locator("main .card").filter({

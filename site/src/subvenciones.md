@@ -11,7 +11,7 @@ cuánto, por qué vía (concurrencia competitiva o concesión directa), quién c
 ```js
 import {leerParquet} from "./components/parquet.js";
 import {div as bloqueEnlaces, links as relacionados} from "./components/ui.js";
-display(bloqueEnlaces("ogv",relacionados(["#registro","Convenios →"],["#archivo-convenios","Archivo histórico de convenios →"],["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
+display(bloqueEnlaces("ogv",relacionados(["#registro","Convenios →"],["#ayudas-convenios","Convenios y pagos →"],["#sanidad","Centros de salud →"],["#archivo-convenios","Archivo histórico de convenios →"],["./sociales?vista=ayudas", "Contratos programa y pagos →"],["./fondos", "Fondo de Cooperación Municipal →"],["./fondos?vista=planes", "Planes de ayudas →"],["./fondos?vista=regimenes", "Ayudas de Estado y de minimis →"],["./europa", "Fondos europeos →"])));
 ```
 
 <style>
@@ -35,6 +35,8 @@ const pagoSuperior = filas(await leerParquet(FileAttachment("data/pago_superior.
 const convAnual = filas(await leerParquet(FileAttachment("data/convenios_anual.parquet")));
 const convDetalle = filas(await leerParquet(FileAttachment("data/convenios.parquet")));
 const convenios = filas(await leerParquet(FileAttachment("data/convenios_registro.parquet")));
+const convAyudas = filas(await leerParquet(FileAttachment("data/convenios_ayudas.parquet")));
+const convSanidad = filas(await leerParquet(FileAttachment("data/sanidad_convenios.parquet")));
 const convArchivo = filas(await leerParquet(FileAttachment("data/convenios_abiertos.parquet")));
 const danaBenef = filas(await leerParquet(FileAttachment("data/dana_beneficiarios.parquet")));
 const danaContratistas = filas(await leerParquet(FileAttachment("data/dana_contratistas.parquet")));
@@ -432,11 +434,33 @@ display(Inputs.table(d3.rollups(convenios, (v) => ({n: v.length, importe: d3.sum
 ### Buscar un convenio
 
 ```js
-import {registroConvenios, archivoConvenios} from "./components/convenios.js";
-display(registroConvenios(convenios, convDetalle));
+import {registroConvenios, archivoConvenios, conveniosAyudas, asistenciaAmbulatoria} from "./components/convenios.js";
+display(registroConvenios(convenios, convDetalle, convAyudas));
 ```
 
 El filtro de encomiendas distingue los acuerdos identificados por el buscador oficial de los que solo las mencionan en el título. Una mención puede corresponder a una prórroga o modificación.
+
+<div id="ayudas-convenios"></div>
+
+### Convenios, concesiones y pagos
+
+Algunos convenios instrumentan subvenciones. Para esta selección se revisaron las partes, el objeto y el importe de cada acuerdo. Cuando la firma y la concesión tienen distintas fechas, se verificó también la línea de financiación en el texto del convenio. Para mostrar un pago se exige una única ayuda de GVA con el mismo NIF, convocatoria, código de ayuda, fecha de concesión e importe. **El convenio y la ayuda corresponden a la misma financiación.**
+
+```js
+display(conveniosAyudas(convAyudas));
+```
+
+<div id="sanidad"></div>
+
+### Consultorios y centros de salud
+
+El [modelo de convenio de Sanidad](https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_246443.pdf#page=3) prevé una aportación para que las entidades locales mantengan los centros. La relación de las páginas 7 a 18 cubre 2025–2028. El último trimestre se imputa a 2029. Es una previsión plurianual y la firma de un convenio individual puede cambiarla.
+
+```js
+display(asistenciaAmbulatoria(convSanidad));
+```
+
+**Dos pueblos con nombres parecidos.** En el [anexo, filas 304 y 305](https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_246443.pdf#page=15), Quatretonda figura con 52.680 € y Quatretondeta con 8.800 €. En el registro, [Quatretonda](https://gvaoberta.gva.es/es/convenios?verDetalle=59838) y [Quatretondeta](https://gvaoberta.gva.es/es/convenios?verDetalle=59840) figuran con 52.680 € cada una. Las anualidades del [convenio que publica Quatretondeta](https://transparencia.quatretondeta.es/wp-content/uploads/2025/09/Convenio-colaboracion-entre-la-Generalitat-Valencia-y-el-Ayuntamiento-para-la-prestacion-de-asistencia-sanitaria-ambulatoria-2025-2029-1.pdf#page=3) suman 8.800 €. Se mantienen las cifras de cada fuente.
 
 <div id="archivo-convenios"></div>
 

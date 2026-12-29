@@ -1007,7 +1007,21 @@
       "entidad": "Ayuntamiento de Peníscola/Peñíscola",
       "fecha": "2023-04-25",
       "centimos": 15000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=49365",
+        "sha256": "d3c00671bdd3c048174040c066a8e8a3407836643a50c4df3abbf930483998b1",
+        "gva": 15000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_159336.pdf",
+            "sha256": "e218c0807a5aad6a0191b899f295d9c7284e12299e3dc09cff3ae535d8b5ba12"
+          }
+        ],
+        "numero": "0474/2023",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "49367",
@@ -1893,6 +1907,12 @@
         "sha256": "807f54e1134b0bf275962f294efa4abdb23926545fd8e29738cac854a5719487",
         "gva": 240528731,
         "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_168205.pdf",
+            "sha256": "675916e0b7feac8d27a938694d0cc9b43cf282e90f6bd4b26e536c688950cf66"
+          }
+        ],
         "numero": "0660/2023",
         "fin": "2025-05-18"
       }
@@ -1995,7 +2015,21 @@
       "entidad": "UNIVERSITAT DE VALENCIA",
       "fecha": "2023-04-25",
       "centimos": 4000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=53521",
+        "sha256": "75d002cef7f1c99ca092af970c987849e69e0013bd95c610cbaab933ef4b1d58",
+        "gva": 4000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_168670.pdf",
+            "sha256": "9e2d78eaa6040491dd1c8ce010830c1b72512790071fcbd215f9219eca7a2edb"
+          }
+        ],
+        "numero": "0664/2023",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "53524",
@@ -2365,7 +2399,21 @@
       "entidad": "ÁREA DE GESTIÓN V2_EMTRE",
       "fecha": "2023-06-12",
       "centimos": 70000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=53766",
+        "sha256": "27dc2889d6ceff19bc5b8bd4cfcd0d9ba4968ffe1746e8085183280d3e986803",
+        "gva": 70000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_171667.odt",
+            "sha256": "344873f3d9dc319307a2db9dbcefc567cb747ea48125fe1dc0f5c731ba3feb41"
+          }
+        ],
+        "numero": "0804/2023",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "53767",
@@ -2435,7 +2483,21 @@
       "entidad": "CONSORCIO ÁREA DE GESTIÓN A6",
       "fecha": "2023-05-25",
       "centimos": 40000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=53773",
+        "sha256": "382a654378d52cadd35449ac24b9c650a0fe9fe8796f5cb9de33c21c4039ef37",
+        "gva": 0,
+        "externa": 40000000,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_171826.pdf",
+            "sha256": "c32e6d0253bc7397507d5c1f73e9aad437f0ca7dbd2ebb1913b16a16fcdc4b52"
+          }
+        ],
+        "numero": "0808/2023",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "53774",
@@ -2525,7 +2587,12 @@
       "entidad": "ASOCIACIÓN RED DE INSTITUTOS TECNOLÓGICOS DE LA COMUNITAT VALENCIANA (REDIT)",
       "fecha": "2023-05-30",
       "centimos": 42000000,
-      "apariciones": 2
+      "apariciones": 2,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=53787",
+        "sha256": "278a4c38da69123f3fe9246e289af999444f8d36cd1278414b8a36e809c95f2e",
+        "no_encontrado": true
+      }
     },
     {
       "id": "53791",
@@ -2635,7 +2702,12 @@
       "entidad": "AGENCIA ESTATAL CONSEJO SUPERIOR DE INVESTIGACIONES CIENTÍFICAS (CSIC)",
       "fecha": "2023-07-11",
       "centimos": 6000000,
-      "apariciones": 2
+      "apariciones": 2,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=53866",
+        "sha256": "2afc9f1d49aee9559722d79c8c2212acc677bf777be8b16f61707d9571394c84",
+        "no_encontrado": true
+      }
     },
     {
       "id": "53867",
@@ -2645,7 +2717,21 @@
       "entidad": "FUNDACIÓN INSTITUTO VALENCIANO DE LA EDIFICACIÓN",
       "fecha": "2023-05-25",
       "centimos": 5000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=53867",
+        "sha256": "e15c0a20fa3006ca9bee0c2b674ec7f32854a4898510d17f5ce7bdf022d31a26",
+        "gva": 5000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_172764.doc",
+            "sha256": "18a5fc60b2691b1dcc566d4a72eca4525e1e984eb271eede9122aadd5e797051"
+          }
+        ],
+        "numero": "0855/2023",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "53869",
@@ -3395,7 +3481,21 @@
       "entidad": "FUNDACIÓN PARQUE CIENTÍFICO DE ALICANTE DE LA COMUNITAT VALENCIANA (PCA)",
       "fecha": "2023-07-05",
       "centimos": 35000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=54051",
+        "sha256": "f9a7a6bdbd6412939efd214c5c430d3eff262eaba06f2d7683b040912d4d9792",
+        "gva": 35000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_175014.pdf",
+            "sha256": "ccb1fbd3792e6d128ac6b1d31791914542398b454f81be4aba84bcf94d1a0945"
+          }
+        ],
+        "numero": "0943/2023",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "54062",
@@ -4695,7 +4795,21 @@
       "entidad": "UNIVERSIDAD MIGUEL HERNÁNDEZ DE ELCHE",
       "fecha": "2023-06-12",
       "centimos": 3000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=54830",
+        "sha256": "71ccc868740d844be3da523791b53155dfc96a3a73d5457b9a7eccc5c5216b47",
+        "gva": 3000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_182431.odt",
+            "sha256": "c107d47742d25b50279a967d1ea1bc371409850d241f2f191c288f5bc6bac73c"
+          }
+        ],
+        "numero": "0003/2024",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "54831",
@@ -4825,7 +4939,21 @@
       "entidad": "UNIVERSIDAD DE ALICANTE",
       "fecha": "2023-05-30",
       "centimos": 4000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=54867",
+        "sha256": "b4192cb557557a860ef77d499058af6e316d159cdcf4ba6a4081020c4ae6adca",
+        "gva": 4000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_182549.pdf",
+            "sha256": "8481be24160888af44d6fab6344c739a8ce31f83b0ec42dccbd97d01f476cd2c"
+          }
+        ],
+        "numero": "0008/2024",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "54871",
@@ -4845,7 +4973,21 @@
       "entidad": "FUNDACIÓN SECRETARIADO GITANO",
       "fecha": "2023-06-26",
       "centimos": 16000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=54887",
+        "sha256": "35ad0fc5b14a88cb8dcdfd3d7932a0d988f86ec528c5edd041711421f4123149",
+        "gva": 16000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_182608.odt",
+            "sha256": "bc6cd885b52e7a3f562daad6e8c105f990a448b4fa609847595db76a2907e1ec"
+          }
+        ],
+        "numero": "0014/2024",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "54888",
@@ -4945,7 +5087,12 @@
       "entidad": "AYUNTAMIENTO DE SAGUNTO",
       "fecha": "2023-12-29",
       "centimos": 203000,
-      "apariciones": 2
+      "apariciones": 2,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=54934",
+        "sha256": "e817c45e0f7f3c4c618b44a2aaa178055704adc1618555eba9054c153b2bcac0",
+        "no_encontrado": true
+      }
     },
     {
       "id": "54937",
@@ -5295,7 +5442,21 @@
       "entidad": "FUNDACIÓ PRIVADA BANCO SABADELL",
       "fecha": "2023-11-30",
       "centimos": 4000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=55181",
+        "sha256": "f97549c76b5fc32e5efadc2194bd8d6132b633f9377084f2a4dc309013aff001",
+        "gva": 0,
+        "externa": 4000000,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_185023.pdf",
+            "sha256": "b27213b5e639bf6540af98d70a32b06cd649d05e5f6a1a198a1f6e3a323ba5e7"
+          }
+        ],
+        "numero": "0115/2024",
+        "fin": "2024-05-19"
+      }
     },
     {
       "id": "55209",
@@ -5335,7 +5496,21 @@
       "entidad": "ASOCIACIÓN DE RESIDENCIAS Y SERVICIOS DE ATENCIÓN A LOS MAYORES LARES CV",
       "fecha": "2023-11-16",
       "centimos": 4000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=55258",
+        "sha256": "ac5535876350899bc3318553c1419c1f48647800a16566a155defa1827a24184",
+        "gva": 4000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_185482.doc",
+            "sha256": "3a6bfe0a2159effbc7773a6ed3b19ab6b4b36f8035b76873671eb68b2c8b58c8"
+          }
+        ],
+        "numero": "0135/2024",
+        "fin": "2023-12-31"
+      }
     },
     {
       "id": "55291",
@@ -5355,7 +5530,21 @@
       "entidad": "UNIVERSIDAD DE ALICANTE",
       "fecha": "2023-12-11",
       "centimos": 14000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=55312",
+        "sha256": "f5a1852d2bd5f4e3940f925421ce3d568fdb27b72173195ddec364fdda8ceaa1",
+        "gva": 14000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_185713.doc",
+            "sha256": "b9fca5e497d12935deed704db8dbb5e8c95502142614a37f2a2b31f8541236b7"
+          }
+        ],
+        "numero": "0169/2024",
+        "fin": "2024-12-11"
+      }
     },
     {
       "id": "55330",
@@ -5395,7 +5584,21 @@
       "entidad": "UNIVERSIDAD JAUME I",
       "fecha": "2023-10-30",
       "centimos": 14000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=55379",
+        "sha256": "be3b1c9c6e6aa7db8833a328c58c19ca83f4325a788044891c88b7084b03896b",
+        "gva": 14000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_186143.doc",
+            "sha256": "e765069d53b4f4477aa542b5dd4f665c4e37b90cb9fe19d57c9d5b390b6a4a2d"
+          }
+        ],
+        "numero": "0172/2024",
+        "fin": "2024-10-30"
+      }
     },
     {
       "id": "55381",
@@ -5425,7 +5628,21 @@
       "entidad": "UNIVERSIDAD MIGUEL HERNÁNDEZ",
       "fecha": "2023-12-11",
       "centimos": 14000000,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=55389",
+        "sha256": "517ab8fa2c84cf5e250802fda712c8c24e100b6c81e846578765efb92227144f",
+        "gva": 14000000,
+        "externa": 0,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_186207.doc",
+            "sha256": "04b999e9313516d5be34e101394b4d0b65b079af1a1a1bfc9745c36ac70d0e83"
+          }
+        ],
+        "numero": "0175/2024",
+        "fin": "2024-09-29"
+      }
     },
     {
       "id": "55650",
@@ -5475,7 +5692,21 @@
       "entidad": "MEDTRONIC IBERICA S.A",
       "fecha": "2023-10-11",
       "centimos": 463750,
-      "apariciones": 1
+      "apariciones": 1,
+      "detalle": {
+        "url": "https://gvaoberta.gva.es/es/convenios?verDetalle=55674",
+        "sha256": "099760f4823cf0617de328227a0776404b06e98e004ece0aaf7778d0503968bc",
+        "gva": 0,
+        "externa": 463750,
+        "anexos": [
+          {
+            "url": "https://gvaoberta.gva.es/auto/WSRCNV/regconvenios/regc_doc_190259.doc",
+            "sha256": "e78baec704e6d8fbcbfba1e7c6087edbcf7564c81762aa128192b1074b07b535"
+          }
+        ],
+        "numero": "0182/2024",
+        "fin": "2023-10-27"
+      }
     },
     {
       "id": "55675",

@@ -24,6 +24,7 @@ export const DESTINOS = {
   programas_sociales: "sociales?vista=ayudas",
   contratos_programa: "sociales",
   convenios_registro: "subvenciones#registro",
+  convenios_ayudas: "subvenciones#ayudas-convenios",
   convenios_abiertos: "subvenciones#archivo-convenios",
   encomiendas: "contratos#encomiendas",
   tacrc: "contratos#recursos",

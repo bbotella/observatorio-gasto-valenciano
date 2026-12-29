@@ -11,6 +11,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import unicodedata
 from collections import defaultdict
 from urllib.parse import parse_qs, quote, unquote, urljoin
 
@@ -112,10 +113,10 @@ def anexos(raiz, carpeta):
     for href in raiz.xpath("//a[@href]/@href"):
         s = unquote(href)
         if not re.fullmatch(
-            r"/auto/(?:WSCONV/\d{4}|WSRCNV/regconvenios)/[^/?#]+\.(?:odt|pdf)", s, re.I
+            r"/auto/(?:WSCONV/\d{4}|WSRCNV/regconvenios)/[^/?#]+\.(?:odt|pdf|docx?)", s, re.I
         ):
             continue
-        nombre = s.rsplit("/", 1)[1]
+        nombre = unicodedata.normalize("NFC", s.rsplit("/", 1)[1])
         if nombre in originales and originales[nombre] != s:
             raise ValueError("Nombre ambiguo de anexo")
         originales[nombre] = s
@@ -123,11 +124,17 @@ def anexos(raiz, carpeta):
     for p in sorted(carpeta.iterdir()):
         if p.name.startswith("."):
             continue
-        if not p.is_file() or p.name not in originales or publico(p.name) != p.name:
+        nombre = unicodedata.normalize("NFC", p.name)
+        if (
+            p.is_symlink()
+            or not p.is_file()
+            or nombre not in originales
+            or publico(nombre) != nombre
+        ):
             raise ValueError("Anexo sin enlace público válido en la ficha")
         documentos.append(
             dict(
-                url=urljoin(REGISTRO, quote(originales[p.name])),
+                url=urljoin(REGISTRO, quote(originales[nombre])),
                 sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
             )
         )
@@ -138,6 +145,9 @@ def detalle(path, fila):
     raiz, doc = original(path)
     if doc["url"] != REGISTRO + "?verDetalle=" + fila["id"]:
         raise ValueError("La ficha no pertenece al convenio")
+    if [texto(x) for x in raiz.xpath('//p[@class="convenio-titulo"]')] == ["No encontrado"]:
+        # La consulta por importe sí muestra el acuerdo, incluso repetido.
+        return doc | {"no_encontrado": True}
     campos = {}
     for e in raiz.xpath("//li[span]"):
         k = texto(e.xpath("./span")[0])
@@ -152,10 +162,11 @@ def detalle(path, fila):
     for k, nombre in [("GVA", "gva"), ("Entidad colaboradora", "externa")]:
         if campos.get(k):
             doc[nombre] = centimos(campos[k].removesuffix("€").strip())
-    for nombre, cantidad in firmantes(raiz).items():
+    partes = firmantes(raiz)
+    for nombre, cantidad in partes.items():
         if nombre in doc and doc[nombre] != cantidad:
-            raise ValueError("No coinciden el resumen y la tabla de firmantes")
-        doc[nombre] = cantidad
+            doc["partes_distintas"] = partes
+        doc.setdefault(nombre, cantidad)
     if documentos := anexos(raiz, path.with_suffix("")):
         doc["anexos"] = documentos
     if numero := campos.get("Número de registro"):
@@ -188,9 +199,19 @@ def comprobar(d):
     for r in d["fichas"]:
         fecha = dt.date.fromisoformat(r["fecha"])
         detalle = r.get("detalle", {})
+        if detalle.get("no_encontrado") and set(detalle) != {"no_encontrado", "url", "sha256"}:
+            raise ValueError("Se atribuyen datos a una ficha no localizada")
+        if "partes_distintas" in detalle:
+            partes = detalle["partes_distintas"]
+            if (
+                not set(partes) <= {"gva", "externa"}
+                or not any(k in detalle and detalle[k] != v for k, v in partes.items())
+                or not all(isinstance(v, int) for v in partes.values())
+            ):
+                raise ValueError("No se acredita la discrepancia entre resumen y firmantes")
         for anexo in detalle.get("anexos", []):
             if not re.fullmatch(
-                r"https://gvaoberta\.gva\.es/auto/(?:WSCONV/\d{4}|WSRCNV/regconvenios)/[^/?#]+\.(?:odt|pdf)",
+                r"https://gvaoberta\.gva\.es/auto/(?:WSCONV/\d{4}|WSRCNV/regconvenios)/[^/?#]+\.(?:odt|pdf|docx?)",
                 anexo["url"],
                 re.I,
             ) or not re.fullmatch("[0-9a-f]{64}", anexo["sha256"]):

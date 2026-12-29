@@ -7,7 +7,17 @@ from urllib.parse import unquote
 
 import polars as pl
 
-from analysis.portal import actividad_local, adac, cobertura, control, convenios, recursos, sociales
+from analysis.portal import (
+    actividad_local,
+    adac,
+    ambulatoria,
+    cobertura,
+    control,
+    convenios,
+    convenios_bdns,
+    recursos,
+    sociales,
+)
 from ingest import encomiendas, publicidad_institucional
 from ingest.sociales import PORTAL
 
@@ -16,6 +26,11 @@ FUENTES = {
         "Registro de Convenios · consulta desde un euro",
         "GVA Oberta",
         encomiendas.REGISTRO,
+    ),
+    "convenios_ayudas": (
+        "Convenios y concesiones · selección documental",
+        "BDNS · GVA Oberta",
+        "https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias",
     ),
     "encomiendas": (
         "Encomiendas de gestión · Registro de Convenios",
@@ -234,7 +249,22 @@ def publicar(base, previo, indice):
         t["anio"].min(),
         t["anio"].max(),
         t.height,
-        guardar("convenios_registro", {"convenios_registro": t}),
+        guardar(
+            "convenios_registro",
+            {
+                "convenios_registro": t,
+                "sanidad_convenios": ambulatoria.preparar(base, t, ds),
+            },
+        ),
+    )
+    ayudas, docs = convenios_bdns.preparar(base, t)
+    yield serie(
+        "convenios_ayudas",
+        docs,
+        ayudas["anio"].min(),
+        ayudas["anio"].max(),
+        ayudas.height,
+        guardar("convenios_ayudas", {"convenios_ayudas": ayudas}),
     )
     t = contrastar_encomiendas(registro, t.with_columns(fecha_firma=pl.col("fecha").str.to_date()))
     ds = [
